@@ -21,3 +21,8 @@ def test_rejects_no_views() -> None:
 def test_rejects_zero_gap() -> None:
     with raises(ValueError, match=r"(?s)explode_gap.*must be greater than zero"):
         RenderOptions(explode_gap=Length(0.0))
+
+
+def test_stl_is_not_an_export() -> None:
+    with raises(ValueError, match=r"(?s)exports\.0.*'step' or 'svg'"):
+        RenderOptions.model_validate({"exports": ["stl"]})

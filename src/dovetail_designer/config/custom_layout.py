@@ -15,7 +15,8 @@ class CustomLayout(ConfigModel):
     """Explicit pin widths with tails sharing the remaining space by weight.
 
     Attributes:
-        pin_widths: Baseline width of every pin, bottom to top, end pins included.
+        pin_widths: Baseline width of every pin, bottom to top, end pins included; at
+            least two.
         tail_weights: Relative width of each tail, bottom to top, one fewer than the pins;
             leave it out for equal tails.
     """

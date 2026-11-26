@@ -6,6 +6,5 @@
   "tail_board": { "thickness": "5/8", "species": "cherry" },
   "pin_board": { "thickness": "5/8", "species": "maple" },
   "joint": { "type": "through" },
-  "layout": { "type": "even", "tails": 3, "pin_width": "1/2", "end_pins": "full" },
-  "render": { "exports": ["step", "svg", "stl"] }
+  "layout": { "type": "even", "tails": 3, "pin_width": "1/2", "end_pins": "full" }
 }

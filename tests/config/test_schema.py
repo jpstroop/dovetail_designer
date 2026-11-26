@@ -29,14 +29,16 @@ def test_schema_header_and_descriptions() -> None:
     assert "stand proud" in _SCHEMA["properties"]["proud"]["description"]
 
 
-@mark.parametrize("text", ["3/4", "1-1/2", "1 1/2", "0.75", "19mm", '3/8"', "3/4in"])
+@mark.parametrize(
+    "text", ["3/4", "1-1/2", "1 1/2", "0.75", "19mm", '3/8"', "3/4in", "13/16", "1 13/16"]
+)
 def test_length_pattern_accepts_length_text(text: str) -> None:
     (number, string) = _SCHEMA["properties"]["proud"]["anyOf"]
     assert number == {"type": "number", "minimum": 0}
     assert search(string["pattern"], text)
 
 
-@mark.parametrize("text", ["three", "3/4 ft", "-1"])
+@mark.parametrize("text", ["three", "3/4 ft", "-1", "1.5 1/2", "1 2"])
 def test_length_pattern_rejects_other_text(text: str) -> None:
     string = _SCHEMA["properties"]["proud"]["anyOf"][1]
     assert not search(string["pattern"], text)

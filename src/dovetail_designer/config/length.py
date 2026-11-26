@@ -20,8 +20,8 @@ from dovetail_designer.config.json_pattern import json_pattern
 from dovetail_designer.config.units import Units
 
 _TEXT: Pattern[str] = compile(
-    r"\s*(?P<whole>\d+(?:\.\d+)?)?"
-    r"(?:(?:\s*-\s*|\s+)?(?P<num>\d+)\s*/\s*(?P<den>\d+))?"
+    r"\s*(?:(?:(?P<whole>\d+)(?:\s*-\s*|\s+))?(?P<num>\d+)\s*/\s*(?P<den>\d+)"
+    r"|(?P<number>\d+(?:\.\d+)?))"
     r"\s*(?P<unit>mm|in|\")?\s*"
 )
 _SUFFIXES: dict[str, Units] = {"mm": Units.MILLIMETER, "in": Units.INCH, '"': Units.INCH}
@@ -107,14 +107,16 @@ class Length(float):
     @staticmethod
     def _parse_text(text: str, units: Units) -> float:
         match = _TEXT.fullmatch(text)
-        if match is None or (match["whole"] is None and match["num"] is None):
+        if match is None:
             raise ValueError(f"cannot read {text!r} as a length; use forms like 0.75, 3/4 or 1-1/2")
-        amount = float(match["whole"]) if match["whole"] is not None else 0.0
-        if match["num"] is not None:
+        if match["number"] is not None:
+            amount = float(match["number"])
+        else:
             denominator = int(match["den"])
             if denominator == 0:
                 raise ValueError(f"cannot read {text!r} as a length: zero denominator")
-            amount += int(match["num"]) / denominator
+            whole = 0 if match["whole"] is None else int(match["whole"])
+            amount = whole + int(match["num"]) / denominator
         unit = _SUFFIXES[match["unit"]] if match["unit"] is not None else units
         return amount * unit.millimeters
 

@@ -34,8 +34,6 @@ def test_writes_every_format_per_view(tmp_path: Path) -> None:
         "joint-exploded.step",
         "joint-exploded.svg",
         "joint-layout.svg",
-        "joint-tail-board.stl",
-        "joint-pin-board.stl",
     ]
     assert all(path.stat().st_size > 0 for path in written)
     assert "<svg" in (tmp_path / "out" / "joint-exploded.svg").read_text()
@@ -46,9 +44,9 @@ def test_writes_every_format_per_view(tmp_path: Path) -> None:
 
 
 def test_writes_only_requested_formats(tmp_path: Path) -> None:
-    options = RenderOptions(views=(View.EXPLODED,), exports=(ExportFormat.STL,))
+    options = RenderOptions(views=(View.EXPLODED,), exports=(ExportFormat.STEP,))
     written = _export(make_design(render=options), tmp_path)
-    assert [path.name for path in written] == ["joint-tail-board.stl", "joint-pin-board.stl"]
+    assert [path.name for path in written] == ["joint-exploded.step"]
 
 
 def test_layout_drawing_has_inkscape_layers(tmp_path: Path) -> None:

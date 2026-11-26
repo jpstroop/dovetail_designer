@@ -40,9 +40,12 @@ _RENDER_NOW = (
     ("no", "not now"),
 )
 
-app = Typer(no_args_is_help=True, help="Render dovetail corners from JSON config files.")
+app = Typer(
+    no_args_is_help=True,
+    help="Design dovetail corners: build a config, lay it out, render and view it.",
+)
 
-type _ConfigPath = Annotated[Path, Argument(help="JSON config file.")]
+_ConfigPath = Annotated[Path, Argument(help="JSON config file.", show_default=False)]
 
 
 def _fail(error: DovetailError) -> Exit:

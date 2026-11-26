@@ -38,7 +38,7 @@
           "type": "string"
         },
         "pin_widths": {
-          "description": "Baseline width of every pin, bottom to top, end pins included.",
+          "description": "Baseline width of every pin, bottom to top, end pins included; at least two.",
           "items": {
             "$ref": "#/$defs/PositiveLength"
           },
@@ -138,7 +138,6 @@
       "description": "File formats a render can write.",
       "enum": [
         "step",
-        "stl",
         "svg"
       ],
       "title": "ExportFormat",
@@ -220,7 +219,7 @@
         },
         "lap": {
           "$ref": "#/$defs/PositiveLength",
-          "description": "Solid thickness left on the pin board in front of the tails."
+          "description": "Solid thickness left on the pin board in front of the tails; thinner than the pin board."
         }
       },
       "required": [
@@ -375,7 +374,7 @@
         },
         {
           "minLength": 1,
-          "pattern": "^\\s*(?:\\d+(?:\\.\\d+)?)?(?:(?:\\s*-\\s*|\\s+)?(?:\\d+)\\s*/\\s*(?:\\d+))?\\s*(?:mm|in|\\\")?\\s*$",
+          "pattern": "^\\s*(?:(?:(?:\\d+)(?:\\s*-\\s*|\\s+))?(?:\\d+)\\s*/\\s*(?:\\d+)|(?:\\d+(?:\\.\\d+)?))\\s*(?:mm|in|\\\")?\\s*$",
           "type": "string"
         }
       ],
@@ -479,7 +478,7 @@
             "assembled",
             "exploded"
           ],
-          "description": "Board placements to render.",
+          "description": "Which views to render: `\"assembled\"`, `\"exploded\"` (the tail board pulled away), or both.",
           "items": {
             "$ref": "#/$defs/View"
           },
@@ -504,7 +503,7 @@
             "step",
             "svg"
           ],
-          "description": "File formats to write.",
+          "description": "Which files to write: `\"step\"` for CAD, `\"svg\"` for drawings, including the dimensioned layout, or both.",
           "items": {
             "$ref": "#/$defs/ExportFormat"
           },
@@ -571,7 +570,7 @@
     },
     "width": {
       "$ref": "#/$defs/PositiveLength",
-      "description": "Width of the joint, shared by both boards."
+      "description": "Width of the joint, shared by both boards; the one setting every config needs."
     },
     "slope": {
       "default": "1:7",
@@ -592,12 +591,12 @@
         },
         {
           "minLength": 1,
-          "pattern": "^\\s*(?:\\d+(?:\\.\\d+)?)?(?:(?:\\s*-\\s*|\\s+)?(?:\\d+)\\s*/\\s*(?:\\d+))?\\s*(?:mm|in|\\\")?\\s*$",
+          "pattern": "^\\s*(?:(?:(?:\\d+)(?:\\s*-\\s*|\\s+))?(?:\\d+)\\s*/\\s*(?:\\d+)|(?:\\d+(?:\\.\\d+)?))\\s*(?:mm|in|\\\")?\\s*$",
           "type": "string"
         }
       ],
       "default": "0\"",
-      "description": "How far exposed tails and pins stand proud of the mating board's face.",
+      "description": "How far exposed tails and pins stand proud of the mating board's face; on a half-blind joint, only the pins.",
       "examples": [
         "3/4",
         "1-1/2",
@@ -617,7 +616,7 @@
             },
             {
               "minLength": 1,
-              "pattern": "^\\s*(?:\\d+(?:\\.\\d+)?)?(?:(?:\\s*-\\s*|\\s+)?(?:\\d+)\\s*/\\s*(?:\\d+))?\\s*(?:mm|in|\\\")?\\s*$",
+              "pattern": "^\\s*(?:(?:(?:\\d+)(?:\\s*-\\s*|\\s+))?(?:\\d+)\\s*/\\s*(?:\\d+)|(?:\\d+(?:\\.\\d+)?))\\s*(?:mm|in|\\\")?\\s*$",
               "type": "string"
             }
           ],

@@ -11,7 +11,6 @@ from build123d import ExportSVG
 from build123d import LineType
 from build123d import Vector
 from build123d import export_step
-from build123d import export_stl
 
 from dovetail_designer.atomic_write import write_atomically
 from dovetail_designer.config.design import Design
@@ -109,9 +108,8 @@ def export(
 ) -> tuple[Path, ...]:
     """Write the design's configured views and formats.
 
-    STEP and SVG files are written per view (``<stem>-<view>.<ext>``); STL files are
-    written per board (``<stem>-tail-board.stl`` and ``<stem>-pin-board.stl``). With SVG,
-    the dimensioned layout of the tail board's face is also written to
+    STEP and SVG files are written per view (``<stem>-<view>.<ext>``). With SVG, the
+    dimensioned layout of the tail board's face is also written to
     ``<stem>-layout.svg``, with the boards and the dimensions on separate Inkscape layers.
     Each file is written to a temporary name first, then renamed into place.
 
@@ -143,10 +141,6 @@ def export(
     if ExportFormat.SVG in formats:
         layout_path = directory / f"{stem}-layout.svg"
         written.append(write_atomically(layout_path, partial(_write_layout, layout)))
-    if ExportFormat.STL in formats:
-        for name, board in (("tail", corner.tail_board), ("pin", corner.pin_board)):
-            stl_path = directory / f"{stem}-{name}-board.stl"
-            written.append(write_atomically(stl_path, partial(export_stl, board)))
     return tuple(written)
 
 

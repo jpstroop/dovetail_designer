@@ -26,6 +26,10 @@ from dovetail_designer.config.units import Units
         ("1/2in", Units.MILLIMETER, 12.7),
         ("19mm", Units.INCH, 19.0),
         ("0", Units.INCH, 0.0),
+        ("13/16", Units.INCH, 20.6375),
+        ("15/64", Units.INCH, 5.953125),
+        ("1 13/16", Units.INCH, 46.0375),
+        ("1-13/16", Units.INCH, 46.0375),
     ],
 )
 def test_parse_reads_numbers_and_text(value: object, units: Units, expected: float) -> None:
@@ -42,7 +46,7 @@ def test_parse_rejects_non_lengths(value: object) -> None:
         Length.parse(value, Units.INCH)
 
 
-@mark.parametrize("value", ["", "abc", "1-", "3/", "1.5/2", "-1", "1 2"])
+@mark.parametrize("value", ["", "abc", "1-", "3/", "1.5/2", "-1", "1 2", "1.5 1/2", "113/"])
 def test_parse_rejects_malformed_text(value: str) -> None:
     with raises(ValueError, match="cannot read"):
         Length.parse(value, Units.INCH)

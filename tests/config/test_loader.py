@@ -19,7 +19,7 @@ _INCH_CONFIG = """
   "pin_board": {"thickness": 0.75},
   "joint": {"type": "half_blind", "lap": "3/16"},
   "layout": {"type": "london", "tails": 3, "pin_width": "1/8"},
-  "render": {"views": ["exploded"], "exports": ["stl"], "explode_gap": "19mm"}
+  "render": {"views": ["exploded"], "exports": ["svg"], "explode_gap": "19mm"}
 }
 """
 

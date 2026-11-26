@@ -25,7 +25,7 @@ typecheck = "mypy"
 test = "pytest"
 gates = { composite = ["fmt", "lint", "typecheck", "test"] }
 dd = { cmd = "dovetail-designer", help = "Short alias for the dovetail-designer command" }
-gallery = { shell = "rm -rf examples/gallery && for f in examples/*.json; do dovetail-designer render \"$f\" --out examples/gallery > /dev/null || exit 1; done && rm -f examples/gallery/*.step examples/gallery/*.stl examples/gallery/*-assembled.svg && echo \"rendered the gallery images into examples/gallery\"", help = "Render the drawings for examples/README.md" }
+gallery = { shell = "rm -rf examples/gallery && for f in examples/*.json; do dovetail-designer render \"$f\" --out examples/gallery > /dev/null || exit 1; done && rm -f examples/gallery/*.step examples/gallery/*-assembled.svg && echo \"rendered the gallery images into examples/gallery\"", help = "Render the drawings for examples/README.md" }
 viewer-stop = { shell = "pkill -f 'dovetail_designer.render.viewer_host|ocp_viewer --port 3939' && echo 'viewer stopped' || echo 'viewer was not running'", help = "Stop a viewer an earlier version left running in the background" }
 
 [tool.mdformat]

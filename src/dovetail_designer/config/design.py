@@ -28,10 +28,12 @@ class Design(ConfigModel):
 
     Attributes:
         units: Units for every length without a unit suffix.
-        width: Width of the joint, shared by both boards.
+        width: Width of the joint, shared by both boards; the one setting every config
+            needs.
         slope: Slope of the tails and pins, as ``"1:N"``: one unit sideways for every N of
             depth.
-        proud: How far exposed tails and pins stand proud of the mating board's face.
+        proud: How far exposed tails and pins stand proud of the mating board's face; on a
+            half-blind joint, only the pins.
         chamfer: 45 degree chamfer around each proud end, less than ``proud`` and small
             enough for the narrowest proud end; leave it out for half the proud, made
             smaller if a narrow end needs it, and 0 for none.

@@ -62,7 +62,9 @@ def _end_pins(draft: ConfigDraft, layout: JsonDict, pin_width: float) -> None:
     usual = str(_SPACED[str(layout["type"])].model_fields["end_pins"].default)
     rule, default = choose("End pins, at the top and bottom edges:", _END_PINS, usual)
     if rule == "exact":
-        layout["end_pin_width"], _ = draft.ask_length("End pin width", pin_width / 2)
+        layout["end_pin_width"], _ = draft.ask_length(
+            "End pin width at the baseline", pin_width / 2
+        )
     elif not default:
         layout["end_pins"] = rule
 
@@ -97,11 +99,13 @@ def _random(draft: ConfigDraft, layout: JsonDict, defaults: LayoutDefaults) -> N
     seed, default = ask("Seed (change it for a different joint)", whole_number(0), "1")
     if not default:
         layout["seed"] = seed
-    low, default = draft.ask_length("Narrowest interior pin", defaults.pin_width * _RANDOM_LOW)
+    low, default = draft.ask_length(
+        "Narrowest interior pin at the baseline", defaults.pin_width * _RANDOM_LOW
+    )
     if not default:
         layout["pin_width_min"] = low
     high, default = draft.ask_length(
-        "Widest interior pin",
+        "Widest interior pin at the baseline",
         max(defaults.pin_width * _RANDOM_HIGH, draft.length(low)),
         at_least=draft.length(low),
     )
