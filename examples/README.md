@@ -55,7 +55,7 @@ The drawings are rendered from the configs, so after changing a config or the dr
 
 ## Proud through dovetails
 
-[`through_even.json`](through_even.json): a through joint, where pins and tails both show, with three even tails in 5/8" cherry and maple, with full end pins, standing 3/16" proud with a 3/32" chamfer around every proud end. Its render settings add STL files, for 3D printing, to the usual STEP and SVG.
+[`through_even.json`](through_even.json): a through joint, where pins and tails both show, with three even tails in 5/8" cherry and maple, with full end pins, standing 3/16" proud with a 3/32" chamfer around every proud end.
 
 <p>
 <img src="gallery/through_even-exploded.svg" alt="Through dovetails, slightly proud, exploded" width="49%">
@@ -82,7 +82,7 @@ The drawings are rendered from the configs, so after changing a config or the dr
 
 ## Random through dovetails
 
-[`random_through.json`](random_through.json): a random layout across 8" of 3/4" padauk and maple. The pins are between 3/8" and 7/8", and the tail sizes vary by up to 40%. The seed makes it repeatable; change it for a different joint.
+[`random_through.json`](random_through.json): a random layout across 8" of 3/4" padauk and maple. The interior pins are between 3/8" and 7/8", the end pins are half of the middle of that range (5/16"), and each tail's share is up to 40% above or below average. The seed makes it repeatable; change it for a different joint.
 
 <p>
 <img src="gallery/random_through-exploded.svg" alt="Random through dovetails, exploded" width="49%">
