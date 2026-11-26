@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema/dovetail-designer.schema.json",
+  "width": "5",
+  "slope": "1:7",
+  "tail_board": { "thickness": "1/2", "species": "walnut" },
+  "pin_board": { "thickness": "1/2", "species": "ash" },
+  "joint": { "type": "mitered", "top": "1/2", "bottom": "1/4" },
+  "layout": { "type": "even", "tails": 3, "pin_width": "1/2" }
+}

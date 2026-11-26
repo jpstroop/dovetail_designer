@@ -1,0 +1,666 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Board": {
+      "additionalProperties": false,
+      "description": "One of the two boards meeting at the corner.",
+      "properties": {
+        "thickness": {
+          "$ref": "#/$defs/PositiveLength",
+          "default": "3/4\"",
+          "description": "Board thickness; 3/4\" if left out."
+        },
+        "species": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wood species or `#rrggbb` color; leave it out for the default (maple tails, walnut pins).",
+          "title": "Species"
+        }
+      },
+      "title": "Board",
+      "type": "object"
+    },
+    "CustomLayout": {
+      "additionalProperties": false,
+      "description": "Explicit pin widths with tails sharing the remaining space by weight.",
+      "properties": {
+        "type": {
+          "const": "custom",
+          "default": "custom",
+          "title": "Type",
+          "type": "string"
+        },
+        "pin_widths": {
+          "description": "Baseline width of every pin, bottom to top, end pins included.",
+          "items": {
+            "$ref": "#/$defs/PositiveLength"
+          },
+          "minItems": 2,
+          "title": "Pin Widths",
+          "type": "array"
+        },
+        "tail_weights": {
+          "anyOf": [
+            {
+              "items": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Relative width of each tail, bottom to top, one fewer than the pins; leave it out for equal tails.",
+          "title": "Tail Weights"
+        }
+      },
+      "required": [
+        "pin_widths"
+      ],
+      "title": "CustomLayout",
+      "type": "object"
+    },
+    "EndPins": {
+      "enum": [
+        "half",
+        "full"
+      ],
+      "type": "string"
+    },
+    "EvenLayout": {
+      "additionalProperties": false,
+      "description": "Equal tails separated by equal pins.",
+      "properties": {
+        "tails": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of tails; leave it out for about one per 1 1/2\" of dovetailed width.",
+          "title": "Tails"
+        },
+        "end_pins": {
+          "$ref": "#/$defs/EndPins",
+          "default": "half",
+          "description": "`\"half\"` makes each end pin half a full pin; `\"full\"` makes it a full pin."
+        },
+        "end_pin_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit end pin width at the baseline, overriding `end_pins`."
+        },
+        "type": {
+          "const": "even",
+          "default": "even",
+          "title": "Type",
+          "type": "string"
+        },
+        "pin_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of each interior pin at the baseline; leave it out for half the pin board's thickness."
+        }
+      },
+      "title": "EvenLayout",
+      "type": "object"
+    },
+    "ExportFormat": {
+      "description": "File formats a render can write.",
+      "enum": [
+        "step",
+        "stl",
+        "svg"
+      ],
+      "title": "ExportFormat",
+      "type": "string"
+    },
+    "GraduatedLayout": {
+      "additionalProperties": false,
+      "description": "Equal pins with tails that grow by a constant ratio toward the bottom edge.",
+      "properties": {
+        "tails": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of tails; leave it out for about one per 1 1/2\" of dovetailed width.",
+          "title": "Tails"
+        },
+        "end_pins": {
+          "$ref": "#/$defs/EndPins",
+          "default": "half",
+          "description": "`\"half\"` makes each end pin half a full pin; `\"full\"` makes it a full pin."
+        },
+        "end_pin_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit end pin width at the baseline, overriding `end_pins`."
+        },
+        "type": {
+          "const": "graduated",
+          "default": "graduated",
+          "title": "Type",
+          "type": "string"
+        },
+        "pin_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of each interior pin at the baseline; leave it out for half the pin board's thickness."
+        },
+        "ratio": {
+          "default": 1.25,
+          "description": "Each tail's width relative to the tail above it; below 1 reverses the grading.",
+          "exclusiveMinimum": 0,
+          "title": "Ratio",
+          "type": "number"
+        }
+      },
+      "title": "GraduatedLayout",
+      "type": "object"
+    },
+    "HalfBlindJoint": {
+      "additionalProperties": false,
+      "description": "Half-blind dovetail: the tails stop short of the pin board's outside face.",
+      "properties": {
+        "type": {
+          "const": "half_blind",
+          "default": "half_blind",
+          "title": "Type",
+          "type": "string"
+        },
+        "lap": {
+          "$ref": "#/$defs/PositiveLength",
+          "description": "Solid thickness left on the pin board in front of the tails."
+        }
+      },
+      "required": [
+        "lap"
+      ],
+      "title": "HalfBlindJoint",
+      "type": "object"
+    },
+    "Joint": {
+      "discriminator": {
+        "mapping": {
+          "half_blind": "#/$defs/HalfBlindJoint",
+          "mitered": "#/$defs/MiteredJoint",
+          "through": "#/$defs/ThroughJoint"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ThroughJoint"
+        },
+        {
+          "$ref": "#/$defs/HalfBlindJoint"
+        },
+        {
+          "$ref": "#/$defs/MiteredJoint"
+        }
+      ]
+    },
+    "Layout": {
+      "discriminator": {
+        "mapping": {
+          "custom": "#/$defs/CustomLayout",
+          "even": "#/$defs/EvenLayout",
+          "graduated": "#/$defs/GraduatedLayout",
+          "london": "#/$defs/LondonLayout",
+          "random": "#/$defs/RandomLayout"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/EvenLayout"
+        },
+        {
+          "$ref": "#/$defs/GraduatedLayout"
+        },
+        {
+          "$ref": "#/$defs/LondonLayout"
+        },
+        {
+          "$ref": "#/$defs/RandomLayout"
+        },
+        {
+          "$ref": "#/$defs/CustomLayout"
+        }
+      ]
+    },
+    "LondonLayout": {
+      "additionalProperties": false,
+      "description": "Very narrow interior pins between wide, equal tails.\n\nThe waste between tails is chopped at the baseline, so the pins are usually as narrow as the narrowest chisel there, plus any clearance wanted for the sloping tail walls.",
+      "properties": {
+        "tails": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of tails; leave it out for about one per 1 1/2\" of dovetailed width.",
+          "title": "Tails"
+        },
+        "end_pins": {
+          "$ref": "#/$defs/EndPins",
+          "default": "full",
+          "description": "End-pin rule; full if left out, since half of a pin this narrow is usually too narrow to cut."
+        },
+        "end_pin_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit end pin width at the baseline, overriding `end_pins`."
+        },
+        "type": {
+          "const": "london",
+          "default": "london",
+          "title": "Type",
+          "type": "string"
+        },
+        "pin_width": {
+          "$ref": "#/$defs/PositiveLength",
+          "default": "1/4\"",
+          "description": "Each interior pin's width at the baseline, often your narrowest chisel's width plus any clearance; 1/4\" if left out."
+        }
+      },
+      "title": "LondonLayout",
+      "type": "object"
+    },
+    "MiteredJoint": {
+      "additionalProperties": false,
+      "description": "Through dovetail whose top and/or bottom edge is a miter instead of a half pin.",
+      "properties": {
+        "type": {
+          "const": "mitered",
+          "default": "mitered",
+          "title": "Type",
+          "type": "string"
+        },
+        "top": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of the miter at the top edge; leave it out for no miter there."
+        },
+        "bottom": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of the miter at the bottom edge; leave it out for no miter there."
+        }
+      },
+      "title": "MiteredJoint",
+      "type": "object"
+    },
+    "PositiveLength": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "minLength": 1,
+          "pattern": "^\\s*(?:\\d+(?:\\.\\d+)?)?(?:(?:\\s*-\\s*|\\s+)?(?:\\d+)\\s*/\\s*(?:\\d+))?\\s*(?:mm|in|\\\")?\\s*$",
+          "type": "string"
+        }
+      ],
+      "examples": [
+        "3/4",
+        "1-1/2",
+        "0.75",
+        "19mm",
+        "3/8\""
+      ]
+    },
+    "RandomLayout": {
+      "additionalProperties": false,
+      "description": "Seeded random pin widths and tail sizes; the same seed always gives the same joint.",
+      "properties": {
+        "tails": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of tails; leave it out for about one per 1 1/2\" of dovetailed width.",
+          "title": "Tails"
+        },
+        "end_pins": {
+          "$ref": "#/$defs/EndPins",
+          "default": "half",
+          "description": "`\"half\"` makes each end pin half a full pin; `\"full\"` makes it a full pin."
+        },
+        "end_pin_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit end pin width at the baseline, overriding `end_pins`."
+        },
+        "type": {
+          "const": "random",
+          "default": "random",
+          "title": "Type",
+          "type": "string"
+        },
+        "seed": {
+          "default": 1,
+          "description": "Random seed; 1 if left out. Change it to get a different joint.",
+          "title": "Seed",
+          "type": "integer"
+        },
+        "pin_width_min": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Narrowest interior pin at the baseline; leave it out for a quarter of the pin board's thickness."
+        },
+        "pin_width_max": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Widest interior pin at the baseline; leave it out for three quarters of the pin board's thickness."
+        },
+        "variation": {
+          "default": 0.5,
+          "description": "How much tail widths vary, from 0 up to (not including) 1: each tail's weight is drawn from `1 - variation` to `1 + variation`.",
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Variation",
+          "type": "number"
+        }
+      },
+      "title": "RandomLayout",
+      "type": "object"
+    },
+    "RenderOptions": {
+      "additionalProperties": false,
+      "description": "What to render and which files to write.",
+      "properties": {
+        "views": {
+          "default": [
+            "assembled",
+            "exploded"
+          ],
+          "description": "Board placements to render.",
+          "items": {
+            "$ref": "#/$defs/View"
+          },
+          "minItems": 1,
+          "title": "Views",
+          "type": "array"
+        },
+        "explode_gap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveLength"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance the tail board is pulled away in the exploded view; leave it out for a quarter of the joint width."
+        },
+        "exports": {
+          "default": [
+            "step",
+            "svg"
+          ],
+          "description": "File formats to write.",
+          "items": {
+            "$ref": "#/$defs/ExportFormat"
+          },
+          "title": "Exports",
+          "type": "array"
+        }
+      },
+      "title": "RenderOptions",
+      "type": "object"
+    },
+    "ThroughJoint": {
+      "additionalProperties": false,
+      "description": "Through dovetail: tails and pins both show on the outside faces.",
+      "properties": {
+        "type": {
+          "const": "through",
+          "default": "through",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "ThroughJoint",
+      "type": "object"
+    },
+    "Units": {
+      "description": "Unit system used for every length written in a config file.",
+      "enum": [
+        "in",
+        "mm"
+      ],
+      "title": "Units",
+      "type": "string"
+    },
+    "View": {
+      "description": "How the two boards are placed relative to each other.",
+      "enum": [
+        "assembled",
+        "exploded"
+      ],
+      "title": "View",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A complete dovetail corner, as read from one config file.",
+  "properties": {
+    "$schema": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Where editors find the JSON Schema for this file, written as `$schema`; rendering ignores it.",
+      "title": "$Schema"
+    },
+    "units": {
+      "$ref": "#/$defs/Units",
+      "default": "in",
+      "description": "Units for every length without a unit suffix."
+    },
+    "width": {
+      "$ref": "#/$defs/PositiveLength",
+      "description": "Width of the joint, shared by both boards."
+    },
+    "slope": {
+      "default": "1:7",
+      "description": "Slope of the tails and pins, as `\"1:N\"`: one unit sideways for every N of depth.",
+      "examples": [
+        "1:7",
+        "1:8"
+      ],
+      "pattern": "^\\s*1\\s*:\\s*(?:\\d+(?:\\.\\d+)?)\\s*$",
+      "title": "Slope",
+      "type": "string"
+    },
+    "proud": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "minLength": 1,
+          "pattern": "^\\s*(?:\\d+(?:\\.\\d+)?)?(?:(?:\\s*-\\s*|\\s+)?(?:\\d+)\\s*/\\s*(?:\\d+))?\\s*(?:mm|in|\\\")?\\s*$",
+          "type": "string"
+        }
+      ],
+      "default": "0\"",
+      "description": "How far exposed tails and pins stand proud of the mating board's face.",
+      "examples": [
+        "3/4",
+        "1-1/2",
+        "0.75",
+        "19mm",
+        "3/8\""
+      ],
+      "title": "Proud"
+    },
+    "chamfer": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "minLength": 1,
+              "pattern": "^\\s*(?:\\d+(?:\\.\\d+)?)?(?:(?:\\s*-\\s*|\\s+)?(?:\\d+)\\s*/\\s*(?:\\d+))?\\s*(?:mm|in|\\\")?\\s*$",
+              "type": "string"
+            }
+          ],
+          "examples": [
+            "3/4",
+            "1-1/2",
+            "0.75",
+            "19mm",
+            "3/8\""
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "45 degree chamfer around each proud end, less than `proud` and small enough for the narrowest proud end; leave it out for 1/16\", made smaller if the proud or a narrow end needs it, and 0 for none.",
+      "title": "Chamfer"
+    },
+    "tail_board": {
+      "$ref": "#/$defs/Board",
+      "description": "The board the tails are cut on; 3/4\" maple if left out."
+    },
+    "pin_board": {
+      "$ref": "#/$defs/Board",
+      "description": "The board the pins are cut on; 3/4\" walnut if left out."
+    },
+    "joint": {
+      "$ref": "#/$defs/Joint",
+      "description": "Joint type; a through dovetail if left out."
+    },
+    "layout": {
+      "$ref": "#/$defs/Layout",
+      "description": "How pins and tails are spaced across the width; an even layout if left out."
+    },
+    "render": {
+      "$ref": "#/$defs/RenderOptions",
+      "description": "Views and exports."
+    }
+  },
+  "required": [
+    "width"
+  ],
+  "title": "Dovetail Designer config",
+  "type": "object"
+}

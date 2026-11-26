@@ -1,0 +1,10 @@
+{
+  "$schema": "../schema/dovetail-designer.schema.json",
+  "units": "mm",
+  "width": 120,
+  "slope": "1:8",
+  "tail_board": { "thickness": 12, "species": "beech" },
+  "pin_board": { "thickness": 18, "species": "#3b5b7a" },
+  "joint": { "type": "half_blind", "lap": 5 },
+  "layout": { "type": "custom", "pin_widths": [8, 12, 6, 12, 8], "tail_weights": [1, 2, 2, 1] }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "../schema/dovetail-designer.schema.json",
+  "width": "5",
+  "slope": "1:7",
+  "proud": "1/8",
+  "tail_board": {
+    "thickness": "3/4"
+  },
+  "pin_board": {
+    "thickness": "3/4"
+  },
+  "joint": {
+    "type": "mitered",
+    "bottom": "1/2"
+  },
+  "layout": {
+    "type": "custom",
+    "pin_widths": [
+      "1/2",
+      "1/2",
+      "1/2",
+      "1/2",
+      "1/4"
+    ],
+    "tail_weights": [
+      4,
+      3,
+      2,
+      1
+    ]
+  }
+}
