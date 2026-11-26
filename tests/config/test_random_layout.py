@@ -62,5 +62,5 @@ def test_one_given_end_of_the_range_keeps_the_other_default() -> None:
 
 
 def test_given_end_beyond_the_default_other_end_is_reported() -> None:
-    with raises(DovetailError, match=r"upside down .*\(20\.0 mm to 12\.0 mm\)"):
+    with raises(DovetailError, match=r"upside down .*\(20 mm to 12 mm\)"):
         RandomLayout(pin_width_min=Length(20.0)).plan(DEFAULTS)

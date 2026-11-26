@@ -1,9 +1,0 @@
-{
-  "$schema": "../schema/dovetail-designer.schema.json",
-  "width": "4",
-  "slope": "1:3",
-  "tail_board": { "thickness": "3/4" },
-  "pin_board": { "thickness": "3/4" },
-  "joint": { "type": "through" },
-  "layout": { "type": "even", "tails": 3, "pin_width": "3/4" }
-}

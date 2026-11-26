@@ -1,4 +1,5 @@
 from pathlib import Path
+from xml.etree.ElementTree import parse
 
 from pytest import raises
 
@@ -10,9 +11,12 @@ from dovetail_designer.drawing.layout_view import LayoutView
 from dovetail_designer.errors import DovetailError
 from dovetail_designer.geometry.corner_builder import build_corner
 from dovetail_designer.geometry.joint_frame import JointFrame
-from dovetail_designer.render.exporter import _mark_layers
+from dovetail_designer.render.exporter import _finish_drawing
 from dovetail_designer.render.exporter import export
 from tests.factories import make_design
+
+_INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
+_SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 
 
 def _export(design: Design, directory: Path) -> tuple[Path, ...]:
@@ -56,8 +60,22 @@ def test_layout_drawing_has_inkscape_layers(tmp_path: Path) -> None:
     assert svg.startswith("<?xml")
 
 
-def test_mark_layers_needs_a_drawing_group(tmp_path: Path) -> None:
+def test_layers_need_a_drawing_group(tmp_path: Path) -> None:
     path = tmp_path / "empty.svg"
-    path.write_text('<svg xmlns="http://www.w3.org/2000/svg" />')
+    path.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" />')
     with raises(DovetailError, match="no drawing group"):
-        _mark_layers(path, ("dimensions",))
+        _finish_drawing(path, "layout", ("dimensions",))
+
+
+def test_every_drawing_is_on_white_paper(tmp_path: Path) -> None:
+    options = RenderOptions(views=(View.EXPLODED,), exports=(ExportFormat.SVG,))
+    _export(make_design(render=options), tmp_path)
+    for name in ("joint-exploded.svg", "joint-layout.svg"):
+        root = parse(tmp_path / name).getroot()
+        paper = root[0]
+        assert paper.get(f"{{{_INKSCAPE}}}label") == "background"
+        assert paper.get(f"{{{_SODIPODI}}}insensitive") == "true"
+        (rect,) = list(paper)
+        assert rect.get("fill") == "#ffffff"
+        box = " ".join(rect.get(key, "") for key in ("x", "y", "width", "height"))
+        assert box == root.get("viewBox")

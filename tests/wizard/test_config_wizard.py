@@ -55,7 +55,7 @@ def test_every_answer_changed(tmp_path: Path) -> None:
         "",
     ]
     out = _new(config, *answers, "", "2", "0.5")
-    assert "chamfer (2.0 mm) must be less than the proud (1.0 mm)" in out
+    assert "chamfer (2 mm) must be less than the proud (1 mm)" in out
     assert loads(config.read_text()) == {
         "$schema": SCHEMA_FILE.as_uri(),
         "units": "mm",

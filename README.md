@@ -88,7 +88,7 @@ The layout SVG has Inkscape layers (`tail-board`, `pin-board`, `dimensions`), so
 
 ## Config files
 
-Configs are JSON. `examples/` has one for each joint type and layout. Only `width` is required; everything else has a default, so this is a complete config (a 6" through dovetail in 3/4" stock, with four equal tails):
+Configs are JSON. `examples/` has configs for every joint type and several layouts, shown with their drawings in the [example gallery](examples/README.md). Only `width` is required; everything else has a default, so this is a complete config (a 6" through dovetail in 3/4" stock, with four equal tails):
 
 ```json
 { "width": "6" }
@@ -145,17 +145,17 @@ In inches, printed sizes round to the nearest 1/64". A size marked `~` was round
 
 ### Top-level fields
 
-| Field                     | Default                            | Meaning                                                                                                                                                                                                                                                                                             |
-| ------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `units`                   | `"in"`                             | `"in"` or `"mm"`                                                                                                                                                                                                                                                                                    |
-| `width`                   | required                           | Width of the joint, across the boards                                                                                                                                                                                                                                                               |
-| `slope`                   | `"1:7"`                            | Dovetail slope as `"1:N"`, where N is any number greater than zero, decimals included (`"1:6.5"`). Extremes are allowed, so you can see why 1:3 or 1:12 is a bad idea                                                                                                                               |
-| `proud`                   | `0`                                | How far pins and tails stand proud of the mating face. On a half-blind joint only the pins do, since the lap hides the tails                                                                                                                                                                        |
-| `chamfer`                 | 1/16", made smaller to fit         | A 45° chamfer around every proud end, as is usual to stop the corners chipping. It must be less than `proud` and fit the narrowest proud end. Left out, it's 1/16", made smaller when the proud is shallow or an end is narrow; the summary and the layout drawing give the size used. `0` for none |
-| `tail_board`, `pin_board` | 3/4" maple tails, 3/4" walnut pins | `thickness` (default 3/4") and `species`                                                                                                                                                                                                                                                            |
-| `joint`                   | through                            | Joint type, see below                                                                                                                                                                                                                                                                               |
-| `layout`                  | even                               | Pin spacing, see below                                                                                                                                                                                                                                                                              |
-| `render`                  | both views, STEP and SVG           | What to render, see below                                                                                                                                                                                                                                                                           |
+| Field                     | Default                              | Meaning                                                                                                                                                                                                                                                                                                         |
+| ------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `units`                   | `"in"`                               | `"in"` or `"mm"`                                                                                                                                                                                                                                                                                                |
+| `width`                   | required                             | Width of the joint, across the boards                                                                                                                                                                                                                                                                           |
+| `slope`                   | `"1:7"`                              | Dovetail slope as `"1:N"`, where N is any number greater than zero, decimals included (`"1:6.5"`). Extremes are allowed, so you can see why 1:3 or 1:12 is a bad idea                                                                                                                                           |
+| `proud`                   | `0`                                  | How far pins and tails stand proud of the mating face. On a half-blind joint only the pins do, since the lap hides the tails                                                                                                                                                                                    |
+| `chamfer`                 | half of `proud`, made smaller to fit | A 45° chamfer around every proud end, as is usual to stop the corners chipping: 1/8" for 1/4" proud, 3/32" for 3/16". It must be less than `proud` and fit the narrowest proud end; left out, it's made smaller when a narrow end needs it, and the summary and layout drawing give the size used. `0` for none |
+| `tail_board`, `pin_board` | 3/4" maple tails, 3/4" walnut pins   | `thickness` (default 3/4") and `species`                                                                                                                                                                                                                                                                        |
+| `joint`                   | through                              | Joint type, see below                                                                                                                                                                                                                                                                                           |
+| `layout`                  | even                                 | Pin spacing, see below                                                                                                                                                                                                                                                                                          |
+| `render`                  | both views, STEP and SVG             | What to render, see below                                                                                                                                                                                                                                                                                       |
 
 ### Species
 
@@ -218,7 +218,9 @@ The pins take 2 1/4", a full pin at the bottom and a half-size one at the top. T
 pdm run gates
 ```
 
-This runs ruff format and mdformat (on the README), ruff check, mypy (strict) and pytest, which requires 100% branch coverage. Each step also runs on its own: `pdm run fmt`, `lint`, `typecheck`, `test`.
+This runs ruff format and mdformat (on the READMEs), ruff check, mypy (strict) and pytest, which requires 100% branch coverage. Each step also runs on its own: `pdm run fmt`, `lint`, `typecheck`, `test`.
+
+After changing an example or how drawings look, render the gallery's drawings again with `pdm run gallery`. A test fails if an example is missing from the gallery or its drawings are.
 
 Source layout under `src/dovetail_designer/`:
 

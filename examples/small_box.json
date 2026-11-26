@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema/dovetail-designer.schema.json",
+  "width": "3",
+  "proud": "3/16",
+  "tail_board": { "thickness": "3/8", "species": "cherry" },
+  "pin_board": { "thickness": "3/8", "species": "cherry" },
+  "joint": { "type": "through" },
+  "layout": { "type": "even", "tails": 2, "pin_width": "3/8", "end_pins": "full" }
+}

@@ -26,8 +26,9 @@ def test_nothing_proud_means_no_chamfer() -> None:
     assert _chamfer(make_design()) == 0.0
 
 
-def test_default_is_a_sixteenth_when_it_fits() -> None:
-    assert _chamfer(make_design(proud=0.125, layout=_WIDE)) == approx(INCH / 16)
+def test_default_is_half_the_proud_when_it_fits() -> None:
+    assert _chamfer(make_design(proud=0.25, layout=_WIDE)) == approx(INCH / 8)
+    assert _chamfer(make_design(proud=0.1875, layout=_WIDE)) == approx(3 * INCH / 32)
 
 
 def test_default_shrinks_for_narrow_proud_ends() -> None:

@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
 
-from dovetail_designer.config.design import DEFAULT_CHAMFER
 from dovetail_designer.config.design import Design
 from dovetail_designer.config.length import Length
 from dovetail_designer.errors import DovetailError
@@ -11,6 +10,7 @@ if TYPE_CHECKING:
 
 FIT_RATIO = 0.45
 PROUD_RATIO = 0.9
+DEFAULT_RATIO = 0.5
 
 
 def _narrowest(design: Design, frame: JointFrame, layout: PinLayout) -> tuple[float, str]:
@@ -33,8 +33,9 @@ def proud_chamfer(design: Design, frame: JointFrame, layout: PinLayout) -> Lengt
     Chamfers on both sides of a proud end must not meet, so none can be more than
     ``FIT_RATIO`` of the narrowest proud end's width, and a chamfer as deep as the proud
     would leave nothing to cut from, so none can be more than ``PROUD_RATIO`` of it. Left
-    out of the config, the chamfer is 1/16", made smaller if either limit needs it and
-    rounded down to a size that prints exactly; given, it must fit within both.
+    out of the config, the chamfer is ``DEFAULT_RATIO`` of the proud, made smaller if a
+    narrow end needs it and rounded down to a size that prints exactly; given, it must
+    fit within both limits.
 
     Args:
         design: The design.
@@ -58,7 +59,7 @@ def proud_chamfer(design: Design, frame: JointFrame, layout: PinLayout) -> Lengt
         (Length(design.proud * PROUD_RATIO).rounded_down(units), "inside the proud"),
     )
     if design.chamfer is None:
-        return Length(min(DEFAULT_CHAMFER, limit))
+        return Length(min(Length(design.proud * DEFAULT_RATIO).rounded_down(units), limit))
     if design.chamfer > limit:
         raise DovetailError(
             f"a {design.chamfer.format(units)} chamfer doesn't fit {reason}; use at most "
@@ -67,4 +68,4 @@ def proud_chamfer(design: Design, frame: JointFrame, layout: PinLayout) -> Lengt
     return design.chamfer
 
 
-__all__ = ["FIT_RATIO", "PROUD_RATIO", "proud_chamfer"]
+__all__ = ["DEFAULT_RATIO", "FIT_RATIO", "PROUD_RATIO", "proud_chamfer"]

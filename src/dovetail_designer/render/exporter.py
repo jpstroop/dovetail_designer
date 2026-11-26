@@ -1,6 +1,8 @@
 from collections.abc import Iterable
 from functools import partial
 from pathlib import Path
+from xml.etree.ElementTree import Element
+from xml.etree.ElementTree import SubElement
 from xml.etree.ElementTree import parse
 from xml.etree.ElementTree import register_namespace
 
@@ -30,9 +32,14 @@ _INKSCAPE_NAMESPACE = "http://www.inkscape.org/namespaces/inkscape"
 _TAIL_LAYER = "tail-board"
 _PIN_LAYER = "pin-board"
 _LAYOUT_LAYER = "layout"
+_PAPER_LAYER = "background"
+_PAPER = "#ffffff"
+_SODIPODI_NAMESPACE = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+_LOCKED = f"{{{_SODIPODI_NAMESPACE}}}insensitive"
 
 register_namespace("", _SVG_NAMESPACE)
 register_namespace("inkscape", _INKSCAPE_NAMESPACE)
+register_namespace("sodipodi", _SODIPODI_NAMESPACE)
 
 
 def _write_svg(assembly: Compound, path: Path) -> bool:
@@ -49,25 +56,36 @@ def _write_svg(assembly: Compound, path: Path) -> bool:
     drawing.add_shape(visible, layer="visible")
     drawing.add_shape(hidden, layer="hidden")
     drawing.write(path)
+    _finish_drawing(path, None, ())
     return True
 
 
-def _mark_layers(path: Path, layers: Iterable[str]) -> None:
-    names = set(layers)
+def _finish_drawing(path: Path, wrapper_label: str | None, layers: Iterable[str]) -> None:
     tree = parse(path)
+    root = tree.getroot()
     group = f"{{{_SVG_NAMESPACE}}}g"
     mode = f"{{{_INKSCAPE_NAMESPACE}}}groupmode"
     label = f"{{{_INKSCAPE_NAMESPACE}}}label"
-    wrapper = tree.getroot().find(group)
-    if wrapper is None:
-        raise DovetailError(f"{path} has no drawing group to mark as a layer")
-    wrapper.set(mode, "layer")
-    wrapper.set(label, _LAYOUT_LAYER)
-    for layer in wrapper.iter(group):
-        name = layer.get("id")
-        if name in names:
-            layer.set(mode, "layer")
-            layer.set(label, name)
+    if wrapper_label is not None:
+        names = set(layers)
+        wrapper = root.find(group)
+        if wrapper is None:
+            raise DovetailError(f"{path} has no drawing group to mark as a layer")
+        wrapper.set(mode, "layer")
+        wrapper.set(label, wrapper_label)
+        for layer in wrapper.iter(group):
+            name = layer.get("id")
+            if name in names:
+                layer.set(mode, "layer")
+                layer.set(label, name)
+    x, y, width, height = root.get("viewBox", "").split()
+    paper = Element(group, {mode: "layer", label: _PAPER_LAYER, _LOCKED: "true"})
+    SubElement(
+        paper,
+        f"{{{_SVG_NAMESPACE}}}rect",
+        {"x": x, "y": y, "width": width, "height": height, "fill": _PAPER},
+    )
+    root.insert(0, paper)
     tree.write(path, encoding="utf-8", xml_declaration=True)
 
 
@@ -82,7 +100,7 @@ def _write_layout(view: LayoutView, path: Path) -> bool:
     drawing.add_shape(view.pins, layer=_PIN_LAYER)
     drawing.add_shape(view.dimensions, layer=DIMENSIONS_LABEL)
     drawing.write(path)
-    _mark_layers(path, (_TAIL_LAYER, _PIN_LAYER, DIMENSIONS_LABEL))
+    _finish_drawing(path, _LAYOUT_LAYER, (_TAIL_LAYER, _PIN_LAYER, DIMENSIONS_LABEL))
     return True
 
 

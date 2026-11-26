@@ -159,10 +159,12 @@ class Length(float):
             units: Units to display.
 
         Returns:
-            Text such as ``1 1/2"``, ``~3/16"`` or ``12.7 mm``.
+            Text such as ``1 1/2"``, ``~3/16"``, ``12.7 mm`` or ``18 mm``; millimeters show
+            a tenth only when the length is not a whole number.
         """
         if units is Units.MILLIMETER:
-            return f"{float(self):.1f} mm"
+            tenths = round(self * _TENTHS)
+            return f"{tenths // _TENTHS} mm" if tenths % _TENTHS == 0 else f"{tenths / _TENTHS} mm"
         inches = self / units.millimeters
         sixty_fourths = round(inches * _SIXTY_FOURTHS)
         prefix = "" if abs(sixty_fourths / _SIXTY_FOURTHS - inches) < 1e-6 else "~"

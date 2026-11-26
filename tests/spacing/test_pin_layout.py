@@ -30,7 +30,7 @@ def test_rejects_pins_that_fill_the_span() -> None:
 def test_rejects_pins_that_leave_less_than_a_sixteenth_between_tails() -> None:
     plan = LayoutPlan(pin_widths=(5.0, 7.0, 5.0), tail_weights=(1.0, 1.0))
     message = (
-        r"pin 2 is 7.0 mm at the baseline, which leaves 1.0 mm between the tails at the end "
+        r"pin 2 is 7 mm at the baseline, which leaves 1 mm between the tails at the end "
         r"of the tail board; make it at least 7.6 mm at the baseline to leave 1.6 mm"
     )
     with raises(DovetailError, match=message):
@@ -41,7 +41,7 @@ def test_the_gap_is_measured_at_the_end_of_proud_tails() -> None:
     plan = LayoutPlan(pin_widths=(8.0, 8.0, 8.0), tail_weights=(1.0, 1.0))
     layout = PinLayout.resolve(plan, 0.0, 100.0, 3.0, 3.0, Units.MILLIMETER)
     assert layout.inset == 3.0
-    with raises(DovetailError, match=r"pin 2 is 8.0 mm .* leaves 0.0 mm between the tails"):
+    with raises(DovetailError, match=r"pin 2 is 8 mm .* leaves 0 mm between the tails"):
         PinLayout.resolve(plan, 0.0, 100.0, 3.0, 4.5, Units.MILLIMETER)
 
 

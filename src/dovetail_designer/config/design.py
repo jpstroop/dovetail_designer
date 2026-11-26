@@ -20,7 +20,6 @@ from dovetail_designer.config.units import Units
 
 _EXPLODE_RATIO = 0.25
 TAIL_SPECIES = "maple"
-DEFAULT_CHAMFER = Length(Units.INCH.millimeters / 16)
 PIN_SPECIES = "walnut"
 
 
@@ -34,8 +33,8 @@ class Design(ConfigModel):
             depth.
         proud: How far exposed tails and pins stand proud of the mating board's face.
         chamfer: 45 degree chamfer around each proud end, less than ``proud`` and small
-            enough for the narrowest proud end; leave it out for 1/16", made smaller if the
-            proud or a narrow end needs it, and 0 for none.
+            enough for the narrowest proud end; leave it out for half the proud, made
+            smaller if a narrow end needs it, and 0 for none.
         tail_board: The board the tails are cut on; 3/4" maple if left out.
         pin_board: The board the pins are cut on; 3/4" walnut if left out.
         joint: Joint type; a through dovetail if left out.
@@ -101,4 +100,4 @@ class Design(ConfigModel):
         return self.width * _EXPLODE_RATIO if gap is None else gap
 
 
-__all__ = ["DEFAULT_CHAMFER", "PIN_SPECIES", "TAIL_SPECIES", "Design"]
+__all__ = ["PIN_SPECIES", "TAIL_SPECIES", "Design"]

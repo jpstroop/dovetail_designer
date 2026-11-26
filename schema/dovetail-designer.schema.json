@@ -634,7 +634,7 @@
         }
       ],
       "default": null,
-      "description": "45 degree chamfer around each proud end, less than `proud` and small enough for the narrowest proud end; leave it out for 1/16\", made smaller if the proud or a narrow end needs it, and 0 for none.",
+      "description": "45 degree chamfer around each proud end, less than `proud` and small enough for the narrowest proud end; leave it out for half the proud, made smaller if a narrow end needs it, and 0 for none.",
       "title": "Chamfer"
     },
     "tail_board": {
