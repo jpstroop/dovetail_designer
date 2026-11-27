@@ -3,22 +3,42 @@ from pytest import mark
 from pytest import raises
 
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.joint import Joint
-from dovetail_designer.config.london_layout import LondonLayout
-from dovetail_designer.config.mitered_joint import MiteredJoint
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import Joint
+from dovetail_designer.config.joints import MiteredJoint
+from dovetail_designer.config.joints import ThroughJoint
+from dovetail_designer.config.layouts import LondonLayout
 from dovetail_designer.config.species import SPECIES
-from dovetail_designer.config.through_joint import ThroughJoint
 from dovetail_designer.errors import DovetailError
-from dovetail_designer.geometry.corner import BoardShape
-from dovetail_designer.geometry.corner import Corner
 from dovetail_designer.geometry.corner_builder import EXTENSION_RATIO
+from dovetail_designer.geometry.corner_builder import BoardShape
+from dovetail_designer.geometry.corner_builder import Corner
 from dovetail_designer.geometry.corner_builder import _box
 from dovetail_designer.geometry.corner_builder import _chamfer_ends
 from dovetail_designer.geometry.corner_builder import build_corner
 from dovetail_designer.geometry.joint_frame import JointFrame
 from tests.factories import inches
 from tests.factories import make_design
+
+
+def test_exploded_moves_only_the_tail_board() -> None:
+    design = make_design()
+    frame, layout = JointFrame.layout(design)
+    corner = build_corner(design, frame, layout)
+    exploded = corner.exploded(10.0)
+    assert approx(-10.0) == exploded.tail_board.bounding_box().min.X
+    assert exploded.pin_board is corner.pin_board
+    assert exploded.tail_board.label == "tail board"
+
+
+def test_compound_holds_both_boards() -> None:
+    design = make_design()
+    frame, layout = JointFrame.layout(design)
+    corner = build_corner(design, frame, layout)
+    labels = [child.label for child in corner.compound().children]
+    assert labels == ["tail board", "pin board"]
+    assert corner.tail_board.parent is None
+
 
 _JOINTS: list[Joint] = [
     ThroughJoint(),

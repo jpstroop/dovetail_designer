@@ -3,13 +3,13 @@ from collections import Counter
 from pytest import approx
 
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.london_layout import LondonLayout
-from dovetail_designer.config.units import Units
-from dovetail_designer.drawing.dimension import Dimension
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.layouts import LondonLayout
+from dovetail_designer.config.length import Units
 from dovetail_designer.drawing.dimension_plan import FONT_RATIO
+from dovetail_designer.drawing.dimension_plan import Dimension
 from dovetail_designer.drawing.dimension_plan import DimensionPlan
-from dovetail_designer.drawing.note import Note
+from dovetail_designer.drawing.dimension_plan import Note
 from dovetail_designer.geometry.joint_frame import JointFrame
 from tests.factories import INCH
 from tests.factories import inches

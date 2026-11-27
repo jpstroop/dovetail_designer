@@ -1,6 +1,6 @@
 from typer import echo
 
-from dovetail_designer.config.json_dict import JsonDict
+from dovetail_designer.config.base import JsonDict
 from dovetail_designer.wizard.config_draft import ConfigDraft
 from dovetail_designer.wizard.prompts import choose
 

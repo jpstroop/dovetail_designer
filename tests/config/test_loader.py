@@ -3,12 +3,12 @@ from pathlib import Path
 from pytest import approx
 from pytest import raises
 
-from dovetail_designer.config.even_layout import EvenLayout
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import ThroughJoint
+from dovetail_designer.config.layouts import EvenLayout
+from dovetail_designer.config.layouts import LondonLayout
+from dovetail_designer.config.length import Units
 from dovetail_designer.config.loader import load_design
-from dovetail_designer.config.london_layout import LondonLayout
-from dovetail_designer.config.through_joint import ThroughJoint
-from dovetail_designer.config.units import Units
 from dovetail_designer.errors import DovetailError
 
 _INCH_CONFIG = """

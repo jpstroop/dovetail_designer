@@ -13,9 +13,9 @@ from build123d import Wire
 
 from dovetail_designer.config.design import Design
 from dovetail_designer.config.species import species_color
-from dovetail_designer.drawing.dimension import Dimension
+from dovetail_designer.drawing.dimension_plan import Anchor
+from dovetail_designer.drawing.dimension_plan import Dimension
 from dovetail_designer.drawing.dimension_plan import DimensionPlan
-from dovetail_designer.drawing.note import Anchor
 from dovetail_designer.geometry.joint_frame import JointFrame
 from dovetail_designer.geometry.joint_sections import JointSections
 from dovetail_designer.spacing.pin_layout import PinLayout

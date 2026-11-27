@@ -6,10 +6,10 @@ from ocp_vscode import Camera
 from ocp_vscode import show
 
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.view import View
+from dovetail_designer.config.design import View
 from dovetail_designer.drawing.layout_view import DIMENSIONS_LABEL
 from dovetail_designer.drawing.layout_view import LayoutView
-from dovetail_designer.geometry.corner import Corner
+from dovetail_designer.geometry.corner_builder import Corner
 from dovetail_designer.render.viewer_server import VIEWER_PORT
 
 _VIEW_SPACING_RATIO = 1.5

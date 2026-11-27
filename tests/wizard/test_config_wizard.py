@@ -8,9 +8,9 @@ from dovetail_designer import cli
 from dovetail_designer.cli import RENDERS
 from dovetail_designer.cli import app
 from dovetail_designer.config import schema
+from dovetail_designer.config.length import Units
 from dovetail_designer.config.loader import load_design
 from dovetail_designer.config.schema import SCHEMA_FILE
-from dovetail_designer.config.units import Units
 from dovetail_designer.errors import DovetailError
 from dovetail_designer.render import viewer
 

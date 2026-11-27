@@ -4,17 +4,56 @@ from dataclasses import dataclass
 from itertools import pairwise
 from math import copysign
 from math import hypot
+from typing import Literal
 
 from dovetail_designer.config.design import Design
 from dovetail_designer.config.length import Length
-from dovetail_designer.config.units import Units
-from dovetail_designer.drawing.dimension import Dimension
-from dovetail_designer.drawing.dimension import Point
-from dovetail_designer.drawing.note import Anchor
-from dovetail_designer.drawing.note import Note
+from dovetail_designer.config.length import Units
 from dovetail_designer.geometry.joint_frame import JointFrame
 from dovetail_designer.geometry.proud_chamfer import proud_chamfer
 from dovetail_designer.spacing.pin_layout import PinLayout
+
+type Point = tuple[float, float]
+
+
+@dataclass(frozen=True, slots=True)
+class Dimension:
+    """A labeled measurement between two points of the layout drawing.
+
+    The drawing's ``u`` axis runs across the pin board's thickness, with the pin board's
+    outside face at ``u = 0`` and the tail board to the left; ``v`` runs up the width.
+
+    Attributes:
+        start: First measured point.
+        end: Second measured point.
+        offset: Distance from the measured points to the dimension line; positive is to
+            the right when looking from ``start`` to ``end``.
+        label: Text shown on the dimension line.
+    """
+
+    start: Point
+    end: Point
+    offset: float
+    label: str
+
+
+type Anchor = Literal["start", "middle", "end"]
+
+
+@dataclass(frozen=True, slots=True)
+class Note:
+    """A line of text on the layout drawing.
+
+    Attributes:
+        position: Where the text sits, in drawing coordinates; vertically it is the center.
+        text: The text.
+        anchor: Which part of the text is at ``position``: its start, middle or end.
+    """
+
+    position: Point
+    text: str
+    anchor: Anchor = "middle"
+
 
 FONT_RATIO = 1 / 50
 _GLYPH_WIDTH = 0.62
@@ -146,4 +185,4 @@ class DimensionPlan:
         return DimensionPlan(font_size=font_size, dimensions=dimensions, notes=(*labels, *notes))
 
 
-__all__ = ["FONT_RATIO", "DimensionPlan"]
+__all__ = ["FONT_RATIO", "Anchor", "Dimension", "DimensionPlan", "Note", "Point"]

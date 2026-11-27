@@ -1,7 +1,10 @@
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from build123d import Color
+from build123d import Compound
 from build123d import Face
+from build123d import Location
 from build123d import Solid
 from build123d import Vector
 from build123d import Wire
@@ -9,13 +12,50 @@ from build123d import Wire
 from dovetail_designer.config.design import Design
 from dovetail_designer.config.species import species_color
 from dovetail_designer.errors import DovetailError
-from dovetail_designer.geometry.corner import BoardShape
-from dovetail_designer.geometry.corner import Corner
 from dovetail_designer.geometry.joint_frame import JointFrame
 from dovetail_designer.geometry.joint_sections import JointSections
 from dovetail_designer.geometry.joint_sections import Section
 from dovetail_designer.geometry.proud_chamfer import proud_chamfer
 from dovetail_designer.spacing.pin_layout import PinLayout
+
+type BoardShape = Solid | Compound
+
+
+@dataclass(frozen=True, slots=True)
+class Corner:
+    """The two finished boards of a dovetail corner, labeled and colored.
+
+    Attributes:
+        tail_board: The tail board.
+        pin_board: The pin board.
+    """
+
+    tail_board: BoardShape
+    pin_board: BoardShape
+
+    def exploded(self, gap: float) -> Corner:
+        """Return a copy with the tail board pulled away along its assembly direction.
+
+        Args:
+            gap: Distance to move the tail board, in millimeters.
+
+        Returns:
+            The exploded corner.
+        """
+        return Corner(self.tail_board.moved(Location((-gap, 0.0, 0.0))), self.pin_board)
+
+    def compound(self, *extras: Compound) -> Compound:
+        """Return both boards as one assembly, for export or display.
+
+        Args:
+            *extras: Further shapes to include, such as dimensions.
+
+        Returns:
+            The assembly.
+        """
+        boards = (self.tail_board.moved(Location()), self.pin_board.moved(Location()))
+        return Compound(children=[*boards, *extras])
+
 
 EXTENSION_RATIO = 0.6
 _ON_PLANE = 1e-6
@@ -112,4 +152,4 @@ def build_corner(design: Design, frame: JointFrame, layout: PinLayout) -> Corner
     )
 
 
-__all__ = ["EXTENSION_RATIO", "build_corner"]
+__all__ = ["EXTENSION_RATIO", "BoardShape", "Corner", "build_corner"]

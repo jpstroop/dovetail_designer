@@ -3,6 +3,31 @@ from inspect import cleandoc
 from re import Pattern
 from re import compile
 
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import JsonValue
+
+type JsonDict = dict[str, JsonValue]
+
+
+_NAMED_GROUP: Pattern[str] = compile(r"\(\?P<\w+>")
+
+
+def json_pattern(pattern: Pattern[str]) -> str:
+    """Turn a full-match Python regex into a JSON Schema ``pattern``.
+
+    Named groups become plain groups, since Python and JSON Schema spell them differently,
+    and the pattern is anchored because JSON Schema patterns match anywhere in the text.
+
+    Args:
+        pattern: A regex used with ``fullmatch``.
+
+    Returns:
+        The equivalent JSON Schema pattern.
+    """
+    return f"^{_NAMED_GROUP.sub('(?:', pattern.pattern)}$"
+
+
 _SECTION = "Attributes:"
 _ENTRY: Pattern[str] = compile(r"    (?P<name>\w+): (?P<text>.*)")
 _CONTINUATION = "        "
@@ -54,4 +79,31 @@ class AttributeDocs:
         )
 
 
-__all__ = ["AttributeDocs"]
+def _describe(schema: JsonDict, model: type[BaseModel]) -> None:
+    summary = AttributeDocs.of(model.__doc__).summary
+    if summary:
+        schema["description"] = summary
+    descriptions: dict[str, str] = {}
+    for base in reversed(model.__mro__):
+        if issubclass(base, ConfigModel):
+            descriptions.update(AttributeDocs.of(base.__dict__.get("__doc__")).attributes)
+    properties = schema.get("properties")
+    if not isinstance(properties, dict):
+        return
+    for name, field in model.model_fields.items():
+        described = properties.get(field.alias or name)
+        if isinstance(described, dict) and name in descriptions:
+            described["description"] = descriptions[name]
+
+
+class ConfigModel(BaseModel):
+    """Base for config models: immutable and strict about unknown fields.
+
+    Each model's JSON Schema takes its description, and its fields' descriptions, from
+    the model's docstring and those of its config base classes.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", json_schema_extra=_describe)
+
+
+__all__ = ["AttributeDocs", "ConfigModel", "JsonDict", "json_pattern"]

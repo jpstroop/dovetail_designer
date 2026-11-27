@@ -2,8 +2,8 @@ from pytest import approx
 from pytest import raises
 
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.even_layout import EvenLayout
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.layouts import EvenLayout
 from dovetail_designer.config.length import Length
 from dovetail_designer.errors import DovetailError
 from dovetail_designer.geometry.joint_frame import JointFrame

@@ -2,10 +2,59 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from dovetail_designer.config.length import Length
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.length import Units
 from dovetail_designer.errors import DovetailError
-from dovetail_designer.spacing.layout_plan import LayoutPlan
-from dovetail_designer.spacing.pin import Pin
+
+
+@dataclass(frozen=True, slots=True)
+class Pin:
+    """One pin, located by its baseline edges along the joint width.
+
+    An end pin's outer side runs straight along the board edge; every other side is sloped.
+
+    Attributes:
+        low: Lower edge at the baseline, in millimeters from the bottom of the board.
+        high: Upper edge at the baseline, in millimeters from the bottom of the board.
+        straight_low: Whether the lower side is straight (a bottom end pin).
+        straight_high: Whether the upper side is straight (a top end pin).
+    """
+
+    low: float
+    high: float
+    straight_low: bool = False
+    straight_high: bool = False
+
+    @property
+    def width(self) -> float:
+        """Width at the baseline."""
+        return self.high - self.low
+
+    def edges_at(self, inset: float) -> tuple[float, float]:
+        """Lower and upper edges where each sloped side has moved inward by ``inset``.
+
+        Args:
+            inset: Inward offset of each sloped side.
+
+        Returns:
+            The lower and upper edges.
+        """
+        low = self.low if self.straight_low else self.low + inset
+        high = self.high if self.straight_high else self.high - inset
+        return low, high
+
+
+@dataclass(frozen=True, slots=True)
+class LayoutPlan:
+    """Pin widths and relative tail sizes, before they are fitted to the board.
+
+    Attributes:
+        pin_widths: Width of each pin at the baseline, bottom to top, end pins included.
+        tail_weights: Relative width of each tail at the baseline, bottom to top.
+    """
+
+    pin_widths: tuple[float, ...]
+    tail_weights: tuple[float, ...]
+
 
 MIN_GAP = Length(Units.INCH.millimeters / 16)
 _SAME = 1e-9
@@ -87,4 +136,4 @@ class PinLayout:
         return PinLayout(pins=tuple(pins), inset=inset)
 
 
-__all__ = ["MIN_GAP", "PinLayout"]
+__all__ = ["MIN_GAP", "LayoutPlan", "Pin", "PinLayout"]

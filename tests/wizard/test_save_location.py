@@ -5,10 +5,10 @@ from pytest import MonkeyPatch
 from pytest import mark
 from pytest import raises
 
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.london_layout import LondonLayout
-from dovetail_designer.config.mitered_joint import MiteredJoint
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import MiteredJoint
+from dovetail_designer.config.layouts import LondonLayout
+from dovetail_designer.config.length import Units
 from dovetail_designer.wizard import save_location
 from dovetail_designer.wizard.save_location import DESIGNS
 from dovetail_designer.wizard.save_location import _as_path

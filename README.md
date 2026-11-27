@@ -231,6 +231,8 @@ Source layout under `src/dovetail_designer/`:
 - `wizard/` – the questions behind `new`
 - `cli.py` – the `dovetail-designer` command (`dd` for short)
 
+Each module holds one concept: its main type or function together with the small types that exist to support it, such as the enums, aliases and value types it uses and the members of a union. For example, `config/joints.py` holds the three joint models and the `Joint` union over them. Split a module when it passes about 300 lines or starts to hold two unrelated concepts. Tests mirror the modules, one test file per module.
+
 `stubs/` holds type stubs for dependencies that ship no type information, so mypy can check calls into them strictly. `pyproject.toml` points mypy at it with `mypy_path`. Today it has one, `stubs/ocp_vscode/`, covering only the parts of `ocp_vscode` this project calls (`show`, `status`, `Camera`). Nothing checks a stub against the library, so when you upgrade `ocp_vscode` or start using more of it, update the stub to match its real signatures.
 
 ## License

@@ -1,13 +1,59 @@
 from pytest import approx
 from pytest import raises
 
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.mitered_joint import MiteredJoint
-from dovetail_designer.config.render_options import RenderOptions
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.design import Board
+from dovetail_designer.config.design import ExportFormat
+from dovetail_designer.config.design import RenderOptions
+from dovetail_designer.config.design import View
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import MiteredJoint
+from dovetail_designer.config.length import Length
+from dovetail_designer.config.length import Units
 from tests.factories import INCH
 from tests.factories import inches
 from tests.factories import make_design
+
+
+def test_board_valid_board() -> None:
+    board = Board(thickness=Length(12.0), species="cherry")
+    assert board.thickness == 12.0
+    assert Board(thickness=Length(12.0)).species is None
+
+
+def test_board_rejects_zero_thickness() -> None:
+    with raises(ValueError, match=r"(?s)thickness.*must be greater than zero"):
+        Board(thickness=Length(0.0))
+
+
+def test_board_rejects_unknown_species() -> None:
+    with raises(ValueError, match="unknown species"):
+        Board(thickness=Length(12.0), species="unobtanium")
+
+
+def test_board_thickness_defaults_to_three_quarters() -> None:
+    assert Board().thickness == approx(19.05)
+
+
+def test_render_options_defaults() -> None:
+    options = RenderOptions()
+    assert options.views == (View.ASSEMBLED, View.EXPLODED)
+    assert options.exports == (ExportFormat.STEP, ExportFormat.SVG)
+    assert options.explode_gap is None
+
+
+def test_render_options_rejects_no_views() -> None:
+    with raises(ValueError, match="at least 1 item"):
+        RenderOptions(views=())
+
+
+def test_render_options_rejects_zero_gap() -> None:
+    with raises(ValueError, match=r"(?s)explode_gap.*must be greater than zero"):
+        RenderOptions(explode_gap=Length(0.0))
+
+
+def test_render_options_stl_is_not_an_export() -> None:
+    with raises(ValueError, match=r"(?s)exports\.0.*'step' or 'svg'"):
+        RenderOptions.model_validate({"exports": ["stl"]})
 
 
 def test_defaults() -> None:

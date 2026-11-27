@@ -1,14 +1,14 @@
 from typer import confirm
 from typer import echo
 
-from dovetail_designer.config.board import Board
+from dovetail_designer.config.base import JsonDict
 from dovetail_designer.config.design import PIN_SPECIES
 from dovetail_designer.config.design import TAIL_SPECIES
-from dovetail_designer.config.json_dict import JsonDict
+from dovetail_designer.config.design import Board
+from dovetail_designer.config.length import Units
 from dovetail_designer.config.slope import Slope
 from dovetail_designer.config.species import SPECIES
 from dovetail_designer.config.species import species_color
-from dovetail_designer.config.units import Units
 from dovetail_designer.errors import DovetailError
 from dovetail_designer.geometry.joint_frame import JointFrame
 from dovetail_designer.geometry.proud_chamfer import proud_chamfer

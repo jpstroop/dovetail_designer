@@ -1,8 +1,8 @@
 from pytest import approx
 
-from dovetail_designer.config.even_layout import EvenLayout
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.mitered_joint import MiteredJoint
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import MiteredJoint
+from dovetail_designer.config.layouts import EvenLayout
 from dovetail_designer.geometry.joint_frame import JointFrame
 from tests.factories import INCH
 from tests.factories import inches

@@ -1,10 +1,30 @@
+from typing import Annotated
 from typing import Literal
 from typing import Self
 
+from pydantic import Field
 from pydantic import model_validator
 
-from dovetail_designer.config.config_model import ConfigModel
+from dovetail_designer.config.base import ConfigModel
 from dovetail_designer.config.length import PositiveLength
+
+
+class ThroughJoint(ConfigModel):
+    """Through dovetail: tails and pins both show on the outside faces."""
+
+    type: Literal["through"] = "through"
+
+
+class HalfBlindJoint(ConfigModel):
+    """Half-blind dovetail: the tails stop short of the pin board's outside face.
+
+    Attributes:
+        lap: Solid thickness left on the pin board in front of the tails; thinner than
+            the pin board.
+    """
+
+    type: Literal["half_blind"] = "half_blind"
+    lap: PositiveLength
 
 
 class MiteredJoint(ConfigModel):
@@ -26,4 +46,6 @@ class MiteredJoint(ConfigModel):
         return self
 
 
-__all__ = ["MiteredJoint"]
+type Joint = Annotated[ThroughJoint | HalfBlindJoint | MiteredJoint, Field(discriminator="type")]
+
+__all__ = ["HalfBlindJoint", "Joint", "MiteredJoint", "ThroughJoint"]

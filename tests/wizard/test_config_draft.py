@@ -3,7 +3,7 @@ from pytest import MonkeyPatch
 from pytest import approx
 from pytest import raises
 
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.length import Units
 from dovetail_designer.errors import DovetailError
 from dovetail_designer.wizard.config_draft import ConfigDraft
 from tests.wizard.script import script

@@ -4,9 +4,9 @@ from xml.etree.ElementTree import parse
 from pytest import raises
 
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.export_format import ExportFormat
-from dovetail_designer.config.render_options import RenderOptions
-from dovetail_designer.config.view import View
+from dovetail_designer.config.design import ExportFormat
+from dovetail_designer.config.design import RenderOptions
+from dovetail_designer.config.design import View
 from dovetail_designer.drawing.layout_view import LayoutView
 from dovetail_designer.errors import DovetailError
 from dovetail_designer.geometry.corner_builder import build_corner

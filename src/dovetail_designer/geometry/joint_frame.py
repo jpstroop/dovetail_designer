@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.layout_defaults import LayoutDefaults
-from dovetail_designer.config.mitered_joint import MiteredJoint
-from dovetail_designer.config.through_joint import ThroughJoint
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import MiteredJoint
+from dovetail_designer.config.joints import ThroughJoint
+from dovetail_designer.config.layouts import LayoutDefaults
 from dovetail_designer.geometry.proud_chamfer import proud_chamfer
 from dovetail_designer.spacing.pin_layout import PinLayout
 

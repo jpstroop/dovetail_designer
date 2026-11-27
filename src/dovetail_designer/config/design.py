@@ -1,22 +1,75 @@
+from enum import StrEnum
 from typing import Self
 
 from pydantic import ConfigDict
 from pydantic import Field
+from pydantic import field_validator
 from pydantic import model_validator
 
-from dovetail_designer.config.board import Board
-from dovetail_designer.config.config_model import ConfigModel
-from dovetail_designer.config.even_layout import EvenLayout
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.joint import Joint
-from dovetail_designer.config.layout import Layout
+from dovetail_designer.config.base import ConfigModel
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import Joint
+from dovetail_designer.config.joints import MiteredJoint
+from dovetail_designer.config.joints import ThroughJoint
+from dovetail_designer.config.layouts import EvenLayout
+from dovetail_designer.config.layouts import Layout
 from dovetail_designer.config.length import Length
 from dovetail_designer.config.length import PositiveLength
-from dovetail_designer.config.mitered_joint import MiteredJoint
-from dovetail_designer.config.render_options import RenderOptions
+from dovetail_designer.config.length import Units
 from dovetail_designer.config.slope import Slope
-from dovetail_designer.config.through_joint import ThroughJoint
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.species import species_color
+
+
+class Board(ConfigModel):
+    """One of the two boards meeting at the corner.
+
+    Attributes:
+        thickness: Board thickness; 3/4" if left out.
+        species: Wood species or ``#rrggbb`` color; leave it out for the default (maple
+            tails, walnut pins).
+    """
+
+    thickness: PositiveLength = Length(0.75 * Units.INCH.millimeters)
+    species: str | None = None
+
+    @field_validator("species")
+    @classmethod
+    def _known_species(cls, species: str | None) -> str | None:
+        if species is not None:
+            species_color(species)
+        return species
+
+
+class View(StrEnum):
+    """How the two boards are placed relative to each other."""
+
+    ASSEMBLED = "assembled"
+    EXPLODED = "exploded"
+
+
+class ExportFormat(StrEnum):
+    """File formats a render can write."""
+
+    STEP = "step"
+    SVG = "svg"
+
+
+class RenderOptions(ConfigModel):
+    """What to render and which files to write.
+
+    Attributes:
+        views: Which views to render: ``"assembled"``, ``"exploded"`` (the tail board pulled
+            away), or both.
+        explode_gap: Distance the tail board is pulled away in the exploded view;
+            leave it out for a quarter of the joint width.
+        exports: Which files to write: ``"step"`` for CAD, ``"svg"`` for drawings, including
+            the dimensioned layout, or both.
+    """
+
+    views: tuple[View, ...] = Field(default=(View.ASSEMBLED, View.EXPLODED), min_length=1)
+    explode_gap: PositiveLength | None = None
+    exports: tuple[ExportFormat, ...] = (ExportFormat.STEP, ExportFormat.SVG)
+
 
 _EXPLODE_RATIO = 0.25
 TAIL_SPECIES = "maple"
@@ -102,4 +155,12 @@ class Design(ConfigModel):
         return self.width * _EXPLODE_RATIO if gap is None else gap
 
 
-__all__ = ["PIN_SPECIES", "TAIL_SPECIES", "Design"]
+__all__ = [
+    "PIN_SPECIES",
+    "TAIL_SPECIES",
+    "Board",
+    "Design",
+    "ExportFormat",
+    "RenderOptions",
+    "View",
+]

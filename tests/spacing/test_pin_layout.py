@@ -1,12 +1,25 @@
 from pytest import approx
 from pytest import raises
 
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.length import Units
 from dovetail_designer.errors import DovetailError
-from dovetail_designer.spacing.layout_plan import LayoutPlan
-from dovetail_designer.spacing.pin import Pin
 from dovetail_designer.spacing.pin_layout import MIN_GAP
+from dovetail_designer.spacing.pin_layout import LayoutPlan
+from dovetail_designer.spacing.pin_layout import Pin
 from dovetail_designer.spacing.pin_layout import PinLayout
+
+
+def test_width() -> None:
+    assert Pin(2.0, 7.0).width == 5.0
+
+
+def test_sloped_sides_move_inward() -> None:
+    assert Pin(10.0, 20.0).edges_at(2.0) == (12.0, 18.0)
+
+
+def test_straight_sides_stay_put() -> None:
+    assert Pin(0.0, 10.0, straight_low=True).edges_at(2.0) == (0.0, 8.0)
+    assert Pin(0.0, 10.0, straight_high=True).edges_at(2.0) == (2.0, 10.0)
 
 
 def test_tails_share_the_remaining_width_by_weight() -> None:

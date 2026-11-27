@@ -10,8 +10,8 @@ from pydantic_core.core_schema import CoreSchema
 from pydantic_core.core_schema import no_info_plain_validator_function
 from pydantic_core.core_schema import to_string_ser_schema
 
-from dovetail_designer.config.json_dict import JsonDict
-from dovetail_designer.config.json_pattern import json_pattern
+from dovetail_designer.config.base import JsonDict
+from dovetail_designer.config.base import json_pattern
 
 _RATIO: Pattern[str] = compile(r"\s*1\s*:\s*(?P<run>\d+(?:\.\d+)?)\s*")
 

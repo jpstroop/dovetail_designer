@@ -1,13 +1,13 @@
-from dovetail_designer.config.board import Board
+from dovetail_designer.config.design import Board
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.even_layout import EvenLayout
-from dovetail_designer.config.joint import Joint
-from dovetail_designer.config.layout import Layout
-from dovetail_designer.config.layout_defaults import LayoutDefaults
+from dovetail_designer.config.design import RenderOptions
+from dovetail_designer.config.joints import Joint
+from dovetail_designer.config.joints import ThroughJoint
+from dovetail_designer.config.layouts import EvenLayout
+from dovetail_designer.config.layouts import Layout
+from dovetail_designer.config.layouts import LayoutDefaults
 from dovetail_designer.config.length import Length
-from dovetail_designer.config.render_options import RenderOptions
-from dovetail_designer.config.through_joint import ThroughJoint
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.length import Units
 
 INCH = 25.4
 

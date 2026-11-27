@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from dovetail_designer.config.design import Design
 from dovetail_designer.config.length import UNITS_CONTEXT
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.length import Units
 from dovetail_designer.errors import DovetailError
 
 _VALUE_ERROR = "Value error, "

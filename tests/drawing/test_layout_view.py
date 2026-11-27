@@ -1,10 +1,10 @@
 from pytest import approx
 
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.half_blind_joint import HalfBlindJoint
-from dovetail_designer.config.mitered_joint import MiteredJoint
+from dovetail_designer.config.joints import HalfBlindJoint
+from dovetail_designer.config.joints import MiteredJoint
 from dovetail_designer.config.species import SPECIES
-from dovetail_designer.drawing.dimension import Dimension
+from dovetail_designer.drawing.dimension_plan import Dimension
 from dovetail_designer.drawing.dimension_plan import DimensionPlan
 from dovetail_designer.drawing.layout_view import DIMENSIONS_LABEL
 from dovetail_designer.drawing.layout_view import REACH_RATIO

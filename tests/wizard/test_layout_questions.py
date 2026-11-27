@@ -1,7 +1,7 @@
 from pytest import CaptureFixture
 from pytest import MonkeyPatch
 
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.length import Units
 from dovetail_designer.wizard.config_draft import ConfigDraft
 from dovetail_designer.wizard.layout_questions import ask_layout
 from tests.wizard.script import script

@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from enum import StrEnum
 from math import ceil
 from math import floor
 from math import gcd
@@ -15,9 +16,21 @@ from pydantic_core.core_schema import ValidationInfo
 from pydantic_core.core_schema import plain_serializer_function_ser_schema
 from pydantic_core.core_schema import with_info_plain_validator_function
 
-from dovetail_designer.config.json_dict import JsonDict
-from dovetail_designer.config.json_pattern import json_pattern
-from dovetail_designer.config.units import Units
+from dovetail_designer.config.base import JsonDict
+from dovetail_designer.config.base import json_pattern
+
+
+class Units(StrEnum):
+    """Unit system used for every length written in a config file."""
+
+    INCH = "in"
+    MILLIMETER = "mm"
+
+    @property
+    def millimeters(self) -> float:
+        """Number of millimeters in one of this unit."""
+        return 25.4 if self is Units.INCH else 1.0
+
 
 _TEXT: Pattern[str] = compile(
     r"\s*(?:(?:(?P<whole>\d+)(?:\s*-\s*|\s+))?(?P<num>\d+)\s*/\s*(?P<den>\d+)"
@@ -186,4 +199,4 @@ def _require_positive(length: Length) -> Length:
 
 type PositiveLength = Annotated[Length, AfterValidator(_require_positive)]
 
-__all__ = ["UNITS_CONTEXT", "Length", "PositiveLength"]
+__all__ = ["UNITS_CONTEXT", "Length", "PositiveLength", "Units"]

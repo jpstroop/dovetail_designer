@@ -4,13 +4,13 @@ from dataclasses import field
 from pydantic import JsonValue
 from pydantic import ValidationError
 
+from dovetail_designer.config.base import JsonDict
 from dovetail_designer.config.design import Design
-from dovetail_designer.config.json_dict import JsonDict
-from dovetail_designer.config.layout_defaults import LayoutDefaults
+from dovetail_designer.config.layouts import LayoutDefaults
 from dovetail_designer.config.length import UNITS_CONTEXT
 from dovetail_designer.config.length import Length
+from dovetail_designer.config.length import Units
 from dovetail_designer.config.loader import problems
-from dovetail_designer.config.units import Units
 from dovetail_designer.errors import DovetailError
 from dovetail_designer.geometry.joint_frame import JointFrame
 from dovetail_designer.wizard.prompts import Answer
