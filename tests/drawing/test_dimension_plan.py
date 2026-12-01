@@ -1,15 +1,18 @@
 from collections import Counter
+from itertools import pairwise
 
 from pytest import approx
 
 from dovetail_designer.config.design import Design
 from dovetail_designer.config.joints import HalfBlindJoint
 from dovetail_designer.config.layouts import LondonLayout
+from dovetail_designer.config.length import Length
 from dovetail_designer.config.length import Units
 from dovetail_designer.drawing.dimension_plan import FONT_RATIO
 from dovetail_designer.drawing.dimension_plan import Dimension
 from dovetail_designer.drawing.dimension_plan import DimensionPlan
 from dovetail_designer.drawing.dimension_plan import Note
+from dovetail_designer.drawing.dimension_plan import _spread
 from dovetail_designer.geometry.joint_frame import JointFrame
 from tests.factories import INCH
 from tests.factories import inches
@@ -74,7 +77,7 @@ def test_chains_sit_outside_the_drawing() -> None:
     assert all(item.offset < 0 for item in top)
 
 
-def test_cramped_labels_move_beside_a_second_column() -> None:
+def _cramped() -> DimensionPlan:
     layout = LondonLayout(tails=4, pin_width=inches(0.25), end_pin_width=inches(0.375))
     design = make_design(
         width=4.5,
@@ -83,7 +86,11 @@ def test_cramped_labels_move_beside_a_second_column() -> None:
         layout=layout,
         joint=HalfBlindJoint(lap=inches(0.25)),
     )
-    plan = _plan(design)
+    return _plan(design)
+
+
+def test_cramped_labels_move_beside_a_second_column() -> None:
+    plan = _cramped()
     unlabeled = [item for item in plan.dimensions if not item.label]
     beside = _beside(plan)
     assert len(unlabeled) == len(beside)
@@ -92,6 +99,41 @@ def test_cramped_labels_move_beside_a_second_column() -> None:
     overall = plan.dimensions[-1]
     assert overall.label == '4 1/2"'
     assert overall.offset > max(item.offset for item in _at_u(plan, -0.25 * INCH))
+
+
+def test_running_distances_measure_each_inner_edge_from_the_top() -> None:
+    design = make_design()
+    frame, layout = JointFrame.layout(design)
+    plan = DimensionPlan.of(design, frame, layout)
+    width = 6 * INCH
+    left = [item for item in plan.ordinates if item.note.anchor == "end"]
+    right = [item for item in plan.ordinates if item.note.anchor == "start"]
+    baseline_edges = sorted(edge for pin in layout.pins for edge in (pin.low, pin.high))[1:-1]
+    assert [item.leader[0][1] for item in left] == approx(baseline_edges)
+    assert [item.note.text for item in left] == [
+        Length(width - edge).format(Units.INCH) for edge in baseline_edges
+    ]
+    assert len(right) == len(baseline_edges)
+    assert all(item.leader[0][0] < -0.75 * INCH and item.note.position[0] < 0 for item in left)
+    assert all(item.note.position[0] > item.leader[0][0] > 0 for item in right)
+    reach = max(item.note.position[0] for item in right)
+    assert plan.dimensions[-1].offset > reach
+
+
+def test_crowded_running_distances_spread_apart_with_bent_leaders() -> None:
+    plan = _cramped()
+    right = [item for item in plan.ordinates if item.note.anchor == "start"]
+    heights = [item.note.position[1] for item in right]
+    gaps = [high - low for low, high in pairwise(heights)]
+    assert min(gaps) >= plan.font_size * 1.3 - 1e-6
+    bent = [item for item in right if item.leader[0][1] != approx(item.leader[-1][1])]
+    assert bent
+    assert all(item.leader[-1][1] == approx(item.note.position[1]) for item in right)
+
+
+def test_spread_keeps_free_labels_and_centers_crowded_ones() -> None:
+    assert _spread((0.0, 5.0), 1.0) == approx([0.0, 5.0])
+    assert _spread((0.0, 0.5, 1.0, 5.0), 1.0) == approx([-0.5, 0.5, 1.5, 5.0])
 
 
 def test_proud_tails_add_a_top_dimension() -> None:

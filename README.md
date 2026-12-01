@@ -77,11 +77,11 @@ If `--show` says another viewer is using the port, it's a viewer this project di
 
 For a config named `joint.json`:
 
-| File                                          | Contents                                                    |
-| --------------------------------------------- | ----------------------------------------------------------- |
-| `joint-assembled.step`, `joint-exploded.step` | Both boards, colored and named, for CAD                     |
-| `joint-assembled.svg`, `joint-exploded.svg`   | Isometric line drawings, hidden lines in gray               |
-| `joint-layout.svg`                            | True-scale layout of the tail board's face, with dimensions |
+| File                                          | Contents                                                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `joint-assembled.step`, `joint-exploded.step` | Both boards, colored and named, for CAD                                                             |
+| `joint-assembled.svg`, `joint-exploded.svg`   | Isometric line drawings, hidden lines in gray                                                       |
+| `joint-layout.svg`                            | True-scale layout of the tail board's face, with dimensions and running distances from the top edge |
 
 Every SVG is drawn on white, on a locked `background` layer. The layout SVG's drawing is in a `layout` layer, with the boards and dimensions in their own layers inside it (`tail-board`, `pin-board`, `dimensions`), so the dimensions can be hidden. The layout SVG is written whenever `"svg"` is among the exports. In the viewer, the dimensions are their own object in the tree, and you can turn them off there.
 

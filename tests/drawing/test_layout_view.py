@@ -42,7 +42,8 @@ def test_colors_and_dimensions() -> None:
     assert view.dimensions.label == DIMENSIONS_LABEL
     frame, layout = JointFrame.layout(make_design())
     plan = DimensionPlan.of(make_design(), frame, layout)
-    assert len(view.dimensions.children) == len(plan.dimensions) + len(plan.notes)
+    drawn = len(plan.dimensions) + len(plan.notes) + 2 * len(plan.ordinates)
+    assert len(view.dimensions.children) == drawn
     bounds = view.dimensions.bounding_box()
     assert approx(0.0, abs=1e-6) == bounds.max.Z - bounds.min.Z
 

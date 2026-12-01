@@ -1,6 +1,6 @@
 # Example gallery
 
-Each example below is a config in this folder, with its exploded 3D drawing and its dimensioned layout: the pattern to mark out on the tail board's face, with every pin, tail, depth and proud dimensioned. Open any of them live with:
+Each example below is a config in this folder, with its exploded 3D drawing and its dimensioned layout: the pattern to mark out on the tail board's face, with every pin, tail, depth and proud dimensioned, and each edge's running distance from the top edge. Open any of them live with:
 
 ```bash
 pdm run dd render examples/half_blind_drawer.json --show

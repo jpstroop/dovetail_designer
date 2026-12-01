@@ -7,9 +7,11 @@ from build123d import Draft
 from build123d import ExtensionLine
 from build123d import Face
 from build123d import Location
+from build123d import Mode
 from build123d import Text
 from build123d import Vector
 from build123d import Wire
+from build123d import trace
 
 from dovetail_designer.config.design import Design
 from dovetail_designer.config.species import species_color
@@ -58,13 +60,21 @@ def _dimension_sketch(plan: DimensionPlan) -> Compound:
         for dimension in plan.dimensions
         for first, second, offset in (_reading_down(dimension),)
     ]
+    leaders = [
+        trace(
+            Wire.make_polygon([Vector(u, v, 0.0) for u, v in ordinate.leader], close=False),
+            draft.line_width,
+            mode=Mode.PRIVATE,
+        )
+        for ordinate in plan.ordinates
+    ]
     notes = [
         Text(note.text, size, align=(_ANCHORS[note.anchor], Align.CENTER)).moved(
             Location((*note.position, 0.0))
         )
-        for note in plan.notes
+        for note in (*plan.notes, *(ordinate.note for ordinate in plan.ordinates))
     ]
-    return Compound(children=[*lines, *notes], label=DIMENSIONS_LABEL)
+    return Compound(children=[*lines, *leaders, *notes], label=DIMENSIONS_LABEL)
 
 
 @dataclass(frozen=True, slots=True)
