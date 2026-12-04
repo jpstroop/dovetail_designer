@@ -69,6 +69,7 @@ function fill(target: Board, board: CornerBoard): void {
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
+    dithering: true,
   });
   const lines = new BufferGeometry();
   lines.setAttribute("position", new BufferAttribute(buffers.edges, 3));
