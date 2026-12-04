@@ -2,7 +2,7 @@ import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
 import type { FittedJoint } from "../joint/fitJoint";
-import { pinEdgesAt } from "../layout/pinLayout";
+import { edgesAt } from "../layout/pinLayout";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
 import { formatSlope } from "../units/slope";
@@ -223,12 +223,9 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   const baseline = -design.pinBoard.thickness;
   const end = -frame.tailStart;
   const right = frame.tailProud;
-  const baselineEdges = edgesOf([0, width, ...layout.pins.flatMap((pin) => [pin.low, pin.high])]);
-  const endEdges = edgesOf([
-    0,
-    width,
-    ...layout.pins.flatMap((pin) => pinEdgesAt(pin, layout.inset)),
-  ]);
+  const outer = [0, frame.spanStart, frame.spanEnd, width];
+  const baselineEdges = edgesOf([...outer, ...layout.pins.flatMap((pin) => [pin.low, pin.high])]);
+  const endEdges = edgesOf([...outer, ...layout.pins.flatMap((pin) => edgesAt(pin, layout.inset))]);
   const topEdges = edgesOf([baseline, end, 0, right]);
   const baselineChain = chain(
     baselineEdges,

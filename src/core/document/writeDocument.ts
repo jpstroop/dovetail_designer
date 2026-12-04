@@ -53,6 +53,7 @@ function joint(value: Joint, write: Write): JSONObject {
         ["type", value.type],
         ["top", write.optional(value.top)],
         ["bottom", write.optional(value.bottom)],
+        ["miter_style", value.miterStyle === "half_tail" ? value.miterStyle : undefined],
       ]);
   }
 }
@@ -95,7 +96,8 @@ function layout(value: Layout, write: Write): JSONObject {
 
 /**
  * A design as a document: the header, its units and every field that was set, lengths written
- * as text in the design's units (numbers for millimeters).
+ * as text in the design's units (numbers for millimeters). A mitered joint's `miter_style` is
+ * written only when it isn't the default, `half_pin`.
  */
 export function writeDocument(design: Design): JSONObject {
   const write = writer(design.units);

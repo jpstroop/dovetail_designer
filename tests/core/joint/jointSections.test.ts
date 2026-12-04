@@ -8,6 +8,7 @@ import type { JointSections } from "../../../src/core/joint/jointSections";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { tailFlare } from "../../../src/core/joint/jointSections";
 import { fitted } from "../../makeDesign";
+import { halfTailJoint } from "../../makeDesign";
 import { INCH } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
@@ -64,5 +65,27 @@ describe("jointSections", () => {
     const settled = settle(design);
     expect(tailFlare(settled, frame, layout, inches(0.75))).toBe(0);
     expect(tailFlare(settled, frame, layout, 0)).toBeCloseTo(layout.inset, 12);
+  });
+
+  it("keeps a half tail's outer side square to the miter, proud included", () => {
+    const design = makeDesign({ joint: halfTailJoint(), proud: 0.0625 });
+    const { frame, layout } = fitted(design);
+    const settled = settle(design);
+    const { tails, miters } = jointSections(settled, frame, layout);
+    const flare = tailFlare(settled, frame, layout, -inches(0.0625));
+    const bottom = layout.tails[0];
+    const top = layout.tails.at(-1);
+    expect(tails[0]).toEqual([
+      [inches(0.75), inches(0.75)],
+      [inches(0.75), bottom?.high],
+      [-inches(0.0625), (bottom?.high ?? 0) + flare],
+      [-inches(0.0625), inches(0.75)],
+    ]);
+    expect(tails.at(-1)?.[2]).toEqual([-inches(0.0625), frame.spanEnd]);
+    expect(tails.at(-1)?.[3]).toEqual([-inches(0.0625), (top?.low ?? 0) - flare]);
+    expect(miters).toEqual([
+      [0, frame.spanStart],
+      [frame.spanEnd, inches(6)],
+    ]);
   });
 });

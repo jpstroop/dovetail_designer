@@ -44,6 +44,19 @@ export function makeDesign(options: DesignOptions = {}): Design {
   };
 }
 
+/**
+ * A mitered joint with a 3⁄4″ miter at the top, the bottom or both, as asked, and a half tail
+ * beside each.
+ */
+export function halfTailJoint(top = true, bottom = true): Joint {
+  return {
+    type: "mitered",
+    top: top ? inches(0.75) : undefined,
+    bottom: bottom ? inches(0.75) : undefined,
+    miterStyle: "half_tail",
+  };
+}
+
 /** A test design's joint, fitted. */
 export function fitted(design: Design): FittedJoint {
   return fitJoint(settle(design));

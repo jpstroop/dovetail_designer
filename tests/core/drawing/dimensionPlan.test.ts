@@ -10,6 +10,7 @@ import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import { spread } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
 import { fitted } from "../../makeDesign";
+import { halfTailJoint } from "../../makeDesign";
 import { INCH } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
@@ -71,6 +72,21 @@ describe("dimensionPlan", () => {
       "6″": 1,
     });
     expect(result.notes.slice(-2).map(({ text }) => text)).toEqual([SLOPE_NOTE, ROUNDING_NOTE]);
+  });
+
+  it("dimensions the miters and half tails at the baseline and the end", () => {
+    const result = plan(makeDesign({ joint: halfTailJoint(), proud: 0.0625 }));
+    const from = (u: number, low: number, high: number) =>
+      result.dimensions.some(
+        ({ start, end }) =>
+          Math.abs(start[0] - u) < 1e-9 &&
+          Math.abs(start[1] - low) < 1e-9 &&
+          Math.abs(end[1] - high) < 1e-9,
+      );
+    expect(from(-inches(0.75), 0, inches(0.75))).toBe(true);
+    expect(from(0, 0, inches(0.75))).toBe(true);
+    expect(from(-inches(0.75), inches(5.25), inches(6))).toBe(true);
+    expect(from(0, inches(5.25), inches(6))).toBe(true);
   });
 
   it("puts the chains outside the drawing", () => {

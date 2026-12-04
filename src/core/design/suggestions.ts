@@ -4,6 +4,7 @@ import { DesignError } from "../designError";
 import { fitJoint } from "../joint/fitJoint";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
+import { halfTails } from "../joint/halfTails";
 import { jointFrame } from "../joint/jointFrame";
 import type { EndPins } from "../layout/layout";
 import type { Layout } from "../layout/layout";
@@ -14,6 +15,7 @@ import { defaultEndPins } from "../layout/layoutDefaults";
 import { endPinWidthOf } from "../layout/layoutDefaults";
 import { layoutDefaults } from "../layout/layoutDefaults";
 import { pinRange } from "../layout/layoutDefaults";
+import { customTailWeights } from "../layout/layoutPlan";
 import { checkDesign } from "./checkDesign";
 import type { Design } from "./design";
 import type { SettledDesign } from "./design";
@@ -50,13 +52,23 @@ export interface Suggestions {
   readonly pinWidthMin: number;
   readonly pinWidthMax: number;
   readonly variation: number;
-  /** A tail's relative width in a custom layout. */
+  /** A full tail's relative width in a custom layout. */
   readonly tailWeight: number;
+  /**
+   * Each tail's relative width in the design's custom layout, half tails included: 1 for a full
+   * tail and half that for a half tail. Empty for other layouts.
+   */
+  readonly tailWeights: ReadonlyArray<number>;
 }
 
 function defaultsOf(design: SettledDesign): LayoutDefaults {
   const frame = jointFrame(design);
-  return layoutDefaults(frame.spanEnd - frame.spanStart, design.pinBoard.thickness, design.units);
+  return layoutDefaults(
+    frame.spanEnd - frame.spanStart,
+    design.pinBoard.thickness,
+    design.units,
+    halfTails(design.joint),
+  );
 }
 
 function miter(design: SettledDesign, other: number): number {
@@ -105,6 +117,10 @@ export function suggestions(design: Design): Suggestions {
     ).high,
     variation: CONFIG.randomVariation,
     tailWeight: 1,
+    tailWeights:
+      layout.type === "custom"
+        ? customTailWeights(layout.pinWidths.length, defaults.halfTails)
+        : [],
   };
 }
 
@@ -120,10 +136,19 @@ export function jointOfType(design: Design, type: JointType): Joint {
   }
 }
 
+/**
+ * A custom layout's suggested pin widths for `tails` full tails: half the pin board's thickness,
+ * or half that for an end pin. A pin beside a half tail is a full pin.
+ */
+export function customPinWidths(design: Design, tails: number): ReadonlyArray<number> {
+  const { pinWidth, halfTails: ends } = defaultsOf(settle(design));
+  const interior = Array.from({ length: tails - 1 }, () => pinWidth);
+  const end = (half: boolean): number => (half ? pinWidth : pinWidth / 2);
+  return [end(ends.bottom), ...interior, end(ends.top)];
+}
+
 /** A layout of the given kind for a design, a custom layout's pins set to their suggestions. */
 export function layoutOfType(design: Design, type: LayoutType): Layout {
   if (type !== "custom") return { type };
-  const { tails, pinWidth } = defaultsOf(settle(design));
-  const interior = Array.from({ length: tails - 1 }, () => pinWidth);
-  return { type, pinWidths: [pinWidth / 2, ...interior, pinWidth / 2] };
+  return { type, pinWidths: customPinWidths(design, defaultsOf(settle(design)).tails) };
 }

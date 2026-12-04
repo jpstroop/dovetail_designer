@@ -71,6 +71,16 @@ describe("parseDocument", () => {
     const mitered = read({ width: "6", joint: { type: "mitered", top: "1/2", bottom: "1/4" } });
     expect(mitered.joint).toEqual({ type: "mitered", top: 12.7, bottom: 6.35 });
     expect(read({ width: "6", joint: { type: "through" } }).joint).toEqual({ type: "through" });
+    const halfTail = read({
+      width: "6",
+      joint: { type: "mitered", top: "1/2", miter_style: "half_tail" },
+    });
+    expect(halfTail.joint).toEqual({ type: "mitered", top: 12.7, miterStyle: "half_tail" });
+    const halfPin = read({
+      width: "6",
+      joint: { type: "mitered", top: "1/2", miter_style: "half_pin" },
+    });
+    expect(halfPin.joint).toMatchObject({ miterStyle: "half_pin" });
     const graduated = read({
       width: "6",
       proud: "1/32",
@@ -122,6 +132,35 @@ describe("parseDocument", () => {
       endPins: undefined,
       endPinWidth: undefined,
       pinWidth: 12.7,
+    });
+  });
+
+  it("rejects an unknown choice beside the miter, naming the field", () => {
+    expect(() =>
+      read({ width: "6", joint: { type: "mitered", top: "1/2", miter_style: "quarter_tail" } }),
+    ).toThrow(/^joint.miter_style: expected "half_pin" or "half_tail", got "quarter_tail"$/);
+    expect(() =>
+      read({ width: "6", joint: { type: "through", miter_style: "half_tail" } }),
+    ).toThrow(/^joint.miter_style: unknown field$/);
+  });
+
+  it("checks a custom layout's weights against the half tails", () => {
+    expect(() =>
+      read({
+        width: "6",
+        joint: { type: "mitered", top: "1/2", bottom: "1/2", miter_style: "half_tail" },
+        layout: { type: "custom", pin_widths: ["1/4", "1/4"], tail_weights: [1] },
+      }),
+    ).toThrow(/^layout.tail_weights: needs 3 entries/);
+    const design = read({
+      width: "6",
+      joint: { type: "mitered", top: "1/2", bottom: "1/2", miter_style: "half_tail" },
+      layout: { type: "custom", pin_widths: ["1/4", "1/4"], tail_weights: [0.5, 1, 0.5] },
+    });
+    expect(design.layout).toEqual({
+      type: "custom",
+      pinWidths: [6.35, 6.35],
+      tailWeights: [0.5, 1, 0.5],
     });
   });
 

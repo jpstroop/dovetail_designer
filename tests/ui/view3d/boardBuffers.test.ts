@@ -6,6 +6,7 @@ import type { Point3 } from "../../../src/core/geometry/point";
 import type { BoardBuffers } from "../../../src/ui/view3d/boardBuffers";
 import { boardBuffers } from "../../../src/ui/view3d/boardBuffers";
 import type { DesignOptions } from "../../makeDesign";
+import { halfTailJoint } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
 import { fittedOf } from "../fitted";
@@ -283,6 +284,17 @@ describe("boardBuffers", () => {
     [
       "mitered, chamfered",
       { joint: { type: "mitered", top: inches(1 / 4), bottom: inches(1 / 4) }, chamfer: 1 / 32 },
+    ],
+    ["mitered with half tails", { joint: halfTailJoint(), chamfer: 0 }],
+    ["mitered with half tails, chamfered", { joint: halfTailJoint(), chamfer: 1 / 32 }],
+    [
+      "mitered with a half tail at the top, chamfered",
+      { joint: halfTailJoint(true, false), chamfer: 1 / 32 },
+    ],
+    ["mitered with a half tail at the bottom", { joint: halfTailJoint(false, true), chamfer: 0 }],
+    [
+      "mitered with half tails, graduated",
+      { joint: halfTailJoint(), layout: { type: "graduated", tails: 3 }, chamfer: 1 / 32 },
     ],
   ])("a proud %s corner", (_, options) => {
     const boards = proudBoards(options).map(boardBuffers);

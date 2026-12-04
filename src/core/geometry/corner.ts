@@ -5,7 +5,7 @@ import type { FittedJoint } from "../joint/fitJoint";
 import type { JointSections } from "../joint/jointSections";
 import { tailFlare } from "../joint/jointSections";
 import type { Span } from "../layout/pinLayout";
-import { pinEdgesAt } from "../layout/pinLayout";
+import { edgesAt } from "../layout/pinLayout";
 import type { InsetPolygon } from "./bevel";
 import type { Lift } from "./bevel";
 import { bevel } from "./bevel";
@@ -90,7 +90,7 @@ function lapPieces(
   tailThickness: number,
 ): ReadonlyArray<Solid> {
   const bands: Array<LapBand> = [];
-  const narrow = layout.pins.map((pin) => pinEdgesAt(pin, layout.inset));
+  const narrow = layout.pins.map((pin) => edgesAt(pin, layout.inset));
   narrow.forEach(([low, high], index) => {
     const below = narrow[index - 1];
     if (below !== undefined) bands.push({ low: below[1], high: low, under: false });
@@ -130,24 +130,26 @@ function tailPieces(
   const depth = end + chamfer;
   const flare = tailFlare(design, frame, layout, end);
   const flareAtDepth = tailFlare(design, frame, layout, depth);
-  return layout.tails.flatMap(([low, high]): ReadonlyArray<Solid> => {
+  return layout.tails.flatMap((tail): ReadonlyArray<Solid> => {
+    const [endLow, endHigh] = edgesAt(tail, -flare);
+    const [low, high] = edgesAt(tail, -flareAtDepth);
     const body: Quad = [
-      [baseline, low],
-      [baseline, high],
-      [depth, high + flareAtDepth],
-      [depth, low - flareAtDepth],
+      [baseline, tail.low],
+      [baseline, tail.high],
+      [depth, high],
+      [depth, low],
     ];
     const endFace: Quad = [
-      [0, low - flare],
-      [thickness, low - flare],
-      [thickness, high + flare],
-      [0, high + flare],
+      [0, endLow],
+      [thickness, endLow],
+      [thickness, endHigh],
+      [0, endHigh],
     ];
     const baseFace: Quad = [
-      [0, low - flareAtDepth],
-      [thickness, low - flareAtDepth],
-      [thickness, high + flareAtDepth],
-      [0, high + flareAtDepth],
+      [0, low],
+      [thickness, low],
+      [thickness, high],
+      [0, high],
     ];
     return [
       bevel(insetAll(endFace, chamfer), baseFace, acrossY, end, depth),

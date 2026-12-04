@@ -10,9 +10,9 @@ import { newDesign } from "../../../src/core/design/design";
 import { inches } from "../../makeDesign";
 import { Harness } from "./harness";
 
-function setUp() {
+function setUp(start: Design = newDesign(inches(6), "in")) {
   const onDesign = vi.fn<(design: Design) => void>();
-  render(<Harness start={newDesign(inches(6), "in")} onDesign={onDesign} />);
+  render(<Harness start={start} onDesign={onDesign} />);
   return (): Design | undefined => onDesign.mock.lastCall?.[0];
 }
 
@@ -43,5 +43,44 @@ describe("JointControls", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "A mitered joint needs a top miter, a bottom miter or both",
     );
+  });
+
+  it("puts a half pin or a half tail beside the miters", () => {
+    const last = setUp();
+    expect(screen.queryByRole("radiogroup", { name: "Miter style" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Mitered" }));
+    expect(screen.getByRole("radio", { name: "Half-pin" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Half-tail" }));
+    expect(last()?.joint).toEqual({
+      type: "mitered",
+      bottom: inches(3 / 4),
+      miterStyle: "half_tail",
+    });
+    expect(screen.getByRole("radio", { name: "Half-tail" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Half-pin" }));
+    expect(last()?.joint).toEqual({
+      type: "mitered",
+      bottom: inches(3 / 4),
+      miterStyle: undefined,
+    });
+  });
+
+  it("keeps a custom layout's weights in step with its half tails", () => {
+    const start: Design = {
+      ...newDesign(inches(6), "in"),
+      joint: { type: "mitered", bottom: inches(3 / 4), miterStyle: "half_tail" },
+      layout: { type: "custom", pinWidths: [inches(1 / 2), inches(1 / 4)], tailWeights: [1, 2] },
+    };
+    const last = setUp(start);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Miter the top corner" }));
+    expect(last()?.layout).toMatchObject({ tailWeights: [1, 2, 1] });
+    fireEvent.click(screen.getByRole("radio", { name: "Half-pin" }));
+    expect(last()?.layout).toMatchObject({ tailWeights: [2] });
+    fireEvent.click(screen.getByRole("radio", { name: "Through" }));
+    expect(last()?.layout).toMatchObject({ tailWeights: [2] });
   });
 });

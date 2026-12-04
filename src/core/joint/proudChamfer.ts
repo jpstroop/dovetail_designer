@@ -2,7 +2,7 @@ import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import { DesignError } from "../designError";
 import type { PinLayout } from "../layout/pinLayout";
-import { pinEdgesAt } from "../layout/pinLayout";
+import { edgesAt } from "../layout/pinLayout";
 import { formatLength } from "../units/length";
 import { roundedDown } from "../units/length";
 import type { JointFrame } from "./jointFrame";
@@ -18,12 +18,12 @@ function before(a: ProudEnd, b: ProudEnd): boolean {
 
 function narrowest(design: SettledDesign, frame: JointFrame, layout: PinLayout): ProudEnd {
   const ends: Array<ProudEnd> = layout.pins.map((pin, index) => {
-    const [low, high] = pinEdgesAt(pin, layout.inset);
+    const [low, high] = edgesAt(pin, layout.inset);
     return { width: high - low, name: `pin ${index + 1}` };
   });
   ends.push({ width: frame.lap || design.pinBoard.thickness, name: "the pin board" });
   if (frame.tailProud > 0) {
-    layout.tails.forEach(([low, high], index) => {
+    layout.tails.forEach(({ low, high }, index) => {
       ends.push({ width: high - low, name: `tail ${index + 1}` });
     });
     ends.push({ width: design.tailBoard.thickness, name: "the tail board" });

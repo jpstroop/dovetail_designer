@@ -1,6 +1,8 @@
 import type { Design } from "../../core/design/design";
 import { suggestions } from "../../core/design/suggestions";
 import { jointOfType } from "../../core/design/suggestions";
+import { withJoint } from "../../core/design/withJoint";
+import type { MiterStyle } from "../../core/joint/joint";
 import type { JointType } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
 import type { Option } from "./question";
@@ -31,6 +33,21 @@ const CORNERS: ReadonlyArray<Option<Corners>> = [
   { value: "both", label: "Both", detail: "miter both corners" },
 ];
 
+const BESIDE: ReadonlyArray<Option<MiterStyle>> = [
+  {
+    value: "half_pin",
+    label: "Half-pin",
+    detail: "an end pin beside each miter, the miter cut from what would be a wide end pin",
+  },
+  {
+    value: "half_tail",
+    label: "Half-tail",
+    detail:
+      "a half tail beside each miter, square on its outer side, the miter cut from what would " +
+      "be a wide end tail",
+  },
+];
+
 function mitered(design: Design): MiteredJoint | undefined {
   return design.joint.type === "mitered" ? design.joint : undefined;
 }
@@ -38,14 +55,11 @@ function mitered(design: Design): MiteredJoint | undefined {
 function withCorners(design: Design, corners: Corners): Design {
   const bottom = suggestions({ ...design, joint: { type: "mitered" } }).miterBottom;
   const top = suggestions({ ...design, joint: { type: "mitered", bottom } }).miterTop;
-  return {
-    ...design,
-    joint: {
-      type: "mitered",
-      bottom: corners === "top" ? undefined : bottom,
-      top: corners === "bottom" ? undefined : top,
-    },
-  };
+  return withJoint(design, {
+    type: "mitered",
+    bottom: corners === "top" ? undefined : bottom,
+    top: corners === "bottom" ? undefined : top,
+  });
 }
 
 function miterQuestion(edge: Edge): Question {
@@ -64,7 +78,10 @@ function miterQuestion(edge: Edge): Question {
   });
 }
 
-/** The joint questions: its type, then a lap or the miters, then how far the ends stand proud. */
+/**
+ * The joint questions: its type, then a lap, or the miters and what sits beside them, then how far
+ * the ends stand proud.
+ */
 export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
   choiceQuestion({
     id: "joint-type",
@@ -92,6 +109,20 @@ export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
   }),
   miterQuestion("bottom"),
   miterQuestion("top"),
+  choiceQuestion({
+    id: "beside-miter",
+    prompt: "Which miter style?",
+    applies: (design) => mitered(design) !== undefined,
+    options: BESIDE,
+    get: () => "half_pin",
+    set: (design, miterStyle) => {
+      const joint = mitered(design) ?? { type: "mitered" };
+      return withJoint(design, {
+        ...joint,
+        miterStyle: miterStyle === "half_pin" ? undefined : miterStyle,
+      });
+    },
+  }),
   lengthQuestion({
     id: "proud",
     prompt: "How far pins and tails stand proud of the faces",

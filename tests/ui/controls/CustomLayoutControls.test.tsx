@@ -66,4 +66,35 @@ describe("CustomLayoutControls", () => {
       "Needs exactly one fewer entry than pin_widths",
     );
   });
+
+  it("weighs half tails and names the edges they sit at", () => {
+    const halves: Design = {
+      ...start,
+      joint: {
+        type: "mitered",
+        top: inches(3 / 4),
+        bottom: inches(3 / 4),
+        miterStyle: "half_tail",
+      },
+      layout: { type: "custom", pinWidths: [inches(1 / 2), inches(1 / 2)] },
+    };
+    const last = setUp(halves);
+    expect(screen.getByRole("textbox", { name: "Pin 1" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Pin 2" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Tail 1, bottom edge" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Tail 3, top edge" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Tail 3, top edge" }), {
+      target: { value: "1" },
+    });
+    expect(last()?.layout).toMatchObject({ tailWeights: [0.5, 1, 1] });
+    fireEvent.click(screen.getByRole("button", { name: "Add a tail" }));
+    expect(last()?.layout).toMatchObject({
+      pinWidths: [inches(1 / 2), inches(3 / 8), inches(1 / 2)],
+      tailWeights: [0.5, 1, 1, 1],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Remove a tail" }));
+    expect(last()?.layout).toMatchObject({ tailWeights: [0.5, 1, 1] });
+    fireEvent.click(screen.getByRole("button", { name: "Use the suggested tail 3, top edge" }));
+    expect(last()?.layout).toMatchObject({ tailWeights: undefined });
+  });
 });

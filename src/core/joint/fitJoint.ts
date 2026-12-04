@@ -4,6 +4,7 @@ import { planLayout } from "../layout/layoutPlan";
 import type { PinLayout } from "../layout/pinLayout";
 import { resolvePins } from "../layout/pinLayout";
 import { slopeInset } from "../units/slope";
+import { halfTails } from "./halfTails";
 import type { JointFrame } from "./jointFrame";
 import { jointFrame } from "./jointFrame";
 import { proudChamfer } from "./proudChamfer";
@@ -23,7 +24,12 @@ export function fitJoint(design: SettledDesign): FittedJoint {
   const frame = jointFrame(design);
   const depth = design.pinBoard.thickness - frame.tailStart;
   const span = frame.spanEnd - frame.spanStart;
-  const defaults = layoutDefaults(span, design.pinBoard.thickness, design.units);
+  const defaults = layoutDefaults(
+    span,
+    design.pinBoard.thickness,
+    design.units,
+    halfTails(design.joint),
+  );
   const layout = resolvePins(
     planLayout(design.layout, defaults),
     frame.spanStart,

@@ -1,4 +1,5 @@
 import { describe } from "vitest";
+import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -46,5 +47,59 @@ describe("fitJoint", () => {
     expect(() => fitted(makeDesign({ proud: 0.125, layout, chamfer: 1 / 16 }))).toThrow(
       /doesn't fit the proud end/,
     );
+  });
+
+  describe("with half tails beside the miters", () => {
+    const miter = inches(0.75);
+    const even: Layout = { type: "even", tails: 3, pinWidth: inches(0.5) };
+    const joint = (top: boolean, bottom: boolean): Joint => ({
+      type: "mitered",
+      top: top ? miter : undefined,
+      bottom: bottom ? miter : undefined,
+      miterStyle: "half_tail",
+    });
+
+    it("makes each half tail exactly half an even tail, square to the miter", () => {
+      const { layout } = fitted(makeDesign({ joint: joint(true, true), layout: even }));
+      const widths = layout.tails.map(({ low, high }) => high - low);
+      expect(widths).toHaveLength(5);
+      expect(widths[1]).toBeCloseTo(inches(0.625), 9);
+      expect(widths[0]).toBeCloseTo(inches(0.3125), 9);
+      expect(widths[4]).toBeCloseTo(inches(0.3125), 9);
+      expect(layout.tails[0]).toMatchObject({ low: miter, straightLow: true, straightHigh: false });
+      expect(layout.tails[4]).toMatchObject({ straightLow: false, straightHigh: true });
+      expect(layout.tails[4]?.high).toBe(inches(6) - miter);
+      expect(layout.pins).toHaveLength(4);
+      for (const pin of layout.pins) {
+        expect(pin.straightLow || pin.straightHigh).toBe(false);
+        expect(pin.high - pin.low).toBeCloseTo(inches(0.5), 9);
+      }
+    });
+
+    it("keeps an end pin at an edge that isn't mitered", () => {
+      const top = fitted(makeDesign({ joint: joint(true, false), layout: even })).layout;
+      expect(top.pins[0]).toMatchObject({ low: 0, straightLow: true });
+      expect(top.tails.at(-1)).toMatchObject({ high: inches(6) - miter, straightHigh: true });
+      const bottom = fitted(makeDesign({ joint: joint(false, true), layout: even })).layout;
+      expect(bottom.tails[0]).toMatchObject({ low: miter, straightLow: true });
+      expect(bottom.pins.at(-1)).toMatchObject({ high: inches(6), straightHigh: true });
+    });
+
+    it("ignores the end pin settings when both edges are half tails", () => {
+      const stale: Layout = { ...even, endPins: "full", endPinWidth: inches(3) };
+      const plain = fitted(makeDesign({ joint: joint(true, true), layout: even })).layout;
+      expect(fitted(makeDesign({ joint: joint(true, true), layout: stale })).layout).toEqual(plain);
+    });
+
+    it("rejects a half tail too small to cut", () => {
+      const layout: Layout = {
+        type: "custom",
+        pinWidths: [inches(0.5), inches(0.5)],
+        tailWeights: [0.01, 1, 1],
+      };
+      expect(() => fitted(makeDesign({ joint: joint(true, true), layout }))).toThrow(
+        /^tail 1, a half tail, is ~1⁄64″ at the baseline; make it at least 1⁄16″/,
+      );
+    });
   });
 });

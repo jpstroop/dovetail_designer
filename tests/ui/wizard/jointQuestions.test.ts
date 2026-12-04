@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
+import { JOINT_QUESTIONS } from "../../../src/ui/wizard/jointQuestions";
 import { startWizard } from "../../../src/ui/wizard/wizardState";
 import { inches } from "../../makeDesign";
 import { drive } from "./drive";
@@ -45,5 +46,39 @@ describe("the joint questions", () => {
       "miter-bottom": "1/4",
     });
     expect(design.joint).toEqual({ type: "mitered", bottom: inches(1 / 4), top: inches(7 / 16) });
+  });
+
+  it("puts a half pin beside the miters unless asked for a half tail", () => {
+    const halfPin = drive(start, { "joint-type": "mitered", "miter-corners": "both" });
+    expect(halfPin.asked).toContain("beside-miter");
+    expect(halfPin.design.joint).toMatchObject({ miterStyle: undefined });
+    const halfTail = drive(start, {
+      "joint-type": "mitered",
+      "miter-corners": "both",
+      "beside-miter": "half_tail",
+    });
+    expect(halfTail.design.joint).toEqual({
+      type: "mitered",
+      bottom: inches(3 / 4),
+      top: inches(3 / 4),
+      miterStyle: "half_tail",
+    });
+    expect(halfTail.design.layout).toEqual({ type: "even" });
+  });
+
+  it("asks what sits beside the miter right after the miters, and only for a mitered joint", () => {
+    const { asked } = drive(start, { "joint-type": "mitered" });
+    const at = asked.indexOf("beside-miter");
+    expect(asked[at - 1]).toBe("miter-bottom");
+    expect(drive(start, {}).asked).not.toContain("beside-miter");
+  });
+
+  it("makes any joint mitered when told to put half tails beside its miters", () => {
+    const question = JOINT_QUESTIONS.find((item) => item.id === "beside-miter");
+    const design = newDesign(inches(6), "in");
+    expect(question?.apply(design, "half_tail").joint).toEqual({
+      type: "mitered",
+      miterStyle: "half_tail",
+    });
   });
 });

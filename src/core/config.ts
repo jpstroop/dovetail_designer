@@ -27,6 +27,8 @@ export const CONFIG = {
   minGap: INCH / 16,
   /** About one tail for every this much dovetailed width: 1 1⁄2″. */
   tailSpacing: 1.5 * INCH,
+  /** A half tail's share of the width, as a fraction of the tail beside it. */
+  halfTailShare: 0.5,
   /** Interior pin width when none is given: this fraction of the pin board's thickness. */
   pinWidthRatio: 0.5,
   /** A London layout's interior pin width when none is given: 1⁄4″. */

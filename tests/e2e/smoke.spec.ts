@@ -82,6 +82,24 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("puts a half tail beside the miter", async ({ page }) => {
+  await page.getByRole("radio", { name: "Mitered" }).click();
+  await expect(page.getByRole("radio", { name: "Half-pin" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.getByRole("radio", { name: "Half-tail" }).click();
+  await expect(page.getByRole("radio", { name: "Half-tail" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(page.getByRole("main").getByText(/half tails at the miters\)/)).toBeVisible();
+  await expect(pinsTable(page).getByRole("rowheader").first()).toHaveText("Tail 1");
+  const json = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save JSON" }).click();
+  expect((await json).suggestedFilename()).toBe("mitered-half-tail-even-6in.json");
+});
+
 test("takes the corner apart in a canvas that renders", async ({ page }) => {
   const canvas = page.getByLabel(/^The corner in 3D/);
   await expect(canvas).toBeVisible();

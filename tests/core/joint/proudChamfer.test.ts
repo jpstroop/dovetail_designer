@@ -4,6 +4,7 @@ import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
+import { halfTails } from "../../../src/core/joint/halfTails";
 import { jointFrame } from "../../../src/core/joint/jointFrame";
 import { proudChamfer } from "../../../src/core/joint/proudChamfer";
 import type { Layout } from "../../../src/core/layout/layout";
@@ -12,6 +13,7 @@ import { planLayout } from "../../../src/core/layout/layoutPlan";
 import { resolvePins } from "../../../src/core/layout/pinLayout";
 import { slopeInset } from "../../../src/core/units/slope";
 import { inches } from "../../makeDesign";
+import { halfTailJoint } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
 
 const WIDE: Layout = { type: "even", pinWidth: inches(0.5), endPins: "full" };
@@ -23,7 +25,12 @@ function chamfer(design: Design): number {
   const frame = jointFrame(settled);
   const depth = settled.pinBoard.thickness - frame.tailStart;
   const span = frame.spanEnd - frame.spanStart;
-  const defaults = layoutDefaults(span, settled.pinBoard.thickness, settled.units);
+  const defaults = layoutDefaults(
+    span,
+    settled.pinBoard.thickness,
+    settled.units,
+    halfTails(settled.joint),
+  );
   const layout = resolvePins(
     planLayout(settled.layout, defaults),
     frame.spanStart,
@@ -102,5 +109,15 @@ describe("proudChamfer", () => {
 
   it("names the proud when its limit is the same", () => {
     expect(() => chamfer(thin(0.125, 0.12))).toThrow(/inside the proud; use at most 7⁄64″$/);
+  });
+
+  it("counts half tails among the proud ends", () => {
+    const design = makeDesign({
+      joint: halfTailJoint(),
+      layout: { type: "custom", pinWidths: [inches(0.5), inches(0.5)], tailWeights: [0.1, 1, 1] },
+      proud: 0.125,
+      chamfer: 3 / 32,
+    });
+    expect(() => chamfer(design)).toThrow(/the proud end of tail 1, which is/);
   });
 });

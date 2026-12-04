@@ -123,4 +123,55 @@ describe("the layout questions", () => {
     const tails = layoutQuestions(custom).find((item) => item.id === "custom-tails");
     expect(() => tails?.apply(custom, "0")).toThrow(/at least 1/);
   });
+
+  describe("with half tails beside both miters", () => {
+    const halves: Design = {
+      ...newDesign(inches(6), "in"),
+      joint: {
+        type: "mitered",
+        bottom: inches(3 / 4),
+        top: inches(3 / 4),
+        miterStyle: "half_tail",
+      },
+    };
+
+    it("skips the end pins", () => {
+      const asked = layoutQuestions({ ...halves, layout: { type: "even" } }).map(({ id }) => id);
+      expect(asked).toEqual(["layout-type", "tails", "pin-width"]);
+      const topOnly: Design = {
+        ...halves,
+        joint: { type: "mitered", top: inches(3 / 4), miterStyle: "half_tail" },
+      };
+      expect(layoutQuestions(topOnly).map(({ id }) => id)).toContain("end-pins");
+    });
+
+    it("gives a custom layout full pins beside the half tails and weighs the half tails", () => {
+      const questions = layoutQuestions({
+        ...halves,
+        layout: { type: "custom", pinWidths: [5, 5] },
+      });
+      const tails = questions.find((item) => item.id === "custom-tails");
+      const counted = tails?.apply(halves, "2");
+      const pin = inches(3 / 8);
+      expect(counted?.layout).toEqual({ type: "custom", pinWidths: [pin, pin, pin] });
+      const custom = counted ?? halves;
+      const all = layoutQuestions(custom);
+      expect(all.find((item) => item.id === "custom-pin-0")?.prompt).toBe(
+        "Pin 1 width at the baseline, its wide end",
+      );
+      const sizes = all.find((item) => item.id === "tail-sizes");
+      const weighted = sizes?.apply(custom, "weighted") ?? custom;
+      expect(weighted.layout).toMatchObject({ tailWeights: [0.5, 1, 1, 0.5] });
+      const weights = layoutQuestions(weighted).filter((item) =>
+        item.id.startsWith("custom-weight"),
+      );
+      expect(weights.map(({ prompt }) => prompt)).toEqual([
+        "Tail 1 share (relative, the half tail at the bottom edge)",
+        "Tail 2 share (relative)",
+        "Tail 3 share (relative)",
+        "Tail 4 share (relative, the half tail at the top edge)",
+      ]);
+      expect(weights[0]?.initial(weighted)).toBe("0.5");
+    });
+  });
 });

@@ -75,6 +75,40 @@ describe("writeDocument", () => {
     });
   });
 
+  it("writes half tails beside the miters, and leaves out the default half pins", () => {
+    const design = newDesign(152.4, "in");
+    const halfTail: Design = {
+      ...design,
+      joint: { type: "mitered", top: 12.7, bottom: 6.35, miterStyle: "half_tail" },
+    };
+    expect(writeDocument(halfTail)["joint"]).toEqual({
+      type: "mitered",
+      top: "1/2",
+      bottom: "1/4",
+      miter_style: "half_tail",
+    });
+    const halfPin: Design = {
+      ...design,
+      joint: { type: "mitered", top: 12.7, miterStyle: "half_pin" },
+    };
+    expect(writeDocument(halfPin)["joint"]).toEqual({ type: "mitered", top: "1/2" });
+  });
+
+  it("reads back half tails and their custom weights", () => {
+    const design: Design = {
+      ...newDesign(127, "in"),
+      joint: { type: "mitered", top: 12.7, miterStyle: "half_tail" },
+      layout: { type: "custom", pinWidths: [6.35, 12.7, 12.7], tailWeights: [1, 2, 0.5] },
+    };
+    expect(parseDocument(serializeDocument(design))).toEqual({
+      ...design,
+      slope: undefined,
+      proud: undefined,
+      chamfer: undefined,
+      joint: { ...design.joint, bottom: undefined },
+    });
+  });
+
   it.each<[Layout, Readonly<Record<string, unknown>>]>([
     [
       { type: "london", tails: 3, pinWidth: 6.35, endPins: "half", endPinWidth: 3.175 },

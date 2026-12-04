@@ -57,6 +57,12 @@ export function Help(): JSX.Element {
               When a design doesn’t work, the problem shows beside the field at fault, and the views
               keep the last design that worked, dimmed.
             </li>
+            <li>
+              A mitered joint has a half pin or a half tail beside each miter. With Half-tail, the
+              miter is cut from a wide end tail, square on its outer side, and there is no end pin.
+              Tails counts only the full tails; each half tail takes half a tail’s share, and a
+              custom layout gives each half tail a tail weight of its own.
+            </li>
           </ul>
           <h3>Views</h3>
           <ul>

@@ -3,6 +3,7 @@ import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
 import { layoutOfType } from "../../core/design/suggestions";
 import type { Evaluation } from "../../core/evaluate";
+import { halfTails } from "../../core/joint/halfTails";
 import type { EndPins } from "../../core/layout/layout";
 import type { LayoutType } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
@@ -92,6 +93,7 @@ function SpacedControls({
   const put = (next: SpacedLayout): void => {
     onChange({ ...design, layout: next });
   };
+  const ends = halfTails(design.joint);
   return (
     <>
       <LayoutField
@@ -197,26 +199,30 @@ function SpacedControls({
           />
         </>
       )}
-      <Segmented
-        label="End pins"
-        options={END_PIN_CHOICES}
-        value={layout.endPins ?? suggestions.endPins}
-        onChange={(endPins) => {
-          put({ ...layout, endPins: endPins === suggestions.endPins ? undefined : endPins });
-        }}
-      />
-      <LayoutField
-        evaluation={evaluation}
-        id="end-pin-width"
-        label="End pin width"
-        scale={length}
-        value={layout.endPinWidth}
-        suggestion={suggestions.endPinWidth}
-        field="end_pin_width"
-        set={(endPinWidth) => {
-          put({ ...layout, endPinWidth });
-        }}
-      />
+      {!(ends.bottom && ends.top) && (
+        <>
+          <Segmented
+            label="End pins"
+            options={END_PIN_CHOICES}
+            value={layout.endPins ?? suggestions.endPins}
+            onChange={(endPins) => {
+              put({ ...layout, endPins: endPins === suggestions.endPins ? undefined : endPins });
+            }}
+          />
+          <LayoutField
+            evaluation={evaluation}
+            id="end-pin-width"
+            label="End pin width"
+            scale={length}
+            value={layout.endPinWidth}
+            suggestion={suggestions.endPinWidth}
+            field="end_pin_width"
+            set={(endPinWidth) => {
+              put({ ...layout, endPinWidth });
+            }}
+          />
+        </>
+      )}
     </>
   );
 }

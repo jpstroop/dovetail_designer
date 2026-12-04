@@ -2,7 +2,10 @@ import type { JSX } from "react";
 import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
 import { jointOfType } from "../../core/design/suggestions";
+import { withJoint } from "../../core/design/withJoint";
 import type { Evaluation } from "../../core/evaluate";
+import type { MiterStyle } from "../../core/joint/joint";
+import type { Joint } from "../../core/joint/joint";
 import type { JointType } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
 import { problemAt } from "../problem";
@@ -16,6 +19,11 @@ const JOINTS: ReadonlyArray<Segment<JointType>> = [
   { value: "through", label: "Through" },
   { value: "half_blind", label: "Half-blind" },
   { value: "mitered", label: "Mitered" },
+];
+
+const BESIDE: ReadonlyArray<Segment<MiterStyle>> = [
+  { value: "half_pin", label: "Half-pin" },
+  { value: "half_tail", label: "Half-tail" },
 ];
 
 type Edge = "top" | "bottom";
@@ -33,12 +41,12 @@ function MiterField({
   readonly design: Design;
   readonly suggestion: number;
   readonly evaluation: Evaluation;
-  readonly onChange: (design: Design) => void;
+  readonly onChange: (joint: Joint) => void;
 }): JSX.Element {
   const value = joint[edge];
   const label = edge === "top" ? "Top miter" : "Bottom miter";
   const set = (width: number | undefined): void => {
-    onChange({ ...design, joint: { ...joint, [edge]: width } });
+    onChange({ ...joint, [edge]: width });
   };
   return (
     <div className="miter">
@@ -66,7 +74,10 @@ function MiterField({
   );
 }
 
-/** The joint's type and the sizes that type takes: a lap, or the miters. */
+/**
+ * The joint's type and the sizes that type takes: a lap, or the miters and whether a half pin or
+ * a half tail sits beside them.
+ */
 export function JointControls({
   design,
   suggestions,
@@ -80,6 +91,9 @@ export function JointControls({
 }): JSX.Element {
   const { joint } = design;
   const problem = problemAt(evaluation, "joint");
+  const setJoint = (next: Joint): void => {
+    onChange(withJoint(design, next));
+  };
   return (
     <section className="group" aria-labelledby="joint-heading">
       <h2 id="joint-heading" className="heading">
@@ -90,7 +104,7 @@ export function JointControls({
         options={JOINTS}
         value={joint.type}
         onChange={(type) => {
-          onChange({ ...design, joint: jointOfType(design, type) });
+          setJoint(jointOfType(design, type));
         }}
       />
       {joint.type === "half_blind" && (
@@ -100,7 +114,7 @@ export function JointControls({
           scale={lengthScale(design.units, SLIDERS.lap)}
           value={joint.lap}
           onChange={(lap) => {
-            onChange({ ...design, joint: { ...joint, lap } });
+            setJoint({ ...joint, lap });
           }}
           problem={problemAt(evaluation, "joint.lap")}
         />
@@ -113,7 +127,7 @@ export function JointControls({
             design={design}
             suggestion={suggestions.miterBottom}
             evaluation={evaluation}
-            onChange={onChange}
+            onChange={setJoint}
           />
           <MiterField
             edge="top"
@@ -121,7 +135,18 @@ export function JointControls({
             design={design}
             suggestion={suggestions.miterTop}
             evaluation={evaluation}
-            onChange={onChange}
+            onChange={setJoint}
+          />
+          <Segmented
+            label="Miter style"
+            options={BESIDE}
+            value={joint.miterStyle ?? "half_pin"}
+            onChange={(miterStyle) => {
+              setJoint({
+                ...joint,
+                miterStyle: miterStyle === "half_pin" ? undefined : miterStyle,
+              });
+            }}
           />
         </>
       )}

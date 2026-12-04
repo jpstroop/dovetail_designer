@@ -12,8 +12,9 @@ import type { Point3 } from "../../../src/core/geometry/point";
 import type { Solid } from "../../../src/core/geometry/solid";
 import type { Joint } from "../../../src/core/joint/joint";
 import { jointSections } from "../../../src/core/joint/jointSections";
-import { pinEdgesAt } from "../../../src/core/layout/pinLayout";
+import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { fitted } from "../../makeDesign";
+import { halfTailJoint } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
 
@@ -78,6 +79,9 @@ const JOINTS: ReadonlyArray<Joint> = [
   { type: "half_blind", lap: inches(0.1875) },
   { type: "mitered", top: inches(0.5) },
   { type: "mitered", top: inches(0.5), bottom: inches(0.25) },
+  halfTailJoint(true, false),
+  halfTailJoint(false, true),
+  halfTailJoint(),
 ];
 
 describe("buildCorner", () => {
@@ -126,6 +130,28 @@ describe("buildCorner", () => {
     expect(boardVolume(plain.pinBoard)).toBeGreaterThan(boardVolume(chamfered.pinBoard));
   });
 
+  it("squares a proud half tail's outer side to the miter and chamfers its end all around", () => {
+    const design = makeDesign({ joint: halfTailJoint(), proud: 0.125 });
+    const { layout } = fitted(design);
+    const corner = build(design);
+    const bevels = corner.tailBoard.solids.filter((solid) => solid.kind === "bevel");
+    expect(bevels).toHaveLength(layout.tails.length);
+    const chamfer = inches(1 / 16);
+    const bottom = bevels[0];
+    const top = bevels.at(-1);
+    const zs = (points: ReadonlyArray<Point3>) => points.map(([, , z]) => z);
+    expect(bottom?.kind === "bevel" && Math.min(...zs(bottom.base))).toBeCloseTo(inches(0.75), 9);
+    expect(bottom?.kind === "bevel" && Math.min(...zs(bottom.end))).toBeCloseTo(
+      inches(0.75) + chamfer,
+      9,
+    );
+    expect(top?.kind === "bevel" && Math.max(...zs(top.base))).toBeCloseTo(inches(5.25), 9);
+    const pinMiters = corner.pinBoard.solids.filter(
+      (solid) => solid.kind === "prism" && solid.outline.length === 3,
+    );
+    expect(pinMiters).toHaveLength(2);
+  });
+
   it("chamfers a through pin's end on all four edges", () => {
     const design = makeDesign({ proud: 0.125 });
     const corner = build(design);
@@ -150,7 +176,7 @@ describe("buildCorner", () => {
       (solid) => solid.kind === "bevel" && solid.base.every(([, y]) => y <= lap + 1e-9),
     );
     expect(bevels).toHaveLength(2 * layout.pins.length - 1);
-    const narrow = layout.pins.map((pin) => pinEdgesAt(pin, layout.inset));
+    const narrow = layout.pins.map((pin) => edgesAt(pin, layout.inset));
     const under = bevels[2];
     const [low, high] = narrow[1] ?? [0, 0];
     expect(under?.kind === "bevel" && under.end.map(([, , z]) => z)).toEqual([

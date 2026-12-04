@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { rounded } from "../../rounded";
 import type { Design } from "../../../src/core/design/design";
+import { customPinWidths } from "../../../src/core/design/suggestions";
 import { jointOfType } from "../../../src/core/design/suggestions";
 import { layoutOfType } from "../../../src/core/design/suggestions";
 import { suggestions } from "../../../src/core/design/suggestions";
@@ -39,6 +40,7 @@ describe("suggestions", () => {
         pinWidthMax: inches(0.5625),
         variation: 0.5,
         tailWeight: 1,
+        tailWeights: [],
       }),
     );
   });
@@ -59,6 +61,23 @@ describe("suggestions", () => {
   it("counts tails across the dovetailed width", () => {
     const joint: Joint = { type: "mitered", bottom: inches(1.5), top: inches(1.5) };
     expect(suggestions(makeDesign({ joint })).tails).toBe(2);
+  });
+
+  it("counts each half tail as half a tail", () => {
+    const joint: Joint = {
+      type: "mitered",
+      bottom: inches(0.75),
+      top: inches(0.75),
+      miterStyle: "half_tail",
+    };
+    expect(suggestions(makeDesign({ joint })).tails).toBe(2);
+    expect(suggestions(makeDesign({ joint: { ...joint, miterStyle: undefined } })).tails).toBe(3);
+  });
+
+  it("suggests each custom tail's weight, a half for a half tail", () => {
+    const joint: Joint = { type: "mitered", top: inches(0.75), miterStyle: "half_tail" };
+    const design = makeDesign({ joint, layout: { type: "custom", pinWidths: [4, 4, 4] } });
+    expect(suggestions(design).tailWeights).toEqual([1, 1, 0.5]);
   });
 
   it("suggests London pins and end pins", () => {
@@ -118,6 +137,15 @@ describe("jointOfType", () => {
         bottom: inches(0.5),
       }),
     );
+  });
+});
+
+describe("customPinWidths", () => {
+  it("makes the pins beside half tails full pins", () => {
+    const pin = inches(0.375);
+    const joint: Joint = { type: "mitered", bottom: inches(0.75), miterStyle: "half_tail" };
+    expect(customPinWidths(makeDesign({ joint }), 2)).toEqual([pin, pin, pin / 2]);
+    expect(customPinWidths(makeDesign(), 1)).toEqual([pin / 2, pin / 2]);
   });
 });
 

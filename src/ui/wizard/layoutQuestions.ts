@@ -1,8 +1,11 @@
 import { CONFIG } from "../../core/config";
 import type { Design } from "../../core/design/design";
 import { suggestions } from "../../core/design/suggestions";
+import { customPinWidths } from "../../core/design/suggestions";
 import { layoutOfType } from "../../core/design/suggestions";
 import { DesignError } from "../../core/designError";
+import type { HalfTails } from "../../core/joint/halfTails";
+import { halfTails } from "../../core/joint/halfTails";
 import type { CustomLayout } from "../../core/layout/layout";
 import type { EvenLayout } from "../../core/layout/layout";
 import type { GraduatedLayout } from "../../core/layout/layout";
@@ -12,6 +15,7 @@ import type { LondonLayout } from "../../core/layout/layout";
 import type { RandomLayout } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
 import { defaultEndPins } from "../../core/layout/layoutDefaults";
+import { customTailWeights } from "../../core/layout/layoutPlan";
 import { formatLength } from "../../core/units/length";
 import { plainNumber } from "../../core/units/length";
 import { countScale } from "../controls/scales";
@@ -177,8 +181,8 @@ function endPinQuestions(layout: SpacedLayout): ReadonlyArray<Question> {
   ];
 }
 
-function spacedQuestions(layout: SpacedLayout): ReadonlyArray<Question> {
-  const ends = endPinQuestions(layout);
+function spacedQuestions(layout: SpacedLayout, halves: HalfTails): ReadonlyArray<Question> {
+  const ends = halves.bottom && halves.top ? [] : endPinQuestions(layout);
   switch (layout.type) {
     case "even":
       return [tailsQuestion(layout), pinWidthQuestion(layout), ...ends];
@@ -191,17 +195,23 @@ function spacedQuestions(layout: SpacedLayout): ReadonlyArray<Question> {
   }
 }
 
-function pinWidthsFor(design: Design, tails: number): ReadonlyArray<number> {
-  const { pinWidth } = suggestions(design);
-  return [pinWidth / 2, ...Array.from({ length: tails - 1 }, () => pinWidth), pinWidth / 2];
+type Edge = "bottom" | "top";
+
+function edgeAt(index: number, last: number, atBottom: boolean, atTop: boolean): Edge | undefined {
+  if (index === 0 && atBottom) return "bottom";
+  return index === last && atTop ? "top" : undefined;
 }
 
-function customPinQuestion(layout: CustomLayout, width: number, index: number): Question {
-  const last = layout.pinWidths.length - 1;
-  const where = index === 0 ? " (bottom edge)" : index === last ? " (top edge)" : "";
+function customPinQuestion(
+  layout: CustomLayout,
+  ends: HalfTails,
+  width: number,
+  index: number,
+): Question {
+  const edge = edgeAt(index, layout.pinWidths.length - 1, !ends.bottom, !ends.top);
   return lengthQuestion({
     id: `custom-pin-${index}`,
-    prompt: `Pin ${index + 1}${where} width at the baseline, its wide end`,
+    prompt: `Pin ${index + 1}${edge === undefined ? "" : ` (${edge} edge)`} width at the baseline, its wide end`,
     offer: () => width,
     get: () => undefined,
     set: (design, value) => {
@@ -212,12 +222,21 @@ function customPinQuestion(layout: CustomLayout, width: number, index: number): 
   });
 }
 
-function weightQuestion(layout: CustomLayout, weights: ReadonlyArray<number>, index: number) {
+function weightQuestion(
+  layout: CustomLayout,
+  weights: ReadonlyArray<number>,
+  ends: HalfTails,
+  suggested: ReadonlyArray<number>,
+  offered: number,
+  index: number,
+) {
+  const edge = edgeAt(index, suggested.length - 1, ends.bottom, ends.top);
+  const half = edge === undefined ? "" : `, the half tail at the ${edge} edge`;
   return numberQuestion(
     {
       id: `custom-weight-${index}`,
-      prompt: `Tail ${index + 1} share (relative)`,
-      offer: () => 1,
+      prompt: `Tail ${index + 1} share (relative${half})`,
+      offer: () => offered,
       get: () => undefined,
       set: (design, weight) => {
         const tailWeights = weights.map((old, at) => (at === index ? weight : old));
@@ -229,8 +248,9 @@ function weightQuestion(layout: CustomLayout, weights: ReadonlyArray<number>, in
   );
 }
 
-function customQuestions(layout: CustomLayout): ReadonlyArray<Question> {
-  const weights = layout.tailWeights ?? [];
+function customQuestions(layout: CustomLayout, ends: HalfTails): ReadonlyArray<Question> {
+  const suggested = customTailWeights(layout.pinWidths.length, ends);
+  const weights = layout.tailWeights;
   return [
     numberQuestion(
       {
@@ -240,24 +260,28 @@ function customQuestions(layout: CustomLayout): ReadonlyArray<Question> {
         get: () => undefined,
         set: (design, tails) => {
           if (tails < 1) throw new DesignError("enter a whole number of at least 1");
-          return withLayout(design, { type: "custom", pinWidths: pinWidthsFor(design, tails) });
+          return withLayout(design, { type: "custom", pinWidths: customPinWidths(design, tails) });
         },
         optional: false,
       },
       COUNT,
     ),
-    ...layout.pinWidths.map((width, index) => customPinQuestion(layout, width, index)),
+    ...layout.pinWidths.map((width, index) => customPinQuestion(layout, ends, width, index)),
     choiceQuestion({
       id: "tail-sizes",
       prompt: "Tail sizes",
       options: TAIL_SIZES,
       get: () => (layout.tailWeights === undefined ? "equal" : "weighted"),
       set: (design, sizes) => {
-        const tailWeights = sizes === "equal" ? undefined : layout.pinWidths.slice(1).map(() => 1);
+        const tailWeights = sizes === "equal" ? undefined : suggested;
         return withLayout(design, { ...layout, tailWeights });
       },
     }),
-    ...weights.map((_, index) => weightQuestion(layout, weights, index)),
+    ...(weights === undefined
+      ? []
+      : suggested.map((offered, index) =>
+          weightQuestion(layout, weights, ends, suggested, offered, index),
+        )),
   ];
 }
 
@@ -272,8 +296,9 @@ const LAYOUT_TYPE = choiceQuestion({
 /** The layout questions for a design: its type, then the questions that type asks, in order. */
 export function layoutQuestions(design: Design): ReadonlyArray<Question> {
   const { layout } = design;
+  const ends = halfTails(design.joint);
   return [
     LAYOUT_TYPE,
-    ...(layout.type === "custom" ? customQuestions(layout) : spacedQuestions(layout)),
+    ...(layout.type === "custom" ? customQuestions(layout, ends) : spacedQuestions(layout, ends)),
   ];
 }

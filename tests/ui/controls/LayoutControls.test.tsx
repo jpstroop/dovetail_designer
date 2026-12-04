@@ -100,4 +100,22 @@ describe("LayoutControls", () => {
     expect(last()?.layout.type).toBe("custom");
     expect(screen.getByRole("textbox", { name: "Pin 1, bottom edge" })).toBeTruthy();
   });
+
+  it("shows the end pin settings only while an edge ends in a pin", () => {
+    const halves = (top: boolean): Design => ({
+      ...newDesign(inches(6), "in"),
+      joint: {
+        type: "mitered",
+        bottom: inches(3 / 4),
+        top: top ? inches(3 / 4) : undefined,
+        miterStyle: "half_tail",
+      },
+    });
+    const { unmount } = render(<Harness start={halves(true)} onDesign={vi.fn()} />);
+    expect(screen.queryByRole("radiogroup", { name: "End pins" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "End pin width" })).toBeNull();
+    unmount();
+    render(<Harness start={halves(false)} onDesign={vi.fn()} />);
+    expect(screen.getByRole("radiogroup", { name: "End pins" })).toBeTruthy();
+  });
 });

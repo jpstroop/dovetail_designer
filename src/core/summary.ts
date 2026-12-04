@@ -1,13 +1,14 @@
 import { speciesName } from "./boards/species";
 import type { SettledDesign } from "./design/design";
 import type { FittedJoint } from "./joint/fitJoint";
-import { pinEdgesAt } from "./layout/pinLayout";
+import type { Part } from "./layout/pinLayout";
+import { edgesAt } from "./layout/pinLayout";
 import { formatLength } from "./units/length";
 import { formatSlope } from "./units/slope";
 import { slopeDegrees } from "./units/slope";
 
 /**
- * One pin or tail, for marking out: where it starts, measured up from the bottom edge along the
+ * One pin or tail, half tails included, for marking out: where it starts, measured up from the bottom edge along the
  * baseline, and its width at the baseline and at the end. A pin's end is its narrow face; a
  * tail's is its wide end.
  */
@@ -43,7 +44,8 @@ function jointLine(design: SettledDesign): string {
       const miters = edges.flatMap(([name, miter]) =>
         miter === undefined ? [] : [`${name} ${formatLength(miter, units)}`],
       );
-      kind = `Mitered through dovetail (miters: ${miters.join(", ")})`;
+      const beside = joint.miterStyle === "half_tail" ? "; half tails at the miters" : "";
+      kind = `Mitered through dovetail (miters: ${miters.join(", ")}${beside})`;
       break;
     }
     case "through":
@@ -67,28 +69,21 @@ export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
     const ends = chamfer > 0 ? `, ends chamfered ${formatLength(chamfer, units)}` : "";
     lines.push(`Proud: ${formatLength(proud, units)}${ends}`);
   }
-  const rows = layout.pins.flatMap((pin, index): ReadonlyArray<SummaryRow> => {
-    const [low, high] = pinEdgesAt(pin, layout.inset);
-    const pinRow: SummaryRow = {
-      kind: "pin",
-      number: index + 1,
-      from: pin.low,
-      baseline: pin.high - pin.low,
-      end: high - low,
-    };
-    const tail = layout.tails[index];
-    if (tail === undefined) return [pinRow];
-    const width = tail[1] - tail[0];
-    return [
-      pinRow,
-      {
-        kind: "tail",
+  const row =
+    (kind: SummaryRow["kind"], inset: number) =>
+    (part: Part, index: number): SummaryRow => {
+      const [low, high] = edgesAt(part, inset);
+      return {
+        kind,
         number: index + 1,
-        from: tail[0],
-        baseline: width,
-        end: width + 2 * layout.inset,
-      },
-    ];
-  });
+        from: part.low,
+        baseline: part.high - part.low,
+        end: high - low,
+      };
+    };
+  const rows = [
+    ...layout.pins.map(row("pin", layout.inset)),
+    ...layout.tails.map(row("tail", -layout.inset)),
+  ].sort((a, b) => a.from - b.from);
   return { lines, rows };
 }

@@ -1,18 +1,30 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { CustomLayout } from "../../../src/core/layout/layout";
 import type { RandomLayout } from "../../../src/core/layout/layout";
 import type { LayoutDefaults } from "../../../src/core/layout/layoutDefaults";
+import { customTailWeights } from "../../../src/core/layout/layoutPlan";
 import { planLayout } from "../../../src/core/layout/layoutPlan";
+import { withHalfTailWeights } from "../../../src/core/layout/layoutPlan";
 
-const DEFAULTS: LayoutDefaults = { tails: 5, pinWidth: 8, units: "mm" };
+const NONE: HalfTails = { bottom: false, top: false };
+const BOTH: HalfTails = { bottom: true, top: true };
+const BOTTOM: HalfTails = { bottom: true, top: false };
+const TOP: HalfTails = { bottom: false, top: true };
+const DEFAULTS: LayoutDefaults = { tails: 5, pinWidth: 8, units: "mm", halfTails: NONE };
+
+function halved(halfTails: HalfTails): LayoutDefaults {
+  return { ...DEFAULTS, halfTails };
+}
 
 describe("planLayout", () => {
   it("gives an even layout equal pins and tails", () => {
     expect(planLayout({ type: "even", tails: 3, pinWidth: 10 }, DEFAULTS)).toEqual({
       pinWidths: [5, 10, 10, 5],
       tailWeights: [1, 1, 1],
+      halfTails: NONE,
     });
   });
 
@@ -25,6 +37,7 @@ describe("planLayout", () => {
     expect(planLayout({ type: "even" }, DEFAULTS)).toEqual({
       pinWidths: [4, 8, 8, 8, 8, 4],
       tailWeights: [1, 1, 1, 1, 1],
+      halfTails: NONE,
     });
   });
 
@@ -48,6 +61,7 @@ describe("planLayout", () => {
     expect(planLayout({ type: "london", tails: 3 }, DEFAULTS)).toEqual({
       pinWidths: [6.35, 6.35, 6.35, 6.35],
       tailWeights: [1, 1, 1],
+      halfTails: NONE,
     });
     const given = planLayout({ type: "london", pinWidth: 4 }, DEFAULTS);
     expect(given.pinWidths).toEqual([4, 4, 4, 4, 4, 4]);
@@ -97,11 +111,88 @@ describe("planLayout", () => {
     expect(planLayout({ type: "custom", pinWidths: [4, 8, 4] }, DEFAULTS)).toEqual({
       pinWidths: [4, 8, 4],
       tailWeights: [1, 1],
+      halfTails: NONE,
     });
   });
 
   it("keeps custom weights", () => {
     const layout: CustomLayout = { type: "custom", pinWidths: [4, 8, 4], tailWeights: [2, 1] };
     expect(planLayout(layout, DEFAULTS).tailWeights).toEqual([2, 1]);
+  });
+
+  describe("with half tails", () => {
+    it("gives an even layout half tails exactly half a tail, and no end pins", () => {
+      expect(planLayout({ type: "even", tails: 3, pinWidth: 10 }, halved(BOTH))).toEqual({
+        pinWidths: [10, 10, 10, 10],
+        tailWeights: [0.5, 1, 1, 1, 0.5],
+        halfTails: BOTH,
+      });
+    });
+
+    it("keeps the end pin at an edge without a half tail", () => {
+      const bottom = planLayout({ type: "even", tails: 2, pinWidth: 10 }, halved(BOTTOM));
+      expect(bottom).toEqual({
+        pinWidths: [10, 10, 5],
+        tailWeights: [0.5, 1, 1],
+        halfTails: BOTTOM,
+      });
+      const top = planLayout({ type: "london", tails: 2, endPins: "half" }, halved(TOP));
+      expect(top).toEqual({
+        pinWidths: [3.175, 6.35, 6.35],
+        tailWeights: [1, 1, 0.5],
+        halfTails: TOP,
+      });
+    });
+
+    it("gives a single tail two pins sloped on both sides", () => {
+      const plan = planLayout({ type: "even", tails: 1, pinWidth: 10 }, halved(BOTH));
+      expect(plan.pinWidths).toEqual([10, 10]);
+      expect(plan.tailWeights).toEqual([0.5, 1, 0.5]);
+    });
+
+    it("gives a graduated half tail half the share of the tail beside it", () => {
+      const plan = planLayout({ type: "graduated", tails: 3, ratio: 2 }, halved(BOTH));
+      expect(plan.tailWeights).toEqual([2, 4, 2, 1, 0.5]);
+      expect(plan.pinWidths).toEqual([8, 8, 8, 8]);
+    });
+
+    it("gives a random half tail half the share of the tail beside it", () => {
+      const plan = planLayout(random(5), halved(BOTH));
+      const full = plan.tailWeights.slice(1, -1);
+      expect(full).toHaveLength(4);
+      expect(plan.tailWeights[0]).toBe((full[0] ?? 0) / 2);
+      expect(plan.tailWeights.at(-1)).toBe((full.at(-1) ?? 0) / 2);
+      expect(plan.pinWidths).toHaveLength(5);
+      for (const width of plan.pinWidths) {
+        expect(width).toBeGreaterThanOrEqual(6);
+        expect(width).toBeLessThanOrEqual(12);
+      }
+    });
+
+    it("weighs a custom layout's half tails at a half by default, or as given", () => {
+      expect(planLayout({ type: "custom", pinWidths: [8, 8, 4] }, halved(BOTTOM))).toEqual({
+        pinWidths: [8, 8, 4],
+        tailWeights: [0.5, 1, 1],
+        halfTails: BOTTOM,
+      });
+      const layout: CustomLayout = { type: "custom", pinWidths: [8, 8], tailWeights: [3, 1, 2] };
+      expect(planLayout(layout, halved(BOTH)).tailWeights).toEqual([3, 1, 2]);
+    });
+  });
+});
+
+describe("withHalfTailWeights", () => {
+  it("adds half the weight beside each half tail", () => {
+    expect(withHalfTailWeights([4, 2], NONE)).toEqual([4, 2]);
+    expect(withHalfTailWeights([4, 2], BOTTOM)).toEqual([2, 4, 2]);
+    expect(withHalfTailWeights([4, 2], TOP)).toEqual([4, 2, 1]);
+    expect(withHalfTailWeights([4, 2], BOTH)).toEqual([2, 4, 2, 1]);
+  });
+});
+
+describe("customTailWeights", () => {
+  it("weighs full tails 1 and half tails a half", () => {
+    expect(customTailWeights(3, NONE)).toEqual([1, 1]);
+    expect(customTailWeights(3, BOTH)).toEqual([0.5, 1, 1, 0.5]);
   });
 });

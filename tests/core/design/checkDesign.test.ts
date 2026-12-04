@@ -85,6 +85,22 @@ describe("checkFields", () => {
       /^layout.tail_weights: needs exactly one fewer entry than pin_widths$/,
     ],
     [
+      "too few weights for a half tail",
+      {
+        ...withLayout({ type: "custom", pinWidths: [4, 4, 4], tailWeights: [1, 1] }),
+        joint: { type: "mitered", top: 10, miterStyle: "half_tail" },
+      },
+      /^layout.tail_weights: needs 3 entries, one for each tail: one fewer than pin_widths, plus one for the half tail$/,
+    ],
+    [
+      "too few weights for two half tails",
+      {
+        ...withLayout({ type: "custom", pinWidths: [4, 4], tailWeights: [1, 1] }),
+        joint: { type: "mitered", top: 10, bottom: 10, miterStyle: "half_tail" },
+      },
+      /^layout.tail_weights: needs 3 entries, one for each tail: one fewer than pin_widths, plus two for the half tails$/,
+    ],
+    [
       "a weightless tail",
       withLayout({ type: "custom", pinWidths: [4, 4, 4], tailWeights: [1, 0] }),
       /^layout.tail_weights.1: must be greater than zero$/,

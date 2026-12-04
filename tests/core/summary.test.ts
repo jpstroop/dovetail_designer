@@ -7,6 +7,7 @@ import type { Summary } from "../../src/core/summary";
 import { summarize } from "../../src/core/summary";
 import { formatLength } from "../../src/core/units/length";
 import { fitted } from "../makeDesign";
+import { halfTailJoint } from "../makeDesign";
 import { inches } from "../makeDesign";
 import { makeDesign } from "../makeDesign";
 
@@ -68,5 +69,29 @@ describe("summarize", () => {
     );
     expect(summary(makeDesign({ proud: 0.125, chamfer: 0 })).lines).toContain("Proud: 1⁄8″");
     expect(summary(makeDesign()).lines.some((line) => line.startsWith("Proud"))).toBe(false);
+  });
+
+  it("lists half tails as tails, in order from the bottom edge", () => {
+    const layout = { type: "even", tails: 3, pinWidth: inches(0.5) } as const;
+    const { lines, rows } = summary(makeDesign({ joint: halfTailJoint(), layout }));
+    expect(lines[0]).toContain("(miters: bottom 3⁄4″, top 3⁄4″; half tails at the miters)");
+    expect(rows.map(({ kind, number }) => `${kind} ${number}`)).toEqual([
+      "tail 1",
+      "pin 1",
+      "tail 2",
+      "pin 2",
+      "tail 3",
+      "pin 3",
+      "tail 4",
+      "pin 4",
+      "tail 5",
+    ]);
+    const [half, , full] = rows;
+    expect(half?.from).toBeCloseTo(inches(0.75), 9);
+    expect(half?.baseline).toBeCloseTo(inches(0.3125), 9);
+    expect(full?.baseline).toBeCloseTo(inches(0.625), 9);
+    const inset = inches(0.75) / 7;
+    expect(half?.end).toBeCloseTo(inches(0.3125) + inset, 9);
+    expect(full?.end).toBeCloseTo(inches(0.625) + 2 * inset, 9);
   });
 });

@@ -5,6 +5,7 @@ import { checkFields } from "../design/checkDesign";
 import { DesignError } from "../designError";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
+import { MITER_STYLES } from "../joint/joint";
 import { JOINT_TYPES } from "../joint/joint";
 import type { Layout } from "../layout/layout";
 import type { LayoutType } from "../layout/layout";
@@ -49,7 +50,7 @@ const BOARD_KEYS = ["thickness", "species"];
 const JOINT_KEYS: Readonly<Record<JointType, ReadonlyArray<string>>> = {
   through: ["type"],
   half_blind: ["type", "lap"],
-  mitered: ["type", "top", "bottom"],
+  mitered: ["type", "top", "bottom", "miter_style"],
 };
 const SPACED_KEYS = ["type", "tails", "end_pins", "end_pin_width"];
 const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
@@ -156,7 +157,12 @@ function readJoint(root: Place, length: Parse<number>): Joint {
     case "half_blind":
       return { type, lap: required(place, "lap", length) };
     case "mitered":
-      return { type, top: read(place, "top", length), bottom: read(place, "bottom", length) };
+      return {
+        type,
+        top: read(place, "top", length),
+        bottom: read(place, "bottom", length),
+        miterStyle: read(place, "miter_style", choice(MITER_STYLES)),
+      };
   }
 }
 

@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
+import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { RandomLayout } from "../../../src/core/layout/layout";
 import type { LayoutDefaults } from "../../../src/core/layout/layoutDefaults";
 import { defaultEndPins } from "../../../src/core/layout/layoutDefaults";
@@ -12,7 +13,8 @@ import { pinRange } from "../../../src/core/layout/layoutDefaults";
 import { pinWidthOf } from "../../../src/core/layout/layoutDefaults";
 import { tailCount } from "../../../src/core/layout/layoutDefaults";
 
-const DEFAULTS: LayoutDefaults = { tails: 5, pinWidth: 8, units: "mm" };
+const NONE: HalfTails = { bottom: false, top: false };
+const DEFAULTS: LayoutDefaults = { tails: 5, pinWidth: 8, units: "mm", halfTails: NONE };
 const SPACING = CONFIG.tailSpacing;
 
 describe("layoutDefaults", () => {
@@ -23,11 +25,26 @@ describe("layoutDefaults", () => {
     [2.5 * SPACING, 2],
     [508, 13],
   ])("gives about one tail per 1 1⁄2″ of %f mm", (span, tails) => {
-    expect(layoutDefaults(span, 19.05, "in").tails).toBe(tails);
+    expect(layoutDefaults(span, 19.05, "in", NONE).tails).toBe(tails);
   });
 
   it("makes pins half the pin board's thickness", () => {
-    expect(layoutDefaults(100, 19.05, "mm")).toEqual({ tails: 3, pinWidth: 9.525, units: "mm" });
+    expect(layoutDefaults(100, 19.05, "mm", NONE)).toEqual({
+      tails: 3,
+      pinWidth: 9.525,
+      units: "mm",
+      halfTails: NONE,
+    });
+  });
+
+  it.each([
+    [{ bottom: true, top: true }, 4.5 * SPACING, 4],
+    [{ bottom: true, top: false }, 4.5 * SPACING, 4],
+    [{ bottom: false, top: true }, 3.5 * SPACING, 3],
+    [{ bottom: true, top: true }, 1.5 * SPACING, 1],
+    [{ bottom: true, top: true }, 0.5 * SPACING, 1],
+  ])("counts each of %o as half a tail in %f mm", (halfTails, span, tails) => {
+    expect(layoutDefaults(span, 19.05, "in", halfTails)).toMatchObject({ tails, halfTails });
   });
 });
 

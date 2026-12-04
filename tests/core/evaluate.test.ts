@@ -141,7 +141,7 @@ describe("the examples", () => {
     const { layout, design, summary } = example(name);
     expect(layout.pins.length).toBeGreaterThanOrEqual(2);
     expect(layout.tails).toHaveLength(layout.pins.length - 1);
-    for (const [low, high] of layout.tails) expect(high).toBeGreaterThan(low);
+    for (const { low, high } of layout.tails) expect(high).toBeGreaterThan(low);
     expect(layout.pins[0]?.low).toBeGreaterThanOrEqual(0);
     expect(layout.pins.at(-1)?.high).toBeLessThanOrEqual(design.width + 1e-9);
     expect(summary.rows).toHaveLength(2 * layout.pins.length - 1);

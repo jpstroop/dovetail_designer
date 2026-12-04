@@ -1,4 +1,6 @@
 import { CONFIG } from "../config";
+import type { HalfTails } from "../joint/halfTails";
+import { halfTailCount } from "../joint/halfTails";
 import { roundHalfEven } from "../roundHalfEven";
 import type { Units } from "../units/length";
 import type { EndPins } from "./layout";
@@ -8,12 +10,17 @@ import type { SpacedLayout } from "./layout";
 
 /** Sizes a layout falls back on for those it leaves out. */
 export interface LayoutDefaults {
-  /** About one tail per 1 1⁄2″ of dovetailed width, at least one. */
+  /**
+   * About one tail per 1 1⁄2″ of dovetailed width, at least one, counting each half tail as half
+   * a tail.
+   */
   readonly tails: number;
   /** Half the pin board's thickness. */
   readonly pinWidth: number;
   /** The design's units, for messages about these sizes. */
   readonly units: Units;
+  /** The edges that end in a half tail beside a miter instead of an end pin. */
+  readonly halfTails: HalfTails;
 }
 
 /** The narrowest and widest random interior pins. */
@@ -24,13 +31,21 @@ export interface PinRange {
 
 /**
  * The defaults for a joint whose pins and tails are laid out across `span` (the width less any
- * miters) on a pin board `pinThickness` thick.
+ * miters) on a pin board `pinThickness` thick, ending in half tails at the edges `halfTails`
+ * names.
  */
-export function layoutDefaults(span: number, pinThickness: number, units: Units): LayoutDefaults {
+export function layoutDefaults(
+  span: number,
+  pinThickness: number,
+  units: Units,
+  halfTails: HalfTails,
+): LayoutDefaults {
+  const halves = halfTailCount(halfTails) * CONFIG.halfTailShare;
   return {
-    tails: Math.max(1, roundHalfEven(span / CONFIG.tailSpacing)),
+    tails: Math.max(1, roundHalfEven(span / CONFIG.tailSpacing - halves)),
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
     units,
+    halfTails,
   };
 }
 
