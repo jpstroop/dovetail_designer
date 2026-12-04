@@ -1,8 +1,0 @@
-{
-  "$schema": "../schema/dovetail-designer.schema.json",
-  "width": "8",
-  "tail_board": { "thickness": "5/8", "species": "oak" },
-  "pin_board": { "thickness": "7/8", "species": "cherry" },
-  "joint": { "type": "half_blind", "lap": "1/4" },
-  "layout": { "type": "graduated", "tails": 5, "pin_width": "1/2", "ratio": 1.25 }
-}

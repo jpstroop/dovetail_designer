@@ -1,9 +1,0 @@
-{
-  "$schema": "../schema/dovetail-designer.schema.json",
-  "width": "8",
-  "tail_board": { "thickness": "3/4", "species": "padauk" },
-  "pin_board": { "thickness": "3/4", "species": "maple" },
-  "joint": { "type": "through" },
-  "layout": { "type": "random", "tails": 5, "seed": 42, "pin_width_min": "3/8",
-              "pin_width_max": "7/8", "variation": 0.4 }
-}
