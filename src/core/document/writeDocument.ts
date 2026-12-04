@@ -1,0 +1,120 @@
+import type { Board } from "../design/design";
+import type { Design } from "../design/design";
+import type { Joint } from "../joint/joint";
+import type { JSONObject } from "../json";
+import type { JSONValue } from "../json";
+import type { Layout } from "../layout/layout";
+import type { SpacedLayout } from "../layout/layout";
+import type { Units } from "../units/length";
+import { lengthText } from "../units/length";
+import { formatSlope } from "../units/slope";
+import { DOCUMENT_FORMAT } from "./documentFormat";
+import { DOCUMENT_VERSION } from "./documentFormat";
+
+type Entry = readonly [string, JSONValue | undefined];
+
+function compact(entries: ReadonlyArray<Entry>): JSONObject {
+  return Object.fromEntries(
+    entries.flatMap(([key, value]): ReadonlyArray<readonly [string, JSONValue]> =>
+      value === undefined ? [] : [[key, value]],
+    ),
+  );
+}
+
+interface Write {
+  readonly length: (length: number) => JSONValue;
+  readonly optional: (length: number | undefined) => JSONValue | undefined;
+}
+
+function writer(units: Units): Write {
+  const length = (value: number): JSONValue => {
+    const written = lengthText(value, units);
+    return units === "mm" ? Number(written) : written;
+  };
+  return { length, optional: (value) => (value === undefined ? undefined : length(value)) };
+}
+
+function board({ thickness, species }: Board, write: Write): JSONObject | undefined {
+  const fields = compact([
+    ["thickness", write.optional(thickness)],
+    ["species", species],
+  ]);
+  return Object.keys(fields).length > 0 ? fields : undefined;
+}
+
+function joint(value: Joint, write: Write): JSONObject {
+  switch (value.type) {
+    case "through":
+      return { type: value.type };
+    case "half_blind":
+      return { type: value.type, lap: write.length(value.lap) };
+    case "mitered":
+      return compact([
+        ["type", value.type],
+        ["top", write.optional(value.top)],
+        ["bottom", write.optional(value.bottom)],
+      ]);
+  }
+}
+
+function spaced(value: SpacedLayout, write: Write, own: ReadonlyArray<Entry>): JSONObject {
+  return compact([
+    ["type", value.type],
+    ["tails", value.tails],
+    ...own,
+    ["end_pins", value.endPins],
+    ["end_pin_width", write.optional(value.endPinWidth)],
+  ]);
+}
+
+function layout(value: Layout, write: Write): JSONObject {
+  switch (value.type) {
+    case "even":
+    case "london":
+      return spaced(value, write, [["pin_width", write.optional(value.pinWidth)]]);
+    case "graduated":
+      return spaced(value, write, [
+        ["pin_width", write.optional(value.pinWidth)],
+        ["ratio", value.ratio],
+      ]);
+    case "random":
+      return spaced(value, write, [
+        ["seed", value.seed],
+        ["pin_width_min", write.optional(value.pinWidthMin)],
+        ["pin_width_max", write.optional(value.pinWidthMax)],
+        ["variation", value.variation],
+      ]);
+    case "custom":
+      return compact([
+        ["type", value.type],
+        ["pin_widths", value.pinWidths.map(write.length)],
+        ["tail_weights", value.tailWeights],
+      ]);
+  }
+}
+
+/**
+ * A design as a document: the header, its units and every field that was set, lengths written
+ * as text in the design's units (numbers for millimeters).
+ */
+export function writeDocument(design: Design): JSONObject {
+  const write = writer(design.units);
+  return compact([
+    ["format", DOCUMENT_FORMAT],
+    ["version", DOCUMENT_VERSION],
+    ["units", design.units],
+    ["width", write.length(design.width)],
+    ["slope", design.slope === undefined ? undefined : formatSlope(design.slope)],
+    ["proud", write.optional(design.proud)],
+    ["chamfer", write.optional(design.chamfer)],
+    ["tail_board", board(design.tailBoard, write)],
+    ["pin_board", board(design.pinBoard, write)],
+    ["joint", joint(design.joint, write)],
+    ["layout", layout(design.layout, write)],
+  ]);
+}
+
+/** A design document as two-space indented JSON text, ready to save. */
+export function serializeDocument(design: Design): string {
+  return `${JSON.stringify(writeDocument(design), null, 2)}\n`;
+}

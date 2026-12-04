@@ -1,0 +1,262 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { rounded } from "../../rounded";
+import { DocumentError } from "../../../src/core/document/readDocument";
+import { parseDocument } from "../../../src/core/document/readDocument";
+
+const HEADER = { format: "dovetail-design", version: 1 };
+
+function read(fields: Readonly<Record<string, unknown>>) {
+  return parseDocument(JSON.stringify({ ...HEADER, ...fields }));
+}
+
+function readError(fields: Readonly<Record<string, unknown>>): unknown {
+  try {
+    read(fields);
+  } catch (err) {
+    return err;
+  }
+  return undefined;
+}
+
+const INCH_DESIGN = {
+  width: "6",
+  slope: "1:8",
+  tail_board: { thickness: "1/2", species: "maple" },
+  pin_board: { thickness: 0.75 },
+  joint: { type: "half_blind", lap: "3/16" },
+  layout: { type: "london", tails: 3, pin_width: "1/8" },
+};
+
+describe("parseDocument", () => {
+  it("reads lengths in inches by default", () => {
+    const design = read(INCH_DESIGN);
+    expect(design.units).toBe("in");
+    expect(design.width).toBeCloseTo(152.4, 9);
+    expect(design.slope).toBe(8);
+    expect(design.tailBoard).toEqual({ thickness: 12.7, species: "maple" });
+    expect(design.pinBoard.thickness).toBeCloseTo(19.05, 9);
+    expect(rounded(design.joint)).toEqual({ type: "half_blind", lap: 4.7625 });
+    expect(rounded(design.layout)).toEqual({
+      type: "london",
+      tails: 3,
+      endPins: undefined,
+      endPinWidth: undefined,
+      pinWidth: 3.175,
+    });
+  });
+
+  it("reads lengths in millimeters", () => {
+    const design = read({ ...INCH_DESIGN, units: "mm", width: 150 });
+    expect(design.width).toBe(150);
+    expect(design.pinBoard.thickness).toBe(0.75);
+  });
+
+  it("needs only the header and the width", () => {
+    expect(rounded(read({ width: "6" }))).toEqual({
+      units: "in",
+      width: 152.4,
+      slope: undefined,
+      proud: undefined,
+      chamfer: undefined,
+      tailBoard: {},
+      pinBoard: {},
+      joint: { type: "through" },
+      layout: { type: "even" },
+    });
+  });
+
+  it("reads every field of every joint and layout", () => {
+    const mitered = read({ width: "6", joint: { type: "mitered", top: "1/2", bottom: "1/4" } });
+    expect(mitered.joint).toEqual({ type: "mitered", top: 12.7, bottom: 6.35 });
+    expect(read({ width: "6", joint: { type: "through" } }).joint).toEqual({ type: "through" });
+    const graduated = read({
+      width: "6",
+      proud: "1/32",
+      chamfer: "1/64",
+      layout: { type: "graduated", tails: 4, pin_width: "1/2", ratio: 1.5, end_pins: "full" },
+    });
+    expect(graduated.proud).toBeCloseTo(0.79375, 9);
+    expect(graduated.chamfer).toBeCloseTo(0.396875, 9);
+    expect(graduated.layout).toEqual({
+      type: "graduated",
+      tails: 4,
+      endPins: "full",
+      endPinWidth: undefined,
+      pinWidth: 12.7,
+      ratio: 1.5,
+    });
+    const random = read({
+      units: "mm",
+      width: 150,
+      layout: {
+        type: "random",
+        seed: 4,
+        pin_width_min: 5,
+        pin_width_max: 9,
+        variation: 0.2,
+        end_pin_width: 6,
+      },
+    });
+    expect(random.layout).toEqual({
+      type: "random",
+      tails: undefined,
+      endPins: undefined,
+      endPinWidth: 6,
+      seed: 4,
+      pinWidthMin: 5,
+      pinWidthMax: 9,
+      variation: 0.2,
+    });
+    const custom = read({
+      units: "mm",
+      width: 150,
+      layout: { type: "custom", pin_widths: [5, "1/2in", 5], tail_weights: [1, 2] },
+    });
+    expect(custom.layout).toEqual({ type: "custom", pinWidths: [5, 12.7, 5], tailWeights: [1, 2] });
+    const even = read({ width: "6", layout: { type: "even", pin_width: "1/2" } });
+    expect(even.layout).toEqual({
+      type: "even",
+      tails: undefined,
+      endPins: undefined,
+      endPinWidth: undefined,
+      pinWidth: 12.7,
+    });
+  });
+
+  it("leaves rules between fields to evaluation", () => {
+    const design = read({ width: "6", joint: { type: "half_blind", lap: "1" } });
+    expect(design.joint).toEqual({ type: "half_blind", lap: 25.4 });
+  });
+
+  it("throws a DocumentError", () => {
+    expect(readError({})).toBeInstanceOf(DocumentError);
+    expect(readError({})).toHaveProperty("name", "DocumentError");
+  });
+
+  it("rejects text that isn't JSON", () => {
+    expect(() => parseDocument("{")).toThrow(/^not valid JSON: /);
+  });
+
+  it("rejects JSON that isn't an object", () => {
+    expect(() => parseDocument("[]")).toThrow(/^a design document must be a JSON object$/);
+    expect(() => parseDocument("null")).toThrow(/must be a JSON object/);
+  });
+
+  it.each<[string, Readonly<Record<string, unknown>>, RegExp]>([
+    ["an unknown field", { width: "6", color: "red" }, /^color: unknown field$/],
+    ["a schema link", { width: "6", $schema: "x.json" }, /^\$schema: unknown field$/],
+    ["render options", { width: "6", render: {} }, /^render: unknown field$/],
+    [
+      "an unknown board field",
+      { width: "6", tail_board: { color: "red" } },
+      /^tail_board.color: unknown field$/,
+    ],
+    [
+      "a field another joint takes",
+      { width: "6", joint: { type: "half_blind", lap: "1/4", top: "1" } },
+      /^joint.top: unknown field$/,
+    ],
+    [
+      "a field another layout takes",
+      { width: "6", layout: { type: "even", ratio: 2 } },
+      /^layout.ratio: unknown field$/,
+    ],
+    ["no width", {}, /^width: required$/],
+    [
+      "a width that isn't a length",
+      { width: "six" },
+      /^width: cannot read "six" as a length; use forms like 0.75, 3⁄4 or 1-1⁄2$/,
+    ],
+    ["the wrong units", { units: "cm", width: 6 }, /^units: expected "in" or "mm", got "cm"$/],
+    ["a slope as a number", { width: "6", slope: 7 }, /^slope: expected a ratio such as "1:7"/],
+    [
+      "a board that isn't an object",
+      { width: "6", tail_board: "maple" },
+      /^tail_board: expected an object, got "maple"$/,
+    ],
+    [
+      "a species that isn't text",
+      { width: "6", pin_board: { species: 3 } },
+      /^pin_board.species: expected text, got 3$/,
+    ],
+    ["a joint without a type", { width: "6", joint: {} }, /^joint.type: required$/],
+    [
+      "an unknown joint type",
+      { width: "6", joint: { type: "dado" } },
+      /^joint.type: expected "through", "half_blind" or "mitered", got "dado"$/,
+    ],
+    [
+      "a half-blind joint without a lap",
+      { width: "6", joint: { type: "half_blind" } },
+      /^joint.lap: required$/,
+    ],
+    [
+      "a mitered joint without miters",
+      { width: "6", joint: { type: "mitered" } },
+      /^joint: a mitered joint needs a top miter, a bottom miter or both$/,
+    ],
+    [
+      "an unknown layout type",
+      { width: "6", layout: { type: "dense" } },
+      /^layout.type: expected "even", "graduated", "london", "random" or "custom", got "dense"$/,
+    ],
+    [
+      "part of a tail",
+      { width: "6", layout: { type: "even", tails: 2.5 } },
+      /^layout.tails: expected a whole number, got 2.5$/,
+    ],
+    [
+      "a tail count as text",
+      { width: "6", layout: { type: "even", tails: "3" } },
+      /^layout.tails: expected a whole number, got "3"$/,
+    ],
+    [
+      "no tails",
+      { width: "6", layout: { type: "even", tails: 0 } },
+      /^layout.tails: must be a whole number of at least 1$/,
+    ],
+    [
+      "an unknown end pin rule",
+      { width: "6", layout: { type: "london", end_pins: "third" } },
+      /^layout.end_pins: expected "half" or "full", got "third"$/,
+    ],
+    [
+      "a ratio as text",
+      { width: "6", layout: { type: "graduated", ratio: "1.5" } },
+      /^layout.ratio: expected a number, got "1.5"$/,
+    ],
+    [
+      "a custom layout without pins",
+      { width: "6", layout: { type: "custom" } },
+      /^layout.pin_widths: required$/,
+    ],
+    [
+      "custom pins that aren't a list",
+      { width: "6", layout: { type: "custom", pin_widths: 3 } },
+      /^layout.pin_widths: expected a list, got 3$/,
+    ],
+    [
+      "a custom pin that isn't a length",
+      { width: "6", layout: { type: "custom", pin_widths: ["1/4", "x"] } },
+      /^layout.pin_widths.1: cannot read "x" as a length/,
+    ],
+    [
+      "a tail weight as text",
+      { width: "6", layout: { type: "custom", pin_widths: ["1/4", "1/4"], tail_weights: ["1"] } },
+      /^layout.tail_weights.0: expected a number, got "1"$/,
+    ],
+  ])("rejects %s", (_, fields, message) => {
+    expect(() => read(fields)).toThrow(message);
+  });
+
+  it("rejects a document without the format or version", () => {
+    expect(() => parseDocument('{"width": "6"}')).toThrow(
+      /^format: expected "dovetail-design", got undefined$/,
+    );
+    expect(() =>
+      parseDocument('{"format": "dovetail-design", "version": 2, "width": "6"}'),
+    ).toThrow(/^version: expected 1, got 2$/);
+  });
+});

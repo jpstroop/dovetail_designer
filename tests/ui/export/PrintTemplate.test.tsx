@@ -1,0 +1,41 @@
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
+import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
+import { makeDesign } from "../../makeDesign";
+import { fittedOf } from "../fitted";
+
+function figureOf(width: number) {
+  const fitted = fittedOf(makeDesign({ width }));
+  return layoutFigure(fitted.view, fitted.dimensions, "dimensions");
+}
+
+describe("PrintTemplate", () => {
+  it("prints a small layout full size on one page", () => {
+    const figure = figureOf(4);
+    render(<PrintTemplate figure={figure} lines={["Through dovetail", "Pins"]} units="in" />);
+    expect(screen.getByRole("region", { name: "Printable layout" })).toBeTruthy();
+    const tile = screen.getByRole("img", { name: "Full-size layout" });
+    expect(tile.getAttribute("width")).toBe(
+      `${Math.round((figure.box.width / 25.4) * 1e4) / 1e4}in`,
+    );
+    expect(screen.getByText("Through dovetail. Pins.")).toBeTruthy();
+    expect(screen.getByText("Full size.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Calibration bar, 2 inches" })).toBeTruthy();
+    expect(tile.querySelector(".alignment")).toBeNull();
+  });
+
+  it("tiles a big layout across pages with alignment marks", () => {
+    render(<PrintTemplate figure={figureOf(14)} lines={["Big"]} units="mm" />);
+    const pages = screen.getAllByRole("img", { name: /^Full-size layout, page \d+$/ });
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages[0]?.querySelector(".alignment .cross")).not.toBeNull();
+    expect(screen.getAllByText(/^Full size, page 1 of/)).toHaveLength(1);
+    expect(screen.getAllByRole("img", { name: "Calibration bar, 50 millimeters" })).toHaveLength(
+      pages.length,
+    );
+  });
+});

@@ -1,0 +1,122 @@
+import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "@playwright/test";
+
+function pinsTable(page: Page) {
+  return page.getByRole("table", { name: "Pins and tails" });
+}
+
+test.beforeEach(async ({ page }) => {
+  const errors: Array<string> = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  await page.goto("/");
+  const start = page.getByRole("dialog", { name: "Start a design" });
+  await expect(start).toBeVisible();
+  await expect(start.getByRole("button", { name: "New design" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(start).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Dovetail Designer" })).toBeVisible();
+  await expect(pinsTable(page).getByRole("row")).toHaveCount(10);
+  expect(errors).toEqual([]);
+});
+
+test("opens straight to the saved design, without the start dialog", async ({ page }) => {
+  await page.getByRole("textbox", { name: "Width", exact: true }).fill("8");
+  await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Width", exact: true })).toHaveValue("8″");
+  await expect(page.getByRole("dialog", { name: "Start a design" })).toBeHidden();
+});
+
+test("puts the 3D view beside the controls, filling most of the height", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const canvas = await page.getByLabel(/^The corner in 3D/).boundingBox();
+  const controls = await page.getByRole("complementary", { name: "Controls" }).boundingBox();
+  expect(canvas?.height).toBeGreaterThan(550);
+  expect(controls?.x).toBeGreaterThan((canvas?.x ?? 0) + (canvas?.width ?? 0));
+});
+
+test("shows the layout's heading above the fold and scrolls to it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  const heading = page.getByRole("button", { name: "Layout", exact: true });
+  await expect(heading).toBeInViewport();
+  await expect(page.getByRole("radiogroup", { name: "Show" })).toBeInViewport();
+  await heading.click();
+  await expect
+    .poll(async () => (await page.getByRole("region", { name: "Layout drawing" }).boundingBox())?.y)
+    .toBeLessThan(40);
+});
+
+test("changes the table with a slider", async ({ page }) => {
+  const tails = page.getByRole("slider", { name: "Tails" });
+  await tails.focus();
+  await tails.press("ArrowRight");
+  await expect(page.getByRole("textbox", { name: "Tails" })).toHaveValue("5");
+  await expect(pinsTable(page).getByRole("row")).toHaveCount(12);
+});
+
+test("makes a half-blind design with the wizard", async ({ page }) => {
+  await page.getByRole("button", { name: "New design" }).click();
+  const wizard = page.getByRole("dialog", { name: "New design" });
+  const next = wizard.getByRole("button", { name: "Next" });
+  for (let step = 0; step < 7; step += 1) await next.click();
+  await wizard.getByLabel(/^Half-blind/).check();
+  await next.click();
+  await expect(wizard.getByLabel(/^Lap/)).toHaveValue("3/16");
+  for (let step = 0; step < 6; step += 1) await next.click();
+  await expect(wizard.getByRole("table", { name: "Pins and tails" })).toBeVisible();
+  await wizard.getByRole("button", { name: "Use this layout" }).click();
+  await expect(wizard).toBeHidden();
+  await expect(page.getByRole("radio", { name: "Half-blind" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(
+    page.getByRole("main").getByText(/^Half-blind dovetail with a 3⁄16″ lap/),
+  ).toBeVisible();
+});
+
+test("takes the corner apart in a canvas that renders", async ({ page }) => {
+  const canvas = page.getByLabel(/^The corner in 3D/);
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  expect(box?.height).toBeGreaterThan(100);
+  const together = await canvas.screenshot();
+  await page.getByRole("button", { name: "Take apart" }).click();
+  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
+  await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+});
+
+test("marks the drawing with the dimensions, the distances or nothing", async ({ page }) => {
+  const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
+  await expect(drawing.locator(".dimensions text").first()).toBeVisible();
+  await page.getByRole("radio", { name: "Distances from the top edge" }).click();
+  await expect(drawing.locator(".dimensions")).toHaveCount(0);
+  await expect(drawing.locator(".distances text").first()).toBeVisible();
+  await page.getByRole("radio", { name: "None" }).click();
+  await expect(drawing.locator("text")).toHaveCount(0);
+});
+
+test("saves the design under its name", async ({ page }) => {
+  const json = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save JSON" }).click();
+  expect((await json).suggestedFilename()).toBe("through-even-6in.json");
+});
+
+test("prints only the full-size layout", async ({ page }) => {
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("region", { name: "Printable layout" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Layout drawing" })).toBeHidden();
+  await expect(page.getByRole("complementary", { name: "Controls" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Dovetail Designer" })).toBeHidden();
+  const bar = await page.getByRole("img", { name: "Calibration bar, 2 inches" }).boundingBox();
+  expect(bar?.width).toBeCloseTo(2.2 * 96, 0);
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page).toHaveTitle("through-even-6in-layout");
+});

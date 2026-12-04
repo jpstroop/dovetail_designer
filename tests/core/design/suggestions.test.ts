@@ -1,0 +1,136 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { rounded } from "../../rounded";
+import type { Design } from "../../../src/core/design/design";
+import { jointOfType } from "../../../src/core/design/suggestions";
+import { layoutOfType } from "../../../src/core/design/suggestions";
+import { suggestions } from "../../../src/core/design/suggestions";
+import type { Joint } from "../../../src/core/joint/joint";
+import type { Layout } from "../../../src/core/layout/layout";
+import { inches } from "../../makeDesign";
+import { makeDesign } from "../../makeDesign";
+
+function withLayout(layout: Layout): Design {
+  return makeDesign({ layout });
+}
+
+describe("suggestions", () => {
+  it("offers the defaults and sizes from the rest of the design", () => {
+    expect(rounded(suggestions(makeDesign()))).toEqual(
+      rounded({
+        slope: 7,
+        proud: 0,
+        chamfer: 0,
+        tailThickness: inches(0.75),
+        tailSpecies: "maple",
+        pinThickness: inches(0.75),
+        pinSpecies: "walnut",
+        lap: inches(0.1875),
+        miterTop: inches(0.75),
+        miterBottom: inches(0.75),
+        tails: 4,
+        pinWidth: inches(0.375),
+        endPins: "half",
+        endPinWidth: inches(0.25),
+        ratio: 1.25,
+        seed: 1,
+        pinWidthMin: inches(0.1875),
+        pinWidthMax: inches(0.5625),
+        variation: 0.5,
+        tailWeight: 1,
+      }),
+    );
+  });
+
+  it("suggests a miter from the width the other one leaves", () => {
+    const joint: Joint = { type: "mitered", bottom: inches(4), top: inches(1) };
+    const result = suggestions(makeDesign({ joint }));
+    expect(result.miterTop).toBeCloseTo(inches(0.5), 9);
+    expect(result.miterBottom).toBeCloseTo(inches(0.75), 9);
+    const topOnly = suggestions(makeDesign({ joint: { type: "mitered", top: inches(5) } }));
+    expect(topOnly.miterTop).toBeCloseTo(inches(0.75), 9);
+    expect(topOnly.miterBottom).toBeCloseTo(inches(0.25), 9);
+    const bottomOnly = suggestions(makeDesign({ joint: { type: "mitered", bottom: inches(5) } }));
+    expect(bottomOnly.miterBottom).toBeCloseTo(inches(0.75), 9);
+    expect(bottomOnly.miterTop).toBeCloseTo(inches(0.25), 9);
+  });
+
+  it("counts tails across the dovetailed width", () => {
+    const joint: Joint = { type: "mitered", bottom: inches(1.5), top: inches(1.5) };
+    expect(suggestions(makeDesign({ joint })).tails).toBe(2);
+  });
+
+  it("suggests London pins and end pins", () => {
+    const result = suggestions(withLayout({ type: "london" }));
+    expect(result.pinWidth).toBeCloseTo(inches(0.25), 9);
+    expect(result.endPins).toBe("full");
+    expect(result.endPinWidth).toBeCloseTo(inches(0.25), 9);
+  });
+
+  it("suggests end pins as the rule makes them", () => {
+    const full = suggestions(
+      withLayout({ type: "even", pinWidth: 10, endPins: "full", endPinWidth: 3 }),
+    );
+    expect(full.endPinWidth).toBe(10);
+    const random = suggestions(withLayout({ type: "random", pinWidthMin: 4, pinWidthMax: 8 }));
+    expect(random.endPinWidth).toBe(3);
+    expect(suggestions(withLayout({ type: "custom", pinWidths: [4, 4] })).endPinWidth).toBeCloseTo(
+      inches(0.1875),
+      9,
+    );
+  });
+
+  it("keeps a random range's suggestions on their sides of the given ends", () => {
+    expect(suggestions(withLayout({ type: "random", pinWidthMax: 2 })).pinWidthMin).toBe(2);
+    expect(suggestions(withLayout({ type: "random", pinWidthMin: 20 })).pinWidthMax).toBe(20);
+  });
+
+  it("suggests the chamfer that fits, whatever was given", () => {
+    expect(suggestions(makeDesign({ proud: 0.125 })).chamfer).toBeCloseTo(inches(1 / 16), 9);
+    expect(suggestions(makeDesign({ proud: 0.125, chamfer: 1 / 64 })).chamfer).toBeCloseTo(
+      inches(1 / 16),
+      9,
+    );
+  });
+
+  it("suggests no chamfer for a design that doesn't work", () => {
+    const tooWide = makeDesign({ proud: 0.125, layout: { type: "even", pinWidth: inches(2) } });
+    expect(suggestions(tooWide).chamfer).toBeUndefined();
+    const lap = makeDesign({ proud: 0.125, joint: { type: "half_blind", lap: inches(1) } });
+    expect(suggestions(lap).chamfer).toBeUndefined();
+  });
+});
+
+describe("jointOfType", () => {
+  it("sets the sizes a joint needs to their suggestions", () => {
+    const design = makeDesign();
+    expect(jointOfType(design, "through")).toEqual({ type: "through" });
+    expect(rounded(jointOfType(design, "half_blind"))).toEqual(
+      rounded({
+        type: "half_blind",
+        lap: inches(0.1875),
+      }),
+    );
+    expect(rounded(jointOfType(makeDesign({ width: 2 }), "mitered"))).toEqual(
+      rounded({
+        type: "mitered",
+        bottom: inches(0.5),
+      }),
+    );
+  });
+});
+
+describe("layoutOfType", () => {
+  it("leaves a spaced layout to its defaults", () => {
+    expect(layoutOfType(makeDesign(), "graduated")).toEqual({ type: "graduated" });
+  });
+
+  it("gives a custom layout every pin", () => {
+    const pin = inches(0.375);
+    expect(layoutOfType(makeDesign(), "custom")).toEqual({
+      type: "custom",
+      pinWidths: [pin / 2, pin, pin, pin, pin / 2],
+    });
+  });
+});

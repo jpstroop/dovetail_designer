@@ -1,0 +1,129 @@
+import { attempt } from "../attempt";
+import { CONFIG } from "../config";
+import { DesignError } from "../designError";
+import { fitJoint } from "../joint/fitJoint";
+import type { Joint } from "../joint/joint";
+import type { JointType } from "../joint/joint";
+import { jointFrame } from "../joint/jointFrame";
+import type { EndPins } from "../layout/layout";
+import type { Layout } from "../layout/layout";
+import type { LayoutType } from "../layout/layout";
+import type { LayoutDefaults } from "../layout/layoutDefaults";
+import type { SpacedLayout } from "../layout/layout";
+import { defaultEndPins } from "../layout/layoutDefaults";
+import { endPinWidthOf } from "../layout/layoutDefaults";
+import { layoutDefaults } from "../layout/layoutDefaults";
+import { pinRange } from "../layout/layoutDefaults";
+import { checkDesign } from "./checkDesign";
+import type { Design } from "./design";
+import type { SettledDesign } from "./design";
+import { settle } from "./design";
+
+/**
+ * The value each optional field takes, or is offered, given the rest of a design: what a field
+ * left out follows, and what a field that must be set starts from. Lengths are in millimeters.
+ */
+export interface Suggestions {
+  readonly slope: number;
+  readonly proud: number;
+  /** The chamfer that fits the proud ends; undefined when the design doesn't fit. */
+  readonly chamfer: number | undefined;
+  readonly tailThickness: number;
+  readonly tailSpecies: string;
+  readonly pinThickness: number;
+  readonly pinSpecies: string;
+  /** A quarter of the pin board's thickness. */
+  readonly lap: number;
+  /** A quarter of the width the bottom miter leaves, at most the pin board's thickness. */
+  readonly miterTop: number;
+  /** A quarter of the width the top miter leaves, at most the pin board's thickness. */
+  readonly miterBottom: number;
+  /** About one tail per 1 1⁄2″ of dovetailed width. */
+  readonly tails: number;
+  /** The interior pin width for the layout's kind: 1⁄4″ for London, else half the pin board. */
+  readonly pinWidth: number;
+  readonly endPins: EndPins;
+  /** The end pins' width as the end pin rule makes them. */
+  readonly endPinWidth: number;
+  readonly ratio: number;
+  readonly seed: number;
+  readonly pinWidthMin: number;
+  readonly pinWidthMax: number;
+  readonly variation: number;
+  /** A tail's relative width in a custom layout. */
+  readonly tailWeight: number;
+}
+
+function defaultsOf(design: SettledDesign): LayoutDefaults {
+  const frame = jointFrame(design);
+  return layoutDefaults(frame.spanEnd - frame.spanStart, design.pinBoard.thickness, design.units);
+}
+
+function miter(design: SettledDesign, other: number): number {
+  return Math.min(design.pinBoard.thickness, (design.width - other) * CONFIG.miterRatio);
+}
+
+function fittedChamfer(design: Design): number | undefined {
+  const unset: Design = { ...design, chamfer: undefined };
+  const chamfer = attempt(() => {
+    checkDesign(unset);
+    return fitJoint(settle(unset)).chamfer;
+  }, DesignError);
+  return chamfer instanceof DesignError ? undefined : chamfer;
+}
+
+/** The suggested value of every optional field of a design, given the rest of it. */
+export function suggestions(design: Design): Suggestions {
+  const settled = settle(design);
+  const defaults = defaultsOf(settled);
+  const { joint, layout } = settled;
+  const spaced: SpacedLayout = layout.type === "custom" ? { type: "even" } : layout;
+  return {
+    slope: CONFIG.slope,
+    proud: 0,
+    chamfer: settled.proud > 0 ? fittedChamfer(design) : 0,
+    tailThickness: CONFIG.boardThickness,
+    tailSpecies: CONFIG.tailSpecies,
+    pinThickness: CONFIG.boardThickness,
+    pinSpecies: CONFIG.pinSpecies,
+    lap: settled.pinBoard.thickness * CONFIG.lapRatio,
+    miterTop: miter(settled, joint.type === "mitered" ? (joint.bottom ?? 0) : 0),
+    miterBottom: miter(settled, joint.type === "mitered" ? (joint.top ?? 0) : 0),
+    tails: defaults.tails,
+    pinWidth: layout.type === "london" ? CONFIG.londonPinWidth : defaults.pinWidth,
+    endPins: defaultEndPins(layout.type),
+    endPinWidth: endPinWidthOf({ ...spaced, endPinWidth: undefined }, defaults),
+    ratio: CONFIG.graduatedRatio,
+    seed: CONFIG.randomSeed,
+    pinWidthMin: pinRange(
+      { type: "random", pinWidthMax: spaced.type === "random" ? spaced.pinWidthMax : undefined },
+      defaults,
+    ).low,
+    pinWidthMax: pinRange(
+      { type: "random", pinWidthMin: spaced.type === "random" ? spaced.pinWidthMin : undefined },
+      defaults,
+    ).high,
+    variation: CONFIG.randomVariation,
+    tailWeight: 1,
+  };
+}
+
+/** A joint of the given kind for a design, its required sizes set to their suggestions. */
+export function jointOfType(design: Design, type: JointType): Joint {
+  switch (type) {
+    case "through":
+      return { type };
+    case "half_blind":
+      return { type, lap: suggestions(design).lap };
+    case "mitered":
+      return { type, bottom: miter(settle(design), 0) };
+  }
+}
+
+/** A layout of the given kind for a design, a custom layout's pins set to their suggestions. */
+export function layoutOfType(design: Design, type: LayoutType): Layout {
+  if (type !== "custom") return { type };
+  const { tails, pinWidth } = defaultsOf(settle(design));
+  const interior = Array.from({ length: tails - 1 }, () => pinWidth);
+  return { type, pinWidths: [pinWidth / 2, ...interior, pinWidth / 2] };
+}

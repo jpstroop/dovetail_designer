@@ -1,0 +1,68 @@
+# Dovetail Designer
+
+A browser tool for designing dovetail joints. Set the width, the boards, the slope, the kind of joint and how the pins and tails are spaced, and it shows the corner in 3D, draws a dimensioned layout of the tail board at full size, and lists every pin and tail for marking out.
+
+## What it does
+
+- Designs through, half-blind and mitered dovetails, with pins and tails that can stand proud of the faces and chamfered ends.
+- Spaces the joint evenly, graduated, London style (narrow pins between wide tails), at random from a seed, or with every pin width you give.
+- Shows the assembled corner in 3D in the woods' colors, and takes it apart.
+- Draws the layout of the tail board's outside face with every dimension, or with the distance of each edge from the top edge.
+- Prints the layout at full size, across several pages when it doesn't fit on one.
+- Saves and opens designs as JSON, and keeps the current design in the browser between visits.
+
+Lengths are in inches or millimeters.
+
+## Using it
+
+**Controls.** Every field of the design has a control on the right, and every change shows at once. Type a length as `0.75`, `3/4`, `1-1/2` or `19mm`, or drag its slider. Fields marked Suggested follow the rest of the design, the way a woodworker would size them; set one to fix it, and Use suggested lets it follow again. When a design doesn't work, such as pins too wide for the tails between them, the problem shows beside the field at fault and the views keep the last design that worked, dimmed.
+
+**Starting.** With no design saved in the browser, it opens offering a new design or a design file; close that to start from a sample joint.
+
+**New design.** The New design button asks a few questions in turn: units, width, boards, slope, the joint, how far the ends stand proud, the layout and its sizes, and a chamfer for proud ends. Each question offers a suggestion worked out from the answers before it, written the way you would type it. Before you finish, it shows the layout your answers make, to use or change.
+
+**3D view.** Drag to turn the corner, right-drag to move it, and scroll to zoom. Take apart pulls the tail board away from the pins; Put together brings it back.
+
+**Layout.** The drawing is the tail board's outside face, with the pin board's end grain beside it. Above the drawing, choose what it shows: None, Dimensions or Distances from the top edge. Dimension chains give every pin and tail at the baseline and at the end of the board. Distances from the top edge give each tail corner's distance from the top edge, with a line from the corner to its number, and arrows leading down from 0 at the top edge to each distance in turn. A `~` before a size means it is rounded to the nearest 1⁄64″.
+
+**Files.** Save JSON writes the design to a file named after it, such as `half-blind-even-6in.json`, and Open JSON reads it back.
+
+**Printing.** Print prints only the layout, at full size. Each page has a calibration bar: if it doesn't measure what it says, print at 100% ("Actual size"), not "Fit to page". A layout bigger than a letter page is split across overlapping pages; lay each over the next so the crosses meet, then tape them together.
+
+## Running it
+
+It needs Node.js 24 or later. To start it locally:
+
+```bash
+npm install
+npm run dev
+```
+
+Other commands:
+
+- `npm test`: the unit and component tests.
+- `npm run gates`: formatting, lint, type check, and the tests with coverage.
+- `npm run build`: the static site, in `dist/`.
+- `npm run build:lib`: the React component, in `lib/`.
+- `npm run e2e`: browser smoke tests in Chrome, WebKit and Firefox (run `npx playwright install webkit firefox` once first).
+
+## Using it in another site
+
+The package also builds a React component, `DovetailDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside. It draws its 3D view with `three`, which installs with it.
+
+```bash
+npm install github:jpstroop/dovetail_designer#<tag>
+```
+
+```tsx
+import "dovetail-designer/style.css";
+import { DovetailDesigner } from "dovetail-designer";
+
+<DovetailDesigner />;
+```
+
+Its styles and its light and dark themes are scoped to its own container.
+
+## License
+
+GNU Affero General Public License, `AGPL-3.0-or-later`.

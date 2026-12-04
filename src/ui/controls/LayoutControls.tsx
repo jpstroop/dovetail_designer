@@ -1,0 +1,276 @@
+import type { JSX } from "react";
+import type { Design } from "../../core/design/design";
+import type { Suggestions } from "../../core/design/suggestions";
+import { layoutOfType } from "../../core/design/suggestions";
+import type { Evaluation } from "../../core/evaluate";
+import type { EndPins } from "../../core/layout/layout";
+import type { LayoutType } from "../../core/layout/layout";
+import type { SpacedLayout } from "../../core/layout/layout";
+import { problemAt } from "../problem";
+import { CustomLayoutControls } from "./CustomLayoutControls";
+import { NumberField } from "./NumberField";
+import type { Scale } from "./scales";
+import { countScale } from "./scales";
+import { lengthScale } from "./scales";
+import { numberScale } from "./scales";
+import type { Segment } from "./Segmented";
+import { Segmented } from "./Segmented";
+import { SLIDERS } from "./sliders";
+
+const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = [
+  { value: "even", label: "Even" },
+  { value: "graduated", label: "Graduated" },
+  { value: "london", label: "London" },
+  { value: "random", label: "Random" },
+  { value: "custom", label: "Custom" },
+];
+
+const END_PIN_CHOICES: ReadonlyArray<Segment<EndPins>> = [
+  { value: "half", label: "Half" },
+  { value: "full", label: "Full" },
+];
+
+/** A fresh seed for a random layout: any of the slider's seeds but the current one. */
+export function nextSeed(current: number, random: number): number {
+  const count = SLIDERS.seed.max + 1;
+  return (current + 1 + Math.floor(random * (count - 1))) % count;
+}
+
+interface FieldProps {
+  readonly id: string;
+  readonly label: string;
+  readonly scale: Scale;
+  readonly value: number | undefined;
+  readonly suggestion: number;
+  readonly field: string;
+  readonly set: (value: number | undefined) => void;
+  readonly evaluation: Evaluation;
+}
+
+function LayoutField({
+  id,
+  label,
+  scale,
+  value,
+  suggestion,
+  field,
+  set,
+  evaluation,
+}: FieldProps): JSX.Element {
+  return (
+    <NumberField
+      id={id}
+      label={label}
+      scale={scale}
+      value={value}
+      optional={{
+        suggestion,
+        onReset: () => {
+          set(undefined);
+        },
+      }}
+      onChange={set}
+      problem={problemAt(evaluation, `layout.${field}`)}
+    />
+  );
+}
+
+function SpacedControls({
+  design,
+  layout,
+  suggestions,
+  evaluation,
+  onChange,
+}: {
+  readonly design: Design;
+  readonly layout: SpacedLayout;
+  readonly suggestions: Suggestions;
+  readonly evaluation: Evaluation;
+  readonly onChange: (design: Design) => void;
+}): JSX.Element {
+  const length = lengthScale(design.units, SLIDERS.pinWidth);
+  const put = (next: SpacedLayout): void => {
+    onChange({ ...design, layout: next });
+  };
+  return (
+    <>
+      <LayoutField
+        evaluation={evaluation}
+        id="tails"
+        label="Tails"
+        scale={countScale(SLIDERS.tails)}
+        value={layout.tails}
+        suggestion={suggestions.tails}
+        field="tails"
+        set={(tails) => {
+          put({ ...layout, tails });
+        }}
+      />
+      {layout.type !== "random" && (
+        <LayoutField
+          evaluation={evaluation}
+          id="pin-width"
+          label="Pin width"
+          scale={length}
+          value={layout.pinWidth}
+          suggestion={suggestions.pinWidth}
+          field="pin_width"
+          set={(pinWidth) => {
+            put({ ...layout, pinWidth });
+          }}
+        />
+      )}
+      {layout.type === "graduated" && (
+        <LayoutField
+          evaluation={evaluation}
+          id="ratio"
+          label="Ratio"
+          scale={numberScale(SLIDERS.ratio)}
+          value={layout.ratio}
+          suggestion={suggestions.ratio}
+          field="ratio"
+          set={(ratio) => {
+            put({ ...layout, ratio });
+          }}
+        />
+      )}
+      {layout.type === "random" && (
+        <>
+          <div className="with-action">
+            <LayoutField
+              evaluation={evaluation}
+              id="seed"
+              label="Seed"
+              scale={countScale(SLIDERS.seed)}
+              value={layout.seed}
+              suggestion={suggestions.seed}
+              field="seed"
+              set={(seed) => {
+                put({ ...layout, seed });
+              }}
+            />
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                put({ ...layout, seed: nextSeed(layout.seed ?? suggestions.seed, Math.random()) });
+              }}
+            >
+              New seed
+            </button>
+          </div>
+          <LayoutField
+            evaluation={evaluation}
+            id="pin-width-min"
+            label="Narrowest pin"
+            scale={length}
+            value={layout.pinWidthMin}
+            suggestion={suggestions.pinWidthMin}
+            field="pin_width_min"
+            set={(pinWidthMin) => {
+              put({ ...layout, pinWidthMin });
+            }}
+          />
+          <LayoutField
+            evaluation={evaluation}
+            id="pin-width-max"
+            label="Widest pin"
+            scale={length}
+            value={layout.pinWidthMax}
+            suggestion={suggestions.pinWidthMax}
+            field="pin_width_max"
+            set={(pinWidthMax) => {
+              put({ ...layout, pinWidthMax });
+            }}
+          />
+          <LayoutField
+            evaluation={evaluation}
+            id="variation"
+            label="Variation"
+            scale={numberScale(SLIDERS.variation)}
+            value={layout.variation}
+            suggestion={suggestions.variation}
+            field="variation"
+            set={(variation) => {
+              put({ ...layout, variation });
+            }}
+          />
+        </>
+      )}
+      <Segmented
+        label="End pins"
+        options={END_PIN_CHOICES}
+        value={layout.endPins ?? suggestions.endPins}
+        onChange={(endPins) => {
+          put({ ...layout, endPins: endPins === suggestions.endPins ? undefined : endPins });
+        }}
+      />
+      <LayoutField
+        evaluation={evaluation}
+        id="end-pin-width"
+        label="End pin width"
+        scale={length}
+        value={layout.endPinWidth}
+        suggestion={suggestions.endPinWidth}
+        field="end_pin_width"
+        set={(endPinWidth) => {
+          put({ ...layout, endPinWidth });
+        }}
+      />
+    </>
+  );
+}
+
+/** The layout's type and the fields that type takes. */
+export function LayoutControls({
+  design,
+  suggestions,
+  evaluation,
+  onChange,
+}: {
+  readonly design: Design;
+  readonly suggestions: Suggestions;
+  readonly evaluation: Evaluation;
+  readonly onChange: (design: Design) => void;
+}): JSX.Element {
+  const { layout } = design;
+  const problem = problemAt(evaluation, "layout");
+  return (
+    <section className="group" aria-labelledby="layout-heading">
+      <h2 id="layout-heading" className="heading">
+        Layout
+      </h2>
+      <Segmented
+        label="Layout type"
+        options={LAYOUTS}
+        value={layout.type}
+        onChange={(type) => {
+          onChange({ ...design, layout: layoutOfType(design, type) });
+        }}
+      />
+      {layout.type === "custom" ? (
+        <CustomLayoutControls
+          design={design}
+          layout={layout}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+      ) : (
+        <SpacedControls
+          key={layout.type}
+          design={design}
+          layout={layout}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+      )}
+      {problem !== undefined && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
+    </section>
+  );
+}

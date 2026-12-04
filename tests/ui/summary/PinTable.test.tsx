@@ -1,0 +1,23 @@
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { PinTable } from "../../../src/ui/summary/PinTable";
+import { makeDesign } from "../../makeDesign";
+import { fittedOf } from "../fitted";
+
+describe("PinTable", () => {
+  it("lists the joint and every pin and tail from the bottom edge", () => {
+    const { summary } = fittedOf(makeDesign());
+    render(<PinTable summary={summary} units="in" />);
+    expect(screen.getByText(summary.lines[0] ?? "")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Pins and tails" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(1 + summary.rows.length);
+    expect(within(rows[1] ?? table).getByRole("rowheader").textContent).toBe("Pin 1");
+    expect(within(rows[2] ?? table).getByRole("rowheader").textContent).toBe("Tail 1");
+    expect(within(rows[2] ?? table).getAllByRole("cell")[1]?.textContent).toBe("1″");
+  });
+});

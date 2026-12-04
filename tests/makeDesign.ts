@@ -1,0 +1,50 @@
+import type { Design } from "../src/core/design/design";
+import { settle } from "../src/core/design/design";
+import type { FittedJoint } from "../src/core/joint/fitJoint";
+import { fitJoint } from "../src/core/joint/fitJoint";
+import type { Joint } from "../src/core/joint/joint";
+import type { Layout } from "../src/core/layout/layout";
+import type { Units } from "../src/core/units/length";
+
+/** Millimeters in an inch. */
+export const INCH = 25.4;
+
+/** A length of `value` inches, in millimeters. */
+export function inches(value: number): number {
+  return value * INCH;
+}
+
+/** Choices for a test design, in inches. */
+export interface DesignOptions {
+  readonly joint?: Joint;
+  readonly layout?: Layout;
+  readonly width?: number;
+  readonly tailThickness?: number;
+  readonly pinThickness?: number;
+  readonly proud?: number;
+  readonly chamfer?: number;
+  readonly species?: string;
+  readonly units?: Units;
+}
+
+/**
+ * A design for tests: a 6″ through joint in a 1⁄2″ tail board and a 3⁄4″ pin board, with four even
+ * tails and 1⁄2″ pins unless told otherwise.
+ */
+export function makeDesign(options: DesignOptions = {}): Design {
+  return {
+    units: options.units ?? "in",
+    width: inches(options.width ?? 6),
+    proud: inches(options.proud ?? 0),
+    chamfer: options.chamfer === undefined ? undefined : inches(options.chamfer),
+    tailBoard: { thickness: inches(options.tailThickness ?? 0.5), species: options.species },
+    pinBoard: { thickness: inches(options.pinThickness ?? 0.75), species: options.species },
+    joint: options.joint ?? { type: "through" },
+    layout: options.layout ?? { type: "even", tails: 4, pinWidth: inches(0.5) },
+  };
+}
+
+/** A test design's joint, fitted. */
+export function fitted(design: Design): FittedJoint {
+  return fitJoint(settle(design));
+}

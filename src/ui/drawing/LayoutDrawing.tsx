@@ -1,0 +1,65 @@
+import type { JSX } from "react";
+import { useRef } from "react";
+import type { Segment } from "../controls/Segmented";
+import { Segmented } from "../controls/Segmented";
+import { FigureShapes } from "./FigureShapes";
+import { viewBoxOf } from "./FigureShapes";
+import type { LayoutFigure } from "./layoutFigure";
+import type { Marking } from "./layoutFigure";
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+const MARKINGS: ReadonlyArray<Segment<Marking>> = [
+  { value: "none", label: "None" },
+  { value: "dimensions", label: "Dimensions" },
+  { value: "distances", label: "Distances from the top edge" },
+];
+
+/**
+ * The layout of the tail board's outside face, with a choice of marking it with nothing, its
+ * dimensions or the running distances from the top edge. Its heading is a button that scrolls the
+ * layout into view, smoothly unless reduced motion is asked for.
+ */
+export function LayoutDrawing({
+  figure,
+  onMarking,
+}: {
+  readonly figure: LayoutFigure;
+  readonly onMarking: (marking: Marking) => void;
+}): JSX.Element {
+  const section = useRef<HTMLElement>(null);
+  return (
+    <section ref={section} className="panel drawing" aria-label="Layout drawing">
+      <div className="bar">
+        <h2 className="heading">
+          <button
+            type="button"
+            className="heading-button"
+            title="Scroll to the layout"
+            onClick={() => {
+              const still = window.matchMedia(REDUCED_MOTION).matches;
+              section.current?.scrollIntoView({
+                behavior: still ? "auto" : "smooth",
+                block: "start",
+              });
+            }}
+          >
+            Layout
+          </button>
+        </h2>
+        <Segmented label="Show" options={MARKINGS} value={figure.marking} onChange={onMarking} />
+      </div>
+      <svg
+        className="layout-svg"
+        viewBox={viewBoxOf(figure)}
+        role="img"
+        aria-label="Layout of the tail board’s outside face"
+      >
+        <FigureShapes figure={figure} />
+      </svg>
+      <p className="note">
+        The tail board’s outside face, with the pin board’s end grain beside it.
+      </p>
+    </section>
+  );
+}

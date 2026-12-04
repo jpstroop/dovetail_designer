@@ -1,0 +1,24 @@
+{
+  "format": "dovetail-design",
+  "version": 1,
+  "units": "mm",
+  "width": 140,
+  "slope": "1:8",
+  "tail_board": {
+    "thickness": 12,
+    "species": "beech"
+  },
+  "pin_board": {
+    "thickness": 20,
+    "species": "walnut"
+  },
+  "joint": {
+    "type": "half_blind",
+    "lap": 4
+  },
+  "layout": {
+    "type": "even",
+    "tails": 4,
+    "pin_width": 10
+  }
+}

@@ -1,0 +1,92 @@
+import type { JSX } from "react";
+import { useRef } from "react";
+
+/**
+ * A Help button that opens a dialog explaining the controls, the views and the files. Escape, the
+ * Close button or a press outside the panel closes it.
+ */
+export function Help(): JSX.Element {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="button"
+        onClick={() => {
+          dialog.current?.showModal();
+        }}
+      >
+        Help
+      </button>
+      <dialog
+        ref={dialog}
+        className="dialog help"
+        aria-labelledby="help-title"
+        onClick={(ev) => {
+          if (ev.target === ev.currentTarget) ev.currentTarget.close();
+        }}
+      >
+        <div className="dialog-body">
+          <header className="dialog-head">
+            <h2 id="help-title">Help</h2>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                dialog.current?.close();
+              }}
+            >
+              Close
+            </button>
+          </header>
+          <h3>Designing</h3>
+          <ul>
+            <li>
+              New design asks a few questions in turn, offering a suggestion for each, and shows the
+              layout they make before you use it.
+            </li>
+            <li>
+              Every control applies as you change it. Type a length as 0.75, 3/4, 1-1/2 or 19mm, or
+              drag its slider.
+            </li>
+            <li>
+              A field marked Suggested follows the rest of the design. Set it to fix its value; Use
+              suggested lets it follow again.
+            </li>
+            <li>
+              When a design doesn’t work, the problem shows beside the field at fault, and the views
+              keep the last design that worked, dimmed.
+            </li>
+          </ul>
+          <h3>Views</h3>
+          <ul>
+            <li>
+              Drag the 3D view to turn the corner, and scroll to zoom. Take apart separates it.
+            </li>
+            <li>
+              The layout is the tail board’s outside face with the pin board’s end grain beside it,
+              as you mark it out. Pins and tails are measured up from the bottom edge.
+            </li>
+            <li>
+              Above the layout, choose what it shows: nothing, the dimensions, or each corner’s
+              distance from the top edge, to mark from that edge too.
+            </li>
+            <li>A ~ before a size means it is rounded to the nearest 1⁄64″.</li>
+          </ul>
+          <h3>Files and printing</h3>
+          <ul>
+            <li>Save JSON keeps the design as a file; Open JSON brings it back.</li>
+            <li>
+              Print prints the layout at full size, across several pages when it doesn’t fit on one.
+              Check the calibration bar, then line the pages up by their crosses.
+            </li>
+            <li>
+              The design is kept in this browser between visits. With none kept, the designer opens
+              offering a new design or a design file.
+            </li>
+          </ul>
+        </div>
+      </dialog>
+    </>
+  );
+}

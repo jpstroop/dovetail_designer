@@ -1,0 +1,25 @@
+{
+  "format": "dovetail-design",
+  "version": 1,
+  "units": "in",
+  "width": "4 1/2",
+  "slope": "1:7",
+  "tail_board": {
+    "thickness": "3/8",
+    "species": "ash"
+  },
+  "pin_board": {
+    "thickness": "3/4",
+    "species": "mahogany"
+  },
+  "joint": {
+    "type": "half_blind",
+    "lap": "1/8"
+  },
+  "layout": {
+    "type": "london",
+    "tails": 4,
+    "pin_width": "1/4",
+    "end_pin_width": "1/4"
+  }
+}

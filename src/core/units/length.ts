@@ -1,0 +1,141 @@
+import { CONFIG } from "../config";
+import { DesignError } from "../designError";
+import { roundHalfEven } from "../roundHalfEven";
+
+/** The unit system a design is written and shown in. */
+export type Units = "in" | "mm";
+
+/** Every unit system, the default first. */
+export const UNITS: ReadonlyArray<Units> = ["in", "mm"];
+
+const TEXT =
+  /^\s*(?:(?:(\d+)(?:\s*-\s*|\s+))?(\d+)\s*[/⁄]\s*(\d+)|(\d+(?:\.\d+)?))\s*(mm|in|"|″)?\s*$/;
+const SIXTY_FOURTHS = 64;
+const TENTHS = 10;
+
+/** Millimeters in one of the given unit. */
+export function millimetersPer(units: Units): number {
+  return units === "in" ? CONFIG.inch : 1;
+}
+
+function unitOf(suffix: string | undefined, units: Units): Units {
+  if (suffix === undefined) return units;
+  return suffix === "mm" ? "mm" : "in";
+}
+
+function readText(text: string, units: Units): number {
+  const match = TEXT.exec(text);
+  if (match === null) {
+    throw new DesignError(
+      `cannot read ${JSON.stringify(text)} as a length; use forms like 0.75, 3⁄4 or 1-1⁄2`,
+    );
+  }
+  const [, whole, num, den, number, suffix] = match;
+  let amount: number;
+  if (number !== undefined) amount = Number(number);
+  else {
+    const denominator = Number(den);
+    if (denominator === 0) {
+      throw new DesignError(`cannot read ${JSON.stringify(text)} as a length: zero denominator`);
+    }
+    amount = Number(whole ?? 0) + Number(num) / denominator;
+  }
+  return amount * millimetersPer(unitOf(suffix, units));
+}
+
+/**
+ * Reads a length, in millimeters, from a number in the given units or from text such as `0.75`,
+ * `3/4`, `1-1/2`, `1 1/2`, `3⁄8″` or `19mm`; a unit in the text overrides `units`. Throws a
+ * {@link DesignError} for anything else, or a negative or infinite length.
+ */
+export function parseLength(value: unknown, units: Units): number {
+  let millimeters: number;
+  if (typeof value === "number") millimeters = value * millimetersPer(units);
+  else if (typeof value === "string") millimeters = readText(value, units);
+  else {
+    throw new DesignError(`expected a length such as 0.75 or "3/4", got ${JSON.stringify(value)}`);
+  }
+  if (!Number.isFinite(millimeters) || millimeters < 0) {
+    const shown = typeof value === "number" ? String(value) : JSON.stringify(value);
+    throw new DesignError(`a length must be finite and not negative, got ${shown}`);
+  }
+  return millimeters;
+}
+
+function stepsPer(units: Units): number {
+  return units === "in" ? SIXTY_FOURTHS / CONFIG.inch : TENTHS;
+}
+
+/** Rounds to the nearest size {@link formatLength} shows exactly: 1⁄64″ or 0.1 mm. */
+export function roundedNearest(millimeters: number, units: Units): number {
+  const steps = stepsPer(units);
+  return roundHalfEven(millimeters * steps) / steps;
+}
+
+/** Rounds up to the next size {@link formatLength} shows exactly: 1⁄64″ or 0.1 mm. */
+export function roundedUp(millimeters: number, units: Units): number {
+  const steps = stepsPer(units);
+  return Math.ceil(millimeters * steps - CONFIG.sameLength) / steps;
+}
+
+/** Rounds down to the size below that {@link formatLength} shows exactly: 1⁄64″ or 0.1 mm. */
+export function roundedDown(millimeters: number, units: Units): number {
+  const steps = stepsPer(units);
+  return Math.floor(millimeters * steps + CONFIG.sameLength) / steps;
+}
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b);
+}
+
+interface Fraction {
+  readonly whole: number;
+  readonly numerator: number;
+  readonly denominator: number;
+  readonly exact: boolean;
+}
+
+function sixtyFourths(millimeters: number): Fraction {
+  const inches = millimeters / CONFIG.inch;
+  const count = roundHalfEven(inches * SIXTY_FOURTHS);
+  const remainder = count % SIXTY_FOURTHS;
+  const divisor = gcd(remainder, SIXTY_FOURTHS);
+  return {
+    whole: (count - remainder) / SIXTY_FOURTHS,
+    numerator: remainder / divisor,
+    denominator: SIXTY_FOURTHS / divisor,
+    exact: Math.abs(count / SIXTY_FOURTHS - inches) < CONFIG.sameLength,
+  };
+}
+
+/** A number in its shortest form, without floating-point noise: `150`, `6.5`, `19.05`. */
+export function plainNumber(value: number): string {
+  return String(Number(value.toPrecision(10)));
+}
+
+/**
+ * A length for people: inches to the nearest 1⁄64, marked `~` when rounded (`1 1⁄2″`, `~3⁄16″`,
+ * `0″`); millimeters to 0.1 (`12.7 mm`, `18 mm`).
+ */
+export function formatLength(millimeters: number, units: Units): string {
+  if (units === "mm") return `${roundHalfEven(millimeters * TENTHS) / TENTHS} mm`;
+  const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);
+  const prefix = exact ? "" : "~";
+  if (numerator === 0) return `${prefix}${whole}″`;
+  const fraction = `${numerator}⁄${denominator}″`;
+  return whole === 0 ? `${prefix}${fraction}` : `${prefix}${whole} ${fraction}`;
+}
+
+/**
+ * A length as text that {@link parseLength} reads back exactly: `3/4`, `1-1/2` or `6` in inches,
+ * or millimeters with their unit when the length isn't a whole number of 64ths; `19.05` in
+ * millimeters.
+ */
+export function lengthText(millimeters: number, units: Units): string {
+  if (units === "mm") return plainNumber(millimeters);
+  const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);
+  if (!exact) return `${plainNumber(millimeters)}mm`;
+  if (numerator === 0) return String(whole);
+  const fraction = `${numerator}/${denominator}`;
+  return whole === 0 ? fraction : `${whole}-${fraction}`;
+}
