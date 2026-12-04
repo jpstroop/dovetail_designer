@@ -1,4 +1,5 @@
 import type { SettledDesign } from "../design/design";
+import type { LayoutDefaults } from "../layout/layoutDefaults";
 import { layoutDefaults } from "../layout/layoutDefaults";
 import { planLayout } from "../layout/layoutPlan";
 import type { PinLayout } from "../layout/pinLayout";
@@ -17,25 +18,32 @@ export interface FittedJoint {
 }
 
 /**
+ * The layout defaults for a design's joint in its frame, with each sloped side's inset from the
+ * baseline to the end of the tail board, proud included.
+ */
+export function jointLayoutDefaults(design: SettledDesign, frame: JointFrame): LayoutDefaults {
+  return layoutDefaults(
+    frame.spanEnd - frame.spanStart,
+    design.pinBoard.thickness,
+    slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart + frame.tailProud),
+    design.units,
+    halfTails(design.joint),
+  );
+}
+
+/**
  * Works out a design's frame, fits its layout into it and sizes the chamfer. Throws a
  * {@link DesignError} when the layout doesn't fit or a given chamfer is too big.
  */
 export function fitJoint(design: SettledDesign): FittedJoint {
   const frame = jointFrame(design);
-  const depth = design.pinBoard.thickness - frame.tailStart;
-  const span = frame.spanEnd - frame.spanStart;
-  const defaults = layoutDefaults(
-    span,
-    design.pinBoard.thickness,
-    design.units,
-    halfTails(design.joint),
-  );
+  const defaults = jointLayoutDefaults(design, frame);
   const layout = resolvePins(
     planLayout(design.layout, defaults),
     frame.spanStart,
     frame.spanEnd,
-    slopeInset(design.slope, depth),
-    slopeInset(design.slope, depth + frame.tailProud),
+    slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart),
+    defaults.cutInset,
     design.units,
   );
   return { frame, layout, chamfer: proudChamfer(design, frame, layout) };

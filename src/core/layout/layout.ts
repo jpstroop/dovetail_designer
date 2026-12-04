@@ -39,7 +39,10 @@ export interface GraduatedLayout extends SpacedFields {
 /** Narrow interior pins between wide, equal tails. */
 export interface LondonLayout extends SpacedFields {
   readonly type: "london";
-  /** Interior pin width at the baseline; 1⁄4″ when left out. */
+  /**
+   * Interior pin width at the baseline; when left out, the narrowest that leaves 1⁄32″ between the
+   * tails at the end of the tail board, rounded up to the next 1⁄32″ or 0.5 mm.
+   */
   readonly pinWidth?: number | undefined;
 }
 

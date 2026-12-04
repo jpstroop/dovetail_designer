@@ -25,14 +25,16 @@ export const CONFIG = {
   miterRatio: 0.25,
   /** The smallest gap between tails at the end of the tail board, sawn and chopped: 1⁄16″. */
   minGap: INCH / 16,
+  /** The smallest gap between tails at the end of the tail board in a London layout: 1⁄32″. */
+  londonMinGap: INCH / 32,
+  /** A London layout's suggested pin width is rounded up to this in each unit: 1⁄32″ or 0.5 mm. */
+  londonPinStep: { in: INCH / 32, mm: 0.5 },
   /** About one tail for every this much dovetailed width: 1 1⁄2″. */
   tailSpacing: 1.5 * INCH,
   /** A half tail's share of the width, as a fraction of the tail beside it. */
   halfTailShare: 0.5,
   /** Interior pin width when none is given: this fraction of the pin board's thickness. */
   pinWidthRatio: 0.5,
-  /** A London layout's interior pin width when none is given: 1⁄4″. */
-  londonPinWidth: 0.25 * INCH,
   /** Each graduated tail's size relative to the one above it, when none is given. */
   graduatedRatio: 1.25,
   /** Random layout seed when none is given. */

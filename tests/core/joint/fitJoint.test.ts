@@ -1,9 +1,12 @@
 import { describe } from "vitest";
+import type { Design } from "../../../src/core/design/design";
+import { newDesign } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { fitted } from "../../makeDesign";
+import { halfTailJoint } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
 
@@ -36,6 +39,32 @@ describe("fitJoint", () => {
     expect(() => fitted(makeDesign({ layout, proud: 0.25 }))).toThrow(
       /^pin 1 is 1⁄8″ at the baseline, which leaves 0″ between the tails at the end of the tail board; make it at least 7⁄32″ at the baseline to leave 1⁄16″ to saw and chop$/,
     );
+  });
+
+  it("leaves London pins 1⁄32″ to saw and chop", () => {
+    const layout: Layout = { type: "london", tails: 4, pinWidth: inches(15 / 64) };
+    expect(() => fitted(makeDesign({ layout }))).toThrow(
+      /^pin 2 is 15⁄64″ at the baseline, which leaves ~1⁄64″ between the tails at the end of the tail board; make it at least 1⁄4″ at the baseline to leave 1⁄32″ to saw and chop$/,
+    );
+    expect(
+      fitted(makeDesign({ layout: { ...layout, pinWidth: inches(1 / 4) } })).layout.pins,
+    ).toHaveLength(5);
+  });
+
+  it.each<[string, Joint]>([
+    ["through", { type: "through" }],
+    ["half-blind", { type: "half_blind", lap: inches(3 / 16) }],
+    ["half-pin mitered", { type: "mitered", top: inches(3 / 4), bottom: inches(3 / 4) }],
+    ["half-tail mitered", halfTailJoint()],
+    ["top half-tail mitered", halfTailJoint(true, false)],
+    ["bottom half-tail mitered", halfTailJoint(false, true)],
+  ])("fits the default London layout in a %s joint", (_, joint) => {
+    const design: Design = {
+      ...newDesign(inches(6), "in"),
+      joint,
+      layout: { type: "london" },
+    };
+    expect(fitted(design).layout.pins.length).toBeGreaterThan(2);
   });
 
   it("sizes the chamfer", () => {

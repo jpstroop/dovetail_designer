@@ -4,11 +4,10 @@ import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
-import { halfTails } from "../../../src/core/joint/halfTails";
 import { jointFrame } from "../../../src/core/joint/jointFrame";
+import { jointLayoutDefaults } from "../../../src/core/joint/fitJoint";
 import { proudChamfer } from "../../../src/core/joint/proudChamfer";
 import type { Layout } from "../../../src/core/layout/layout";
-import { layoutDefaults } from "../../../src/core/layout/layoutDefaults";
 import { planLayout } from "../../../src/core/layout/layoutPlan";
 import { resolvePins } from "../../../src/core/layout/pinLayout";
 import { slopeInset } from "../../../src/core/units/slope";
@@ -23,20 +22,13 @@ const LAP: Joint = { type: "half_blind", lap: inches(0.1875) };
 function chamfer(design: Design): number {
   const settled = settle(design);
   const frame = jointFrame(settled);
-  const depth = settled.pinBoard.thickness - frame.tailStart;
-  const span = frame.spanEnd - frame.spanStart;
-  const defaults = layoutDefaults(
-    span,
-    settled.pinBoard.thickness,
-    settled.units,
-    halfTails(settled.joint),
-  );
+  const defaults = jointLayoutDefaults(settled, frame);
   const layout = resolvePins(
     planLayout(settled.layout, defaults),
     frame.spanStart,
     frame.spanEnd,
-    slopeInset(settled.slope, depth),
-    slopeInset(settled.slope, depth + frame.tailProud),
+    slopeInset(settled.slope, settled.pinBoard.thickness - frame.tailStart),
+    defaults.cutInset,
     settled.units,
   );
   return proudChamfer(settled, frame, layout);

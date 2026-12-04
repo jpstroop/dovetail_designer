@@ -5,6 +5,7 @@ import type { Layout } from "./layout";
 import type { LayoutDefaults } from "./layoutDefaults";
 import type { SpacedLayout } from "./layout";
 import { endPinWidthOf } from "./layoutDefaults";
+import { minGapOf } from "./layoutDefaults";
 import { pinRange } from "./layoutDefaults";
 import { pinWidthOf } from "./layoutDefaults";
 import { tailCount } from "./layoutDefaults";
@@ -18,6 +19,8 @@ export interface LayoutPlan {
   readonly tailWeights: ReadonlyArray<number>;
   /** The edges that end in a half tail instead of an end pin. */
   readonly halfTails: HalfTails;
+  /** The smallest gap each pin leaves between the tails at the end of the tail board. */
+  readonly minGap: number;
 }
 
 /**
@@ -58,6 +61,7 @@ function spaced(
     pinWidths: [...(ends.bottom ? [] : end), ...interior, ...(ends.top ? [] : end)],
     tailWeights: withHalfTailWeights(weights, ends),
     halfTails: ends,
+    minGap: minGapOf(layout.type),
   };
 }
 
@@ -110,6 +114,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
         tailWeights:
           layout.tailWeights ?? customTailWeights(layout.pinWidths.length, defaults.halfTails),
         halfTails: defaults.halfTails,
+        minGap: minGapOf(layout.type),
       };
   }
 }

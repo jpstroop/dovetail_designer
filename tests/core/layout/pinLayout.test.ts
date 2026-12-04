@@ -18,8 +18,9 @@ function plan(
   pinWidths: ReadonlyArray<number>,
   tailWeights: ReadonlyArray<number>,
   halfTails: HalfTails = NONE,
+  minGap: number = CONFIG.minGap,
 ): LayoutPlan {
-  return { pinWidths, tailWeights, halfTails };
+  return { pinWidths, tailWeights, halfTails, minGap };
 }
 
 describe("edgesAt", () => {
@@ -59,6 +60,27 @@ describe("resolvePins", () => {
     expect(() => resolvePins(given, 0, 100, 3, 3, "mm")).toThrow(
       /^pin 2 is 7 mm at the baseline, which leaves 1 mm between the tails at the end of the tail board; make it at least 7.6 mm at the baseline to leave 1.6 mm to saw and chop$/,
     );
+  });
+
+  it("states the plan's own smallest gap", () => {
+    const given = plan([5, 6, 5], [1, 1], NONE, CONFIG.londonMinGap);
+    expect(() => resolvePins(given, 0, 100, 3, 3, "in")).toThrow(
+      /^pin 2 is ~15⁄64″ at the baseline, which leaves 0″ between the tails at the end of the tail board; make it at least 9⁄32″ at the baseline to leave 1⁄32″ to saw and chop$/,
+    );
+    expect(() => resolvePins(given, 0, 100, 3, 3, "mm")).toThrow(/at least 6.8 mm .* 0.8 mm to/);
+  });
+
+  it("accepts exactly the plan's own smallest gap, at end pins too", () => {
+    const gap = CONFIG.londonMinGap;
+    const given = plan([gap + 3, gap + 6, gap + 3], [1, 1], NONE, gap);
+    expect(resolvePins(given, 0, 100, 3, 3, "mm").pins).toHaveLength(3);
+    const end = plan([gap + 2.9, gap + 6, gap + 3], [1, 1], NONE, gap);
+    expect(() => resolvePins(end, 0, 100, 3, 3, "mm")).toThrow(/^pin 1 .* 0.8 mm to saw/);
+  });
+
+  it("keeps a half tail at a sixteenth when the plan's gap is smaller", () => {
+    const given = plan([10, 10], [0.01, 1, 1], BOTH, CONFIG.londonMinGap);
+    expect(() => resolvePins(given, 0, 100, 2, 2, "in")).toThrow(/at least 1⁄16″ to leave room/);
   });
 
   it("measures the gap at the end of proud tails", () => {

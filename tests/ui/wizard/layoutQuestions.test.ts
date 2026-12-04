@@ -40,6 +40,15 @@ describe("the layout questions", () => {
     expect(pin?.prompt).toMatch(/narrowest chisel/);
   });
 
+  it("offers the narrowest London pin that fits, and fits it with the default boards", () => {
+    const { design } = drive(start, { "layout-type": "london" });
+    expect(design.layout).toEqual({ type: "london", endPins: undefined });
+    const [, pin] = layoutQuestions(design);
+    expect(pin?.initial(design)).toBe("1/4");
+    const thin: Design = { ...design, pinBoard: { thickness: inches(1 / 2) } };
+    expect(pin?.initial(thin)).toBe("3/16");
+  });
+
   it("sets what differs from the suggestions", () => {
     expect(
       drive(start, { "layout-type": "graduated", tails: "3", "pin-width": "1/2", ratio: "1.5" })

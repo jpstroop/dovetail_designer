@@ -2,9 +2,9 @@ import { attempt } from "../attempt";
 import { CONFIG } from "../config";
 import { DesignError } from "../designError";
 import { fitJoint } from "../joint/fitJoint";
+import { jointLayoutDefaults } from "../joint/fitJoint";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
-import { halfTails } from "../joint/halfTails";
 import { jointFrame } from "../joint/jointFrame";
 import type { EndPins } from "../layout/layout";
 import type { Layout } from "../layout/layout";
@@ -13,7 +13,6 @@ import type { LayoutDefaults } from "../layout/layoutDefaults";
 import type { SpacedLayout } from "../layout/layout";
 import { defaultEndPins } from "../layout/layoutDefaults";
 import { endPinWidthOf } from "../layout/layoutDefaults";
-import { layoutDefaults } from "../layout/layoutDefaults";
 import { pinRange } from "../layout/layoutDefaults";
 import { customTailWeights } from "../layout/layoutPlan";
 import { checkDesign } from "./checkDesign";
@@ -42,7 +41,11 @@ export interface Suggestions {
   readonly miterBottom: number;
   /** About one tail per 1 1⁄2″ of dovetailed width. */
   readonly tails: number;
-  /** The interior pin width for the layout's kind: 1⁄4″ for London, else half the pin board. */
+  /**
+   * The interior pin width for the layout's kind: for London, the narrowest that leaves 1⁄32″
+   * between the tails at the end of the tail board, rounded up to the next 1⁄32″ or 0.5 mm; else
+   * half the pin board.
+   */
   readonly pinWidth: number;
   readonly endPins: EndPins;
   /** The end pins' width as the end pin rule makes them. */
@@ -62,13 +65,7 @@ export interface Suggestions {
 }
 
 function defaultsOf(design: SettledDesign): LayoutDefaults {
-  const frame = jointFrame(design);
-  return layoutDefaults(
-    frame.spanEnd - frame.spanStart,
-    design.pinBoard.thickness,
-    design.units,
-    halfTails(design.joint),
-  );
+  return jointLayoutDefaults(design, jointFrame(design));
 }
 
 function miter(design: SettledDesign, other: number): number {
@@ -102,7 +99,7 @@ export function suggestions(design: Design): Suggestions {
     miterTop: miter(settled, joint.type === "mitered" ? (joint.bottom ?? 0) : 0),
     miterBottom: miter(settled, joint.type === "mitered" ? (joint.top ?? 0) : 0),
     tails: defaults.tails,
-    pinWidth: layout.type === "london" ? CONFIG.londonPinWidth : defaults.pinWidth,
+    pinWidth: layout.type === "london" ? defaults.londonPinWidth : defaults.pinWidth,
     endPins: defaultEndPins(layout.type),
     endPinWidth: endPinWidthOf({ ...spaced, endPinWidth: undefined }, defaults),
     ratio: CONFIG.graduatedRatio,

@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { CONFIG } from "../../../src/core/config";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { CustomLayout } from "../../../src/core/layout/layout";
 import type { RandomLayout } from "../../../src/core/layout/layout";
@@ -13,7 +14,15 @@ const NONE: HalfTails = { bottom: false, top: false };
 const BOTH: HalfTails = { bottom: true, top: true };
 const BOTTOM: HalfTails = { bottom: true, top: false };
 const TOP: HalfTails = { bottom: false, top: true };
-const DEFAULTS: LayoutDefaults = { tails: 5, pinWidth: 8, units: "mm", halfTails: NONE };
+const DEFAULTS: LayoutDefaults = {
+  tails: 5,
+  pinWidth: 8,
+  londonPinWidth: 6.5,
+  cutInset: 2.7,
+  units: "mm",
+  halfTails: NONE,
+};
+const MIN_GAP = CONFIG.minGap;
 
 function halved(halfTails: HalfTails): LayoutDefaults {
   return { ...DEFAULTS, halfTails };
@@ -25,6 +34,7 @@ describe("planLayout", () => {
       pinWidths: [5, 10, 10, 5],
       tailWeights: [1, 1, 1],
       halfTails: NONE,
+      minGap: MIN_GAP,
     });
   });
 
@@ -38,6 +48,7 @@ describe("planLayout", () => {
       pinWidths: [4, 8, 8, 8, 8, 4],
       tailWeights: [1, 1, 1, 1, 1],
       halfTails: NONE,
+      minGap: MIN_GAP,
     });
   });
 
@@ -57,11 +68,12 @@ describe("planLayout", () => {
     });
   });
 
-  it("makes London pins a quarter inch with full end pins", () => {
+  it("makes London pins the narrowest that leave 1⁄32″, with full end pins", () => {
     expect(planLayout({ type: "london", tails: 3 }, DEFAULTS)).toEqual({
-      pinWidths: [6.35, 6.35, 6.35, 6.35],
+      pinWidths: [6.5, 6.5, 6.5, 6.5],
       tailWeights: [1, 1, 1],
       halfTails: NONE,
+      minGap: CONFIG.londonMinGap,
     });
     const given = planLayout({ type: "london", pinWidth: 4 }, DEFAULTS);
     expect(given.pinWidths).toEqual([4, 4, 4, 4, 4, 4]);
@@ -112,6 +124,7 @@ describe("planLayout", () => {
       pinWidths: [4, 8, 4],
       tailWeights: [1, 1],
       halfTails: NONE,
+      minGap: MIN_GAP,
     });
   });
 
@@ -126,6 +139,7 @@ describe("planLayout", () => {
         pinWidths: [10, 10, 10, 10],
         tailWeights: [0.5, 1, 1, 1, 0.5],
         halfTails: BOTH,
+        minGap: MIN_GAP,
       });
     });
 
@@ -135,12 +149,14 @@ describe("planLayout", () => {
         pinWidths: [10, 10, 5],
         tailWeights: [0.5, 1, 1],
         halfTails: BOTTOM,
+        minGap: MIN_GAP,
       });
       const top = planLayout({ type: "london", tails: 2, endPins: "half" }, halved(TOP));
       expect(top).toEqual({
-        pinWidths: [3.175, 6.35, 6.35],
+        pinWidths: [3.25, 6.5, 6.5],
         tailWeights: [1, 1, 0.5],
         halfTails: TOP,
+        minGap: CONFIG.londonMinGap,
       });
     });
 
@@ -174,6 +190,7 @@ describe("planLayout", () => {
         pinWidths: [8, 8, 4],
         tailWeights: [0.5, 1, 1],
         halfTails: BOTTOM,
+        minGap: MIN_GAP,
       });
       const layout: CustomLayout = { type: "custom", pinWidths: [8, 8], tailWeights: [3, 1, 2] };
       expect(planLayout(layout, halved(BOTH)).tailWeights).toEqual([3, 1, 2]);

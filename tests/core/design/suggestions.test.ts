@@ -87,6 +87,24 @@ describe("suggestions", () => {
     expect(result.endPinWidth).toBeCloseTo(inches(0.25), 9);
   });
 
+  it.each([
+    [{ pinThickness: 0.5 }, 3 / 16],
+    [{ proud: 1 / 16 }, 9 / 32],
+    [{ joint: { type: "half_blind", lap: inches(3 / 16) } as const }, 7 / 32],
+  ])("suggests London pins that leave 1⁄32″ with %o", (options, width) => {
+    const result = suggestions(makeDesign({ ...options, layout: { type: "london" } }));
+    expect(result.pinWidth).toBeCloseTo(inches(width), 9);
+  });
+
+  it("suggests London pins from the slope and the units, whatever pin width is typed", () => {
+    const layout: Layout = { type: "london", pinWidth: inches(1) };
+    expect(suggestions({ ...makeDesign({ layout }), slope: 4 }).pinWidth).toBeCloseTo(
+      inches(13 / 32),
+      9,
+    );
+    expect(suggestions(makeDesign({ layout, units: "mm" })).pinWidth).toBeCloseTo(6.5, 9);
+  });
+
   it("suggests end pins as the rule makes them", () => {
     const full = suggestions(
       withLayout({ type: "even", pinWidth: 10, endPins: "full", endPinWidth: 3 }),

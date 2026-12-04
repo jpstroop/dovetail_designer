@@ -62,6 +62,26 @@ describe("LayoutControls", () => {
     });
   });
 
+  it("suggests the narrowest London pin that fits, following the boards and the slope", () => {
+    const last = setUp();
+    fireEvent.click(screen.getByRole("radio", { name: "London" }));
+    const shown = (name: string): string =>
+      screen.getByRole<HTMLInputElement>("textbox", { name }).value;
+    const pin = (): string => shown("Pin width");
+    expect(pin()).toBe("1⁄4″");
+    expect(shown("End pin width")).toBe("1⁄4″");
+    expect(screen.queryByRole("alert")).toBeNull();
+    type("Pin board thickness", "1/2");
+    expect(pin()).toBe("3⁄16″");
+    type("Slope", "1:4");
+    expect(pin()).toBe("9⁄32″");
+    type("Pin width", "1/2");
+    fireEvent.blur(screen.getByRole("textbox", { name: "Pin width" }));
+    type("Slope", "1:7");
+    expect(pin()).toBe("1⁄2″");
+    expect(last()?.layout).toEqual({ type: "london", pinWidth: inches(1 / 2) });
+  });
+
   it("sets a graduated layout's ratio", () => {
     const last = setUp();
     fireEvent.click(screen.getByRole("radio", { name: "Graduated" }));
