@@ -63,6 +63,14 @@ export function Help(): JSX.Element {
               Tails counts only the full tails; each half tail takes half a tail’s share, and a
               custom layout gives each half tail a tail weight of its own.
             </li>
+            <li>
+              A mitered half-blind joint is mitered along the whole corner: the tails and the pin
+              board in front of them meet in one miter, so the pins show only on the tail board and
+              both edges show a miter. Half-tail runs a half tail to each edge; Half-pin puts a
+              miter band beside an end pin at each edge. Pins may come to a point at the outer
+              corner, nothing stands proud, and both boards must be the same thickness, as for any
+              joint with a miter.
+            </li>
           </ul>
           <h3>Views</h3>
           <ul>

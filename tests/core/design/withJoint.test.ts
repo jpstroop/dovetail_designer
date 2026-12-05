@@ -20,6 +20,19 @@ describe("withJoint", () => {
     expect(withJoint(unweighted, BOTH)).toEqual({ ...unweighted, joint: BOTH });
   });
 
+  it("clears the proud and the chamfer for a mitered half-blind joint, where nothing stands proud", () => {
+    const proud = { ...makeDesign({ proud: 0.0625, chamfer: 0.03125 }) };
+    const joint: Joint = { type: "mitered_half_blind" };
+    const result = withJoint(proud, joint);
+    expect(result).toEqual({ ...proud, joint, proud: undefined, chamfer: undefined });
+    expect(withJoint(proud, { type: "through" })).toMatchObject({ proud: proud.proud });
+  });
+
+  it("adds half tails at both edges of a mitered half-blind joint's custom weights", () => {
+    const result = withJoint(custom({ type: "through" }, [4, 2]), { type: "mitered_half_blind" });
+    expect(result.layout).toMatchObject({ tailWeights: [2, 4, 2, 1] });
+  });
+
   it("adds half the weight beside each new half tail", () => {
     const result = withJoint(custom({ type: "through" }, [4, 2]), BOTH);
     expect(result.joint).toBe(BOTH);

@@ -57,10 +57,16 @@ function tooNarrow(
 ): DesignError {
   const sloped = 2 - Number(pin.straightLow) - Number(pin.straightHigh);
   const needed = formatLength(roundedUp(minGap + sloped * cutInset, units), units);
+  const start = `pin ${index + 1} is ${formatLength(pin.high - pin.low, units)} at the baseline`;
+  if (minGap <= 0) {
+    return new DesignError(
+      `${start}, which closes up before the end of the tail board; make it at least ${needed} ` +
+        "at the baseline so it comes to a point no sooner than the outer corner",
+    );
+  }
   return new DesignError(
-    `pin ${index + 1} is ${formatLength(pin.high - pin.low, units)} at the baseline, which ` +
-      `leaves ${formatLength(Math.max(room, 0), units)} between the tails at the end of the ` +
-      `tail board; make it at least ${needed} at the baseline to leave ` +
+    `${start}, which leaves ${formatLength(Math.max(room, 0), units)} between the tails at the ` +
+      `end of the tail board; make it at least ${needed} at the baseline to leave ` +
       `${formatLength(minGap, units)} to saw and chop`,
   );
 }
@@ -78,8 +84,8 @@ function halfTailTooNarrow(index: number, width: number, units: Units): DesignEr
  * each sloped side moves across the joint's depth; `cutInset` is how far it moves from the
  * baseline to the end of the tail board, proud included. Throws a {@link DesignError} when the
  * pins leave no room for tails, a pin leaves less than the plan's smallest gap between the tails
- * at the end of the tail board, where it is sawn and chopped, or a half tail is less than 1⁄16″ at
- * the baseline.
+ * at the end of the tail board, where it is sawn and chopped (with no gap, a pin may come to a
+ * point but not cross), or a half tail is less than 1⁄16″ at the baseline.
  */
 export function resolvePins(
   plan: LayoutPlan,

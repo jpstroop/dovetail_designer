@@ -1,10 +1,14 @@
 import { attempt } from "../attempt";
 import { speciesColor } from "../boards/species";
+import { CONFIG } from "../config";
 import { DesignError } from "../designError";
 import type { HalfTails } from "../joint/halfTails";
 import { halfTailCount } from "../joint/halfTails";
 import { halfTails } from "../joint/halfTails";
 import type { Joint } from "../joint/joint";
+import { hasMiter } from "../joint/joint";
+import { miterStyleOf } from "../joint/joint";
+import { jointFrame } from "../joint/jointFrame";
 import type { Layout } from "../layout/layout";
 import { formatLength } from "../units/length";
 import type { Board } from "./design";
@@ -47,6 +51,20 @@ function checkJoint(joint: Joint): void {
     case "mitered":
       if (joint.top === undefined && joint.bottom === undefined) {
         throw new DesignError("a mitered joint needs a top miter, a bottom miter or both", "joint");
+      }
+      positive(joint.top, "joint.top");
+      positive(joint.bottom, "joint.bottom");
+      return;
+    case "mitered_half_blind":
+      if (miterStyleOf(joint) === "half_tail") {
+        for (const edge of ["top", "bottom"] as const) {
+          if (joint[edge] !== undefined) {
+            throw new DesignError(
+              "only a half-pin miter has a width; a half tail runs to the edge",
+              `joint.${edge}`,
+            );
+          }
+        }
       }
       positive(joint.top, "joint.top");
       positive(joint.bottom, "joint.bottom");
@@ -103,8 +121,8 @@ function checkLayout(layout: Layout, ends: HalfTails): void {
 
 /**
  * Checks each of a design's fields on its own: lengths in range, whole numbers whole, species
- * known, and a custom layout's lists the right lengths for its joint's half tails. Throws a {@link DesignError} naming the
- * first field at fault.
+ * known, miter widths only where a miter style has them, and a custom layout's lists the right
+ * lengths for its joint's half tails. Throws a {@link DesignError} naming the first field at fault.
  */
 export function checkFields(design: Design): void {
   positive(design.width, "width");
@@ -119,12 +137,15 @@ export function checkFields(design: Design): void {
 
 /**
  * Checks a design's fields and the rules between them: a random layout's range the right way up,
- * a lap thinner than the pin board, miters that leave room for the dovetails, and a chamfer less
- * than the proud and only with a proud. Throws a {@link DesignError} for the first problem.
+ * a lap thinner than the pin board, both boards the same thickness for a joint with a miter,
+ * miters that leave room for the dovetails, nothing proud on a mitered half-blind joint, and a
+ * chamfer less than the proud and only with a proud. Throws a {@link DesignError} for the first
+ * problem.
  */
 export function checkDesign(design: Design): void {
   checkFields(design);
-  const { units, width, joint, layout, proud, chamfer, pinBoard } = settle(design);
+  const settled = settle(design);
+  const { units, joint, layout, proud, chamfer, tailBoard, pinBoard } = settled;
   if (
     layout.type === "random" &&
     layout.pinWidthMin !== undefined &&
@@ -139,8 +160,27 @@ export function checkDesign(design: Design): void {
         `(${formatLength(pinBoard.thickness, units)})`,
     );
   }
-  if (joint.type === "mitered" && (joint.top ?? 0) + (joint.bottom ?? 0) >= width) {
+  if (hasMiter(joint) && Math.abs(tailBoard.thickness - pinBoard.thickness) > CONFIG.sameLength) {
+    throw new DesignError(
+      "a mitered joint needs both boards the same thickness; make the pin board " +
+        `${formatLength(tailBoard.thickness, units)}, like the tail board`,
+      "pin_board.thickness",
+    );
+  }
+  const frame = jointFrame(settled);
+  if (frame.spanEnd <= frame.spanStart) {
     throw new DesignError("miters leave no width for the dovetails");
+  }
+  if (frame.endMiter) {
+    if ((design.proud ?? 0) > 0) {
+      throw new DesignError("nothing stands proud on a mitered half-blind joint; use 0", "proud");
+    }
+    if ((design.chamfer ?? 0) > 0) {
+      throw new DesignError(
+        "nothing stands proud on a mitered half-blind joint, so there is nothing to chamfer",
+        "chamfer",
+      );
+    }
   }
   if (chamfer !== undefined && proud > 0 && proud <= chamfer) {
     throw new DesignError(

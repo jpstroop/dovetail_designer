@@ -81,6 +81,22 @@ describe("parseDocument", () => {
       joint: { type: "mitered", top: "1/2", miter_style: "half_pin" },
     });
     expect(halfPin.joint).toMatchObject({ miterStyle: "half_pin" });
+    expect(read({ width: "6", joint: { type: "mitered_half_blind" } }).joint).toEqual({
+      type: "mitered_half_blind",
+      top: undefined,
+      bottom: undefined,
+      miterStyle: undefined,
+    });
+    const banded = read({
+      width: "6",
+      joint: { type: "mitered_half_blind", miter_style: "half_pin", bottom: "1/4", top: "1/2" },
+    });
+    expect(banded.joint).toEqual({
+      type: "mitered_half_blind",
+      top: 12.7,
+      bottom: 6.35,
+      miterStyle: "half_pin",
+    });
     const graduated = read({
       width: "6",
       proud: "1/32",
@@ -224,7 +240,7 @@ describe("parseDocument", () => {
     [
       "an unknown joint type",
       { width: "6", joint: { type: "dado" } },
-      /^joint.type: expected "through", "half_blind" or "mitered", got "dado"$/,
+      /^joint.type: expected "through", "half_blind", "mitered" or "mitered_half_blind", got "dado"$/,
     ],
     [
       "a half-blind joint without a lap",
@@ -235,6 +251,16 @@ describe("parseDocument", () => {
       "a mitered joint without miters",
       { width: "6", joint: { type: "mitered" } },
       /^joint: a mitered joint needs a top miter, a bottom miter or both$/,
+    ],
+    [
+      "a lap on a mitered half-blind joint",
+      { width: "6", joint: { type: "mitered_half_blind", lap: "1/4" } },
+      /^joint.lap: unknown field$/,
+    ],
+    [
+      "a miter width with a mitered half-blind joint's half tails",
+      { width: "6", joint: { type: "mitered_half_blind", top: "1/2" } },
+      /^joint.top: only a half-pin miter has a width; a half tail runs to the edge$/,
     ],
     [
       "an unknown layout type",

@@ -78,6 +78,17 @@ describe("resolvePins", () => {
     expect(() => resolvePins(end, 0, 100, 3, 3, "mm")).toThrow(/^pin 1 .* 0.8 mm to saw/);
   });
 
+  it("lets a pin come to a point, but not cross, when the plan leaves no gap", () => {
+    const point = plan([6, 6], [1, 1, 1], BOTH, 0);
+    const layout = resolvePins(point, 0, 100, 3, 3, "mm");
+    const [low, high] = edgesAt(layout.pins[0] ?? pin(0, 0), 3);
+    expect(high - low).toBe(0);
+    const crossing = plan([6, 5.9], [1, 1, 1], BOTH, 0);
+    expect(() => resolvePins(crossing, 0, 100, 3, 3, "in")).toThrow(
+      /^pin 2 is ~15⁄64″ at the baseline, which closes up before the end of the tail board; make it at least 1⁄4″ at the baseline so it comes to a point no sooner than the outer corner$/,
+    );
+  });
+
   it("keeps a half tail at a sixteenth when the plan's gap is smaller", () => {
     const given = plan([10, 10], [0.01, 1, 1], BOTH, CONFIG.londonMinGap);
     expect(() => resolvePins(given, 0, 100, 2, 2, "in")).toThrow(/at least 1⁄16″ to leave room/);

@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
+import type { Joint } from "../../../src/core/joint/joint";
 import { JOINT_QUESTIONS } from "../../../src/ui/wizard/jointQuestions";
 import { startWizard } from "../../../src/ui/wizard/wizardState";
 import { inches } from "../../makeDesign";
@@ -73,12 +74,69 @@ describe("the joint questions", () => {
     expect(drive(start, {}).asked).not.toContain("beside-miter");
   });
 
-  it("makes any joint mitered when told to put half tails beside its miters", () => {
+  it("leaves a joint without a miter as it is when given a miter style", () => {
     const question = JOINT_QUESTIONS.find((item) => item.id === "beside-miter");
     const design = newDesign(inches(6), "in");
-    expect(question?.apply(design, "half_tail").joint).toEqual({
-      type: "mitered",
-      miterStyle: "half_tail",
+    expect(question?.apply(design, "half_tail")).toEqual(design);
+    expect(question?.initial(design)).toBe("half_pin");
+  });
+
+  it("asks a mitered half-blind joint only its miter style, with half tails by default", () => {
+    const { design, asked } = drive(start, { "joint-type": "mitered_half_blind" });
+    expect(design.joint).toEqual({ type: "mitered_half_blind" });
+    expect(asked).toContain("beside-miter");
+    expect(asked).not.toContain("miter-corners");
+    expect(asked).not.toContain("band-bottom");
+    expect(asked).not.toContain("proud");
+    expect(asked).not.toContain("chamfer");
+  });
+
+  it("offers a mitered half-blind joint's half tails when going back", () => {
+    const question = JOINT_QUESTIONS.find((item) => item.id === "beside-miter");
+    const joint: Joint = { type: "mitered_half_blind" };
+    const design = { ...newDesign(inches(6), "in"), joint };
+    expect(question?.initial(design)).toBe("half_tail");
+  });
+
+  it("offers a band its suggestion when the joint has none", () => {
+    const question = JOINT_QUESTIONS.find((item) => item.id === "band-bottom");
+    expect(question?.initial(newDesign(inches(6), "in"))).toBe("3/4");
+  });
+
+  it("asks a half-pin mitered half-blind joint for its bands, leaving offered ones unset", () => {
+    const offered = drive(start, {
+      "joint-type": "mitered_half_blind",
+      "beside-miter": "half_pin",
     });
+    expect(offered.asked).toContain("band-bottom");
+    expect(offered.asked).toContain("band-top");
+    expect(offered.design.joint).toEqual({ type: "mitered_half_blind", miterStyle: "half_pin" });
+    const typed = drive(start, {
+      "joint-type": "mitered_half_blind",
+      "beside-miter": "half_pin",
+      "band-bottom": "1/2",
+    });
+    expect(typed.design.joint).toEqual({
+      type: "mitered_half_blind",
+      miterStyle: "half_pin",
+      bottom: inches(1 / 2),
+    });
+  });
+
+  it("reports boards of different thickness at the joint question for a mitered joint", () => {
+    expect(() =>
+      drive(start, { "tail-thickness": "1/2", "pin-thickness": "5/8", "joint-type": "mitered" }),
+    ).toThrow(
+      /^joint-type: A mitered joint needs both boards the same thickness; make the pin board 1⁄2″, like the tail board$/,
+    );
+  });
+
+  it("makes a board left at its suggestion follow the other for a mitered half-blind joint", () => {
+    const { design } = drive(start, {
+      "tail-thickness": "1/2",
+      "joint-type": "mitered_half_blind",
+    });
+    expect(design.pinBoard.thickness).toBeUndefined();
+    expect(design.tailBoard.thickness).toBe(inches(1 / 2));
   });
 });

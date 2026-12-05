@@ -61,7 +61,7 @@ function spaced(
     pinWidths: [...(ends.bottom ? [] : end), ...interior, ...(ends.top ? [] : end)],
     tailWeights: withHalfTailWeights(weights, ends),
     halfTails: ends,
-    minGap: minGapOf(layout.type),
+    minGap: minGapOf(layout.type, defaults.endMiter),
   };
 }
 
@@ -114,7 +114,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
         tailWeights:
           layout.tailWeights ?? customTailWeights(layout.pinWidths.length, defaults.halfTails),
         halfTails: defaults.halfTails,
-        minGap: minGapOf(layout.type),
+        minGap: minGapOf(layout.type, defaults.endMiter),
       };
   }
 }

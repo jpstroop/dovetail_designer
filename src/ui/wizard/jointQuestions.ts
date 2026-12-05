@@ -5,6 +5,9 @@ import { withJoint } from "../../core/design/withJoint";
 import type { MiterStyle } from "../../core/joint/joint";
 import type { JointType } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
+import { defaultMiterStyle } from "../../core/joint/joint";
+import { hasMiter } from "../../core/joint/joint";
+import { miterStyleOf } from "../../core/joint/joint";
 import type { Option } from "./question";
 import type { Question } from "./question";
 import { choiceQuestion } from "./question";
@@ -24,6 +27,13 @@ const JOINTS: ReadonlyArray<Option<JointType>> = [
     value: "mitered",
     label: "Mitered",
     detail: "a through joint with the top or bottom corner mitered, or both",
+  },
+  {
+    value: "mitered_half_blind",
+    label: "Mitered half-blind",
+    detail:
+      "the tails and the pin board meet in a miter along the corner, so the pins show only on " +
+      "the tail board and both edges show a miter",
   },
 ];
 
@@ -62,25 +72,56 @@ function withCorners(design: Design, corners: Corners): Design {
   });
 }
 
+function miterOffer(design: Design, edge: Edge): number {
+  const others = { ...design, joint: { ...design.joint, [edge]: undefined } };
+  const offered = suggestions(others);
+  return edge === "top" ? offered.miterTop : offered.miterBottom;
+}
+
+function withMiter(design: Design, edge: Edge, width: number | undefined): Design {
+  return { ...design, joint: { ...design.joint, [edge]: width } };
+}
+
 function miterQuestion(edge: Edge): Question {
   return lengthQuestion({
     id: `miter-${edge}`,
     prompt: `Width of the ${edge} miter, along the joint`,
     applies: (design) => mitered(design)?.[edge] !== undefined,
-    offer: (design) => {
-      const others = { ...design, joint: { ...design.joint, [edge]: undefined } };
-      const offered = suggestions(others);
-      return edge === "top" ? offered.miterTop : offered.miterBottom;
-    },
+    offer: (design) => miterOffer(design, edge),
     get: () => undefined,
-    set: (design, width) => ({ ...design, joint: { ...design.joint, [edge]: width } }),
+    set: (design, width) => withMiter(design, edge, width),
     optional: false,
   });
 }
 
+function banded(design: Design): boolean {
+  const { joint } = design;
+  return joint.type === "mitered_half_blind" && miterStyleOf(joint) === "half_pin";
+}
+
+function bandQuestion(edge: Edge): Question {
+  return lengthQuestion({
+    id: `band-${edge}`,
+    prompt: `Width of the ${edge} miter, along the joint`,
+    applies: banded,
+    offer: (design) => miterOffer(design, edge),
+    get: (design) => (hasMiter(design.joint) ? design.joint[edge] : undefined),
+    set: (design, width) => withMiter(design, edge, width),
+    optional: true,
+  });
+}
+
+function withStyle(design: Design, style: MiterStyle): Design {
+  const { joint } = design;
+  if (!hasMiter(joint)) return design;
+  const miterStyle = style === defaultMiterStyle(joint.type) ? undefined : style;
+  if (joint.type === "mitered") return withJoint(design, { ...joint, miterStyle });
+  return withJoint(design, { type: joint.type, miterStyle });
+}
+
 /**
- * The joint questions: its type, then a lap, or the miters and what sits beside them, then how far
- * the ends stand proud.
+ * The joint questions: its type, then a lap, or the miters and the miter style, then how far the
+ * ends stand proud, but for a mitered half-blind joint, where nothing does.
  */
 export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
   choiceQuestion({
@@ -112,21 +153,18 @@ export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
   choiceQuestion({
     id: "beside-miter",
     prompt: "Which miter style?",
-    applies: (design) => mitered(design) !== undefined,
+    applies: (design) => hasMiter(design.joint),
     options: BESIDE,
-    get: () => "half_pin",
-    set: (design, miterStyle) => {
-      const joint = mitered(design) ?? { type: "mitered" };
-      return withJoint(design, {
-        ...joint,
-        miterStyle: miterStyle === "half_pin" ? undefined : miterStyle,
-      });
-    },
+    get: (design) => (hasMiter(design.joint) ? miterStyleOf(design.joint) : "half_pin"),
+    set: withStyle,
   }),
+  bandQuestion("bottom"),
+  bandQuestion("top"),
   lengthQuestion({
     id: "proud",
     prompt: "How far pins and tails stand proud of the faces",
     hint: "With a half-blind joint, only the pins stand proud, since the lap hides the tails.",
+    applies: (design) => design.joint.type !== "mitered_half_blind",
     offer: () => 0,
     get: (design) => design.proud,
     set: (design, proud) => ({ ...design, proud }),

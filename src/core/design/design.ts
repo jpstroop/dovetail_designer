@@ -1,11 +1,15 @@
 import { CONFIG } from "../config";
 import type { Joint } from "../joint/joint";
+import { hasMiter } from "../joint/joint";
 import type { Layout } from "../layout/layout";
 import type { Units } from "../units/length";
 
 /** One of the two boards meeting at the corner, with only the fields that were set. */
 export interface Board {
-  /** Thickness in millimeters; 3⁄4″ when left out. */
+  /**
+   * Thickness in millimeters; when left out, the other board's if the joint has a miter and the
+   * other's is set, else 3⁄4″.
+   */
   readonly thickness?: number | undefined;
   /** A named wood or a `#rrggbb` color; maple tails and walnut pins when left out. */
   readonly species?: string | undefined;
@@ -66,9 +70,17 @@ export function newDesign(width: number, units: Units): Design {
   };
 }
 
-function settleBoard(board: Board, species: string): SettledBoard {
+/**
+ * The thickness a board gets when its own is left out: the other board's when the joint has a
+ * miter and the other's is set, so the miter is a true 45°, and 3⁄4″ otherwise.
+ */
+export function suggestedThickness(design: Design, other: Board): number {
+  return (hasMiter(design.joint) ? other.thickness : undefined) ?? CONFIG.boardThickness;
+}
+
+function settleBoard(design: Design, board: Board, other: Board, species: string): SettledBoard {
   return {
-    thickness: board.thickness ?? CONFIG.boardThickness,
+    thickness: board.thickness ?? suggestedThickness(design, other),
     species: board.species ?? species,
   };
 }
@@ -81,8 +93,8 @@ export function settle(design: Design): SettledDesign {
     slope: design.slope ?? CONFIG.slope,
     proud: design.proud ?? 0,
     chamfer: design.chamfer,
-    tailBoard: settleBoard(design.tailBoard, CONFIG.tailSpecies),
-    pinBoard: settleBoard(design.pinBoard, CONFIG.pinSpecies),
+    tailBoard: settleBoard(design, design.tailBoard, design.pinBoard, CONFIG.tailSpecies),
+    pinBoard: settleBoard(design, design.pinBoard, design.tailBoard, CONFIG.pinSpecies),
     joint: design.joint,
     layout: design.layout,
   };

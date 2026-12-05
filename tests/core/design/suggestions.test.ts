@@ -58,6 +58,36 @@ describe("suggestions", () => {
     expect(bottomOnly.miterTop).toBeCloseTo(inches(0.25), 9);
   });
 
+  it("suggests a half-pin mitered half-blind joint's bands the same way", () => {
+    const joint: Joint = { type: "mitered_half_blind", miterStyle: "half_pin", top: inches(5) };
+    const result = suggestions(makeDesign({ joint }));
+    expect(result.miterBottom).toBeCloseTo(inches(0.25), 9);
+    expect(result.miterTop).toBeCloseTo(inches(0.75), 9);
+  });
+
+  it("makes a board's thickness follow the other's when the joint has a miter", () => {
+    const tailSet: Design = {
+      ...makeDesign({ joint: { type: "mitered_half_blind" }, tailThickness: 0.5 }),
+      pinBoard: {},
+    };
+    expect(suggestions(tailSet).pinThickness).toBe(inches(0.5));
+    expect(suggestions(tailSet).tailThickness).toBe(inches(0.75));
+    const pinSet: Design = { ...tailSet, tailBoard: {}, pinBoard: { thickness: inches(0.625) } };
+    expect(suggestions(pinSet).tailThickness).toBe(inches(0.625));
+    const through: Design = { ...tailSet, joint: { type: "through" } };
+    expect(suggestions(through).pinThickness).toBe(inches(0.75));
+  });
+
+  it("suggests the narrowest London pins that come to a point when the tails end in a miter", () => {
+    const design: Design = {
+      ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
+      slope: 8,
+    };
+    expect(suggestions(design).pinWidth).toBeCloseTo(inches(3 / 16), 9);
+    expect(suggestions(design).proud).toBe(0);
+    expect(suggestions(design).chamfer).toBe(0);
+  });
+
   it("counts tails across the dovetailed width", () => {
     const joint: Joint = { type: "mitered", bottom: inches(1.5), top: inches(1.5) };
     expect(suggestions(makeDesign({ joint })).tails).toBe(2);
@@ -155,6 +185,7 @@ describe("jointOfType", () => {
         bottom: inches(0.5),
       }),
     );
+    expect(jointOfType(design, "mitered_half_blind")).toEqual({ type: "mitered_half_blind" });
   });
 });
 

@@ -219,6 +219,28 @@ describe("dimensionPlan", () => {
     for (const { leader, note } of right) expect(leader.at(-1)?.[1]).toBe(note.position[1]);
   });
 
+  it("gives a mitered half-blind joint only the tail length along the top", () => {
+    const result = plan(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
+    expect(top).toHaveLength(1);
+    expect(top[0]?.start[0]).toBeCloseTo(-0.75 * INCH, 9);
+    expect(top[0]?.end[0]).toBe(-0);
+    expect(result.notes.some(({ text }) => text.startsWith(CHAMFER_NOTE))).toBe(false);
+  });
+
+  it.each([7, 8])("merges a pin's sides where it comes to a point, or nearly, at 1:%i", (slope) => {
+    const design: Design = {
+      ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
+      slope,
+    };
+    const result = plan(design);
+    const end = atU(result, 0).filter(({ start, end: to }) => start[0] === to[0]);
+    expect(end.every(({ start, end: to }) => to[1] - start[1] > 1e-6)).toBe(true);
+    const tails = fitted(design).layout.tails.length;
+    expect(end).toHaveLength(tails);
+    expect(Object.keys(texts(result))).not.toContain("~0″");
+  });
+
   it("adds a dimension for proud tails along the top", () => {
     const result = plan(makeDesign({ proud: 0.03125 }));
     const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);

@@ -22,6 +22,7 @@ const DEFAULTS: LayoutDefaults = {
   cutInset: 2.7,
   units: "mm",
   halfTails: NONE,
+  endMiter: false,
 };
 const INCH = CONFIG.inch;
 const SPACING = CONFIG.tailSpacing;
@@ -34,17 +35,18 @@ describe("layoutDefaults", () => {
     [2.5 * SPACING, 2],
     [508, 13],
   ])("gives about one tail per 1 1⁄2″ of %f mm", (span, tails) => {
-    expect(layoutDefaults(span, 19.05, 0, "in", NONE).tails).toBe(tails);
+    expect(layoutDefaults(span, 19.05, 0, "in", NONE, false).tails).toBe(tails);
   });
 
   it("makes pins half the pin board's thickness", () => {
-    expect(layoutDefaults(100, 19.05, 19.05 / 7, "mm", NONE)).toEqual({
+    expect(layoutDefaults(100, 19.05, 19.05 / 7, "mm", NONE, false)).toEqual({
       tails: 3,
       pinWidth: 9.525,
       londonPinWidth: 6.5,
       cutInset: 19.05 / 7,
       units: "mm",
       halfTails: NONE,
+      endMiter: false,
     });
   });
 
@@ -60,7 +62,22 @@ describe("layoutDefaults", () => {
     (thickness, slope, units, width) => {
       const cutInset = (thickness * INCH) / slope;
       expect(
-        layoutDefaults(100, thickness * INCH, cutInset, units, NONE).londonPinWidth,
+        layoutDefaults(100, thickness * INCH, cutInset, units, NONE, false).londonPinWidth,
+      ).toBeCloseTo(width, 9);
+    },
+  );
+
+  it.each([
+    [0.75, 8, "in", 0.1875 * INCH],
+    [0.75, 7, "in", 0.21875 * INCH],
+    [0.5, 6, "in", 0.1875 * INCH],
+    [0.75, 8, "mm", 5],
+  ] as const)(
+    "makes London pins on a %f″ pin board at 1:%i in %s come to a point when the tails end in a miter",
+    (thickness, slope, units, width) => {
+      const cutInset = (thickness * INCH) / slope;
+      expect(
+        layoutDefaults(100, thickness * INCH, cutInset, units, NONE, true).londonPinWidth,
       ).toBeCloseTo(width, 9);
     },
   );
@@ -72,7 +89,10 @@ describe("layoutDefaults", () => {
     [{ bottom: true, top: true }, 1.5 * SPACING, 1],
     [{ bottom: true, top: true }, 0.5 * SPACING, 1],
   ])("counts each of %o as half a tail in %f mm", (halfTails, span, tails) => {
-    expect(layoutDefaults(span, 19.05, 0, "in", halfTails)).toMatchObject({ tails, halfTails });
+    expect(layoutDefaults(span, 19.05, 0, "in", halfTails, false)).toMatchObject({
+      tails,
+      halfTails,
+    });
   });
 });
 
@@ -122,9 +142,14 @@ describe("pinWidthOf", () => {
 
 describe("minGapOf", () => {
   it("leaves 1⁄32″ for London pins and 1⁄16″ for the rest", () => {
-    expect(minGapOf("london")).toBe(INCH / 32);
-    expect(minGapOf("even")).toBe(INCH / 16);
-    expect(minGapOf("custom")).toBe(INCH / 16);
+    expect(minGapOf("london", false)).toBe(INCH / 32);
+    expect(minGapOf("even", false)).toBe(INCH / 16);
+    expect(minGapOf("custom", false)).toBe(INCH / 16);
+  });
+
+  it("leaves nothing when the tails end in a miter", () => {
+    expect(minGapOf("london", true)).toBe(0);
+    expect(minGapOf("even", true)).toBe(0);
   });
 });
 

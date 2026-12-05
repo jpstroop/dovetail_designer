@@ -2,8 +2,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { rounded } from "../../rounded";
+import { CONFIG } from "../../../src/core/config";
+import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
+import { suggestedThickness } from "../../../src/core/design/design";
 
 describe("newDesign", () => {
   it("sets only the width and units", () => {
@@ -46,5 +49,23 @@ describe("settle", () => {
     expect(settled.proud).toBe(2);
     expect(settled.chamfer).toBe(1);
     expect(settled.tailBoard).toEqual({ thickness: 12, species: "oak" });
+  });
+
+  it("gives a board left out the other's thickness when the joint has a miter", () => {
+    const mitered: Design = { ...newDesign(100, "mm"), joint: { type: "mitered_half_blind" } };
+    expect(settle({ ...mitered, tailBoard: { thickness: 12 } }).pinBoard.thickness).toBe(12);
+    expect(settle({ ...mitered, pinBoard: { thickness: 16 } }).tailBoard.thickness).toBe(16);
+    expect(settle(mitered).tailBoard.thickness).toBe(CONFIG.boardThickness);
+    const through = settle({ ...newDesign(100, "mm"), tailBoard: { thickness: 12 } });
+    expect(through.pinBoard.thickness).toBe(CONFIG.boardThickness);
+  });
+});
+
+describe("suggestedThickness", () => {
+  it("follows the other board only for a joint with a miter", () => {
+    const design: Design = { ...newDesign(100, "mm"), joint: { type: "mitered", top: 10 } };
+    expect(suggestedThickness(design, { thickness: 12 })).toBe(12);
+    expect(suggestedThickness(design, {})).toBe(CONFIG.boardThickness);
+    expect(suggestedThickness(newDesign(100, "mm"), { thickness: 12 })).toBe(CONFIG.boardThickness);
   });
 });

@@ -1,6 +1,8 @@
 import { speciesName } from "./boards/species";
 import type { SettledDesign } from "./design/design";
 import type { FittedJoint } from "./joint/fitJoint";
+import { miterStyleOf } from "./joint/joint";
+import type { JointFrame } from "./joint/jointFrame";
 import type { Part } from "./layout/pinLayout";
 import { edgesAt } from "./layout/pinLayout";
 import { formatLength } from "./units/length";
@@ -29,8 +31,8 @@ export interface Summary {
   readonly rows: ReadonlyArray<SummaryRow>;
 }
 
-function jointLine(design: SettledDesign): string {
-  const { joint, units, slope } = design;
+function jointLine(design: SettledDesign, frame: JointFrame): string {
+  const { joint, units, slope, width } = design;
   let kind: string;
   switch (joint.type) {
     case "half_blind":
@@ -48,20 +50,28 @@ function jointLine(design: SettledDesign): string {
       kind = `Mitered through dovetail (miters: ${miters.join(", ")}${beside})`;
       break;
     }
+    case "mitered_half_blind":
+      kind =
+        miterStyleOf(joint) === "half_tail"
+          ? "Mitered half-blind dovetail (half tails at the edges)"
+          : "Mitered half-blind dovetail (miters: " +
+            `bottom ${formatLength(frame.spanStart, units)}, ` +
+            `top ${formatLength(width - frame.spanEnd, units)})`;
+      break;
     case "through":
       kind = "Through dovetail";
       break;
   }
   const angle = slopeDegrees(slope).toFixed(1);
-  return `${kind}, ${formatSlope(slope)} slope (${angle}°), ${formatLength(design.width, units)} wide`;
+  return `${kind}, ${formatSlope(slope)} slope (${angle}°), ${formatLength(width, units)} wide`;
 }
 
 /** Summarizes a fitted joint. */
 export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const { units, tailBoard, pinBoard, proud } = design;
-  const { layout, chamfer } = fitted;
+  const { frame, layout, chamfer } = fitted;
   const lines = [
-    jointLine(design),
+    jointLine(design, frame),
     `Tail board: ${formatLength(tailBoard.thickness, units)} thick, ${speciesName(tailBoard.species).toLowerCase()}`,
     `Pin board: ${formatLength(pinBoard.thickness, units)} thick, ${speciesName(pinBoard.species).toLowerCase()}`,
   ];

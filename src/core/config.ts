@@ -27,6 +27,11 @@ export const CONFIG = {
   minGap: INCH / 16,
   /** The smallest gap between tails at the end of the tail board in a London layout: 1⁄32″. */
   londonMinGap: INCH / 32,
+  /**
+   * The smallest gap between tails at the end of the tail board when the tails end in a miter, as
+   * in a mitered half-blind joint: pins may come to a point at the outer corner, but not cross.
+   */
+  endMiterMinGap: 0,
   /** A London layout's suggested pin width is rounded up to this in each unit: 1⁄32″ or 0.5 mm. */
   londonPinStep: { in: INCH / 32, mm: 0.5 },
   /** About one tail for every this much dovetailed width: 1 1⁄2″. */

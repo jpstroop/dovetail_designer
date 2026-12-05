@@ -5,7 +5,9 @@ import { fitJoint } from "../joint/fitJoint";
 import { jointLayoutDefaults } from "../joint/fitJoint";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
+import { hasMiter } from "../joint/joint";
 import { jointFrame } from "../joint/jointFrame";
+import { suggestedMiter } from "../joint/jointFrame";
 import type { EndPins } from "../layout/layout";
 import type { Layout } from "../layout/layout";
 import type { LayoutType } from "../layout/layout";
@@ -19,6 +21,7 @@ import { checkDesign } from "./checkDesign";
 import type { Design } from "./design";
 import type { SettledDesign } from "./design";
 import { settle } from "./design";
+import { suggestedThickness } from "./design";
 
 /**
  * The value each optional field takes, or is offered, given the rest of a design: what a field
@@ -26,11 +29,14 @@ import { settle } from "./design";
  */
 export interface Suggestions {
   readonly slope: number;
+  /** 0: nothing stands proud unless asked. */
   readonly proud: number;
   /** The chamfer that fits the proud ends; undefined when the design doesn't fit. */
   readonly chamfer: number | undefined;
+  /** 3⁄4″, or the pin board's thickness when the joint has a miter and that is set. */
   readonly tailThickness: number;
   readonly tailSpecies: string;
+  /** 3⁄4″, or the tail board's thickness when the joint has a miter and that is set. */
   readonly pinThickness: number;
   readonly pinSpecies: string;
   /** A quarter of the pin board's thickness. */
@@ -42,9 +48,9 @@ export interface Suggestions {
   /** About one tail per 1 1⁄2″ of dovetailed width. */
   readonly tails: number;
   /**
-   * The interior pin width for the layout's kind: for London, the narrowest that leaves 1⁄32″
-   * between the tails at the end of the tail board, rounded up to the next 1⁄32″ or 0.5 mm; else
-   * half the pin board.
+   * The interior pin width for the layout's kind: for London, the narrowest that leaves the
+   * smallest gap between the tails at the end of the tail board (1⁄32″, or none when the tails end
+   * in a miter), rounded up to the next 1⁄32″ or 0.5 mm; else half the pin board.
    */
   readonly pinWidth: number;
   readonly endPins: EndPins;
@@ -68,10 +74,6 @@ function defaultsOf(design: SettledDesign): LayoutDefaults {
   return jointLayoutDefaults(design, jointFrame(design));
 }
 
-function miter(design: SettledDesign, other: number): number {
-  return Math.min(design.pinBoard.thickness, (design.width - other) * CONFIG.miterRatio);
-}
-
 function fittedChamfer(design: Design): number | undefined {
   const unset: Design = { ...design, chamfer: undefined };
   const chamfer = attempt(() => {
@@ -91,13 +93,13 @@ export function suggestions(design: Design): Suggestions {
     slope: CONFIG.slope,
     proud: 0,
     chamfer: settled.proud > 0 ? fittedChamfer(design) : 0,
-    tailThickness: CONFIG.boardThickness,
+    tailThickness: suggestedThickness(design, design.pinBoard),
     tailSpecies: CONFIG.tailSpecies,
-    pinThickness: CONFIG.boardThickness,
+    pinThickness: suggestedThickness(design, design.tailBoard),
     pinSpecies: CONFIG.pinSpecies,
     lap: settled.pinBoard.thickness * CONFIG.lapRatio,
-    miterTop: miter(settled, joint.type === "mitered" ? (joint.bottom ?? 0) : 0),
-    miterBottom: miter(settled, joint.type === "mitered" ? (joint.top ?? 0) : 0),
+    miterTop: suggestedMiter(settled, hasMiter(joint) ? (joint.bottom ?? 0) : 0),
+    miterBottom: suggestedMiter(settled, hasMiter(joint) ? (joint.top ?? 0) : 0),
     tails: defaults.tails,
     pinWidth: layout.type === "london" ? defaults.londonPinWidth : defaults.pinWidth,
     endPins: defaultEndPins(layout.type),
@@ -129,7 +131,9 @@ export function jointOfType(design: Design, type: JointType): Joint {
     case "half_blind":
       return { type, lap: suggestions(design).lap };
     case "mitered":
-      return { type, bottom: miter(settle(design), 0) };
+      return { type, bottom: suggestedMiter(settle(design), 0) };
+    case "mitered_half_blind":
+      return { type };
   }
 }
 

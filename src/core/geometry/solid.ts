@@ -22,5 +22,18 @@ export interface Bevel {
   readonly base: ReadonlyArray<Point3>;
 }
 
+/**
+ * A convex piece tapering from a four-sided base to a ridge: the base's first side joins the
+ * ridge's first point and its third side the ridge's second, so each side of the base makes a
+ * flat face. When the ridge's ends meet, the piece is a pyramid.
+ */
+export interface Wedge {
+  readonly kind: "wedge";
+  /** The base, its corners in order. */
+  readonly base: readonly [Point3, Point3, Point3, Point3];
+  /** The ridge: the end beside the base's first side, then the end beside its third. */
+  readonly ridge: readonly [Point3, Point3];
+}
+
 /** A convex piece of a board. */
-export type Solid = Prism | Bevel;
+export type Solid = Prism | Bevel | Wedge;

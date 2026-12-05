@@ -73,7 +73,7 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   await expect(wizard.getByRole("table", { name: "Pins and tails" })).toBeVisible();
   await wizard.getByRole("button", { name: "Use this layout" }).click();
   await expect(wizard).toBeHidden();
-  await expect(page.getByRole("radio", { name: "Half-blind" })).toHaveAttribute(
+  await expect(page.getByRole("radio", { name: "Half-blind", exact: true })).toHaveAttribute(
     "aria-checked",
     "true",
   );
@@ -83,7 +83,7 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
 });
 
 test("puts a half tail beside the miter", async ({ page }) => {
-  await page.getByRole("radio", { name: "Mitered" }).click();
+  await page.getByRole("radio", { name: "Mitered", exact: true }).click();
   await expect(page.getByRole("radio", { name: "Half-pin" })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -98,6 +98,26 @@ test("puts a half tail beside the miter", async ({ page }) => {
   const json = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save JSON" }).click();
   expect((await json).suggestedFilename()).toBe("mitered-half-tail-even-6in.json");
+});
+
+test("makes a mitered half-blind joint with half tails at both edges", async ({ page }) => {
+  await page.getByRole("radio", { name: "Mitered half-blind" }).click();
+  await expect(page.getByRole("radio", { name: "Half-tail" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(page.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
+  await expect(
+    page.getByRole("main").getByText(/^Mitered half-blind dovetail \(half tails at the edges\)/),
+  ).toBeVisible();
+  await expect(pinsTable(page).getByRole("rowheader").first()).toHaveText("Tail 1");
+  const canvas = page.getByLabel(/^The corner in 3D/);
+  const together = await canvas.screenshot();
+  await page.getByRole("button", { name: "Take apart" }).click();
+  await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+  const json = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save JSON" }).click();
+  expect((await json).suggestedFilename()).toBe("mitered-half-blind-even-6in.json");
 });
 
 test("takes the corner apart in a canvas that renders", async ({ page }) => {

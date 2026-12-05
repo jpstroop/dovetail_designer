@@ -18,16 +18,18 @@ export interface LayoutDefaults {
   /** Half the pin board's thickness. */
   readonly pinWidth: number;
   /**
-   * A London layout's interior pin width: the narrowest that leaves 1⁄32″ between the tails at
-   * the end of the tail board, rounded up to the next 1⁄32″ or 0.5 mm.
+   * A London layout's interior pin width: the narrowest that leaves the smallest gap between the
+   * tails at the end of the tail board, rounded up to the next 1⁄32″ or 0.5 mm.
    */
   readonly londonPinWidth: number;
   /** How far each sloped side moves from the baseline to the end of the tail board, proud too. */
   readonly cutInset: number;
   /** The design's units, for messages about these sizes. */
   readonly units: Units;
-  /** The edges that end in a half tail beside a miter instead of an end pin. */
+  /** The edges that end in a half tail instead of an end pin. */
   readonly halfTails: HalfTails;
+  /** Whether the tails end in a miter, so pins may come to a point at the outer corner. */
+  readonly endMiter: boolean;
 }
 
 /** The narrowest and widest random interior pins. */
@@ -38,17 +40,19 @@ export interface PinRange {
 
 /**
  * The smallest gap a layout of the given kind leaves between tails at the end of the tail board,
- * where each pin is sawn and chopped: 1⁄32″ for London, 1⁄16″ for the rest.
+ * where each pin is sawn and chopped: 1⁄32″ for London, 1⁄16″ for the rest, and none when the
+ * tails end in a miter, where pins may come to a point.
  */
-export function minGapOf(type: LayoutType): number {
+export function minGapOf(type: LayoutType, endMiter: boolean): number {
+  if (endMiter) return CONFIG.endMiterMinGap;
   return type === "london" ? CONFIG.londonMinGap : CONFIG.minGap;
 }
 
 /**
  * The defaults for a joint whose pins and tails are laid out across `span` (the width less any
  * miters) on a pin board `pinThickness` thick, ending in half tails at the edges `halfTails`
- * names. `cutInset` is how far each sloped side moves from the baseline to the end of the tail
- * board, proud included.
+ * names, with tails ending in a miter when `endMiter` says so. `cutInset` is how far each sloped
+ * side moves from the baseline to the end of the tail board, proud included.
  */
 export function layoutDefaults(
   span: number,
@@ -56,6 +60,7 @@ export function layoutDefaults(
   cutInset: number,
   units: Units,
   halfTails: HalfTails,
+  endMiter: boolean,
 ): LayoutDefaults {
   const halves = halfTailCount(halfTails) * CONFIG.halfTailShare;
   const step = CONFIG.londonPinStep[units];
@@ -63,10 +68,11 @@ export function layoutDefaults(
     tails: Math.max(1, roundHalfEven(span / CONFIG.tailSpacing - halves)),
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
     londonPinWidth:
-      Math.ceil((minGapOf("london") + 2 * cutInset) / step - CONFIG.sameLength) * step,
+      Math.ceil((minGapOf("london", endMiter) + 2 * cutInset) / step - CONFIG.sameLength) * step,
     cutInset,
     units,
     halfTails,
+    endMiter,
   };
 }
 

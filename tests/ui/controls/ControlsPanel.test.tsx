@@ -64,6 +64,30 @@ describe("ControlsPanel", () => {
     expect(last()?.pinBoard.species).toBe("cherry");
   });
 
+  it("leaves out the proud and the chamfer for a mitered half-blind joint, clearing them", () => {
+    const { last } = setUp({ ...newDesign(inches(6), "in"), proud: 2, chamfer: 1 });
+    expect(screen.getByRole("textbox", { name: "Chamfer" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
+    expect(last()).toMatchObject({ proud: undefined, chamfer: undefined });
+    expect(screen.queryByRole("textbox", { name: "Proud" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Chamfer" })).toBeNull();
+  });
+
+  it("makes a board's suggested thickness follow the other's when the joint has a miter", () => {
+    const { last } = setUp({
+      ...newDesign(inches(6), "in"),
+      joint: { type: "mitered_half_blind" },
+    });
+    type("Tail board thickness", "1/2");
+    expect(last()?.pinBoard.thickness).toBeUndefined();
+    expect(screen.getByRole("textbox", { name: "Pin board thickness" })).toHaveProperty(
+      "value",
+      "1⁄2″",
+    );
+    type("Pin board thickness", "5/8");
+    expect(screen.getByText(/^A mitered joint needs both boards the same thickness/)).toBeTruthy();
+  });
+
   it("shows a problem beside its field, and one without a field above the controls", () => {
     setUp();
     type("Width", "0");

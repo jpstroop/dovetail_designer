@@ -50,6 +50,31 @@ describe("summarize", () => {
     );
   });
 
+  it("describes a mitered half-blind joint by its edges", () => {
+    const halfTail = summary(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    expect(halfTail.lines[0]).toBe(
+      "Mitered half-blind dovetail (half tails at the edges), 1:7 slope (8.1°), 6″ wide",
+    );
+    const halfPin = summary(
+      makeDesign({
+        joint: { type: "mitered_half_blind", miterStyle: "half_pin", bottom: inches(0.5) },
+      }),
+    );
+    expect(halfPin.lines[0]).toContain(
+      "Mitered half-blind dovetail (miters: bottom 1⁄2″, top 3⁄4″)",
+    );
+  });
+
+  it("lists a pin that comes to a point as nothing wide at its end", () => {
+    const design: Design = {
+      ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
+      slope: 8,
+    };
+    const pins = summary(design).rows.filter(({ kind }) => kind === "pin");
+    expect(pins.length).toBeGreaterThan(0);
+    for (const { end } of pins) expect(end).toBeCloseTo(0, 9);
+  });
+
   it("lists only the mitered edges", () => {
     const top = summary(makeDesign({ joint: { type: "mitered", top: inches(0.5) } }));
     expect(top.lines[0]).toMatch(/^Mitered through dovetail \(miters: top 1⁄2″\)/);

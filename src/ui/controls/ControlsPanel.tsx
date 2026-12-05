@@ -76,7 +76,8 @@ function BoardFields({
 }
 
 /**
- * Every field of the design, applied as it changes: units, sizes, boards, joint and layout. A
+ * Every field of the design, applied as it changes: units, sizes, boards, joint and layout. The
+ * proud and chamfer are left out for a mitered half-blind joint, where nothing stands proud. A
  * problem shows beside the field it names, or above the controls when it names none.
  */
 export function ControlsPanel({
@@ -138,40 +139,43 @@ export function ControlsPanel({
           }}
           problem={problemAt(evaluation, "slope")}
         />
-        <NumberField
-          id="proud"
-          label="Proud"
-          scale={lengthScale(units, SLIDERS.proud)}
-          value={design.proud}
-          optional={{
-            suggestion: suggestions.proud,
-            onReset: () => {
-              onChange({ ...design, proud: undefined });
-            },
-          }}
-          onChange={(value) => {
-            onChange({ ...design, proud: value });
-          }}
-          problem={problemAt(evaluation, "proud")}
-        />
-        {(proud > 0 || design.chamfer !== undefined) && (
+        {design.joint.type !== "mitered_half_blind" && (
           <NumberField
-            id="chamfer"
-            label="Chamfer"
-            scale={lengthScale(units, SLIDERS.chamfer)}
-            value={design.chamfer}
+            id="proud"
+            label="Proud"
+            scale={lengthScale(units, SLIDERS.proud)}
+            value={design.proud}
             optional={{
-              suggestion: suggestions.chamfer,
+              suggestion: suggestions.proud,
               onReset: () => {
-                onChange({ ...design, chamfer: undefined });
+                onChange({ ...design, proud: undefined });
               },
             }}
-            onChange={(chamfer) => {
-              onChange({ ...design, chamfer });
+            onChange={(value) => {
+              onChange({ ...design, proud: value });
             }}
-            problem={problemAt(evaluation, "chamfer")}
+            problem={problemAt(evaluation, "proud")}
           />
         )}
+        {design.joint.type !== "mitered_half_blind" &&
+          (proud > 0 || design.chamfer !== undefined) && (
+            <NumberField
+              id="chamfer"
+              label="Chamfer"
+              scale={lengthScale(units, SLIDERS.chamfer)}
+              value={design.chamfer}
+              optional={{
+                suggestion: suggestions.chamfer,
+                onReset: () => {
+                  onChange({ ...design, chamfer: undefined });
+                },
+              }}
+              onChange={(chamfer) => {
+                onChange({ ...design, chamfer });
+              }}
+              problem={problemAt(evaluation, "chamfer")}
+            />
+          )}
       </section>
       <section className="group" aria-labelledby="boards-heading">
         <h2 id="boards-heading" className="heading">

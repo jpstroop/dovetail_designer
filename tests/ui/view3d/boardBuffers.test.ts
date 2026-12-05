@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { CornerBoard } from "../../../src/core/geometry/corner";
+import type { Design } from "../../../src/core/design/design";
 import type { Point3 } from "../../../src/core/geometry/point";
 import type { BoardBuffers } from "../../../src/ui/view3d/boardBuffers";
 import { boardBuffers } from "../../../src/ui/view3d/boardBuffers";
@@ -257,6 +258,45 @@ describe("boardBuffers", () => {
     expect(edgeCount(bevel)).toBe(12);
   });
 
+  it("closes a wedge with five faces, or four sides about a pyramid's point", () => {
+    const base: readonly [Point3, Point3, Point3, Point3] = [
+      [0, 1, 0],
+      [1, 1, 0],
+      [1, 1, 1],
+      [0, 1, 1],
+    ];
+    const wedge = boardBuffers({
+      solids: [
+        {
+          kind: "wedge",
+          base,
+          ridge: [
+            [0, 0, 0.25],
+            [0, 0, 0.75],
+          ],
+        },
+      ],
+      color: "#ffffff",
+    });
+    expect(wedge.positions.length).toBe((2 + 1 + 2 + 1 + 2) * 9);
+    expect(edgeCount(wedge)).toBe(9);
+    const pyramid = boardBuffers({
+      solids: [
+        {
+          kind: "wedge",
+          base,
+          ridge: [
+            [0, 0, 0.5],
+            [0, 0, 0.5],
+          ],
+        },
+      ],
+      color: "#ffffff",
+    });
+    expect(pyramid.positions.length).toBe((2 + 4) * 9);
+    expect(edgeCount(pyramid)).toBe(8);
+  });
+
   it("draws a fitted corner's boards", () => {
     const { corner } = fittedOf(
       makeDesign({ proud: 1 / 16, joint: { type: "half_blind", lap: 4 } }),
@@ -298,6 +338,55 @@ describe("boardBuffers", () => {
     ],
   ])("a proud %s corner", (_, options) => {
     const boards = proudBoards(options).map(boardBuffers);
+
+    it("draws no edge across a flat face", () => {
+      for (const buffers of boards) expect(strayEdges(buffers)).toEqual([]);
+    });
+
+    it("leaves out the faces pressed together inside a board", () => {
+      for (const buffers of boards) expect(backToBack(buffers)).toEqual([]);
+    });
+
+    it("meets every triangle corner to corner, with no corner on another triangle's side", () => {
+      for (const buffers of boards) expect(tJunctions(buffers)).toEqual([]);
+    });
+  });
+
+  describe.each<[string, Design]>([
+    ["half-tail", makeDesign({ joint: { type: "mitered_half_blind" } })],
+    [
+      "half-tail, London at 1:8, pins to a point",
+      {
+        ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
+        slope: 8,
+      },
+    ],
+    [
+      "half-tail, graduated",
+      makeDesign({
+        joint: { type: "mitered_half_blind" },
+        layout: { type: "graduated", tails: 3 },
+      }),
+    ],
+    ["half-pin", makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin" } })],
+    [
+      "half-pin, London at 1:8, with bands set",
+      {
+        ...makeDesign({
+          joint: {
+            type: "mitered_half_blind",
+            miterStyle: "half_pin",
+            bottom: inches(1 / 2),
+            top: inches(1),
+          },
+          layout: { type: "london" },
+        }),
+        slope: 8,
+      },
+    ],
+  ])("a %s mitered half-blind corner", (_, design) => {
+    const { corner } = fittedOf(design);
+    const boards = [corner.tailBoard, corner.pinBoard].map(boardBuffers);
 
     it("draws no edge across a flat face", () => {
       for (const buffers of boards) expect(strayEdges(buffers)).toEqual([]);

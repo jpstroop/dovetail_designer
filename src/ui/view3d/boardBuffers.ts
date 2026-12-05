@@ -26,6 +26,7 @@ const SNAP = 1 / TOLERANCE;
 const NORMAL_SNAP = 1e3;
 const CELL = 1;
 const FLAT = 1e-12;
+const GRID_SHIFT = 1 / Math.PI;
 
 function plus(a: Point3, b: Point3): Point3 {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -67,6 +68,18 @@ function polygons(solid: Solid): ReadonlyArray<Polygon> {
     }
     case "bevel":
       return [solid.end, solid.base, ...sides(solid.end, solid.base)];
+    case "wedge": {
+      const [b0, b1, b2, b3] = solid.base;
+      const [r0, r1] = solid.ridge;
+      const apex = key(r0, SNAP) === key(r1, SNAP);
+      return [
+        solid.base,
+        [b0, b1, r0],
+        apex ? [b1, b2, r0] : [b1, b2, r1, r0],
+        [b2, b3, r1],
+        apex ? [b3, b0, r0] : [b3, b0, r0, r1],
+      ];
+    }
   }
 }
 
@@ -95,8 +108,12 @@ function outwardFaces(solid: Solid): ReadonlyArray<Face> {
   });
 }
 
+function snapped(value: number, snap: number): number {
+  return Math.round(value * snap + GRID_SHIFT);
+}
+
 function key(point: Point3, snap: number): string {
-  return `${Math.round(point[0] * snap)},${Math.round(point[1] * snap)},${Math.round(point[2] * snap)}`;
+  return `${snapped(point[0], snap)},${snapped(point[1], snap)},${snapped(point[2], snap)}`;
 }
 
 function negated(point: Point3): Point3 {
@@ -170,7 +187,7 @@ function stops(from: Point3, to: Point3, vertices: Corners): ReadonlyArray<Point
 
 function plane(normal: Point3, points: Polygon): string {
   const [x, y, z] = centroid(points);
-  const offset = Math.round((normal[0] * x + normal[1] * y + normal[2] * z) * SNAP);
+  const offset = snapped(normal[0] * x + normal[1] * y + normal[2] * z, SNAP);
   return `${key(normal, NORMAL_SNAP)}|${offset}`;
 }
 

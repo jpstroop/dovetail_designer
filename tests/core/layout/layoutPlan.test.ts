@@ -21,6 +21,7 @@ const DEFAULTS: LayoutDefaults = {
   cutInset: 2.7,
   units: "mm",
   halfTails: NONE,
+  endMiter: false,
 };
 const MIN_GAP = CONFIG.minGap;
 
@@ -36,6 +37,12 @@ describe("planLayout", () => {
       halfTails: NONE,
       minGap: MIN_GAP,
     });
+  });
+
+  it("lets pins come to a point when the tails end in a miter", () => {
+    const mitered: LayoutDefaults = { ...DEFAULTS, halfTails: BOTH, endMiter: true };
+    expect(planLayout({ type: "london", tails: 2 }, mitered).minGap).toBe(0);
+    expect(planLayout({ type: "custom", pinWidths: [4, 4] }, mitered).minGap).toBe(0);
   });
 
   it("gives a single tail only end pins", () => {

@@ -5,6 +5,7 @@ import type { FittedJoint } from "../joint/fitJoint";
 import { edgesAt } from "../layout/pinLayout";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
+import { roundedNearest } from "../units/length";
 import { formatSlope } from "../units/slope";
 import { slopeDegrees } from "../units/slope";
 
@@ -56,7 +57,8 @@ export interface Run {
 /**
  * Every dimension and note of a joint's layout drawing. Chains run along the baseline and along
  * the end (the pins' narrow faces and the tails' wide ends), giving every pin, tail and miter
- * width; a label too long for its segment moves out to a second column, beside an unlabeled
+ * width, with edges closer than the smallest size shown (1⁄64″ or 0.1 mm) taken as one, so a pin
+ * that comes to a point or nearly does has no width at its end; a label too long for its segment moves out to a second column, beside an unlabeled
  * dimension. The overall width runs beyond the end chain; the tail length, any lap and any proud
  * run along the top, and notes give the slope and any chamfer. Drawn instead of the dimensions,
  * running distances give every inner edge's distance from the top edge, at the baseline on the
@@ -80,11 +82,11 @@ interface Chain {
   readonly labels: ReadonlyArray<Note>;
 }
 
-function edgesOf(values: ReadonlyArray<number>): ReadonlyArray<number> {
+function edgesOf(values: ReadonlyArray<number>, units: Units): ReadonlyArray<number> {
   const edges: Array<number> = [];
   for (const value of [...values].sort((a, b) => a - b)) {
     const last = edges.at(-1);
-    if (last === undefined || value - last > CONFIG.sameLength) edges.push(value);
+    if (last === undefined || roundedNearest(value - last, units) > 0) edges.push(value);
   }
   return edges;
 }
@@ -224,9 +226,15 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   const end = -frame.tailStart;
   const right = frame.tailProud;
   const outer = [0, frame.spanStart, frame.spanEnd, width];
-  const baselineEdges = edgesOf([...outer, ...layout.pins.flatMap((pin) => [pin.low, pin.high])]);
-  const endEdges = edgesOf([...outer, ...layout.pins.flatMap((pin) => edgesAt(pin, layout.inset))]);
-  const topEdges = edgesOf([baseline, end, 0, right]);
+  const baselineEdges = edgesOf(
+    [...outer, ...layout.pins.flatMap((pin) => [pin.low, pin.high])],
+    units,
+  );
+  const endEdges = edgesOf(
+    [...outer, ...layout.pins.flatMap((pin) => edgesAt(pin, layout.inset))],
+    units,
+  );
+  const topEdges = edgesOf([baseline, end, 0, right], units);
   const baselineChain = chain(
     baselineEdges,
     (v) => [baseline, v],

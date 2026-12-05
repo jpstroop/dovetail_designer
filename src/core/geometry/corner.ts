@@ -13,6 +13,7 @@ import type { Point3 } from "./point";
 import type { Quad } from "./point";
 import type { Prism } from "./solid";
 import type { Solid } from "./solid";
+import type { Wedge } from "./solid";
 
 /** One board of the corner: convex pieces that together make its shape, and its wood's color. */
 export interface CornerBoard {
@@ -158,19 +159,13 @@ function tailPieces(
   });
 }
 
-/** Builds both boards of a fitted joint as convex pieces, ready to draw in 3D. */
-export function buildCorner(
-  design: SettledDesign,
-  fitted: FittedJoint,
+function pinPieces(
+  { frame, chamfer }: FittedJoint,
   sections: JointSections,
-): Corner {
-  const { frame, chamfer } = fitted;
-  const tail = design.tailBoard.thickness;
-  const pin = design.pinBoard.thickness;
-  const width = design.width;
-  const reach = CONFIG.extensionRatio * width;
+  tailThickness: number,
+): ReadonlyArray<Solid> {
   const narrowInset = frame.lap > 0 ? 0 : chamfer;
-  const pins = sections.pins.flatMap((section) =>
+  return sections.pins.flatMap((section) =>
     proudPiece(
       section,
       [
@@ -180,44 +175,74 @@ export function buildCorner(
         [section[3], chamfer],
       ],
       -frame.pinProud,
-      tail,
+      tailThickness,
       chamfer,
     ),
   );
-  const pinMiters = sections.miters.map(([from, to]): Prism => ({
+}
+
+function miteredPiece(section: Quad, tail: number): Wedge {
+  const [low, high, highEnd, lowEnd] = section;
+  return {
+    kind: "wedge",
+    base: [alongX(low, 0), alongX(low, tail), alongX(high, tail), alongX(high, 0)],
+    ridge: [alongX(lowEnd, 0), alongX(highEnd, 0)],
+  };
+}
+
+function bandMiters(
+  miters: ReadonlyArray<Span>,
+  corner: (from: number) => ReadonlyArray<Point3>,
+): ReadonlyArray<Prism> {
+  return miters.map(([from, to]): Prism => ({
     kind: "prism",
-    outline: [
-      [0, 0, from],
-      [tail, 0, from],
-      [tail, pin, from],
-    ],
+    outline: corner(from),
     extrusion: [0, 0, to - from],
   }));
-  const tailMiters = sections.miters.map(([from, to]): Prism => ({
-    kind: "prism",
-    outline: [
-      [0, 0, from],
-      [0, pin, from],
-      [tail, pin, from],
-    ],
-    extrusion: [0, 0, to - from],
-  }));
+}
+
+/** Builds both boards of a fitted joint as convex pieces, ready to draw in 3D. */
+export function buildCorner(
+  design: SettledDesign,
+  fitted: FittedJoint,
+  sections: JointSections,
+): Corner {
+  const { frame } = fitted;
+  const tail = design.tailBoard.thickness;
+  const pin = design.pinBoard.thickness;
+  const width = design.width;
+  const reach = CONFIG.extensionRatio * width;
+  const pinSide = (from: number): ReadonlyArray<Point3> => [
+    [0, 0, from],
+    [tail, 0, from],
+    [tail, pin, from],
+  ];
+  const tailSide = (from: number): ReadonlyArray<Point3> => [
+    [0, 0, from],
+    [0, pin, from],
+    [tail, pin, from],
+  ];
+  const tailMiters = bandMiters(sections.miters, tailSide);
+  const tailJoint = frame.endMiter
+    ? sections.tails.map((section) => miteredPiece(section, tail))
+    : tailPieces(design, fitted, sections);
+  const pinJoint = frame.endMiter
+    ? [
+        ...bandMiters([[0, width]], pinSide),
+        ...sections.pins.map((section) => miteredPiece(section, tail)),
+      ]
+    : [
+        ...pinPieces(fitted, sections, tail),
+        ...(frame.lap > 0 ? lapPieces(fitted, tail) : []),
+        ...bandMiters(sections.miters, pinSide),
+      ];
   return {
     tailBoard: {
-      solids: [
-        box([0, tail], [pin, pin + reach], [0, width]),
-        ...tailPieces(design, fitted, sections),
-        ...tailMiters,
-      ],
+      solids: [box([0, tail], [pin, pin + reach], [0, width]), ...tailJoint, ...tailMiters],
       color: speciesColor(design.tailBoard.species),
     },
     pinBoard: {
-      solids: [
-        box([tail, tail + reach], [0, pin], [0, width]),
-        ...pins,
-        ...(frame.lap > 0 ? lapPieces(fitted, tail) : []),
-        ...pinMiters,
-      ],
+      solids: [box([tail, tail + reach], [0, pin], [0, width]), ...pinJoint],
       color: speciesColor(design.pinBoard.species),
     },
     explode: [-width * CONFIG.explodeRatio, 0, 0],

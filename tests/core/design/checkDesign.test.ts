@@ -50,6 +50,26 @@ describe("checkFields", () => {
       /^joint.bottom: must/,
     ],
     [
+      "a top miter on a half-tail mitered half-blind joint",
+      makeDesign({ joint: { type: "mitered_half_blind", top: 10 } }),
+      /^joint.top: only a half-pin miter has a width; a half tail runs to the edge$/,
+    ],
+    [
+      "a bottom miter on a half-tail mitered half-blind joint",
+      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_tail", bottom: 10 } }),
+      /^joint.bottom: only a half-pin miter has a width; a half tail runs to the edge$/,
+    ],
+    [
+      "no top band on a half-pin mitered half-blind joint",
+      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin", top: 0 } }),
+      /^joint.top: must be greater than zero$/,
+    ],
+    [
+      "no bottom band on a half-pin mitered half-blind joint",
+      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin", bottom: -1 } }),
+      /^joint.bottom: must be greater than zero$/,
+    ],
+    [
       "no tails",
       withLayout({ type: "even", tails: 0 }),
       /^layout.tails: must be a whole number of at least 1$/,
@@ -189,6 +209,66 @@ describe("checkDesign", () => {
       }).toThrow(/^miters leave no width for the dovetails$/);
     },
   );
+
+  it.each<Joint>([{ type: "mitered", top: inches(1) }, { type: "mitered_half_blind" }])(
+    "rejects boards of different thickness for a $type joint",
+    (joint) => {
+      expect(() => {
+        checkDesign(makeDesign({ joint, tailThickness: 0.5, pinThickness: 0.75 }));
+      }).toThrow(
+        /^pin_board.thickness: a mitered joint needs both boards the same thickness; make the pin board 1⁄2″, like the tail board$/,
+      );
+    },
+  );
+
+  it("lets a board left out take the other's thickness for a joint with a miter", () => {
+    const set = makeDesign({ joint: { type: "mitered_half_blind" }, tailThickness: 0.5 });
+    expect(() => {
+      checkDesign({ ...set, pinBoard: {} });
+    }).not.toThrow();
+    expect(() => {
+      checkDesign({ ...set, tailBoard: {}, pinBoard: { thickness: inches(0.625) } });
+    }).not.toThrow();
+  });
+
+  it("accepts boards of different thickness without a miter", () => {
+    expect(() => {
+      checkDesign(makeDesign({ tailThickness: 0.5, pinThickness: 0.75 }));
+    }).not.toThrow();
+  });
+
+  it("accepts a half-pin mitered half-blind joint's bands, set or suggested, that leave room", () => {
+    const joint: Joint = { type: "mitered_half_blind", miterStyle: "half_pin", top: inches(1) };
+    expect(() => {
+      checkDesign(makeDesign({ joint }));
+    }).not.toThrow();
+  });
+
+  it("rejects a half-pin mitered half-blind joint's bands covering the width", () => {
+    const joint: Joint = {
+      type: "mitered_half_blind",
+      miterStyle: "half_pin",
+      bottom: inches(6),
+    };
+    expect(() => {
+      checkDesign(makeDesign({ joint }));
+    }).toThrow(/^miters leave no width for the dovetails$/);
+  });
+
+  it("rejects a proud or a chamfer on a mitered half-blind joint", () => {
+    const joint: Joint = { type: "mitered_half_blind" };
+    expect(() => {
+      checkDesign(makeDesign({ joint, proud: 1 / 16 }));
+    }).toThrow(/^proud: nothing stands proud on a mitered half-blind joint; use 0$/);
+    expect(() => {
+      checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
+    }).toThrow(
+      /^chamfer: nothing stands proud on a mitered half-blind joint, so there is nothing to chamfer$/,
+    );
+    expect(() => {
+      checkDesign(makeDesign({ joint, proud: 0, chamfer: 0 }));
+    }).not.toThrow();
+  });
 
   it("rejects a chamfer as deep as the proud", () => {
     expect(() => {

@@ -1,6 +1,8 @@
 import type { Board } from "../design/design";
 import type { Design } from "../design/design";
 import type { Joint } from "../joint/joint";
+import { defaultMiterStyle } from "../joint/joint";
+import { miterStyleOf } from "../joint/joint";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
 import type { Layout } from "../layout/layout";
@@ -49,12 +51,15 @@ function joint(value: Joint, write: Write): JSONObject {
     case "half_blind":
       return { type: value.type, lap: write.length(value.lap) };
     case "mitered":
+    case "mitered_half_blind": {
+      const style = miterStyleOf(value);
       return compact([
         ["type", value.type],
         ["top", write.optional(value.top)],
         ["bottom", write.optional(value.bottom)],
-        ["miter_style", value.miterStyle === "half_tail" ? value.miterStyle : undefined],
+        ["miter_style", style === defaultMiterStyle(value.type) ? undefined : style],
       ]);
+    }
   }
 }
 
@@ -97,7 +102,8 @@ function layout(value: Layout, write: Write): JSONObject {
 /**
  * A design as a document: the header, its units and every field that was set, lengths written
  * as text in the design's units (numbers for millimeters). A mitered joint's `miter_style` is
- * written only when it isn't the default, `half_pin`.
+ * written only when it isn't that joint's default: `half_pin` for a mitered joint, `half_tail` for
+ * a mitered half-blind joint.
  */
 export function writeDocument(design: Design): JSONObject {
   const write = writer(design.units);

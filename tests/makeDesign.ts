@@ -3,6 +3,7 @@ import { settle } from "../src/core/design/design";
 import type { FittedJoint } from "../src/core/joint/fitJoint";
 import { fitJoint } from "../src/core/joint/fitJoint";
 import type { Joint } from "../src/core/joint/joint";
+import { hasMiter } from "../src/core/joint/joint";
 import type { Layout } from "../src/core/layout/layout";
 import type { Units } from "../src/core/units/length";
 
@@ -29,17 +30,20 @@ export interface DesignOptions {
 
 /**
  * A design for tests: a 6″ through joint in a 1⁄2″ tail board and a 3⁄4″ pin board, with four even
- * tails and 1⁄2″ pins unless told otherwise.
+ * tails and 1⁄2″ pins unless told otherwise. A joint with a miter gets a tail board as thick as the
+ * pin board unless told otherwise.
  */
 export function makeDesign(options: DesignOptions = {}): Design {
+  const joint = options.joint ?? { type: "through" };
+  const tailThickness = options.tailThickness ?? (hasMiter(joint) ? options.pinThickness : 0.5);
   return {
     units: options.units ?? "in",
     width: inches(options.width ?? 6),
     proud: inches(options.proud ?? 0),
     chamfer: options.chamfer === undefined ? undefined : inches(options.chamfer),
-    tailBoard: { thickness: inches(options.tailThickness ?? 0.5), species: options.species },
+    tailBoard: { thickness: inches(tailThickness ?? 0.75), species: options.species },
     pinBoard: { thickness: inches(options.pinThickness ?? 0.75), species: options.species },
-    joint: options.joint ?? { type: "through" },
+    joint,
     layout: options.layout ?? { type: "even", tails: 4, pinWidth: inches(0.5) },
   };
 }
