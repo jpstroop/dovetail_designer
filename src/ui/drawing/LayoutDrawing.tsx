@@ -1,11 +1,23 @@
 import type { JSX } from "react";
+import { useEffect } from "react";
+import { useReducer } from "react";
 import { useRef } from "react";
+import { useState } from "react";
 import type { Segment } from "../controls/Segmented";
+import { CONFIG } from "../../core/config";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
 import { viewBoxOf } from "./FigureShapes";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marking } from "./layoutFigure";
+import type { Fraction } from "./zoom";
+import { FIT } from "./zoom";
+import { isClosest } from "./zoom";
+import { isFit } from "./zoom";
+import { viewFraction } from "./zoom";
+import { wheelFactor } from "./zoom";
+import { zoomBox } from "./zoom";
+import { zoomed } from "./zoom";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -15,11 +27,20 @@ const MARKINGS: ReadonlyArray<Segment<Marking>> = [
   { value: "distances", label: "Distances from the top edge" },
 ];
 
+const ZOOM_KEYS: Readonly<Record<string, "in" | "out">> = { "+": "in", "=": "in", "-": "out" };
+
+interface ScreenPoint {
+  readonly clientX: number;
+  readonly clientY: number;
+}
+
 /**
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
  * inside the laps, as marked on the rebated ends, with a choice of marking it with nothing, its
  * dimensions or the running distances from the top edge. Its heading is a button that scrolls the
- * layout into view, smoothly unless reduced motion is asked for.
+ * layout into view, smoothly unless reduced motion is asked for. It zooms with its buttons, the + and
+ * − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
+ * zoomed in. The zoom is relative to the figure, so it stays when the figure changes.
  */
 export function LayoutDrawing({
   figure,
@@ -29,6 +50,33 @@ export function LayoutDrawing({
   readonly onMarking: (marking: Marking) => void;
 }): JSX.Element {
   const section = useRef<HTMLElement>(null);
+  const [svg, setSvg] = useState<SVGSVGElement | null>(null);
+  const [zoom, dispatch] = useReducer(zoomed, FIT);
+  const [grab, setGrab] = useState<ScreenPoint | undefined>(undefined);
+  const { box } = figure;
+  const aspect = box.width / box.height;
+  const fit = isFit(zoom);
+
+  useEffect(() => {
+    if (svg === null) return;
+    const onWheel = (event: WheelEvent): void => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      dispatch({
+        type: "zoom",
+        factor: wheelFactor(event.deltaY, event.deltaMode === WheelEvent.DOM_DELTA_LINE),
+        at: viewFraction(event.clientX, event.clientY, svg.getBoundingClientRect(), aspect),
+      });
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      svg.removeEventListener("wheel", onWheel);
+    };
+  }, [svg, aspect]);
+
+  const fractionOf = (point: ScreenPoint, element: Element): Fraction =>
+    viewFraction(point.clientX, point.clientY, element.getBoundingClientRect(), aspect);
+
   return (
     <section ref={section} className="panel drawing" aria-label="Layout drawing">
       <div className="bar">
@@ -48,11 +96,83 @@ export function LayoutDrawing({
             Layout
           </button>
         </h2>
-        <Segmented label="Show" options={MARKINGS} value={figure.marking} onChange={onMarking} />
+        <div className="actions">
+          <Segmented label="Show" options={MARKINGS} value={figure.marking} onChange={onMarking} />
+          <div className="actions" role="group" aria-label="Zoom">
+            <button
+              type="button"
+              className="button zoom-button"
+              aria-label="Zoom in"
+              title="Zoom in"
+              disabled={isClosest(zoom)}
+              onClick={() => {
+                dispatch({ type: "in" });
+              }}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="button zoom-button"
+              aria-label="Zoom out"
+              title="Zoom out"
+              disabled={fit}
+              onClick={() => {
+                dispatch({ type: "out" });
+              }}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="button"
+              title="Fit the whole layout"
+              disabled={fit}
+              onClick={() => {
+                dispatch({ type: "fit" });
+              }}
+            >
+              Fit
+            </button>
+          </div>
+        </div>
       </div>
       <svg
-        className="layout-svg"
-        viewBox={viewBoxOf(figure)}
+        ref={setSvg}
+        className={`layout-svg${fit ? "" : grab === undefined ? " zoomed" : " zoomed dragging"}`}
+        viewBox={viewBoxOf(zoomBox(box, zoom))}
+        tabIndex={0}
+        onKeyDown={(event) => {
+          const step = ZOOM_KEYS[event.key];
+          if (step === undefined) return;
+          event.preventDefault();
+          dispatch({ type: step });
+        }}
+        onDoubleClick={(event) => {
+          dispatch({
+            type: "zoom",
+            factor: CONFIG.layoutZoom.step,
+            at: fractionOf(event, event.currentTarget),
+          });
+        }}
+        onPointerDown={(event) => {
+          if (fit || event.button !== 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setGrab({ clientX: event.clientX, clientY: event.clientY });
+        }}
+        onPointerMove={(event) => {
+          if (grab === undefined) return;
+          const from = fractionOf(grab, event.currentTarget);
+          const to = fractionOf(event, event.currentTarget);
+          dispatch({ type: "pan", by: [to[0] - from[0], to[1] - from[1]] });
+          setGrab({ clientX: event.clientX, clientY: event.clientY });
+        }}
+        onPointerUp={() => {
+          setGrab(undefined);
+        }}
+        onPointerCancel={() => {
+          setGrab(undefined);
+        }}
         role="img"
         aria-label={
           figure.hidden

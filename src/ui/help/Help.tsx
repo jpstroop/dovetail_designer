@@ -96,6 +96,10 @@ export function Help(): JSX.Element {
               distance from the top edge, to mark from that edge too.
             </li>
             <li>A ~ before a size means it is rounded to the nearest 1⁄64″.</li>
+            <li>
+              Zoom the layout with + and −, a pinch, Ctrl-scroll or a double-click, then drag to
+              move around it. Fit shows the whole layout again.
+            </li>
           </ul>
           <h3>Files and printing</h3>
           <ul>

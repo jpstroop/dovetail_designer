@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import type { Units } from "../../core/units/length";
 import { FigureShapes } from "../drawing/FigureShapes";
+import { viewBoxOf } from "../drawing/FigureShapes";
 import type { LayoutFigure } from "../drawing/layoutFigure";
 import { Calibration } from "./Calibration";
 import { calibrationLength } from "./Calibration";
@@ -82,7 +83,7 @@ export function PrintTemplate({
             className="print-tile"
             width={inches(tile.box.width)}
             height={inches(tile.box.height)}
-            viewBox={`${tile.box.x} ${tile.box.y} ${tile.box.width} ${tile.box.height}`}
+            viewBox={viewBoxOf(tile.box)}
             role="img"
             aria-label={pages === 1 ? "Full-size layout" : `Full-size layout, page ${index + 1}`}
           >

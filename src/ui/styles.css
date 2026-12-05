@@ -475,6 +475,23 @@
     border-radius: 6px;
     background: var(--paper);
   }
+  .layout-svg:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .layout-svg.zoomed {
+    cursor: grab;
+    touch-action: pinch-zoom;
+    user-select: none;
+  }
+  .layout-svg.dragging {
+    cursor: grabbing;
+  }
+  .zoom-button {
+    justify-content: center;
+    min-width: 36px;
+    font-size: 16px;
+  }
   .layout-svg text {
     font-family: var(--sans);
   }

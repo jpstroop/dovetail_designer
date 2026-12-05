@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import type { Box } from "./layoutFigure";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marks } from "./layoutFigure";
 
@@ -63,7 +64,7 @@ export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX
   );
 }
 
-/** A figure box as an SVG view box. */
-export function viewBoxOf({ box }: LayoutFigure): string {
+/** A box as an SVG view box. */
+export function viewBoxOf(box: Box): string {
   return `${box.x} ${box.y} ${box.width} ${box.height}`;
 }

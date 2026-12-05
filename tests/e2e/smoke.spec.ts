@@ -260,6 +260,31 @@ test("marks the drawing with the dimensions, the distances or nothing", async ({
   await expect(drawing.locator("text")).toHaveCount(0);
 });
 
+test("zooms the drawing in, pans it and fits it again", async ({ page }) => {
+  const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
+  const viewBox = async () =>
+    ((await drawing.getAttribute("viewBox")) ?? "").split(" ").map(Number);
+  const fit = await viewBox();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  const zoomed = await viewBox();
+  expect(zoomed[2]).toBeLessThan((fit[2] ?? 0) / 2);
+  await expect(drawing).toHaveCSS("cursor", "grab");
+  await drawing.scrollIntoViewIfNeeded();
+  const box = await drawing.boundingBox();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + 100;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 60, y - 30, { steps: 4 });
+  await page.mouse.up();
+  const panned = await viewBox();
+  expect(panned[0]).toBeGreaterThan(zoomed[0] ?? 0);
+  expect(panned[2]).toBeCloseTo(zoomed[2] ?? 0);
+  await page.getByRole("button", { name: "Fit" }).click();
+  expect(await viewBox()).toEqual(fit);
+});
+
 test("saves the design under its name", async ({ page }) => {
   const json = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save JSON" }).click();

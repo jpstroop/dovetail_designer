@@ -51,6 +51,6 @@ describe("FigureShapes", () => {
     );
     expect(container.querySelectorAll("g")).toHaveLength(2);
     const { x, y, width, height } = figure.box;
-    expect(viewBoxOf(figure)).toBe(`${x} ${y} ${width} ${height}`);
+    expect(viewBoxOf(figure.box)).toBe(`${x} ${y} ${width} ${height}`);
   });
 });

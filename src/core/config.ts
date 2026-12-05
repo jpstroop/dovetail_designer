@@ -64,6 +64,17 @@ export const CONFIG = {
   explodeRatio: 0.25,
   /** The layout drawing shows this fraction of the width of the tail board beyond the joint. */
   reachRatio: 0.35,
+  /** Zooming the layout drawing on screen. */
+  layoutZoom: {
+    /** Each step of the zoom buttons and keys, and a double-click, zooms by this factor. */
+    step: 1.5,
+    /** The closest zoom, as a multiple of fitting the whole drawing. */
+    max: 8,
+    /** A pinch or Ctrl-scroll zooms by e to the power of this rate times its pixels. */
+    wheelRate: 0.002,
+    /** Pixels in a line, for a wheel that scrolls by lines. */
+    wheelLine: 16,
+  },
   /** Sizes of the layout drawing's dimensions, as fractions of its font size unless noted. */
   dimensions: {
     /** Font size as a fraction of the joint width. */
