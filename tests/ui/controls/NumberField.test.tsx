@@ -32,20 +32,58 @@ describe("NumberField", () => {
     expect(onChange).toHaveBeenCalledWith(3.175);
   });
 
-  it("applies typed text as it reads, says what it can't read, and tidies up on leaving", () => {
+  it("applies typed text whenever it reads, with no error while typing", () => {
     const onChange = vi.fn();
     render(
       <NumberField id="proud" label="Proud" scale={scale} value={1.5875} onChange={onChange} />,
     );
-    fireEvent.change(text(), { target: { value: "1/8" } });
-    expect(onChange).toHaveBeenLastCalledWith(3.175);
+    for (const typed of ["3", "3/"]) {
+      fireEvent.change(text(), { target: { value: typed } });
+      expect(text().value).toBe(typed);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(text().getAttribute("aria-invalid")).toBe("false");
+    }
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.lastCall?.[0]).toBeCloseTo(76.2);
+    fireEvent.change(text(), { target: { value: "3/8" } });
+    expect(onChange.mock.lastCall?.[0]).toBeCloseTo(9.525);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("tidies text that reads on leaving the field or pressing Enter", () => {
+    render(
+      <NumberField id="proud" label="Proud" scale={scale} value={1.5875} onChange={vi.fn()} />,
+    );
+    fireEvent.blur(text());
+    expect(text().value).toBe("1⁄16″");
+    fireEvent.change(text(), { target: { value: "1/16" } });
+    fireEvent.keyDown(text(), { key: "Tab" });
+    expect(text().value).toBe("1/16");
+    fireEvent.keyDown(text(), { key: "Enter" });
+    expect(text().value).toBe("1⁄16″");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each([
+    ["leaving the field", (): void => void fireEvent.blur(text())],
+    ["pressing Enter", (): void => void fireEvent.keyDown(text(), { key: "Enter" })],
+  ])("says what it can't read on %s, keeps the text, and clears once fixed", (_, done) => {
+    const onChange = vi.fn();
+    render(
+      <NumberField id="proud" label="Proud" scale={scale} value={1.5875} onChange={onChange} />,
+    );
     fireEvent.change(text(), { target: { value: "1/" } });
+    done();
     expect(text().value).toBe("1/");
     expect(screen.getByRole("alert").textContent).toMatch(/^Cannot read "1\/" as a length/);
     expect(text().getAttribute("aria-invalid")).toBe("true");
-    expect(onChange).toHaveBeenCalledTimes(1);
-    fireEvent.blur(text());
-    expect(text().value).toBe("1⁄16″");
+    fireEvent.change(text(), { target: { value: "1/x" } });
+    expect(screen.getByRole("alert").textContent).toMatch(/^Cannot read "1\/x" as a length/);
+    fireEvent.change(text(), { target: { value: "1/8" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(3.175);
+    fireEvent.change(text(), { target: { value: "1/" } });
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

@@ -163,6 +163,26 @@ test("keeps every segmented control's options on one row", async ({ page }) => {
   }
 });
 
+test("reports text it can't read only once typing is done", async ({ page }) => {
+  const pin = page.getByRole("textbox", { name: "Pin width at baseline" });
+  const unread = page.getByRole("alert").filter({ hasText: /^Cannot read/ });
+  await pin.fill("");
+  for (const key of ["3", "/", "8"]) {
+    await pin.press(key);
+    await expect(unread).toHaveCount(0);
+  }
+  await expect(pin).toHaveAttribute("aria-invalid", "false");
+  await pin.press("Tab");
+  await expect(pin).toHaveValue("3⁄8″");
+  await pin.fill("3/x");
+  await expect(unread).toHaveCount(0);
+  await pin.blur();
+  await expect(unread).toHaveText(/^Cannot read "3\/x" as a length/);
+  await expect(pin).toHaveValue("3/x");
+  await pin.fill("1/4");
+  await expect(unread).toHaveCount(0);
+});
+
 test("changes the table with a slider", async ({ page }) => {
   const tails = page.getByRole("slider", { name: "Tails" });
   await tails.focus();
