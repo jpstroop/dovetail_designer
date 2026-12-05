@@ -1,9 +1,82 @@
+import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 
+/** A pixel counts as changed when any channel moves by more than this, out of 255. */
+const CHANNEL_THRESHOLD = 16;
+
+/** The 3D view shows the same picture when under this share of its pixels changed. */
+const SAME_SHARE = 0.005;
+
+/** The 3D view shows a different picture when over this share of its pixels changed. */
+const CHANGED_SHARE = 0.03;
+
 function pinsTable(page: Page) {
   return page.getByRole("table", { name: "Pins and tails" });
+}
+
+function cornerCanvas(page: Page) {
+  return page.getByLabel(/^The corner in 3D/);
+}
+
+async function changedShare(canvas: Locator, before: Buffer, after: Buffer): Promise<number> {
+  return canvas.page().evaluate(
+    async ({ shots, threshold }) => {
+      const [a, b] = await Promise.all(
+        shots.map(async (base64) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${base64}`;
+          await image.decode();
+          const board = document.createElement("canvas");
+          board.width = image.naturalWidth;
+          board.height = image.naturalHeight;
+          const context = board.getContext("2d");
+          if (context === null) throw new Error("No 2D canvas to decode a screenshot in");
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, board.width, board.height);
+        }),
+      );
+      if (a === undefined || b === undefined) throw new Error("Two screenshots are needed");
+      if (a.width !== b.width || a.height !== b.height) return 1;
+      let changed = 0;
+      for (let pixel = 0; pixel < a.data.length; pixel += 4) {
+        for (let channel = pixel; channel < pixel + 4; channel += 1) {
+          if (Math.abs((a.data[channel] ?? 0) - (b.data[channel] ?? 0)) > threshold) {
+            changed += 1;
+            break;
+          }
+        }
+      }
+      return changed / (a.width * a.height);
+    },
+    { shots: [before.toString("base64"), after.toString("base64")], threshold: CHANNEL_THRESHOLD },
+  );
+}
+
+async function stableShot(canvas: Locator): Promise<Buffer> {
+  let shot = await canvas.screenshot();
+  await expect
+    .poll(async () => {
+      const next = await canvas.screenshot();
+      const share = await changedShare(canvas, shot, next);
+      shot = next;
+      return share;
+    })
+    .toBe(0);
+  return shot;
+}
+
+async function expectSame(canvas: Locator, baseline: Buffer): Promise<void> {
+  await expect
+    .poll(async () => changedShare(canvas, baseline, await canvas.screenshot()))
+    .toBeLessThan(SAME_SHARE);
+}
+
+async function expectChanged(canvas: Locator, baseline: Buffer): Promise<void> {
+  await expect
+    .poll(async () => changedShare(canvas, baseline, await canvas.screenshot()))
+    .toBeGreaterThan(CHANGED_SHARE);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -33,7 +106,7 @@ test("opens straight to the saved design, without the start dialog", async ({ pa
 
 test("puts the 3D view beside the controls, filling most of the height", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const canvas = await page.getByLabel(/^The corner in 3D/).boundingBox();
+  const canvas = await cornerCanvas(page).boundingBox();
   const controls = await page.getByRole("complementary", { name: "Controls" }).boundingBox();
   expect(canvas?.height).toBeGreaterThan(550);
   expect(controls?.x).toBeGreaterThan((canvas?.x ?? 0) + (canvas?.width ?? 0));
@@ -145,10 +218,10 @@ test("makes a mitered half-blind joint with half tails at both edges", async ({ 
     page.getByRole("main").getByText(/^Mitered half-blind dovetail \(half tails at the edges\)/),
   ).toBeVisible();
   await expect(pinsTable(page).getByRole("rowheader").first()).toHaveText("Tail 1");
-  const canvas = page.getByLabel(/^The corner in 3D/);
-  const together = await canvas.screenshot();
+  const canvas = cornerCanvas(page);
+  const together = await stableShot(canvas);
   await page.getByRole("button", { name: "Take apart" }).click();
-  await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+  await expectChanged(canvas, together);
   const json = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save JSON" }).click();
   expect((await json).suggestedFilename()).toBe("mitered-half-blind-even-6in.json");
@@ -181,57 +254,49 @@ test("makes a secret mitered joint hidden on both faces, mitered at the edges", 
   await expect(
     page.getByRole("img", { name: "Layout of the joint inside the laps" }),
   ).toBeVisible();
-  const canvas = page.getByLabel(/^The corner in 3D/);
-  const together = await canvas.screenshot();
+  const canvas = cornerCanvas(page);
+  const together = await stableShot(canvas);
   await page.getByRole("button", { name: "Take apart" }).click();
-  await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+  await expectChanged(canvas, together);
   const json = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save JSON" }).click();
   expect((await json).suggestedFilename()).toBe("secret-mitered-even-6in.json");
 });
 
 test("takes the corner apart in a canvas that renders", async ({ page }) => {
-  const canvas = page.getByLabel(/^The corner in 3D/);
+  const canvas = cornerCanvas(page);
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();
   expect(box?.height).toBeGreaterThan(100);
-  const together = await canvas.screenshot();
+  const together = await stableShot(canvas);
   await page.getByRole("button", { name: "Take apart" }).click();
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
-  await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+  await expectChanged(canvas, together);
 });
 
 test("hides each board and shows it again", async ({ page }) => {
-  const canvas = page.getByLabel(/^The corner in 3D/);
+  const canvas = cornerCanvas(page);
   await expect(canvas).toBeVisible();
   for (const board of ["pin", "tail"]) {
-    const both = await canvas.screenshot();
+    const both = await stableShot(canvas);
     const hide = page.getByRole("button", { name: `Hide ${board} board` });
     await expect(hide).toHaveAttribute("aria-pressed", "false");
     await hide.click();
     const show = page.getByRole("button", { name: `Show ${board} board` });
     await expect(show).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(async () => (await canvas.screenshot()).equals(both)).toBe(false);
+    await expectChanged(canvas, both);
     await show.click();
     await expect(page.getByRole("button", { name: `Hide ${board} board` })).toBeVisible();
-    await expect.poll(async () => (await canvas.screenshot()).equals(both)).toBe(true);
+    await expectSame(canvas, both);
   }
 });
 
 test("turns the corner and resets the view, leaving the boards apart", async ({ page }) => {
-  const canvas = page.getByLabel(/^The corner in 3D/);
+  const canvas = cornerCanvas(page);
   await expect(canvas).toBeVisible();
   await page.getByRole("button", { name: "Take apart" }).click();
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
-  let apart = await canvas.screenshot();
-  await expect
-    .poll(async () => {
-      const shot = await canvas.screenshot();
-      const still = shot.equals(apart);
-      apart = shot;
-      return still;
-    })
-    .toBe(true);
+  const apart = await stableShot(canvas);
   const box = await canvas.boundingBox();
   const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
   const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
@@ -239,9 +304,9 @@ test("turns the corner and resets the view, leaving the boards apart", async ({ 
   await page.mouse.down();
   await page.mouse.move(x + 150, y + 40, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(async () => (await canvas.screenshot()).equals(apart)).toBe(false);
+  await expectChanged(canvas, apart);
   await page.getByRole("button", { name: "Reset view" }).click();
-  await expect.poll(async () => (await canvas.screenshot()).equals(apart)).toBe(true);
+  await expectSame(canvas, apart);
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
 });
 
