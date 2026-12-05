@@ -14,6 +14,7 @@ import { halfTailJoint } from "../../makeDesign";
 import { INCH } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
+import { secretJoint } from "../../makeDesign";
 
 const SLOPE_NOTE = "slope 1:7 (8.1°)";
 const ROUNDING_NOTE = "~ marks sizes rounded to the nearest 1⁄64″";
@@ -239,6 +240,35 @@ describe("dimensionPlan", () => {
     const tails = fitted(design).layout.tails.length;
     expect(end).toHaveLength(tails);
     expect(Object.keys(texts(result))).not.toContain("~0″");
+  });
+
+  it("gives a secret mitered joint its tail length and lap along the top, and notes the laps", () => {
+    const design = makeDesign({ joint: secretJoint(), layout: { type: "even" } });
+    const result = plan(design);
+    const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
+    expect(top.map(({ start, end }) => (end[0] - start[0]) / INCH)).toEqual([
+      expect.closeTo(0.5625, 9),
+      expect.closeTo(0.1875, 9),
+    ]);
+    expect(result.notes.map(({ text }) => text)).toContain(
+      "both boards lapped 3⁄16″ and mitered 45°",
+    );
+  });
+
+  it("dimensions each of a secret mitered joint's miters at the baseline and at the end", () => {
+    const design = makeDesign({ joint: secretJoint(), layout: { type: "even" } });
+    const result = plan(design);
+    const { layout } = fitted(design);
+    const across = (u: number): ReadonlyArray<Dimension> =>
+      atU(result, u).filter(({ start, end }) => start[0] === end[0]);
+    const atBaseline = across(-0.75 * INCH);
+    const atEnd = across(-0.1875 * INCH);
+    expect(atBaseline).toHaveLength(9);
+    expect(atEnd).toHaveLength(9);
+    const span = (dimension: Dimension | undefined): number =>
+      (dimension?.end[1] ?? 0) - (dimension?.start[1] ?? 0);
+    expect(span(atBaseline[0])).toBeCloseTo(0.5625 * INCH, 9);
+    expect(span(atEnd[0])).toBeCloseTo(0.5625 * INCH + layout.inset, 9);
   });
 
   it("adds a dimension for proud tails along the top", () => {

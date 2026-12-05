@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import type { HalfTails } from "../joint/halfTails";
+import type { MiterEdges } from "../joint/halfTails";
 import { halfTailCount } from "../joint/halfTails";
 import { roundHalfEven } from "../roundHalfEven";
 import type { Units } from "../units/length";
@@ -12,7 +13,7 @@ import type { SpacedLayout } from "./layout";
 export interface LayoutDefaults {
   /**
    * About one tail per 1 1⁄2″ of dovetailed width, at least one, counting each half tail as half
-   * a tail.
+   * a tail, or each plain miter of a set width as the width it takes.
    */
   readonly tails: number;
   /** Half the pin board's thickness. */
@@ -30,6 +31,8 @@ export interface LayoutDefaults {
   readonly halfTails: HalfTails;
   /** Whether the tails end in a miter, so pins may come to a point at the outer corner. */
   readonly endMiter: boolean;
+  /** A secret mitered joint's plain miters in its half tails' places; none for other joints. */
+  readonly miterEdges: MiterEdges | undefined;
 }
 
 /** The narrowest and widest random interior pins. */
@@ -51,8 +54,9 @@ export function minGapOf(type: LayoutType, endMiter: boolean): number {
 /**
  * The defaults for a joint whose pins and tails are laid out across `span` (the width less any
  * miters) on a pin board `pinThickness` thick, ending in half tails at the edges `halfTails`
- * names, with tails ending in a miter when `endMiter` says so. `cutInset` is how far each sloped
- * side moves from the baseline to the end of the tail board, proud included.
+ * names, with tails ending in a miter when `endMiter` says so, and with `miterEdges` taking the
+ * half tails' places as plain miters. `cutInset` is how far each sloped side moves from the
+ * baseline to the end of the tail board, proud included.
  */
 export function layoutDefaults(
   span: number,
@@ -61,11 +65,17 @@ export function layoutDefaults(
   units: Units,
   halfTails: HalfTails,
   endMiter: boolean,
+  miterEdges: MiterEdges | undefined,
 ): LayoutDefaults {
-  const halves = halfTailCount(halfTails) * CONFIG.halfTailShare;
+  const edges = halfTailCount(halfTails);
+  const set = miterEdges?.width;
+  const room =
+    set === undefined
+      ? span / CONFIG.tailSpacing - edges * CONFIG.halfTailShare
+      : (span - edges * set) / CONFIG.tailSpacing;
   const step = CONFIG.londonPinStep[units];
   return {
-    tails: Math.max(1, roundHalfEven(span / CONFIG.tailSpacing - halves)),
+    tails: Math.max(1, roundHalfEven(room)),
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
     londonPinWidth:
       Math.ceil((minGapOf("london", endMiter) + 2 * cutInset) / step - CONFIG.sameLength) * step,
@@ -73,6 +83,7 @@ export function layoutDefaults(
     units,
     halfTails,
     endMiter,
+    miterEdges,
   };
 }
 

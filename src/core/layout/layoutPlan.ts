@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import type { HalfTails } from "../joint/halfTails";
+import type { MiterEdges } from "../joint/halfTails";
 import { halfTailCount } from "../joint/halfTails";
 import type { Layout } from "./layout";
 import type { LayoutDefaults } from "./layoutDefaults";
@@ -19,6 +20,8 @@ export interface LayoutPlan {
   readonly tailWeights: ReadonlyArray<number>;
   /** The edges that end in a half tail instead of an end pin. */
   readonly halfTails: HalfTails;
+  /** A secret mitered joint's plain miters in its half tails' places; none for other joints. */
+  readonly miterEdges: MiterEdges | undefined;
   /** The smallest gap each pin leaves between the tails at the end of the tail board. */
   readonly minGap: number;
 }
@@ -61,6 +64,7 @@ function spaced(
     pinWidths: [...(ends.bottom ? [] : end), ...interior, ...(ends.top ? [] : end)],
     tailWeights: withHalfTailWeights(weights, ends),
     halfTails: ends,
+    miterEdges: defaults.miterEdges,
     minGap: minGapOf(layout.type, defaults.endMiter),
   };
 }
@@ -114,6 +118,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
         tailWeights:
           layout.tailWeights ?? customTailWeights(layout.pinWidths.length, defaults.halfTails),
         halfTails: defaults.halfTails,
+        miterEdges: defaults.miterEdges,
         minGap: minGapOf(layout.type, defaults.endMiter),
       };
   }

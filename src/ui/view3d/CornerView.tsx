@@ -2,14 +2,20 @@ import type { JSX } from "react";
 import { useEffect } from "react";
 import { useState } from "react";
 import type { Corner } from "../../core/geometry/corner";
+import type { BoardName } from "./cornerScene";
 import type { CornerScene } from "./cornerScene";
 import type { SceneFactory } from "./cornerScene";
 import { createCornerScene } from "./cornerScene";
 
+const BOARDS: ReadonlyArray<BoardName> = ["pin", "tail"];
+
+const SHOWN: Readonly<Record<BoardName, boolean>> = { pin: false, tail: false };
+
 /**
  * The corner in 3D, in the woods' colors with its edges drawn. Drag to orbit and scroll to zoom;
- * Take apart moves the tail board out and Put together brings it back. A problem with the design
- * shows across the top of the view, staying in sight while any of the view is.
+ * Take apart moves the tail board out and Put together brings it back, and either board can be
+ * hidden to see the other alone. A problem with the design shows across the top of the view,
+ * staying in sight while any of the view is.
  */
 export function CornerView({
   corner,
@@ -24,6 +30,7 @@ export function CornerView({
   const [scene, setScene] = useState<CornerScene | undefined>(undefined);
   const [unsupported, setUnsupported] = useState(false);
   const [apart, setApart] = useState(false);
+  const [hidden, setHidden] = useState(SHOWN);
 
   useEffect(() => {
     if (canvas === null) return;
@@ -47,20 +54,40 @@ export function CornerView({
     scene?.setApart(apart);
   }, [scene, apart]);
 
+  useEffect(() => {
+    for (const board of BOARDS) scene?.setHidden(board, hidden[board]);
+  }, [scene, hidden]);
+
   return (
     <section className="panel view3d" aria-label="3D view">
       <div className="bar">
         <h2 className="heading">3D view</h2>
-        <button
-          type="button"
-          className="button"
-          disabled={unsupported}
-          onClick={() => {
-            setApart(!apart);
-          }}
-        >
-          {apart ? "Put together" : "Take apart"}
-        </button>
+        <div className="actions">
+          {BOARDS.map((board) => (
+            <button
+              key={board}
+              type="button"
+              className="button"
+              aria-pressed={hidden[board]}
+              disabled={unsupported}
+              onClick={() => {
+                setHidden({ ...hidden, [board]: !hidden[board] });
+              }}
+            >
+              {hidden[board] ? `Show ${board} board` : `Hide ${board} board`}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="button"
+            disabled={unsupported}
+            onClick={() => {
+              setApart(!apart);
+            }}
+          >
+            {apart ? "Put together" : "Take apart"}
+          </button>
+        </div>
       </div>
       <div className="stage">
         {problem !== undefined && (

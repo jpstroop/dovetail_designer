@@ -8,6 +8,7 @@ import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
+import { secretJoint } from "../../makeDesign";
 
 function withLayout(layout: Layout): Design {
   return makeDesign({ layout });
@@ -101,6 +102,21 @@ describe("checkFields", () => {
       /^layout.tail_weights: needs 3 entries, one for each tail: one fewer than pin_widths, plus two for the half tails$/,
     ],
     [
+      "no secret mitered lap",
+      makeDesign({ joint: { type: "secret_mitered", lap: -1 } }),
+      /^joint.lap: must be greater than zero$/,
+    ],
+    [
+      "no secret mitered edge to first pin",
+      makeDesign({ joint: { type: "secret_mitered", lap: 4, edge: 0 } }),
+      /^joint.edge: must be greater than zero$/,
+    ],
+    [
+      "a secret mitered joint with another layout",
+      { ...withLayout({ type: "london" }), joint: { type: "secret_mitered", lap: 4 } },
+      /^layout.type: a secret mitered joint uses the even layout$/,
+    ],
+    [
       "a weightless tail",
       withLayout({ type: "custom", pinWidths: [4, 4, 4], tailWeights: [1, 0] }),
       /^layout.tail_weights.1: must be greater than zero$/,
@@ -174,6 +190,18 @@ describe("checkDesign", () => {
     }).toThrow(/^lap/);
   });
 
+  it("rejects a secret mitered lap as thick as the boards", () => {
+    expect(() => {
+      checkDesign(makeDesign({ joint: secretJoint(0.75) }));
+    }).toThrow(/^joint.lap: lap \(3⁄4″\) must be thinner than the boards \(3⁄4″\)$/);
+    expect(() => {
+      checkDesign(makeDesign({ joint: secretJoint(0.625), tailThickness: 0.625 }));
+    }).toThrow(/^joint.lap: lap \(5⁄8″\) must be thinner than the boards \(5⁄8″\)$/);
+    expect(() => {
+      checkDesign(makeDesign({ joint: secretJoint(0.5) }));
+    }).not.toThrow();
+  });
+
   it("accepts miters that leave room", () => {
     const joint: Joint = { type: "mitered", top: inches(1), bottom: inches(1) };
     expect(() => {
@@ -190,16 +218,27 @@ describe("checkDesign", () => {
     },
   );
 
-  it.each<Joint>([{ type: "mitered", top: inches(1) }, { type: "mitered_half_blind" }])(
-    "rejects boards of different thickness for a $type joint",
-    (joint) => {
-      expect(() => {
-        checkDesign(makeDesign({ joint, tailThickness: 0.5, pinThickness: 0.75 }));
-      }).toThrow(
-        /^pin_board.thickness: a mitered joint needs both boards the same thickness; make the pin board 1⁄2″, like the tail board$/,
-      );
-    },
-  );
+  it("rejects secret mitered miters covering the width, naming the edge to first pin", () => {
+    const joint: Joint = { type: "secret_mitered", lap: inches(0.1875), edge: inches(3) };
+    expect(() => {
+      checkDesign(makeDesign({ joint }));
+    }).toThrow(/^joint.edge: miters leave no width for the dovetails$/);
+    expect(() => {
+      checkDesign(makeDesign({ joint: { ...joint, edge: inches(2.75) } }));
+    }).not.toThrow();
+  });
+
+  it.each<Joint>([
+    { type: "mitered", top: inches(1) },
+    { type: "mitered_half_blind" },
+    { type: "secret_mitered", lap: inches(0.125) },
+  ])("rejects boards of different thickness for a $type joint", (joint) => {
+    expect(() => {
+      checkDesign(makeDesign({ joint, tailThickness: 0.5, pinThickness: 0.75 }));
+    }).toThrow(
+      /^pin_board.thickness: a mitered joint needs both boards the same thickness; make the pin board 1⁄2″, like the tail board$/,
+    );
+  });
 
   it("lets a board left out take the other's thickness for a joint with a miter", () => {
     const set = makeDesign({ joint: { type: "mitered_half_blind" }, tailThickness: 0.5 });
@@ -229,6 +268,21 @@ describe("checkDesign", () => {
     );
     expect(() => {
       checkDesign(makeDesign({ joint, proud: 0, chamfer: 0 }));
+    }).not.toThrow();
+  });
+
+  it("rejects a proud or a chamfer on a secret mitered joint", () => {
+    const joint = secretJoint();
+    expect(() => {
+      checkDesign(makeDesign({ joint, proud: 1 / 16 }));
+    }).toThrow(/^proud: nothing stands proud on a secret mitered joint; use 0$/);
+    expect(() => {
+      checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
+    }).toThrow(
+      /^chamfer: nothing stands proud on a secret mitered joint, so there is nothing to chamfer$/,
+    );
+    expect(() => {
+      checkDesign(makeDesign({ joint }));
     }).not.toThrow();
   });
 

@@ -101,6 +101,31 @@ describe("writeDocument", () => {
     });
   });
 
+  it("writes a secret mitered joint with its lap, and reads it back", () => {
+    const design: Design = {
+      ...newDesign(152.4, "in"),
+      joint: { type: "secret_mitered", lap: 4.7625 },
+    };
+    expect(writeDocument(design)["joint"]).toEqual({ type: "secret_mitered", lap: "3/16" });
+    const joint = parseDocument(serializeDocument(design)).joint;
+    expect(joint.type).toBe("secret_mitered");
+    expect(joint.type === "secret_mitered" ? joint.lap : 0).toBeCloseTo(4.7625, 9);
+  });
+
+  it("writes a secret mitered joint's edge to first pin when set, and reads it back", () => {
+    const design: Design = {
+      ...newDesign(152.4, "in"),
+      joint: { type: "secret_mitered", lap: 6.35, edge: 12.7 },
+    };
+    expect(writeDocument(design)["joint"]).toEqual({
+      type: "secret_mitered",
+      lap: "1/4",
+      edge: "1/2",
+    });
+    const joint = parseDocument(serializeDocument(design)).joint;
+    expect(joint.type === "secret_mitered" ? joint.edge : 0).toBeCloseTo(12.7, 9);
+  });
+
   it("reads back a mitered half-blind joint", () => {
     const design: Design = {
       ...newDesign(127, "in"),

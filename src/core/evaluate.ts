@@ -50,7 +50,7 @@ function fit(design: Design): Fitted {
     ...joint,
     design: settled,
     sections,
-    view: layoutView(settled, sections),
+    view: layoutView(settled, joint.frame, sections),
     dimensions: dimensionPlan(settled, joint),
     summary: summarize(settled, joint),
     corner: buildCorner(settled, joint, sections),

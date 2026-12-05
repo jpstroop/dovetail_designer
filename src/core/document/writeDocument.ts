@@ -51,6 +51,12 @@ function joint(value: Joint, write: Write): JSONObject {
       return { type: value.type };
     case "half_blind":
       return { type: value.type, lap: write.length(value.lap) };
+    case "secret_mitered":
+      return compact([
+        ["type", value.type],
+        ["lap", write.length(value.lap)],
+        ["edge", write.optional(value.edge)],
+      ]);
     case "mitered": {
       const style = miterStyleOf(value);
       return compact([

@@ -46,6 +46,8 @@ export interface LayoutFigure {
   readonly pins: ReadonlyArray<string>;
   readonly tailColor: string;
   readonly pinColor: string;
+  /** Whether the joint shows on neither face, so this is the view inside the laps. */
+  readonly hidden: boolean;
   readonly marking: Marking;
   /** The dimensions or the running distances; nothing for no marking. */
   readonly marks: Marks;
@@ -232,6 +234,7 @@ export function layoutFigure(
     pins,
     tailColor: view.tailColor,
     pinColor: view.pinColor,
+    hidden: view.hidden,
     marking,
     marks,
   };

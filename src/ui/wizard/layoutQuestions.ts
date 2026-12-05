@@ -5,7 +5,10 @@ import { customPinWidths } from "../../core/design/suggestions";
 import { layoutOfType } from "../../core/design/suggestions";
 import { DesignError } from "../../core/designError";
 import type { HalfTails } from "../../core/joint/halfTails";
+import { endPinsApply } from "../../core/joint/halfTails";
 import { halfTails } from "../../core/joint/halfTails";
+import type { Joint } from "../../core/joint/joint";
+import { evenOnly } from "../../core/joint/joint";
 import type { CustomLayout } from "../../core/layout/layout";
 import type { EvenLayout } from "../../core/layout/layout";
 import type { GraduatedLayout } from "../../core/layout/layout";
@@ -181,8 +184,8 @@ function endPinQuestions(layout: SpacedLayout): ReadonlyArray<Question> {
   ];
 }
 
-function spacedQuestions(layout: SpacedLayout, halves: HalfTails): ReadonlyArray<Question> {
-  const ends = halves.bottom && halves.top ? [] : endPinQuestions(layout);
+function spacedQuestions(layout: SpacedLayout, joint: Joint): ReadonlyArray<Question> {
+  const ends = endPinsApply(joint) ? endPinQuestions(layout) : [];
   switch (layout.type) {
     case "even":
       return [tailsQuestion(layout), pinWidthQuestion(layout), ...ends];
@@ -293,12 +296,15 @@ const LAYOUT_TYPE = choiceQuestion({
   set: (design, type) => withLayout(design, layoutOfType(design, type)),
 });
 
-/** The layout questions for a design: its type, then the questions that type asks, in order. */
+/**
+ * The layout questions for a design: its type, then the questions that type asks, in order. A
+ * joint that takes only the even layout skips the type.
+ */
 export function layoutQuestions(design: Design): ReadonlyArray<Question> {
-  const { layout } = design;
-  const ends = halfTails(design.joint);
-  return [
-    LAYOUT_TYPE,
-    ...(layout.type === "custom" ? customQuestions(layout, ends) : spacedQuestions(layout, ends)),
-  ];
+  const { layout, joint } = design;
+  const questions =
+    layout.type === "custom"
+      ? customQuestions(layout, halfTails(joint))
+      : spacedQuestions(layout, joint);
+  return evenOnly(joint) ? questions : [LAYOUT_TYPE, ...questions];
 }

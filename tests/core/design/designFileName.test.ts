@@ -32,6 +32,13 @@ describe("designFileName", () => {
     expect(designFileName(named)).toBe("mitered-even-6in.json");
   });
 
+  it("hyphenates a secret mitered joint", () => {
+    const secret = makeDesign({ joint: { type: "secret_mitered", lap: inches(0.1875) } });
+    expect(designFileName({ ...secret, layout: { type: "even" } })).toBe(
+      "secret-mitered-even-6in.json",
+    );
+  });
+
   it("names half tails beside the miters", () => {
     expect(designFileName(makeDesign({ joint: halfTailJoint(true, false) }))).toBe(
       "mitered-half-tail-even-6in.json",

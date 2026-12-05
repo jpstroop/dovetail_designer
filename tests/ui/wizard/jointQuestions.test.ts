@@ -1,12 +1,16 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { CONFIG } from "../../../src/core/config";
+import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import { JOINT_QUESTIONS } from "../../../src/ui/wizard/jointQuestions";
 import { startWizard } from "../../../src/ui/wizard/wizardState";
 import { inches } from "../../makeDesign";
 import { drive } from "./drive";
+
+const SECRET_LAP = CONFIG.boardThickness * CONFIG.secretLapRatio;
 
 const start = startWizard(newDesign(inches(6), "in"));
 
@@ -89,6 +93,56 @@ describe("the joint questions", () => {
     expect(asked).not.toContain("miter-bottom");
     expect(asked).not.toContain("proud");
     expect(asked).not.toContain("chamfer");
+  });
+
+  it("asks a secret mitered joint for its lap and no miters, end pins or proud", () => {
+    const { design, asked } = drive(start, { "joint-type": "secret_mitered", "secret-lap": "1/4" });
+    expect(design.joint).toEqual({ type: "secret_mitered", lap: SECRET_LAP });
+    expect(asked).toContain("secret-lap");
+    expect(asked).not.toContain("lap");
+    expect(asked).not.toContain("miter-corners");
+    expect(asked).not.toContain("beside-miter");
+    expect(asked).not.toContain("proud");
+    expect(asked).not.toContain("chamfer");
+    expect(asked).not.toContain("end-pins");
+    expect(asked).not.toContain("end-pin-width");
+  });
+
+  it("asks a secret mitered joint's edge to first pin, half a tail until set", () => {
+    const { design, asked } = drive(start, {
+      "joint-type": "secret_mitered",
+      "secret-lap": "1/4",
+      "secret-edge": "3/4",
+    });
+    expect(asked).toContain("secret-edge");
+    expect(asked).not.toContain("layout-type");
+    expect(design.joint).toEqual({
+      type: "secret_mitered",
+      lap: SECRET_LAP,
+      edge: inches(3 / 4),
+    });
+    const question = JOINT_QUESTIONS.find((item) => item.id === "secret-edge");
+    expect(question?.prompt).toBe("Edge to first pin");
+    expect(question?.hint).toBe(
+      "How far the plain miter runs at each edge before the first pin, measured at the baseline.",
+    );
+    const joint: Joint = { type: "secret_mitered", lap: inches(1 / 4) };
+    const shown = { ...newDesign(inches(6), "in"), joint };
+    expect(question?.initial(shown)).toBe("9/16");
+    expect(question?.apply(shown, "9/16").joint).toEqual(joint);
+    expect(question?.apply(newDesign(inches(6), "in"), "1/2").joint).toEqual({ type: "through" });
+  });
+
+  it("turns a layout into an even one when the joint becomes secret mitered", () => {
+    const london: Design = { ...newDesign(inches(6), "in"), layout: { type: "london", tails: 3 } };
+    const question = JOINT_QUESTIONS.find((item) => item.id === "joint-type");
+    expect(question?.apply(london, "secret_mitered").layout).toEqual({ type: "even", tails: 3 });
+  });
+
+  it("offers a third of the board for the secret mitered lap", () => {
+    const question = JOINT_QUESTIONS.find((item) => item.id === "secret-lap");
+    const joint: Joint = { type: "secret_mitered", lap: 1 };
+    expect(question?.initial({ ...newDesign(inches(6), "in"), joint })).toBe("1/4");
   });
 
   it("leaves a mitered half-blind joint as it is when given a miter style", () => {

@@ -24,6 +24,7 @@ const JOINTS: ReadonlyArray<Segment<JointType>> = [
   { value: "half_blind", label: "Half-blind" },
   { value: "mitered", label: "Mitered" },
   { value: "mitered_half_blind", label: "Mitered half-blind" },
+  { value: "secret_mitered", label: "Secret mitered" },
 ];
 
 const BESIDE: ReadonlyArray<Segment<MiterStyle>> = [
@@ -99,8 +100,9 @@ function StyleField({
 }
 
 /**
- * The joint's type and the sizes that type takes: a lap, or a mitered joint's miters and whether a
- * half pin or a half tail sits beside them.
+ * The joint's type and the sizes that type takes: a lap, a secret mitered joint's laps and the
+ * distance from each edge to its first pin, or a mitered joint's miters and whether a half pin or a
+ * half tail sits beside them.
  */
 export function JointControls({
   design,
@@ -128,7 +130,7 @@ export function JointControls({
           setJoint(jointOfType(design, type));
         }}
       />
-      {joint.type === "half_blind" && (
+      {(joint.type === "half_blind" || joint.type === "secret_mitered") && (
         <NumberField
           id="lap"
           label="Lap"
@@ -138,6 +140,24 @@ export function JointControls({
             setJoint({ ...joint, lap });
           }}
           problem={problemAt(evaluation, "joint.lap")}
+        />
+      )}
+      {joint.type === "secret_mitered" && (
+        <NumberField
+          id="secret-edge"
+          label="Edge to first pin"
+          scale={lengthScale(design.units, SLIDERS.miter)}
+          value={joint.edge}
+          optional={{
+            suggestion: suggestions.edge,
+            onReset: () => {
+              setJoint({ ...joint, edge: undefined });
+            },
+          }}
+          onChange={(edge) => {
+            setJoint({ ...joint, edge });
+          }}
+          problem={problemAt(evaluation, "joint.edge")}
         />
       )}
       {joint.type === "mitered" && (

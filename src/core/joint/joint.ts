@@ -41,14 +41,32 @@ export interface MiteredHalfBlindJoint {
   readonly type: "mitered_half_blind";
 }
 
+/**
+ * A dovetail hidden on both faces, also called a full-blind dovetail: each board keeps a lap on
+ * its outside, the laps meet in a miter along the corner, the dovetails sit between the laps, and
+ * at each edge a plain miter runs through the full thickness, so the assembled corner looks like
+ * a plain miter. Its layout is always even.
+ */
+export interface SecretMiteredJoint {
+  readonly type: "secret_mitered";
+  /** Thickness each board keeps on its outside, in millimeters. */
+  readonly lap: number;
+  /**
+   * How far the plain miter at each edge runs along the joint before the first pin, at the
+   * baseline, in millimeters; half a tail when left out, spaced like a half tail.
+   */
+  readonly edge?: number | undefined;
+}
+
 /** How the two boards meet. */
-export type Joint = ThroughJoint | HalfBlindJoint | MiteredJoint | MiteredHalfBlindJoint;
+export type Joint =
+  ThroughJoint | HalfBlindJoint | MiteredJoint | MiteredHalfBlindJoint | SecretMiteredJoint;
 
 /** The kind of joint. */
 export type JointType = Joint["type"];
 
 /** A joint with a miter. */
-export type AnyMiteredJoint = MiteredJoint | MiteredHalfBlindJoint;
+export type AnyMiteredJoint = MiteredJoint | MiteredHalfBlindJoint | SecretMiteredJoint;
 
 /** Every kind of joint, the default first. */
 export const JOINT_TYPES: ReadonlyArray<JointType> = [
@@ -56,6 +74,7 @@ export const JOINT_TYPES: ReadonlyArray<JointType> = [
   "half_blind",
   "mitered",
   "mitered_half_blind",
+  "secret_mitered",
 ];
 
 /** Whether a joint has a miter, so both boards must be the same thickness. */
@@ -66,7 +85,53 @@ export function hasMiter(joint: Joint): joint is AnyMiteredJoint {
       return false;
     case "mitered":
     case "mitered_half_blind":
+    case "secret_mitered":
       return true;
+  }
+}
+
+/**
+ * Whether nothing can stand proud on a joint, because no end grain shows: a mitered half-blind
+ * or a secret mitered joint.
+ */
+export function nothingProud(joint: Joint): boolean {
+  switch (joint.type) {
+    case "through":
+    case "half_blind":
+    case "mitered":
+      return false;
+    case "mitered_half_blind":
+    case "secret_mitered":
+      return true;
+  }
+}
+
+/** Whether a joint takes only the even layout: a secret mitered joint. */
+export function evenOnly(joint: Joint): boolean {
+  switch (joint.type) {
+    case "through":
+    case "half_blind":
+    case "mitered":
+    case "mitered_half_blind":
+      return false;
+    case "secret_mitered":
+      return true;
+  }
+}
+
+/** A joint's name in messages, such as "a mitered half-blind joint". */
+export function jointName(joint: Joint): string {
+  switch (joint.type) {
+    case "through":
+      return "a through joint";
+    case "half_blind":
+      return "a half-blind joint";
+    case "mitered":
+      return "a mitered joint";
+    case "mitered_half_blind":
+      return "a mitered half-blind joint";
+    case "secret_mitered":
+      return "a secret mitered joint";
   }
 }
 

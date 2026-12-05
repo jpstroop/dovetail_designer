@@ -133,6 +133,18 @@ describe("the layout questions", () => {
     expect(() => tails?.apply(custom, "0")).toThrow(/at least 1/);
   });
 
+  describe("for a secret mitered joint", () => {
+    const secret: Design = {
+      ...newDesign(inches(6), "in"),
+      joint: { type: "secret_mitered", lap: inches(3 / 16) },
+    };
+
+    it("asks only the even layout's tails and pin width", () => {
+      const asked = layoutQuestions({ ...secret, layout: { type: "even" } }).map(({ id }) => id);
+      expect(asked).toEqual(["tails", "pin-width"]);
+    });
+  });
+
   describe("with half tails beside both miters", () => {
     const halves: Design = {
       ...newDesign(inches(6), "in"),

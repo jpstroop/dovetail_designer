@@ -1,5 +1,6 @@
 import type { SettledDesign } from "../design/design";
 import type { Quad } from "../geometry/point";
+import type { Part } from "../layout/pinLayout";
 import type { PinLayout } from "../layout/pinLayout";
 import type { Span } from "../layout/pinLayout";
 import { edgesAt } from "../layout/pinLayout";
@@ -22,7 +23,12 @@ export interface JointSections {
    * board's face.
    */
   readonly tails: ReadonlyArray<Section>;
-  /** The z bands at the edges taken by miters. */
+  /**
+   * A secret mitered joint's plain miters at the edges, bottom then top, outlined like half
+   * tails: square along the edge and sloped beside the pin; empty for every other joint.
+   */
+  readonly bands: ReadonlyArray<Section>;
+  /** The z bands at the edges taken by a mitered joint's square-sided miters. */
   readonly miters: ReadonlyArray<Span>;
 }
 
@@ -69,7 +75,7 @@ export function jointSections(
           [0, width],
         ]
       : undefined;
-  const tails = layout.tails.map((tail): Section => {
+  const tailSection = (tail: Part): Section => {
     const [low, high] = edgesAt(tail, -flare);
     return [
       [baseline, tail.low],
@@ -77,10 +83,16 @@ export function jointSections(
       [tailEnd, high],
       [tailEnd, low],
     ];
-  });
+  };
   const bands: ReadonlyArray<Span> = [
     [0, frame.spanStart],
     [frame.spanEnd, width],
   ];
-  return { pins, lap, tails, miters: bands.filter(([low, high]) => high > low) };
+  return {
+    pins,
+    lap,
+    tails: layout.tails.map(tailSection),
+    bands: layout.bands.map(tailSection),
+    miters: bands.filter(([low, high]) => high > low),
+  };
 }

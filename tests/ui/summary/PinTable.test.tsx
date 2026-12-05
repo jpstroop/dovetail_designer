@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { PinTable } from "../../../src/ui/summary/PinTable";
 import { makeDesign } from "../../makeDesign";
+import { secretJoint } from "../../makeDesign";
 import { fittedOf } from "../fitted";
 
 describe("PinTable", () => {
@@ -19,5 +20,14 @@ describe("PinTable", () => {
     expect(within(rows[1] ?? table).getByRole("rowheader").textContent).toBe("Pin 1");
     expect(within(rows[2] ?? table).getByRole("rowheader").textContent).toBe("Tail 1");
     expect(within(rows[2] ?? table).getAllByRole("cell")[1]?.textContent).toBe("1″");
+  });
+
+  it("names a secret mitered joint's miters by their edges", () => {
+    const { summary } = fittedOf(makeDesign({ joint: secretJoint(), layout: { type: "even" } }));
+    render(<PinTable summary={summary} units="in" />);
+    const headers = screen.getAllByRole("rowheader").map((header) => header.textContent);
+    expect(headers[0]).toBe("Bottom miter");
+    expect(headers[1]).toBe("Pin 1");
+    expect(headers.at(-1)).toBe("Top miter");
   });
 });

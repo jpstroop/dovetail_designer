@@ -5,10 +5,13 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { inches } from "../../makeDesign";
 import { Harness } from "./harness";
+
+const SECRET_LAP = CONFIG.boardThickness * CONFIG.secretLapRatio;
 
 function setUp(start: Design = newDesign(inches(6), "in")) {
   const onDesign = vi.fn<(design: Design) => void>();
@@ -78,6 +81,50 @@ describe("JointControls", () => {
     expect(screen.queryByRole("textbox", { name: "Top miter" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Bottom miter" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Miter the top corner" })).toBeNull();
+  });
+
+  it("makes a secret mitered joint with one lap and no proud or end pins", () => {
+    const last = setUp({ ...newDesign(inches(6), "in"), proud: inches(1 / 16) });
+    expect(screen.getByRole("textbox", { name: "Proud" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "End pins" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Secret mitered" }));
+    expect(last()?.joint).toEqual({
+      type: "secret_mitered",
+      lap: SECRET_LAP,
+    });
+    expect(last()?.proud).toBeUndefined();
+    expect(screen.queryByRole("textbox", { name: "Proud" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Chamfer" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "End pins" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "End pin width" })).toBeNull();
+    fireEvent.change(screen.getByRole("textbox", { name: "Lap" }), { target: { value: "3/16" } });
+    expect(last()?.joint).toEqual({ type: "secret_mitered", lap: inches(3 / 16) });
+  });
+
+  it("sets a secret mitered joint's edge to first pin, half a tail until set", () => {
+    const last = setUp({ ...newDesign(inches(6), "in"), layout: { type: "london", tails: 3 } });
+    expect(screen.getByRole("radiogroup", { name: "Layout type" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Secret mitered" }));
+    expect(last()?.layout).toEqual({ type: "even", tails: 3 });
+    expect(screen.queryByRole("radiogroup", { name: "Layout type" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Tails" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Pin width" })).toBeTruthy();
+    const edge = (): HTMLInputElement => screen.getByRole("textbox", { name: "Edge to first pin" });
+    expect(edge().value).toBe("9⁄16″");
+    fireEvent.change(edge(), { target: { value: "3/4" } });
+    expect(last()?.joint).toEqual({
+      type: "secret_mitered",
+      lap: SECRET_LAP,
+      edge: inches(3 / 4),
+    });
+    fireEvent.change(edge(), { target: { value: "3" } });
+    expect(screen.getByText("Miters leave no width for the dovetails")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Use the suggested edge to first pin" }));
+    expect(last()?.joint).toEqual({
+      type: "secret_mitered",
+      lap: SECRET_LAP,
+      edge: undefined,
+    });
   });
 
   it("keeps a custom layout's weights in step with its half tails", () => {

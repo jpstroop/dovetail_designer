@@ -84,6 +84,15 @@ describe("parseDocument", () => {
     expect(read({ width: "6", joint: { type: "mitered_half_blind" } }).joint).toEqual({
       type: "mitered_half_blind",
     });
+    expect(read({ width: "6", joint: { type: "secret_mitered", lap: "1/4" } }).joint).toEqual({
+      type: "secret_mitered",
+      lap: 6.35,
+    });
+    const secret = read({
+      width: "6",
+      joint: { type: "secret_mitered", lap: "1/4", edge: "3/8" },
+    }).joint;
+    expect(secret.type === "secret_mitered" ? secret.edge : 0).toBeCloseTo(9.525, 9);
     const graduated = read({
       width: "6",
       proud: "1/32",
@@ -227,12 +236,32 @@ describe("parseDocument", () => {
     [
       "an unknown joint type",
       { width: "6", joint: { type: "dado" } },
-      /^joint.type: expected "through", "half_blind", "mitered" or "mitered_half_blind", got "dado"$/,
+      /^joint.type: expected "through", "half_blind", "mitered", "mitered_half_blind" or "secret_mitered", got "dado"$/,
     ],
     [
       "a half-blind joint without a lap",
       { width: "6", joint: { type: "half_blind" } },
       /^joint.lap: required$/,
+    ],
+    [
+      "a secret mitered joint without a lap",
+      { width: "6", joint: { type: "secret_mitered" } },
+      /^joint.lap: required$/,
+    ],
+    [
+      "a secret mitered joint's edge to first pin of zero",
+      { width: "6", joint: { type: "secret_mitered", lap: "1/4", edge: "0" } },
+      /^joint.edge: must be greater than zero$/,
+    ],
+    [
+      "a secret mitered joint with a layout other than even",
+      { width: "6", joint: { type: "secret_mitered", lap: "1/4" }, layout: { type: "graduated" } },
+      /^layout.type: a secret mitered joint uses the even layout$/,
+    ],
+    [
+      "a miter style on a secret mitered joint",
+      { width: "6", joint: { type: "secret_mitered", lap: "1/4", miter_style: "half_pin" } },
+      /^joint.miter_style: unknown field$/,
     ],
     [
       "a mitered joint without miters",

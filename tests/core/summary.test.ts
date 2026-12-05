@@ -57,6 +57,32 @@ describe("summarize", () => {
     );
   });
 
+  it("describes a secret mitered joint by its lap and first pin, and lists its miters", () => {
+    const joint = { type: "secret_mitered", lap: inches(0.25) } as const;
+    const { lines, rows } = summary(makeDesign({ joint, layout: { type: "even" } }));
+    expect(lines[0]).toBe(
+      "Secret mitered dovetail with a 1⁄4″ lap on each board, first pin 9⁄16″ from each edge, " +
+        "1:7 slope (8.1°), 6″ wide",
+    );
+    expect(rows.map(({ kind, number }) => `${kind} ${number}`)).toEqual([
+      "miter 1",
+      "pin 1",
+      "tail 1",
+      "pin 2",
+      "tail 2",
+      "pin 3",
+      "tail 3",
+      "pin 4",
+      "miter 2",
+    ]);
+    expect(rows[0]?.from).toBe(0);
+    expect(rows[0]?.baseline).toBeCloseTo(inches(0.5625), 9);
+    expect(rows[0]?.end).toBeGreaterThan(rows[0]?.baseline ?? 0);
+    expect(rows[1]?.baseline).toBeCloseTo(inches(0.375), 9);
+    expect(rows[2]?.baseline).toBeCloseTo(inches(1.125), 9);
+    expect(rows[8]?.from).toBeCloseTo(inches(5.4375), 9);
+  });
+
   it("lists a pin that comes to a point as nothing wide at its end", () => {
     const design: Design = {
       ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),

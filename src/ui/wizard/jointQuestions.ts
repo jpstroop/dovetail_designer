@@ -5,8 +5,10 @@ import { withJoint } from "../../core/design/withJoint";
 import type { MiterStyle } from "../../core/joint/joint";
 import type { JointType } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
+import type { SecretMiteredJoint } from "../../core/joint/joint";
 import { DEFAULT_MITER_STYLE } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
+import { nothingProud } from "../../core/joint/joint";
 import type { Option } from "./question";
 import type { Question } from "./question";
 import { choiceQuestion } from "./question";
@@ -34,6 +36,13 @@ const JOINTS: ReadonlyArray<Option<JointType>> = [
       "the tails and the pin board meet in a miter along the corner, so the pins show only on " +
       "the tail board and both edges show a miter",
   },
+  {
+    value: "secret_mitered",
+    label: "Secret mitered",
+    detail:
+      "also called a full-blind dovetail: both boards are lapped and meet in a miter, so the " +
+      "corner looks like a plain miter and the dovetails are hidden",
+  },
 ];
 
 const CORNERS: ReadonlyArray<Option<Corners>> = [
@@ -59,6 +68,15 @@ const BESIDE: ReadonlyArray<Option<MiterStyle>> = [
 
 function mitered(design: Design): MiteredJoint | undefined {
   return design.joint.type === "mitered" ? design.joint : undefined;
+}
+
+function secret(design: Design): SecretMiteredJoint | undefined {
+  return design.joint.type === "secret_mitered" ? design.joint : undefined;
+}
+
+function withSecret(design: Design, sizes: Partial<SecretMiteredJoint>): Design {
+  const joint = secret(design);
+  return joint === undefined ? design : { ...design, joint: { ...joint, ...sizes } };
 }
 
 function withCorners(design: Design, corners: Corners): Design {
@@ -103,8 +121,9 @@ function withStyle(design: Design, style: MiterStyle): Design {
 }
 
 /**
- * The joint questions: its type, then a lap, or a mitered joint's miters and miter style, then how
- * far the ends stand proud, but for a mitered half-blind joint, where nothing does.
+ * The joint questions: its type, then a lap, a secret mitered joint's lap and edge to first pin, or a
+ * mitered joint's miters and miter style, then how far the ends stand proud, but for a mitered
+ * half-blind or a secret mitered joint, where nothing does.
  */
 export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
   choiceQuestion({
@@ -112,7 +131,7 @@ export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
     prompt: "Joint type",
     options: JOINTS,
     get: (design) => design.joint.type,
-    set: (design, type) => ({ ...design, joint: jointOfType(design, type) }),
+    set: (design, type) => withJoint(design, jointOfType(design, type)),
   }),
   lengthQuestion({
     id: "lap",
@@ -122,6 +141,25 @@ export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
     get: () => undefined,
     set: (design, lap) => ({ ...design, joint: { type: "half_blind", lap } }),
     optional: false,
+  }),
+  lengthQuestion({
+    id: "secret-lap",
+    prompt: "Lap: the thickness each board keeps on its outside, hiding the dovetails",
+    applies: (design) => secret(design) !== undefined,
+    offer: (design) => suggestions(design).lap,
+    get: () => undefined,
+    set: (design, lap) => withSecret(design, { lap }),
+    optional: false,
+  }),
+  lengthQuestion({
+    id: "secret-edge",
+    prompt: "Edge to first pin",
+    hint: "How far the plain miter runs at each edge before the first pin, measured at the baseline.",
+    applies: (design) => secret(design) !== undefined,
+    offer: (design) => suggestions(design).edge,
+    get: () => undefined,
+    set: (design, edge) => withSecret(design, { edge }),
+    optional: true,
   }),
   choiceQuestion({
     id: "miter-corners",
@@ -148,7 +186,7 @@ export const JOINT_QUESTIONS: ReadonlyArray<Question> = [
     id: "proud",
     prompt: "How far pins and tails stand proud of the faces",
     hint: "With a half-blind joint, only the pins stand proud, since the lap hides the tails.",
-    applies: (design) => design.joint.type !== "mitered_half_blind",
+    applies: (design) => !nothingProud(design.joint),
     offer: () => 0,
     get: (design) => design.proud,
     set: (design, proud) => ({ ...design, proud }),

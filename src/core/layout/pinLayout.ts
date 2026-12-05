@@ -41,6 +41,12 @@ export interface PinLayout {
   /** Each tail, bottom to top, any half tails included: the gaps between the pins. */
   readonly tails: ReadonlyArray<Part>;
   /**
+   * A secret mitered joint's plain miters, bottom then top, in its half tails' places: square
+   * along the edge and sloped beside the pin, but mitered through instead of dovetailed. Empty
+   * for every other joint.
+   */
+  readonly bands: ReadonlyArray<Part>;
+  /**
    * How far each sloped side moves inward from the baseline to the pins' narrow face, which is
    * also how much each tail widens on each sloped side from its baseline to its end.
    */
@@ -80,12 +86,13 @@ function halfTailTooNarrow(index: number, width: number, units: Units): DesignEr
 
 /**
  * Fits a plan to the span from `start` to `end`. Tails share whatever width the pins leave, in
- * proportion to their weights; a half tail runs square to the end of the span. `inset` is how far
- * each sloped side moves across the joint's depth; `cutInset` is how far it moves from the
- * baseline to the end of the tail board, proud included. Throws a {@link DesignError} when the
- * pins leave no room for tails, a pin leaves less than the plan's smallest gap between the tails
- * at the end of the tail board, where it is sawn and chopped (with no gap, a pin may come to a
- * point but not cross), or a half tail is less than 1⁄16″ at the baseline.
+ * proportion to their weights; a half tail runs square to the end of the span. Plain miters take
+ * the half tails' places, at their set width or else spaced like them. `inset` is how far each sloped side moves across the joint's depth;
+ * `cutInset` is how far it moves from the baseline to the end of the tail board, proud included.
+ * Throws a {@link DesignError} when the pins leave no room for tails, a pin leaves less than the
+ * plan's smallest gap between the tails at the end of the tail board, where it is sawn and chopped
+ * (with no gap, a pin may come to a point but not cross), or a half tail is less than 1⁄16″ at the
+ * baseline.
  */
 export function resolvePins(
   plan: LayoutPlan,
@@ -95,30 +102,41 @@ export function resolvePins(
   cutInset: number,
   units: Units,
 ): PinLayout {
-  const span = end - start;
+  const { bottom, top } = plan.halfTails;
+  const set = plan.miterEdges?.width;
+  const first = Number(bottom);
+  const room = end - start - (set === undefined ? 0 : set * (first + Number(top)));
   const pinTotal = plan.pinWidths.reduce((sum, width) => sum + width, 0);
-  const tailTotal = span - pinTotal;
+  const tailTotal = room - pinTotal;
   if (tailTotal <= 0) {
     throw new DesignError(
       `pins add up to ${formatLength(pinTotal, units)} at the baseline, leaving no room for ` +
-        `tails in ${formatLength(span, units)}`,
+        `tails in ${formatLength(room, units)}`,
     );
   }
-  const weightTotal = plan.tailWeights.reduce((sum, weight) => sum + weight, 0);
+  const shared =
+    set === undefined
+      ? plan.tailWeights
+      : plan.tailWeights.slice(first, plan.tailWeights.length - Number(top));
+  const weightTotal = shared.reduce((sum, weight) => sum + weight, 0);
   const share = (index: number): number =>
     (tailTotal * (plan.tailWeights[index] ?? 0)) / weightTotal;
-  const { bottom, top } = plan.halfTails;
   const last = plan.pinWidths.length - 1;
   const pins: Array<Part> = [];
   const tails: Array<Part> = [];
+  const bands: Array<Part> = [];
   const halfTail = (low: number, high: number, atBottom: boolean): void => {
+    const part: Part = { low, high, straightLow: atBottom, straightHigh: !atBottom };
+    if (plan.miterEdges !== undefined) {
+      bands.push(part);
+      return;
+    }
     if (high - low < CONFIG.minGap - CONFIG.gapSlack) {
       throw halfTailTooNarrow(tails.length, high - low, units);
     }
-    tails.push({ low, high, straightLow: atBottom, straightHigh: !atBottom });
+    tails.push(part);
   };
-  const first = Number(bottom);
-  let position = start + (bottom ? share(0) : 0);
+  let position = start + (bottom ? (set ?? share(0)) : 0);
   if (bottom) halfTail(start, position, true);
   let edge = start;
   plan.pinWidths.forEach((width, index) => {
@@ -141,5 +159,5 @@ export function resolvePins(
     position = pin.high + share(index + first);
   });
   if (top) halfTail(edge, end, false);
-  return { pins, tails, inset };
+  return { pins, tails, bands, inset };
 }

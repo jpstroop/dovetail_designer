@@ -28,6 +28,35 @@ describe("withJoint", () => {
     expect(withJoint(proud, { type: "through" })).toMatchObject({ proud: proud.proud });
   });
 
+  it("clears the proud and the chamfer for a secret mitered joint", () => {
+    const proud = { ...makeDesign({ proud: 0.0625, chamfer: 0.03125 }) };
+    const joint: Joint = { type: "secret_mitered", lap: 5 };
+    expect(withJoint(proud, joint)).toEqual({
+      ...proud,
+      joint,
+      proud: undefined,
+      chamfer: undefined,
+    });
+  });
+
+  it("turns any other layout into an even one for a secret mitered joint, keeping its tails", () => {
+    const joint: Joint = { type: "secret_mitered", lap: 5 };
+    expect(withJoint(custom({ type: "through" }, [4, 2]), joint).layout).toEqual({
+      type: "even",
+      tails: 2,
+    });
+    const london = makeDesign({
+      layout: { type: "london", tails: 5, pinWidth: 4, endPins: "half" },
+    });
+    expect(withJoint(london, joint).layout).toEqual({ type: "even", tails: 5 });
+    expect(withJoint(makeDesign({ layout: { type: "random" } }), joint).layout).toEqual({
+      type: "even",
+      tails: undefined,
+    });
+    const even = makeDesign({ layout: { type: "even", tails: 3, pinWidth: 6 } });
+    expect(withJoint(even, joint).layout).toBe(even.layout);
+  });
+
   it("adds half tails at both edges of a mitered half-blind joint's custom weights", () => {
     const result = withJoint(custom({ type: "through" }, [4, 2]), { type: "mitered_half_blind" });
     expect(result.layout).toMatchObject({ tailWeights: [2, 4, 2, 1] });

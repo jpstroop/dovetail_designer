@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
+import type { MiterEdges } from "../../../src/core/joint/halfTails";
 import type { LayoutPlan } from "../../../src/core/layout/layoutPlan";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { resolvePins } from "../../../src/core/layout/pinLayout";
@@ -19,8 +20,9 @@ function plan(
   tailWeights: ReadonlyArray<number>,
   halfTails: HalfTails = NONE,
   minGap: number = CONFIG.minGap,
+  miterEdges?: MiterEdges,
 ): LayoutPlan {
-  return { pinWidths, tailWeights, halfTails, minGap };
+  return { pinWidths, tailWeights, halfTails, miterEdges, minGap };
 }
 
 describe("edgesAt", () => {
@@ -145,6 +147,45 @@ describe("resolvePins", () => {
     );
     expect(layout.pins[0]).toEqual(pin(0, 5, true));
     expect(layout.tails).toEqual([pin(5, 5 + 170 / 3), pin(5 + 170 / 3 + 10, 100, false, true)]);
+  });
+
+  it("spaces plain miters like half tails, apart from the tails", () => {
+    const miters = { width: undefined };
+    const layout = resolvePins(
+      plan([10, 10], [1, 2, 1], BOTH, CONFIG.minGap, miters),
+      0,
+      100,
+      2,
+      2,
+      "mm",
+    );
+    expect(layout.bands).toEqual([pin(0, 20, true), pin(80, 100, false, true)]);
+    expect(layout.tails).toEqual([pin(30, 70)]);
+    expect(layout.pins).toEqual([pin(20, 30), pin(70, 80)]);
+  });
+
+  it("keeps plain miters of a set width, however narrow, the tails sharing what's left", () => {
+    const miters = { width: 1 };
+    const layout = resolvePins(
+      plan([10, 10], [1, 2, 1], BOTH, CONFIG.minGap, miters),
+      0,
+      100,
+      2,
+      2,
+      "mm",
+    );
+    expect(layout.bands).toEqual([pin(0, 1, true), pin(99, 100, false, true)]);
+    expect(layout.tails).toEqual([pin(11, 89)]);
+    expect(() =>
+      resolvePins(
+        plan([10, 10], [1, 2, 1], BOTH, CONFIG.minGap, { width: 40 }),
+        0,
+        100,
+        2,
+        2,
+        "mm",
+      ),
+    ).toThrow(/^pins add up to 20 mm at the baseline, leaving no room for tails in 20 mm$/);
   });
 
   it("rejects a half tail too narrow to saw and chop", () => {

@@ -16,7 +16,8 @@ const MARKINGS: ReadonlyArray<Segment<Marking>> = [
 ];
 
 /**
- * The layout of the tail board's outside face, with a choice of marking it with nothing, its
+ * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
+ * inside the laps, as marked on the rebated ends, with a choice of marking it with nothing, its
  * dimensions or the running distances from the top edge. Its heading is a button that scrolls the
  * layout into view, smoothly unless reduced motion is asked for.
  */
@@ -53,12 +54,21 @@ export function LayoutDrawing({
         className="layout-svg"
         viewBox={viewBoxOf(figure)}
         role="img"
-        aria-label="Layout of the tail board’s outside face"
+        aria-label={
+          figure.hidden
+            ? "Layout of the joint inside the laps"
+            : "Layout of the tail board’s outside face"
+        }
       >
         <FigureShapes figure={figure} />
       </svg>
       <p className="note">
-        The tail board’s outside face, with the pin board’s end grain beside it.
+        {figure.hidden
+          ? "The joint is hidden on both faces. This is what you mark out after rebating both " +
+            "ends: the pins on the pin board’s end, and the tails on the tail board’s inside " +
+            "face, where they read top for bottom. The pin board’s lap is at the right, and " +
+            "each edge is mitered through up to the first pin."
+          : "The tail board’s outside face, with the pin board’s end grain beside it."}
       </p>
     </section>
   );

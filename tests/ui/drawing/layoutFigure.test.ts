@@ -16,6 +16,7 @@ describe("layoutFigure", () => {
     expect(all.tails[0]).toMatch(/^M -?[\d.]+,-?[\d.]+ L .* Z$/);
     expect(all.tailColor).toBe(fitted.view.tailColor);
     expect(all.pinColor).toBe(fitted.view.pinColor);
+    expect(all.hidden).toBe(false);
   });
 
   it("draws each dimension with extension lines, two arrows and its label", () => {

@@ -1,11 +1,24 @@
 import type { JSX } from "react";
 import type { Summary } from "../../core/summary";
+import type { SummaryRow } from "../../core/summary";
 import type { Units } from "../../core/units/length";
 import { formatLength } from "../../core/units/length";
 
+function rowName({ kind, number }: SummaryRow): string {
+  switch (kind) {
+    case "pin":
+      return `Pin ${number}`;
+    case "tail":
+      return `Tail ${number}`;
+    case "miter":
+      return number === 1 ? "Bottom miter" : "Top miter";
+  }
+}
+
 /**
  * The joint described for marking out: a few lines about it, then every pin and tail from the
- * bottom edge up, with where it starts and its width at the baseline and at the end.
+ * bottom edge up, any plain miters at the edges included, with where it starts and its width at
+ * the baseline and at the end.
  */
 export function PinTable({
   summary,
@@ -33,9 +46,7 @@ export function PinTable({
         <tbody>
           {summary.rows.map((row) => (
             <tr key={`${row.kind}-${row.number}`} className={row.kind}>
-              <th scope="row">
-                {row.kind === "pin" ? "Pin" : "Tail"} {row.number}
-              </th>
+              <th scope="row">{rowName(row)}</th>
               <td>{formatLength(row.from, units)}</td>
               <td>{formatLength(row.baseline, units)}</td>
               <td>{formatLength(row.end, units)}</td>

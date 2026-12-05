@@ -154,6 +154,42 @@ test("makes a mitered half-blind joint with half tails at both edges", async ({ 
   expect((await json).suggestedFilename()).toBe("mitered-half-blind-even-6in.json");
 });
 
+test("makes a secret mitered joint hidden on both faces, mitered at the edges", async ({
+  page,
+}) => {
+  await page.getByRole("radio", { name: "London" }).click();
+  await page.getByRole("radio", { name: "Secret mitered" }).click();
+  await expect(page.getByRole("textbox", { name: "Lap" })).toHaveValue("1⁄4″");
+  await expect(page.getByRole("textbox", { name: "Edge to first pin" })).toHaveValue("9⁄16″");
+  await expect(page.getByRole("radiogroup", { name: "Layout type" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Tails" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Pin width" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "End pins" })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("main")
+      .getByText(
+        /^Secret mitered dovetail with a 1⁄4″ lap on each board, first pin 9⁄16″ from each edge/,
+      ),
+  ).toBeVisible();
+  const rows = pinsTable(page).getByRole("rowheader");
+  await expect(rows.first()).toHaveText("Bottom miter");
+  await expect(rows.last()).toHaveText("Top miter");
+  await page.getByRole("textbox", { name: "Edge to first pin" }).fill("3/4");
+  await expect(pinsTable(page).getByRole("row", { name: /Bottom miter/ })).toContainText("3⁄4″");
+  await expect(
+    page.getByRole("img", { name: "Layout of the joint inside the laps" }),
+  ).toBeVisible();
+  const canvas = page.getByLabel(/^The corner in 3D/);
+  const together = await canvas.screenshot();
+  await page.getByRole("button", { name: "Take apart" }).click();
+  await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+  const json = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save JSON" }).click();
+  expect((await json).suggestedFilename()).toBe("secret-mitered-even-6in.json");
+});
+
 test("takes the corner apart in a canvas that renders", async ({ page }) => {
   const canvas = page.getByLabel(/^The corner in 3D/);
   await expect(canvas).toBeVisible();
@@ -163,6 +199,40 @@ test("takes the corner apart in a canvas that renders", async ({ page }) => {
   await page.getByRole("button", { name: "Take apart" }).click();
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
   await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+});
+
+test("hides each board and shows it again", async ({ page }) => {
+  const canvas = page.getByLabel(/^The corner in 3D/);
+  await expect(canvas).toBeVisible();
+  for (const board of ["pin", "tail"]) {
+    const both = await canvas.screenshot();
+    const hide = page.getByRole("button", { name: `Hide ${board} board` });
+    await expect(hide).toHaveAttribute("aria-pressed", "false");
+    await hide.click();
+    const show = page.getByRole("button", { name: `Show ${board} board` });
+    await expect(show).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await canvas.screenshot()).equals(both)).toBe(false);
+    await show.click();
+    await expect(page.getByRole("button", { name: `Hide ${board} board` })).toBeVisible();
+    await expect.poll(async () => (await canvas.screenshot()).equals(both)).toBe(true);
+  }
+});
+
+test("keeps the 3D view's buttons on one row beside its heading", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const view = page.getByRole("region", { name: "3D view" });
+  const tops = await Promise.all(
+    [
+      view.getByRole("heading", { name: "3D view" }),
+      view.getByRole("button", { name: "Hide pin board" }),
+      view.getByRole("button", { name: "Hide tail board" }),
+      view.getByRole("button", { name: "Take apart" }),
+    ].map(async (item) => {
+      const box = await item.boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    }),
+  );
+  for (const top of tops) expect(Math.abs(top - (tops[0] ?? 0))).toBeLessThan(2);
 });
 
 test("keeps a problem that names no field in sight over the 3D view", async ({ page }) => {

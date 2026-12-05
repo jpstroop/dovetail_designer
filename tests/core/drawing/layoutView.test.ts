@@ -11,11 +11,12 @@ import { fitted } from "../../makeDesign";
 import { INCH } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
+import { secretJoint } from "../../makeDesign";
 
 function view(design: Design): LayoutView {
   const settled = settle(design);
   const { frame, layout } = fitted(design);
-  return layoutView(settled, jointSections(settled, frame, layout));
+  return layoutView(settled, frame, jointSections(settled, frame, layout));
 }
 
 describe("layoutView", () => {
@@ -32,6 +33,18 @@ describe("layoutView", () => {
     expect(result.pins[0]?.[0]).toEqual([-0.75 * INCH, 0]);
     expect(result.tailColor).toBe(SPECIES["maple"]?.color);
     expect(result.pinColor).toBe(SPECIES["walnut"]?.color);
+  });
+
+  it("draws a secret mitered joint inside the laps, its miters with the pin board", () => {
+    const result = view(makeDesign({ joint: secretJoint() }));
+    expect(result.hidden).toBe(true);
+    expect(result.tails).toHaveLength(1 + 4);
+    expect(result.pins).toHaveLength(5 + 2 + 1);
+    expect(result.pins[5]?.[0]).toEqual([-0.75 * INCH, 0]);
+    expect(result.pins[5]?.[1]?.[1]).toBeCloseTo(0.35 * INCH, 9);
+    expect(result.pins[5]?.[3]).toEqual([-0.1875 * INCH, 0]);
+    expect(result.pins.at(-1)?.[1]).toEqual([-0.1875 * INCH, 0]);
+    expect(view(makeDesign()).hidden).toBe(false);
   });
 
   it("adds the lap to the pin board", () => {

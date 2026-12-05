@@ -71,15 +71,25 @@ export function Help(): JSX.Element {
               only the full tails. Pins may come to a point at the outer corner, nothing stands
               proud, and both boards must be the same thickness, as for any joint with a miter.
             </li>
+            <li>
+              A secret mitered joint, also called a full-blind dovetail, shows on neither face: each
+              board keeps a lap on its outside, the laps meet in a miter, and the dovetails sit
+              between them. Lap sets both laps. Edge to first pin sets how far the plain miter runs
+              at each edge before the first pin, measured at the baseline; unless you set it, it is
+              half a tail. The layout is always even, the pin beside each edge is a full pin, and
+              nothing stands proud.
+            </li>
           </ul>
           <h3>Views</h3>
           <ul>
             <li>
-              Drag the 3D view to turn the corner, and scroll to zoom. Take apart separates it.
+              Drag the 3D view to turn the corner, and scroll to zoom. Take apart separates it, and
+              Hide pin board or Hide tail board shows the other board alone.
             </li>
             <li>
               The layout is the tail board’s outside face with the pin board’s end grain beside it,
-              as you mark it out. Pins and tails are measured up from the bottom edge.
+              as you mark it out. For a secret mitered joint, it is the joint inside the laps, as
+              you mark it on the rebated ends. Pins and tails are measured up from the bottom edge.
             </li>
             <li>
               Above the layout, choose what it shows: nothing, the dimensions, or each corner’s

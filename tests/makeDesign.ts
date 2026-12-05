@@ -61,6 +61,11 @@ export function halfTailJoint(top = true, bottom = true): Joint {
   };
 }
 
+/** A secret mitered joint with a lap of `lap` inches, 3⁄16″ unless told otherwise. */
+export function secretJoint(lap = 0.1875): Joint {
+  return { type: "secret_mitered", lap: inches(lap) };
+}
+
 /** A test design's joint, fitted. */
 export function fitted(design: Design): FittedJoint {
   return fitJoint(settle(design));

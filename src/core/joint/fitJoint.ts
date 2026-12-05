@@ -6,6 +6,7 @@ import type { PinLayout } from "../layout/pinLayout";
 import { resolvePins } from "../layout/pinLayout";
 import { slopeInset } from "../units/slope";
 import { halfTails } from "./halfTails";
+import { miterEdgesOf } from "./halfTails";
 import type { JointFrame } from "./jointFrame";
 import { jointFrame } from "./jointFrame";
 import { proudChamfer } from "./proudChamfer";
@@ -29,6 +30,7 @@ export function jointLayoutDefaults(design: SettledDesign, frame: JointFrame): L
     design.units,
     halfTails(design.joint),
     frame.endMiter,
+    miterEdgesOf(design.joint),
   );
 }
 

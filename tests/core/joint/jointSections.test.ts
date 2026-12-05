@@ -12,6 +12,7 @@ import { halfTailJoint } from "../../makeDesign";
 import { INCH } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
+import { secretJoint } from "../../makeDesign";
 
 function sections(design: Design): JointSections {
   const { frame, layout } = fitted(design);
@@ -49,6 +50,24 @@ describe("jointSections", () => {
     for (const tail of sections(makeDesign({ proud: 0.0625 })).tails) {
       expect(nearestY(tail)).toBeCloseTo(-0.0625 * INCH, 9);
     }
+  });
+
+  it("outlines a secret mitered joint's plain miters like tails, between the laps", () => {
+    const result = sections(makeDesign({ joint: secretJoint(0.25) }));
+    const lap = 0.25 * INCH;
+    expect(result.lap?.[1]).toEqual([lap, 0]);
+    expect(result.bands).toHaveLength(2);
+    expect(result.tails).toHaveLength(4);
+    expect(result.pins).toHaveLength(5);
+    expect(result.bands[0]?.[0]).toEqual([0.75 * INCH, 0]);
+    expect(result.bands[0]?.[1]?.[1]).toBeCloseTo(0.35 * INCH, 9);
+    expect(result.bands[0]?.[3]).toEqual([lap, 0]);
+    expect(result.bands[1]?.[0]?.[1]).toBeCloseTo(5.65 * INCH, 9);
+    expect(result.bands[1]?.[2]).toEqual([lap, 6 * INCH]);
+    for (const tail of [...result.tails, ...result.bands])
+      expect(nearestY(tail)).toBeCloseTo(lap, 9);
+    for (const pin of result.pins) expect(nearestY(pin)).toBeCloseTo(lap, 9);
+    expect(result.miters).toEqual([]);
   });
 
   it("lists the mitered bands", () => {

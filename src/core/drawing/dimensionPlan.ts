@@ -60,7 +60,7 @@ export interface Run {
  * width, with edges closer than the smallest size shown (1⁄64″ or 0.1 mm) taken as one, so a pin
  * that comes to a point or nearly does has no width at its end; a label too long for its segment moves out to a second column, beside an unlabeled
  * dimension. The overall width runs beyond the end chain; the tail length, any lap and any proud
- * run along the top, and notes give the slope and any chamfer. Drawn instead of the dimensions,
+ * run along the top, and notes give the slope, any laps on both boards and any chamfer. Drawn instead of the dimensions,
  * running distances give every inner edge's distance from the top edge, at the baseline on the
  * left and at the end on the right, each with an extension line from its corner, spread apart
  * with bent lines when crowded. Each column starts at 0 on the top edge, and a run of arrows leads
@@ -261,6 +261,9 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
     label: formatLength(width, units),
   };
   const lines = [`slope ${formatSlope(slope)} (${slopeDegrees(slope).toFixed(1)}°)`];
+  if (frame.tailLap > 0) {
+    lines.push(`both boards lapped ${formatLength(frame.tailLap, units)} and mitered 45°`);
+  }
   if (chamfer > 0) lines.push(`proud ends chamfered ${formatLength(chamfer, units)}`);
   if (units === "in") lines.push("~ marks sizes rounded to the nearest 1⁄64″");
   const notes = lines.map((text, index): Note => ({

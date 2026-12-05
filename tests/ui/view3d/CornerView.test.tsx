@@ -14,7 +14,12 @@ import { fittedOf } from "../fitted";
 const corner = fittedOf(makeDesign()).corner;
 
 function fakeScene() {
-  return { show: vi.fn(), setApart: vi.fn(), dispose: vi.fn() } satisfies CornerScene;
+  return {
+    show: vi.fn(),
+    setApart: vi.fn(),
+    setHidden: vi.fn(),
+    dispose: vi.fn(),
+  } satisfies CornerScene;
 }
 
 describe("CornerView", () => {
@@ -38,6 +43,42 @@ describe("CornerView", () => {
     expect(scene.dispose).toHaveBeenCalled();
   });
 
+  it("hides each board and shows it again, together or apart, across design changes", () => {
+    const scene = fakeScene();
+    const create = vi.fn(() => scene);
+    const { rerender } = render(<CornerView corner={corner} createScene={create} />);
+    expect(scene.setHidden).toHaveBeenCalledWith("pin", false);
+    expect(scene.setHidden).toHaveBeenCalledWith("tail", false);
+    const pin = screen.getByRole("button", { name: "Hide pin board" });
+    const tail = screen.getByRole("button", { name: "Hide tail board" });
+    expect(pin.getAttribute("aria-pressed")).toBe("false");
+    expect(tail.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pin);
+    expect(pin.textContent).toBe("Show pin board");
+    expect(pin.getAttribute("aria-pressed")).toBe("true");
+    expect(scene.setHidden).toHaveBeenCalledWith("pin", true);
+    scene.setHidden.mockClear();
+    fireEvent.click(tail);
+    expect(tail.textContent).toBe("Show tail board");
+    expect(tail.getAttribute("aria-pressed")).toBe("true");
+    expect(scene.setHidden).toHaveBeenCalledWith("pin", true);
+    expect(scene.setHidden).toHaveBeenCalledWith("tail", true);
+    fireEvent.click(screen.getByRole("button", { name: "Take apart" }));
+    const other = fittedOf(makeDesign({ width: 4 })).corner;
+    rerender(<CornerView corner={other} createScene={create} />);
+    expect(screen.getByRole("button", { name: "Show pin board" })).toBe(pin);
+    expect(screen.getByRole("button", { name: "Show tail board" })).toBe(tail);
+    scene.setHidden.mockClear();
+    fireEvent.click(pin);
+    expect(pin.textContent).toBe("Hide pin board");
+    expect(pin.getAttribute("aria-pressed")).toBe("false");
+    expect(scene.setHidden).toHaveBeenCalledWith("pin", false);
+    expect(scene.setHidden).toHaveBeenCalledWith("tail", true);
+    fireEvent.click(tail);
+    expect(tail.textContent).toBe("Hide tail board");
+    expect(scene.setHidden).toHaveBeenLastCalledWith("tail", false);
+  });
+
   it("shows a problem with the design across the top of the view", () => {
     const { rerender } = render(
       <CornerView corner={corner} problem="Pins leave no room" createScene={() => undefined} />,
@@ -50,9 +91,9 @@ describe("CornerView", () => {
   it("says so when the browser has no WebGL", () => {
     render(<CornerView corner={corner} createScene={() => undefined} />);
     expect(screen.getByText(/needs WebGL/)).toBeTruthy();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Take apart" }).disabled).toBe(
-      true,
-    );
+    for (const name of ["Take apart", "Hide pin board", "Hide tail board"]) {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+    }
   });
 
   it("uses the real scene, which finds no WebGL here", () => {

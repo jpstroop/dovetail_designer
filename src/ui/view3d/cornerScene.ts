@@ -18,12 +18,17 @@ import type { Corner } from "../../core/geometry/corner";
 import type { CornerBoard } from "../../core/geometry/corner";
 import { boardBuffers } from "./boardBuffers";
 
+/** One of the corner's two boards. */
+export type BoardName = "pin" | "tail";
+
 /** A live 3D view of a corner, drawn into a canvas. */
 export interface CornerScene {
   /** Shows a corner, replacing the one shown before. */
   readonly show: (corner: Corner) => void;
   /** Moves the tail board out by the corner's exploded offset, or back, animated. */
   readonly setApart: (apart: boolean) => void;
+  /** Hides a board, or shows it again; a hidden board stays hidden when a new corner is shown. */
+  readonly setHidden: (board: BoardName, hidden: boolean) => void;
   /** Frees the renderer and everything it drew. */
   readonly dispose: () => void;
 }
@@ -165,6 +170,10 @@ export const createCornerScene: SceneFactory = (canvas) => {
         if (t < 1) frame = requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
+    },
+    setHidden: (board, hidden) => {
+      (board === "pin" ? pin : tail).visible = !hidden;
+      render();
     },
     dispose: () => {
       cancelAnimationFrame(frame);

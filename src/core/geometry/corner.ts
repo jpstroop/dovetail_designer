@@ -9,11 +9,13 @@ import { edgesAt } from "../layout/pinLayout";
 import type { InsetPolygon } from "./bevel";
 import type { Lift } from "./bevel";
 import { bevel } from "./bevel";
+import { alongX } from "./miterWedge";
+import { pinSideWedge } from "./miterWedge";
+import { tailSideWedge } from "./miterWedge";
 import type { Point3 } from "./point";
 import type { Quad } from "./point";
 import type { Prism } from "./solid";
 import type { Solid } from "./solid";
-import type { Wedge } from "./solid";
 
 /** One board of the corner: convex pieces that together make its shape, and its wood's color. */
 export interface CornerBoard {
@@ -33,7 +35,6 @@ export interface Corner {
   readonly explode: Point3;
 }
 
-const alongX: Lift = ([y, z], x) => [x, y, z];
 const acrossY: Lift = ([x, z], y) => [x, y, z];
 
 function box(x: Span, y: Span, z: Span): Prism {
@@ -181,12 +182,50 @@ function pinPieces(
   );
 }
 
-function miteredPiece(section: Quad, tail: number): Wedge {
-  const [low, high, highEnd, lowEnd] = section;
+function lapPrism(outline: ReadonlyArray<Point3>, width: number): Prism {
+  return { kind: "prism", outline, extrusion: [0, 0, width] };
+}
+
+interface JointPieces {
+  readonly tail: ReadonlyArray<Solid>;
+  readonly pin: ReadonlyArray<Solid>;
+}
+
+function hiddenPieces(
+  sections: JointSections,
+  lap: number,
+  tail: number,
+  pin: number,
+  width: number,
+): JointPieces {
+  const across = (section: Quad): Prism => acrossTailBoard(section, lap, tail);
   return {
-    kind: "wedge",
-    base: [alongX(low, 0), alongX(low, tail), alongX(high, tail), alongX(high, 0)],
-    ridge: [alongX(lowEnd, 0), alongX(highEnd, 0)],
+    tail: [
+      lapPrism(
+        [
+          [0, 0, 0],
+          [0, pin, 0],
+          [lap, pin, 0],
+          [lap, lap, 0],
+        ],
+        width,
+      ),
+      ...sections.tails.map(across),
+      ...sections.bands.map((section) => tailSideWedge(section, lap, tail)),
+    ],
+    pin: [
+      lapPrism(
+        [
+          [0, 0, 0],
+          [tail, 0, 0],
+          [tail, lap, 0],
+          [lap, lap, 0],
+        ],
+        width,
+      ),
+      ...sections.pins.map(across),
+      ...sections.bands.map((section) => pinSideWedge(section, lap, tail)),
+    ],
   };
 }
 
@@ -201,17 +240,16 @@ function bandMiters(
   }));
 }
 
-/** Builds both boards of a fitted joint as convex pieces, ready to draw in 3D. */
-export function buildCorner(
+function jointPieces(
   design: SettledDesign,
   fitted: FittedJoint,
   sections: JointSections,
-): Corner {
+): JointPieces {
   const { frame } = fitted;
   const tail = design.tailBoard.thickness;
   const pin = design.pinBoard.thickness;
   const width = design.width;
-  const reach = CONFIG.extensionRatio * width;
+  if (frame.tailLap > 0) return hiddenPieces(sections, frame.tailLap, tail, pin, width);
   const pinSide = (from: number): ReadonlyArray<Point3> => [
     [0, 0, from],
     [tail, 0, from],
@@ -223,26 +261,43 @@ export function buildCorner(
     [tail, pin, from],
   ];
   const tailMiters = bandMiters(sections.miters, tailSide);
-  const tailJoint = frame.endMiter
-    ? sections.tails.map((section) => miteredPiece(section, tail))
-    : tailPieces(design, fitted, sections);
-  const pinJoint = frame.endMiter
-    ? [
+  if (frame.endMiter) {
+    return {
+      tail: [...sections.tails.map((section) => tailSideWedge(section, 0, tail)), ...tailMiters],
+      pin: [
         ...bandMiters([[0, width]], pinSide),
-        ...sections.pins.map((section) => miteredPiece(section, tail)),
-      ]
-    : [
-        ...pinPieces(fitted, sections, tail),
-        ...(frame.lap > 0 ? lapPieces(fitted, tail) : []),
-        ...bandMiters(sections.miters, pinSide),
-      ];
+        ...sections.pins.map((section) => tailSideWedge(section, 0, tail)),
+      ],
+    };
+  }
+  return {
+    tail: [...tailPieces(design, fitted, sections), ...tailMiters],
+    pin: [
+      ...pinPieces(fitted, sections, tail),
+      ...(frame.lap > 0 ? lapPieces(fitted, tail) : []),
+      ...bandMiters(sections.miters, pinSide),
+    ],
+  };
+}
+
+/** Builds both boards of a fitted joint as convex pieces, ready to draw in 3D. */
+export function buildCorner(
+  design: SettledDesign,
+  fitted: FittedJoint,
+  sections: JointSections,
+): Corner {
+  const tail = design.tailBoard.thickness;
+  const pin = design.pinBoard.thickness;
+  const width = design.width;
+  const reach = CONFIG.extensionRatio * width;
+  const joint = jointPieces(design, fitted, sections);
   return {
     tailBoard: {
-      solids: [box([0, tail], [pin, pin + reach], [0, width]), ...tailJoint, ...tailMiters],
+      solids: [box([0, tail], [pin, pin + reach], [0, width]), ...joint.tail],
       color: speciesColor(design.tailBoard.species),
     },
     pinBoard: {
-      solids: [box([tail, tail + reach], [0, pin], [0, width]), ...pinJoint],
+      solids: [box([tail, tail + reach], [0, pin], [0, width]), ...joint.pin],
       color: speciesColor(design.pinBoard.species),
     },
     explode: [-width * CONFIG.explodeRatio, 0, 0],

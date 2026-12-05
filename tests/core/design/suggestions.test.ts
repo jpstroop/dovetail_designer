@@ -30,6 +30,7 @@ describe("suggestions", () => {
         lap: inches(0.1875),
         miterTop: inches(0.75),
         miterBottom: inches(0.75),
+        edge: inches(0.35),
         tails: 4,
         pinWidth: inches(0.375),
         endPins: "half",
@@ -79,6 +80,23 @@ describe("suggestions", () => {
     expect(suggestions(design).pinWidth).toBeCloseTo(inches(3 / 16), 9);
     expect(suggestions(design).proud).toBe(0);
     expect(suggestions(design).chamfer).toBe(0);
+  });
+
+  it("suggests a secret mitered joint's lap, tails and edge to first pin from the board", () => {
+    const joint: Joint = { type: "secret_mitered", lap: inches(0.25) };
+    const even = { type: "even" } as const;
+    const plain = suggestions(makeDesign({ joint, layout: even }));
+    expect(plain.lap).toBeCloseTo(inches(0.25), 9);
+    expect(plain.tails).toBe(3);
+    expect(plain.edge).toBeCloseTo(inches(0.5625), 9);
+    const set = suggestions(makeDesign({ joint: { ...joint, edge: inches(1.5) }, layout: even }));
+    expect(set.tails).toBe(2);
+    expect(set.edge).toBeCloseTo(inches(0.5625), 9);
+    expect(suggestions(makeDesign({ layout: even })).lap).toBeCloseTo(inches(0.1875), 9);
+    const crowded = { type: "even", tails: 3, pinWidth: inches(2) } as const;
+    expect(suggestions(makeDesign({ joint, layout: crowded })).edge).toBe(0);
+    const custom = { type: "custom", pinWidths: [inches(0.5), inches(0.5)] } as const;
+    expect(suggestions(makeDesign({ joint, layout: custom })).edge).toBeCloseTo(inches(0.5625), 9);
   });
 
   it("counts tails across the dovetailed width", () => {
@@ -179,6 +197,9 @@ describe("jointOfType", () => {
       }),
     );
     expect(jointOfType(design, "mitered_half_blind")).toEqual({ type: "mitered_half_blind" });
+    expect(rounded(jointOfType(design, "secret_mitered"))).toEqual(
+      rounded({ type: "secret_mitered", lap: inches(0.25) }),
+    );
   });
 });
 

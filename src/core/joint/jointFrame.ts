@@ -17,8 +17,16 @@ export interface JointFrame {
   readonly tailProud: number;
   /** How far the pins stand proud of the tail board's outside face. */
   readonly pinProud: number;
-  /** Solid pin board thickness in front of the tails: 0 but for a half-blind joint. */
+  /**
+   * Solid pin board thickness in front of the tails: 0 but for a half-blind or a secret mitered
+   * joint.
+   */
   readonly lap: number;
+  /**
+   * Solid tail board thickness on its outside, hiding the pins: 0 but for a secret mitered joint,
+   * whose laps meet in a miter along the corner, and whose dovetails run only between the laps.
+   */
+  readonly tailLap: number;
   /**
    * Whether the tails and the pin board in front of them end in one miter from the outer corner
    * to the inner corner, as in a mitered half-blind joint, so pins may come to a point at the
@@ -47,6 +55,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailProud: 0,
         pinProud: proud,
         lap: joint.lap,
+        tailLap: 0,
         endMiter: false,
       };
     case "mitered":
@@ -57,6 +66,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailProud: proud,
         pinProud: proud,
         lap: 0,
+        tailLap: 0,
         endMiter: false,
       };
     case "mitered_half_blind":
@@ -67,7 +77,19 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailProud: 0,
         pinProud: 0,
         lap: 0,
+        tailLap: 0,
         endMiter: true,
+      };
+    case "secret_mitered":
+      return {
+        tailStart: joint.lap,
+        spanStart: 0,
+        spanEnd: width,
+        tailProud: 0,
+        pinProud: 0,
+        lap: joint.lap,
+        tailLap: joint.lap,
+        endMiter: false,
       };
     case "through":
       return {
@@ -77,6 +99,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailProud: proud,
         pinProud: proud,
         lap: 0,
+        tailLap: 0,
         endMiter: false,
       };
   }

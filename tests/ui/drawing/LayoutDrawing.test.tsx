@@ -8,6 +8,7 @@ import { vi } from "vitest";
 import { LayoutDrawing } from "../../../src/ui/drawing/LayoutDrawing";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import { makeDesign } from "../../makeDesign";
+import { secretJoint } from "../../makeDesign";
 import { fittedOf } from "../fitted";
 
 describe("LayoutDrawing", () => {
@@ -27,6 +28,18 @@ describe("LayoutDrawing", () => {
     expect(onMarking).toHaveBeenLastCalledWith("none");
     fireEvent.click(screen.getByRole("radio", { name: "Distances from the top edge" }));
     expect(onMarking).toHaveBeenLastCalledWith("distances");
+  });
+
+  it("says a secret mitered joint's layout is inside the laps, marked after rebating", () => {
+    const fitted = fittedOf(makeDesign({ joint: secretJoint() }));
+    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    render(<LayoutDrawing figure={figure} onMarking={vi.fn()} />);
+    expect(screen.getByRole("img", { name: "Layout of the joint inside the laps" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^The joint is hidden on both faces\. This is what you mark out after rebating/,
+      ),
+    ).toBeTruthy();
   });
 
   it("scrolls the layout into view from its heading, without motion when asked", () => {

@@ -3,6 +3,7 @@ import type { Board } from "../../core/design/design";
 import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
 import type { Evaluation } from "../../core/evaluate";
+import { nothingProud } from "../../core/joint/joint";
 import type { Units } from "../../core/units/length";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
@@ -135,7 +136,7 @@ export function ControlsPanel({
           }}
           problem={problemAt(evaluation, "slope")}
         />
-        {design.joint.type !== "mitered_half_blind" && (
+        {!nothingProud(design.joint) && (
           <NumberField
             id="proud"
             label="Proud"
@@ -147,25 +148,24 @@ export function ControlsPanel({
             problem={problemAt(evaluation, "proud")}
           />
         )}
-        {design.joint.type !== "mitered_half_blind" &&
-          (proud > 0 || design.chamfer !== undefined) && (
-            <NumberField
-              id="chamfer"
-              label="Chamfer"
-              scale={lengthScale(units, SLIDERS.chamfer)}
-              value={design.chamfer}
-              optional={{
-                suggestion: suggestions.chamfer,
-                onReset: () => {
-                  onChange({ ...design, chamfer: undefined });
-                },
-              }}
-              onChange={(chamfer) => {
-                onChange({ ...design, chamfer });
-              }}
-              problem={problemAt(evaluation, "chamfer")}
-            />
-          )}
+        {!nothingProud(design.joint) && (proud > 0 || design.chamfer !== undefined) && (
+          <NumberField
+            id="chamfer"
+            label="Chamfer"
+            scale={lengthScale(units, SLIDERS.chamfer)}
+            value={design.chamfer}
+            optional={{
+              suggestion: suggestions.chamfer,
+              onReset: () => {
+                onChange({ ...design, chamfer: undefined });
+              },
+            }}
+            onChange={(chamfer) => {
+              onChange({ ...design, chamfer });
+            }}
+            problem={problemAt(evaluation, "chamfer")}
+          />
+        )}
       </ControlSection>
       <ControlSection id="boards" title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
         <BoardFields

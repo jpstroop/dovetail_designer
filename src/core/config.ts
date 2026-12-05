@@ -19,8 +19,10 @@ export const CONFIG = {
   pinSpecies: "walnut",
   /** Slope run N of 1:N when none is given. */
   slope: 7,
-  /** Suggested lap: this fraction of the pin board's thickness. */
+  /** Suggested half-blind lap: this fraction of the pin board's thickness. */
   lapRatio: 0.25,
+  /** A secret mitered joint's suggested lap: this fraction of the pin board's thickness, 1⁄4″ on 3⁄4″. */
+  secretLapRatio: 1 / 3,
   /** Suggested miter: this fraction of the width the other miter leaves, at most the pin board's thickness. */
   miterRatio: 0.25,
   /** The smallest gap between tails at the end of the tail board, sawn and chopped: 1⁄16″. */

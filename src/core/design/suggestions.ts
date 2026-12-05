@@ -15,6 +15,8 @@ import type { SpacedLayout } from "../layout/layout";
 import { defaultEndPins } from "../layout/layoutDefaults";
 import { endPinWidthOf } from "../layout/layoutDefaults";
 import { pinRange } from "../layout/layoutDefaults";
+import { pinWidthOf } from "../layout/layoutDefaults";
+import { tailCount } from "../layout/layoutDefaults";
 import { customTailWeights } from "../layout/layoutPlan";
 import { checkDesign } from "./checkDesign";
 import type { Design } from "./design";
@@ -38,13 +40,21 @@ export interface Suggestions {
   /** 3⁄4″, or the tail board's thickness when the joint has a miter and that is set. */
   readonly pinThickness: number;
   readonly pinSpecies: string;
-  /** A quarter of the pin board's thickness. */
+  /**
+   * The lap for the design's joint: a third of the pin board's thickness for each of a secret
+   * mitered joint's laps, a quarter for a half-blind lap.
+   */
   readonly lap: number;
   /** A quarter of the width the bottom miter leaves, at most the pin board's thickness. */
   readonly miterTop: number;
   /** A quarter of the width the top miter leaves, at most the pin board's thickness. */
   readonly miterBottom: number;
-  /** About one tail per 1 1⁄2″ of dovetailed width. */
+  /**
+   * The distance from each edge to the first pin of a secret mitered joint, at the baseline: half
+   * the width of a tail of its even layout, the tails and full pins sharing the whole width.
+   */
+  readonly edge: number;
+  /** About one tail per 1 1⁄2″ of dovetailed width, counting any half tails. */
   readonly tails: number;
   /**
    * The interior pin width for the layout's kind: for London, the narrowest that leaves the
@@ -73,6 +83,19 @@ function defaultsOf(design: SettledDesign): LayoutDefaults {
   return jointLayoutDefaults(design, jointFrame(design));
 }
 
+function suggestedLap(design: SettledDesign, type: JointType): number {
+  const ratio = type === "secret_mitered" ? CONFIG.secretLapRatio : CONFIG.lapRatio;
+  return design.pinBoard.thickness * ratio;
+}
+
+function halfTailEdge(design: SettledDesign, layout: SpacedLayout): number {
+  const type = "secret_mitered";
+  const defaults = defaultsOf({ ...design, joint: { type, lap: suggestedLap(design, type) } });
+  const shares = tailCount(layout, defaults) + 1;
+  const pins = shares * pinWidthOf(layout, defaults);
+  return Math.max(0, design.width - pins) / (2 * shares);
+}
+
 function fittedChamfer(design: Design): number | undefined {
   const unset: Design = { ...design, chamfer: undefined };
   const chamfer = attempt(() => {
@@ -96,9 +119,10 @@ export function suggestions(design: Design): Suggestions {
     tailSpecies: CONFIG.tailSpecies,
     pinThickness: suggestedThickness(design, design.tailBoard),
     pinSpecies: CONFIG.pinSpecies,
-    lap: settled.pinBoard.thickness * CONFIG.lapRatio,
+    lap: suggestedLap(settled, joint.type),
     miterTop: suggestedMiter(settled, joint.type === "mitered" ? (joint.bottom ?? 0) : 0),
     miterBottom: suggestedMiter(settled, joint.type === "mitered" ? (joint.top ?? 0) : 0),
+    edge: halfTailEdge(settled, spaced),
     tails: defaults.tails,
     pinWidth: layout.type === "london" ? defaults.londonPinWidth : defaults.pinWidth,
     endPins: defaultEndPins(layout.type),
@@ -128,11 +152,13 @@ export function jointOfType(design: Design, type: JointType): Joint {
     case "through":
       return { type };
     case "half_blind":
-      return { type, lap: suggestions(design).lap };
+      return { type, lap: suggestedLap(settle(design), type) };
     case "mitered":
       return { type, bottom: suggestedMiter(settle(design), 0) };
     case "mitered_half_blind":
       return { type };
+    case "secret_mitered":
+      return { type, lap: suggestedLap(settle(design), type) };
   }
 }
 

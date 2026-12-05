@@ -17,6 +17,7 @@ describe("jointFrame", () => {
       tailProud: 0.0625 * INCH,
       pinProud: 0.0625 * INCH,
       lap: 0,
+      tailLap: 0,
       endMiter: false,
     });
   });
@@ -31,6 +32,7 @@ describe("jointFrame", () => {
       tailProud: 0,
       pinProud: 0.0625 * INCH,
       lap,
+      tailLap: 0,
       endMiter: false,
     });
   });
@@ -55,7 +57,23 @@ describe("jointFrame", () => {
       tailProud: 0,
       pinProud: 0,
       lap: 0,
+      tailLap: 0,
       endMiter: true,
+    });
+  });
+
+  it("laps both boards of a secret mitered joint, with the dovetails between the laps", () => {
+    const lap = inches(0.1875);
+    const design = makeDesign({ joint: { type: "secret_mitered", lap } });
+    expect(jointFrame(settle({ ...design, proud: inches(0.0625) }))).toEqual({
+      tailStart: lap,
+      spanStart: 0,
+      spanEnd: 6 * INCH,
+      tailProud: 0,
+      pinProud: 0,
+      lap,
+      tailLap: lap,
+      endMiter: false,
     });
   });
 

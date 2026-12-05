@@ -22,6 +22,7 @@ const DEFAULTS: LayoutDefaults = {
   units: "mm",
   halfTails: NONE,
   endMiter: false,
+  miterEdges: undefined,
 };
 const MIN_GAP = CONFIG.minGap;
 
@@ -35,6 +36,7 @@ describe("planLayout", () => {
       pinWidths: [5, 10, 10, 5],
       tailWeights: [1, 1, 1],
       halfTails: NONE,
+      miterEdges: undefined,
       minGap: MIN_GAP,
     });
   });
@@ -55,6 +57,7 @@ describe("planLayout", () => {
       pinWidths: [4, 8, 8, 8, 8, 4],
       tailWeights: [1, 1, 1, 1, 1],
       halfTails: NONE,
+      miterEdges: undefined,
       minGap: MIN_GAP,
     });
   });
@@ -80,6 +83,7 @@ describe("planLayout", () => {
       pinWidths: [6.5, 6.5, 6.5, 6.5],
       tailWeights: [1, 1, 1],
       halfTails: NONE,
+      miterEdges: undefined,
       minGap: CONFIG.londonMinGap,
     });
     const given = planLayout({ type: "london", pinWidth: 4 }, DEFAULTS);
@@ -131,6 +135,7 @@ describe("planLayout", () => {
       pinWidths: [4, 8, 4],
       tailWeights: [1, 1],
       halfTails: NONE,
+      miterEdges: undefined,
       minGap: MIN_GAP,
     });
   });
@@ -146,6 +151,7 @@ describe("planLayout", () => {
         pinWidths: [10, 10, 10, 10],
         tailWeights: [0.5, 1, 1, 1, 0.5],
         halfTails: BOTH,
+        miterEdges: undefined,
         minGap: MIN_GAP,
       });
     });
@@ -156,6 +162,7 @@ describe("planLayout", () => {
         pinWidths: [10, 10, 5],
         tailWeights: [0.5, 1, 1],
         halfTails: BOTTOM,
+        miterEdges: undefined,
         minGap: MIN_GAP,
       });
       const top = planLayout({ type: "london", tails: 2, endPins: "half" }, halved(TOP));
@@ -163,6 +170,7 @@ describe("planLayout", () => {
         pinWidths: [3.25, 6.5, 6.5],
         tailWeights: [1, 1, 0.5],
         halfTails: TOP,
+        miterEdges: undefined,
         minGap: CONFIG.londonMinGap,
       });
     });
@@ -197,10 +205,24 @@ describe("planLayout", () => {
         pinWidths: [8, 8, 4],
         tailWeights: [0.5, 1, 1],
         halfTails: BOTTOM,
+        miterEdges: undefined,
         minGap: MIN_GAP,
       });
       const layout: CustomLayout = { type: "custom", pinWidths: [8, 8], tailWeights: [3, 1, 2] };
       expect(planLayout(layout, halved(BOTH)).tailWeights).toEqual([3, 1, 2]);
+    });
+  });
+});
+
+describe("with plain miters at the edges", () => {
+  it("carries the miters, with half tails' weights and full pins beside them", () => {
+    const mitered: LayoutDefaults = { ...DEFAULTS, halfTails: BOTH, miterEdges: { width: 5 } };
+    expect(planLayout({ type: "even", tails: 2, pinWidth: 10 }, mitered)).toEqual({
+      pinWidths: [10, 10, 10],
+      tailWeights: [0.5, 1, 1, 0.5],
+      halfTails: BOTH,
+      miterEdges: { width: 5 },
+      minGap: MIN_GAP,
     });
   });
 });

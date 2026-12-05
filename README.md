@@ -4,10 +4,10 @@ A browser tool for designing dovetail joints. Set the width, the boards, the slo
 
 ## What it does
 
-- Designs through, half-blind, mitered and mitered half-blind dovetails, with pins and tails that can stand proud of the faces and chamfered ends. A mitered joint has either a half pin or a half tail beside each miter.
+- Designs through, half-blind, mitered, mitered half-blind and secret mitered dovetails, with pins and tails that can stand proud of the faces and chamfered ends. A mitered joint has either a half pin or a half tail beside each miter.
 - Spaces the joint evenly, graduated, London style (narrow pins between wide tails), at random from a seed, or with every pin width you give.
 - Shows the assembled corner in 3D in the woods' colors, and takes it apart.
-- Draws the layout of the tail board's outside face with every dimension, or with the distance of each edge from the top edge.
+- Draws the layout of the tail board's outside face, or of a secret mitered joint inside its laps, with every dimension, or with the distance of each edge from the top edge.
 - Prints the layout at full size, across several pages when it doesn't fit on one.
 - Saves and opens designs as JSON, and keeps the current design in the browser between visits.
 
@@ -21,7 +21,7 @@ Lengths are in inches or millimeters.
 
 **New design.** The New design button asks a few questions in turn: units, width, boards, slope, the joint, how far the ends stand proud, the layout and its sizes, and a chamfer for proud ends. Each question offers a suggestion worked out from the answers before it, written the way you would type it. Before you finish, it shows the layout your answers make, to use or change.
 
-**3D view.** Drag to turn the corner, right-drag to move it, and scroll to zoom. Take apart pulls the tail board away from the pins; Put together brings it back.
+**3D view.** Drag to turn the corner, right-drag to move it, and scroll to zoom. Take apart pulls the tail board away from the pins; Put together brings it back. Hide pin board and Hide tail board take a board out of the view, assembled or apart, and Show brings it back.
 
 **Layout.** The drawing is the tail board's outside face, with the pin board's end grain beside it. Above the drawing, choose what it shows: None, Dimensions or Distances from the top edge. Dimension chains give every pin and tail at the baseline and at the end of the board. Distances from the top edge give each tail corner's distance from the top edge, with a line from the corner to its number, and arrows leading down from 0 at the top edge to each distance in turn. A `~` before a size means it is rounded to the nearest 1⁄64″.
 
@@ -29,7 +29,9 @@ Lengths are in inches or millimeters.
 
 **Mitered half-blind joints.** The tails, and the pin board in front of them, are cut back to one miter running the length of the corner from the outer corner to the inner corner. The pins show on the tail board's outside face, nothing shows on the pin board's, and both edges show a miter. It always ends in a half tail at each edge, running straight to the edge, so it has no Miter style: the Tails count is the number of full tails, and a custom layout's tail weights get an entry for each half tail, first and last. Pins may come to a point at the outer corner, so a London layout's suggested pins are as narrow as that allows, and nothing stands proud. In a design file, the joint is just `{"type": "mitered_half_blind"}`.
 
-**Files.** Save JSON writes the design to a file named after it, such as `half-blind-even-6in.json`, `mitered-half-tail-even-6in.json` or `mitered-half-blind-london-6in.json`, and Open JSON reads it back.
+**Secret mitered joints.** Also called a full-blind dovetail, this joint shows on neither face. Each board keeps a lap on its outside, the two laps meet in a 45° miter along the corner, and the dovetails sit between the laps: the tails are as long as the pin board's thickness less the lap, and the pins as deep as the tail board's less the lap. One Lap setting sets both laps; it is suggested at a third of the boards' thickness (1⁄4″ on 3⁄4″ stock) and must be thinner than the boards, which must be the same thickness. At each edge a plain miter runs through both boards before the first pin; Edge to first pin sets how far, measured at the baseline and the same at both edges. The joint always uses the even layout and the Tails count is the number of full tails. Left unset, each edge's miter is spaced like a half tail, half as wide as the tails; set, it is used as given and the pins and tails share the width left between the two miters. The pin beside each miter is a full pin, sloped on both sides, so there are no end pin settings. Nothing stands proud. Assembled, the corner looks like a plain miter; Take apart shows the dovetails. The layout drawing shows the joint inside the laps, which is what you mark out after rebating both ends: the pins on the pin board's end, and the tails on the tail board's inside face, where they read top for bottom. In a design file, the joint is `{"type": "secret_mitered", "lap": "1/4", "edge": "1/2"}`, with `edge` left out for half a tail, and the layout must be `even`.
+
+**Files.** Save JSON writes the design to a file named after it, such as `half-blind-even-6in.json`, `mitered-half-tail-even-6in.json`, `mitered-half-blind-london-6in.json` or `secret-mitered-even-6in.json`, and Open JSON reads it back.
 
 **Printing.** Print prints only the layout, at full size. Each page has a calibration bar: if it doesn't measure what it says, print at 100% ("Actual size"), not "Fit to page". A layout bigger than a letter page is split across overlapping pages; lay each over the next so the crosses meet, then tape them together.
 

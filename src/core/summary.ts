@@ -8,13 +8,13 @@ import { formatSlope } from "./units/slope";
 import { slopeDegrees } from "./units/slope";
 
 /**
- * One pin or tail, half tails included, for marking out: where it starts, measured up from the bottom edge along the
- * baseline, and its width at the baseline and at the end. A pin's end is its narrow face; a
- * tail's is its wide end.
+ * One pin, tail or plain miter, half tails included, for marking out: where it starts, measured
+ * up from the bottom edge along the baseline, and its width at the baseline and at the end. A
+ * pin's end is its narrow face; a tail's or a miter's is its wide end.
  */
 export interface SummaryRow {
-  readonly kind: "pin" | "tail";
-  /** Its number, counting from 1 at the bottom edge. */
+  readonly kind: "pin" | "tail" | "miter";
+  /** Its number among its kind, counting from 1 at the bottom edge. */
   readonly number: number;
   readonly from: number;
   readonly baseline: number;
@@ -29,7 +29,11 @@ export interface Summary {
   readonly rows: ReadonlyArray<SummaryRow>;
 }
 
-function jointLine(design: SettledDesign): string {
+function firstPin({ layout }: FittedJoint): number {
+  return Math.min(...layout.pins.map(({ low }) => low));
+}
+
+function jointLine(design: SettledDesign, fitted: FittedJoint): string {
   const { joint, units, slope, width } = design;
   let kind: string;
   switch (joint.type) {
@@ -51,6 +55,11 @@ function jointLine(design: SettledDesign): string {
     case "mitered_half_blind":
       kind = "Mitered half-blind dovetail (half tails at the edges)";
       break;
+    case "secret_mitered":
+      kind =
+        `Secret mitered dovetail with a ${formatLength(joint.lap, units)} lap on each board, ` +
+        `first pin ${formatLength(firstPin(fitted), units)} from each edge`;
+      break;
     case "through":
       kind = "Through dovetail";
       break;
@@ -64,7 +73,7 @@ export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const { units, tailBoard, pinBoard, proud } = design;
   const { layout, chamfer } = fitted;
   const lines = [
-    jointLine(design),
+    jointLine(design, fitted),
     `Tail board: ${formatLength(tailBoard.thickness, units)} thick, ${speciesName(tailBoard.species).toLowerCase()}`,
     `Pin board: ${formatLength(pinBoard.thickness, units)} thick, ${speciesName(pinBoard.species).toLowerCase()}`,
   ];
@@ -87,6 +96,7 @@ export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const rows = [
     ...layout.pins.map(row("pin", layout.inset)),
     ...layout.tails.map(row("tail", -layout.inset)),
+    ...layout.bands.map(row("miter", -layout.inset)),
   ].sort((a, b) => a.from - b.from);
   return { lines, rows };
 }

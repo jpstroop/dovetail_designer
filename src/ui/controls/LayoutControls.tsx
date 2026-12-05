@@ -3,7 +3,8 @@ import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
 import { layoutOfType } from "../../core/design/suggestions";
 import type { Evaluation } from "../../core/evaluate";
-import { halfTails } from "../../core/joint/halfTails";
+import { endPinsApply } from "../../core/joint/halfTails";
+import { evenOnly } from "../../core/joint/joint";
 import type { EndPins } from "../../core/layout/layout";
 import type { LayoutType } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
@@ -95,7 +96,6 @@ function SpacedControls({
   const put = (next: SpacedLayout): void => {
     onChange({ ...design, layout: next });
   };
-  const ends = halfTails(design.joint);
   return (
     <>
       <LayoutField
@@ -201,7 +201,7 @@ function SpacedControls({
           />
         </>
       )}
-      {!(ends.bottom && ends.top) && (
+      {endPinsApply(design.joint) && (
         <>
           <Segmented
             label="End pins"
@@ -229,7 +229,10 @@ function SpacedControls({
   );
 }
 
-/** The layout's type and the fields that type takes. */
+/**
+ * The layout's type and the fields that type takes; only the even layout's fields for a joint
+ * that takes only that.
+ */
 export function LayoutControls({
   design,
   suggestions,
@@ -245,14 +248,16 @@ export function LayoutControls({
   const problem = problemAt(evaluation, "layout");
   return (
     <ControlSection id="layout" title="Layout" failing={failsWithin(evaluation, ["layout"])}>
-      <Segmented
-        label="Layout type"
-        options={LAYOUTS}
-        value={layout.type}
-        onChange={(type) => {
-          onChange({ ...design, layout: layoutOfType(design, type) });
-        }}
-      />
+      {!evenOnly(design.joint) && (
+        <Segmented
+          label="Layout type"
+          options={LAYOUTS}
+          value={layout.type}
+          onChange={(type) => {
+            onChange({ ...design, layout: layoutOfType(design, type) });
+          }}
+        />
+      )}
       {layout.type === "custom" ? (
         <CustomLayoutControls
           design={design}

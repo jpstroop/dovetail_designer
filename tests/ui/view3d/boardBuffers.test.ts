@@ -10,6 +10,7 @@ import type { DesignOptions } from "../../makeDesign";
 import { halfTailJoint } from "../../makeDesign";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
+import { secretJoint } from "../../makeDesign";
 import { fittedOf } from "../fitted";
 
 function cube(x: number): {
@@ -369,6 +370,43 @@ describe("boardBuffers", () => {
       }),
     ],
   ])("a %s mitered half-blind corner", (_, design) => {
+    const { corner } = fittedOf(design);
+    const boards = [corner.tailBoard, corner.pinBoard].map(boardBuffers);
+
+    it("draws no edge across a flat face", () => {
+      for (const buffers of boards) expect(strayEdges(buffers)).toEqual([]);
+    });
+
+    it("leaves out the faces pressed together inside a board", () => {
+      for (const buffers of boards) expect(backToBack(buffers)).toEqual([]);
+    });
+
+    it("meets every triangle corner to corner, with no corner on another triangle's side", () => {
+      for (const buffers of boards) expect(tJunctions(buffers)).toEqual([]);
+    });
+  });
+
+  describe.each<[string, Design]>([
+    ["default", makeDesign({ joint: secretJoint(), layout: { type: "even" } })],
+    [
+      "3⁄4″ edge to first pin",
+      makeDesign({
+        joint: { type: "secret_mitered", lap: inches(0.1875), edge: inches(0.75) },
+        layout: { type: "even" },
+      }),
+    ],
+    [
+      "thick lap, narrow edge",
+      makeDesign({
+        joint: { type: "secret_mitered", lap: inches(0.375), edge: inches(0.0625) },
+        layout: { type: "even", tails: 3 },
+      }),
+    ],
+    [
+      "wide-pinned",
+      makeDesign({ joint: secretJoint(), layout: { type: "even", tails: 2, pinWidth: inches(1) } }),
+    ],
+  ])("a %s secret mitered corner", (_, design) => {
     const { corner } = fittedOf(design);
     const boards = [corner.tailBoard, corner.pinBoard].map(boardBuffers);
 
