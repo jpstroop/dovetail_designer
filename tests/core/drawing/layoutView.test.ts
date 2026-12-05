@@ -55,16 +55,5 @@ describe("layoutView", () => {
     expect(halfTail.tails).toHaveLength(1 + 6);
     expect(halfTail.pins).toHaveLength(5);
     expect(halfTail.tails[1]?.map(([u]) => u)).toEqual([-0.75 * INCH, -0.75 * INCH, -0, -0]);
-    const halfPin = view(
-      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin" } }),
-    );
-    expect(halfPin.tails[1]).toEqual([
-      [-0.75 * INCH, 0],
-      [0, 0],
-      [0, 0.75 * INCH],
-      [-0.75 * INCH, 0.75 * INCH],
-    ]);
-    expect(halfPin.tails).toHaveLength(1 + 2 + 4);
-    expect(halfPin.pins).toHaveLength(5);
   });
 });

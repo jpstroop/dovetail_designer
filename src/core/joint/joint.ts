@@ -34,22 +34,11 @@ export interface MiteredJoint {
 /**
  * A dovetail whose tails, and the pin board in front of them, meet in one miter running the full
  * length of the corner from the outer corner to the inner corner: the pins show on the tail
- * board's outside face, nothing shows on the pin board's, and both edges show a miter.
+ * board's outside face, nothing shows on the pin board's, both edges show a miter, and a half
+ * tail runs to each edge.
  */
 export interface MiteredHalfBlindJoint {
   readonly type: "mitered_half_blind";
-  /**
-   * What each edge has: a half tail running to the edge, or a miter band beside an end pin; a
-   * half tail when left out.
-   */
-  readonly miterStyle?: MiterStyle | undefined;
-  /** Half-pin style only: the top miter band's width, in millimeters; its suggestion when left out. */
-  readonly top?: number | undefined;
-  /**
-   * Half-pin style only: the bottom miter band's width, in millimeters; its suggestion when left
-   * out.
-   */
-  readonly bottom?: number | undefined;
 }
 
 /** How the two boards meet. */
@@ -81,12 +70,10 @@ export function hasMiter(joint: Joint): joint is AnyMiteredJoint {
   }
 }
 
-/** The miter style a kind of mitered joint has when it doesn't say. */
-export function defaultMiterStyle(type: AnyMiteredJoint["type"]): MiterStyle {
-  return type === "mitered" ? "half_pin" : "half_tail";
-}
+/** The miter style a mitered joint has when it doesn't say. */
+export const DEFAULT_MITER_STYLE: MiterStyle = "half_pin";
 
-/** A mitered joint's miter style, its default when left out. */
-export function miterStyleOf(joint: AnyMiteredJoint): MiterStyle {
-  return joint.miterStyle ?? defaultMiterStyle(joint.type);
+/** A mitered joint's miter style, a half pin when left out. */
+export function miterStyleOf(joint: MiteredJoint): MiterStyle {
+  return joint.miterStyle ?? DEFAULT_MITER_STYLE;
 }

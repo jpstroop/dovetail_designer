@@ -7,11 +7,12 @@ import type { Evaluation } from "../../core/evaluate";
 import type { MiterStyle } from "../../core/joint/joint";
 import type { Joint } from "../../core/joint/joint";
 import type { JointType } from "../../core/joint/joint";
-import type { MiteredHalfBlindJoint } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
-import { defaultMiterStyle } from "../../core/joint/joint";
+import { DEFAULT_MITER_STYLE } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
+import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
+import { ControlSection } from "./ControlSection";
 import { NumberField } from "./NumberField";
 import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
@@ -78,53 +79,11 @@ function MiterField({
   );
 }
 
-function BandFields({
-  joint,
-  design,
-  suggestions,
-  evaluation,
-  onChange,
-}: {
-  readonly joint: MiteredHalfBlindJoint;
-  readonly design: Design;
-  readonly suggestions: Suggestions;
-  readonly evaluation: Evaluation;
-  readonly onChange: (joint: Joint) => void;
-}): JSX.Element {
-  const edges: ReadonlyArray<readonly [Edge, string, number]> = [
-    ["bottom", "Bottom miter", suggestions.miterBottom],
-    ["top", "Top miter", suggestions.miterTop],
-  ];
-  return (
-    <>
-      {edges.map(([edge, label, suggestion]) => (
-        <NumberField
-          key={edge}
-          id={`miter-${edge}`}
-          label={label}
-          scale={lengthScale(design.units, SLIDERS.miter)}
-          value={joint[edge]}
-          optional={{
-            suggestion,
-            onReset: () => {
-              onChange({ ...joint, [edge]: undefined });
-            },
-          }}
-          onChange={(width) => {
-            onChange({ ...joint, [edge]: width });
-          }}
-          problem={problemAt(evaluation, `joint.${edge}`)}
-        />
-      ))}
-    </>
-  );
-}
-
 function StyleField({
   joint,
   onChange,
 }: {
-  readonly joint: MiteredJoint | MiteredHalfBlindJoint;
+  readonly joint: MiteredJoint;
   readonly onChange: (joint: Joint) => void;
 }): JSX.Element {
   return (
@@ -133,18 +92,15 @@ function StyleField({
       options={BESIDE}
       value={miterStyleOf(joint)}
       onChange={(style) => {
-        const miterStyle = style === defaultMiterStyle(joint.type) ? undefined : style;
-        if (joint.type === "mitered") onChange({ ...joint, miterStyle });
-        else onChange({ type: joint.type, miterStyle });
+        onChange({ ...joint, miterStyle: style === DEFAULT_MITER_STYLE ? undefined : style });
       }}
     />
   );
 }
 
 /**
- * The joint's type and the sizes that type takes: a lap, or the miters and whether a half pin or
- * a half tail sits beside them. A mitered half-blind joint's miter bands, with half pins, follow
- * their suggestions until set.
+ * The joint's type and the sizes that type takes: a lap, or a mitered joint's miters and whether a
+ * half pin or a half tail sits beside them.
  */
 export function JointControls({
   design,
@@ -163,10 +119,7 @@ export function JointControls({
     onChange(withJoint(design, next));
   };
   return (
-    <section className="group" aria-labelledby="joint-heading">
-      <h2 id="joint-heading" className="heading">
-        Joint
-      </h2>
+    <ControlSection id="joint" title="Joint" failing={failsWithin(evaluation, ["joint"])}>
       <Segmented
         label="Joint type"
         options={JOINTS}
@@ -190,14 +143,6 @@ export function JointControls({
       {joint.type === "mitered" && (
         <>
           <MiterField
-            edge="bottom"
-            joint={joint}
-            design={design}
-            suggestion={suggestions.miterBottom}
-            evaluation={evaluation}
-            onChange={setJoint}
-          />
-          <MiterField
             edge="top"
             joint={joint}
             design={design}
@@ -205,21 +150,15 @@ export function JointControls({
             evaluation={evaluation}
             onChange={setJoint}
           />
+          <MiterField
+            edge="bottom"
+            joint={joint}
+            design={design}
+            suggestion={suggestions.miterBottom}
+            evaluation={evaluation}
+            onChange={setJoint}
+          />
           <StyleField joint={joint} onChange={setJoint} />
-        </>
-      )}
-      {joint.type === "mitered_half_blind" && (
-        <>
-          <StyleField joint={joint} onChange={setJoint} />
-          {miterStyleOf(joint) === "half_pin" && (
-            <BandFields
-              joint={joint}
-              design={design}
-              suggestions={suggestions}
-              evaluation={evaluation}
-              onChange={setJoint}
-            />
-          )}
         </>
       )}
       {problem !== undefined && (
@@ -227,6 +166,6 @@ export function JointControls({
           {problem}
         </p>
       )}
-    </section>
+    </ControlSection>
   );
 }

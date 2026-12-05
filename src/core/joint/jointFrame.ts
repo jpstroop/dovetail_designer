@@ -1,6 +1,5 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
-import { miterStyleOf } from "./joint";
 
 /**
  * Where the joint lies, in millimeters. The corner is modeled with the joint width along z; the
@@ -60,20 +59,16 @@ export function jointFrame(design: SettledDesign): JointFrame {
         lap: 0,
         endMiter: false,
       };
-    case "mitered_half_blind": {
-      const banded = miterStyleOf(joint) === "half_pin";
-      const bottom = joint.bottom ?? suggestedMiter(design, joint.top ?? 0);
-      const top = joint.top ?? suggestedMiter(design, joint.bottom ?? 0);
+    case "mitered_half_blind":
       return {
         tailStart: 0,
-        spanStart: banded ? bottom : 0,
-        spanEnd: banded ? width - top : width,
+        spanStart: 0,
+        spanEnd: width,
         tailProud: 0,
         pinProud: 0,
         lap: 0,
         endMiter: true,
       };
-    }
     case "through":
       return {
         tailStart: 0,

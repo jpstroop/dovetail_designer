@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { settle } from "../../../src/core/design/design";
-import type { MiteredHalfBlindJoint } from "../../../src/core/joint/joint";
 import { jointFrame } from "../../../src/core/joint/jointFrame";
 import { suggestedMiter } from "../../../src/core/joint/jointFrame";
 import { INCH } from "../../makeDesign";
@@ -59,26 +58,6 @@ describe("jointFrame", () => {
       endMiter: true,
     });
   });
-
-  it.each([
-    [{}, 0.75, 5.25],
-    [{ bottom: inches(0.5) }, 0.5, 5.25],
-    [{ top: inches(5) }, 0.25, 1],
-    [{ bottom: inches(1), top: inches(2) }, 1, 4],
-  ])(
-    "gives a half-pin mitered half-blind joint's bands %j or their suggestions",
-    (bands, start, end) => {
-      const joint: MiteredHalfBlindJoint = {
-        type: "mitered_half_blind",
-        miterStyle: "half_pin",
-        ...bands,
-      };
-      const frame = jointFrame(settle(makeDesign({ joint })));
-      expect(frame.spanStart).toBeCloseTo(inches(start), 9);
-      expect(frame.spanEnd).toBeCloseTo(inches(end), 9);
-      expect(frame.endMiter).toBe(true);
-    },
-  );
 
   it("suggests a miter band of a quarter of the width the other leaves, at most the pin board", () => {
     const design = settle(makeDesign());

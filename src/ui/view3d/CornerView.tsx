@@ -8,13 +8,16 @@ import { createCornerScene } from "./cornerScene";
 
 /**
  * The corner in 3D, in the woods' colors with its edges drawn. Drag to orbit and scroll to zoom;
- * Take apart moves the tail board out and Put together brings it back.
+ * Take apart moves the tail board out and Put together brings it back. A problem with the design
+ * shows across the top of the view, staying in sight while any of the view is.
  */
 export function CornerView({
   corner,
+  problem,
   createScene = createCornerScene,
 }: {
   readonly corner: Corner;
+  readonly problem?: string | undefined;
   readonly createScene?: SceneFactory;
 }): JSX.Element {
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -59,12 +62,21 @@ export function CornerView({
           {apart ? "Put together" : "Take apart"}
         </button>
       </div>
-      <canvas
-        ref={setCanvas}
-        className="corner-canvas"
-        hidden={unsupported}
-        aria-label="The corner in 3D: drag to turn it, scroll to zoom"
-      />
+      <div className="stage">
+        {problem !== undefined && (
+          <div className="stage-problem">
+            <p className="problem" role="alert">
+              {problem}
+            </p>
+          </div>
+        )}
+        <canvas
+          ref={setCanvas}
+          className="corner-canvas"
+          hidden={unsupported}
+          aria-label="The corner in 3D: drag to turn it, scroll to zoom"
+        />
+      </div>
       {unsupported ? (
         <p className="note">The 3D view needs WebGL, which this browser doesn’t offer.</p>
       ) : (

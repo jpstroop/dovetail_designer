@@ -106,11 +106,15 @@ describe("App", () => {
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Width" }).value).toBe("6″");
   });
 
-  it("dims the last good views while the design doesn't work", () => {
+  it("dims the last good views while the design doesn't work, showing its problem over them", () => {
     render(<App />);
     type("Width", "1/4");
-    expect(screen.getByText(/so the views show the last one that did/)).toBeTruthy();
     expect(screen.getByRole("main").className).toBe("views stale");
+    const view = screen.getByRole("region", { name: "3D view" });
+    expect(within(view).getByRole("alert").textContent).toMatch(/^Pins add up to/);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    type("Width", "0");
+    expect(within(view).queryByRole("alert")).toBeNull();
     expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Print" }).disabled).toBe(true);
   });
@@ -122,6 +126,9 @@ describe("App", () => {
     );
     render(<App />);
     expect(screen.getByText("Nothing to show until the design works.")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/^Pins add up to/);
+    type("Width", "0");
+    expect(screen.getByRole("alert").textContent).toBe("Must be greater than zero");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Print" }).disabled).toBe(true);
     type("Width", "6");
     expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();

@@ -54,8 +54,9 @@ export function Help(): JSX.Element {
               suggested lets it follow again.
             </li>
             <li>
-              When a design doesn’t work, the problem shows beside the field at fault, and the views
-              keep the last design that worked, dimmed.
+              When a design doesn’t work, the problem shows beside the field at fault, or across the
+              top of the 3D view when no one field is to blame. The views keep the last design that
+              worked, dimmed.
             </li>
             <li>
               A mitered joint has a half pin or a half tail beside each miter. With Half-tail, the
@@ -66,10 +67,9 @@ export function Help(): JSX.Element {
             <li>
               A mitered half-blind joint is mitered along the whole corner: the tails and the pin
               board in front of them meet in one miter, so the pins show only on the tail board and
-              both edges show a miter. Half-tail runs a half tail to each edge; Half-pin puts a
-              miter band beside an end pin at each edge. Pins may come to a point at the outer
-              corner, nothing stands proud, and both boards must be the same thickness, as for any
-              joint with a miter.
+              both edges show a miter. It always ends in a half tail at each edge, and Tails counts
+              only the full tails. Pins may come to a point at the outer corner, nothing stands
+              proud, and both boards must be the same thickness, as for any joint with a miter.
             </li>
           </ul>
           <h3>Views</h3>

@@ -22,14 +22,12 @@ describe("designFileName", () => {
     );
   });
 
-  it("hyphenates a mitered half-blind joint and names its style when it isn't the default", () => {
+  it("hyphenates a mitered half-blind joint and names a mitered joint's style only when it isn't the default", () => {
     const halfTail = makeDesign({
       joint: { type: "mitered_half_blind" },
       layout: { type: "london" },
     });
     expect(designFileName(halfTail)).toBe("mitered-half-blind-london-6in.json");
-    const halfPin = makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin" } });
-    expect(designFileName(halfPin)).toBe("mitered-half-blind-half-pin-even-6in.json");
     const named = makeDesign({ joint: { type: "mitered", top: 10, miterStyle: "half_pin" } });
     expect(designFileName(named)).toBe("mitered-even-6in.json");
   });

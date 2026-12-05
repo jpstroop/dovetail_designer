@@ -50,26 +50,6 @@ describe("checkFields", () => {
       /^joint.bottom: must/,
     ],
     [
-      "a top miter on a half-tail mitered half-blind joint",
-      makeDesign({ joint: { type: "mitered_half_blind", top: 10 } }),
-      /^joint.top: only a half-pin miter has a width; a half tail runs to the edge$/,
-    ],
-    [
-      "a bottom miter on a half-tail mitered half-blind joint",
-      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_tail", bottom: 10 } }),
-      /^joint.bottom: only a half-pin miter has a width; a half tail runs to the edge$/,
-    ],
-    [
-      "no top band on a half-pin mitered half-blind joint",
-      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin", top: 0 } }),
-      /^joint.top: must be greater than zero$/,
-    ],
-    [
-      "no bottom band on a half-pin mitered half-blind joint",
-      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin", bottom: -1 } }),
-      /^joint.bottom: must be greater than zero$/,
-    ],
-    [
       "no tails",
       withLayout({ type: "even", tails: 0 }),
       /^layout.tails: must be a whole number of at least 1$/,
@@ -235,24 +215,6 @@ describe("checkDesign", () => {
     expect(() => {
       checkDesign(makeDesign({ tailThickness: 0.5, pinThickness: 0.75 }));
     }).not.toThrow();
-  });
-
-  it("accepts a half-pin mitered half-blind joint's bands, set or suggested, that leave room", () => {
-    const joint: Joint = { type: "mitered_half_blind", miterStyle: "half_pin", top: inches(1) };
-    expect(() => {
-      checkDesign(makeDesign({ joint }));
-    }).not.toThrow();
-  });
-
-  it("rejects a half-pin mitered half-blind joint's bands covering the width", () => {
-    const joint: Joint = {
-      type: "mitered_half_blind",
-      miterStyle: "half_pin",
-      bottom: inches(6),
-    };
-    expect(() => {
-      checkDesign(makeDesign({ joint }));
-    }).toThrow(/^miters leave no width for the dovetails$/);
   });
 
   it("rejects a proud or a chamfer on a mitered half-blind joint", () => {

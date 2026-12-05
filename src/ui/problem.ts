@@ -18,3 +18,21 @@ export function problemAt(evaluation: Evaluation, field: string): string | undef
   if (evaluation.kind === "fitted" || evaluation.field !== field) return undefined;
   return plainMessage(evaluation);
 }
+
+/** The message of a problem that names no field, to show over the views. */
+export function generalProblem(evaluation: Evaluation): string | undefined {
+  if (evaluation.kind === "fitted" || evaluation.field !== undefined) return undefined;
+  return plainMessage(evaluation);
+}
+
+/**
+ * Whether an evaluation failed on a field under any of the given document paths: the path itself
+ * or a field inside it.
+ */
+export function failsWithin(evaluation: Evaluation, paths: ReadonlyArray<string>): boolean {
+  if (evaluation.kind === "fitted") return false;
+  const { field } = evaluation;
+  return (
+    field !== undefined && paths.some((path) => field === path || field.startsWith(`${path}.`))
+  );
+}

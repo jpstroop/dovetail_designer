@@ -34,12 +34,8 @@ describe("halfTails", () => {
 });
 
 describe("halfTails of a mitered half-blind joint", () => {
-  it("runs a half tail to both edges with half tails, and to neither with half pins", () => {
+  it("always runs a half tail to both edges", () => {
     expect(halfTails({ type: "mitered_half_blind" })).toEqual({ bottom: true, top: true });
-    expect(halfTails({ type: "mitered_half_blind", miterStyle: "half_pin", top: 10 })).toEqual({
-      bottom: false,
-      top: false,
-    });
     expect(halfTails({ type: "half_blind", lap: 5 })).toEqual({ bottom: false, top: false });
   });
 });

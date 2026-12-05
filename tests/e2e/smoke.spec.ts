@@ -44,13 +44,50 @@ test("shows the layout's heading above the fold and scrolls to it", async ({ pag
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
-  const heading = page.getByRole("button", { name: "Layout", exact: true });
+  const heading = page.getByRole("main").getByRole("button", { name: "Layout", exact: true });
   await expect(heading).toBeInViewport();
   await expect(page.getByRole("radiogroup", { name: "Show" })).toBeInViewport();
   await heading.click();
   await expect
     .poll(async () => (await page.getByRole("region", { name: "Layout drawing" }).boundingBox())?.y)
     .toBeLessThan(40);
+});
+
+test("collapses and expands a section of the controls", async ({ page }) => {
+  const controls = page.getByRole("complementary", { name: "Controls" });
+  const boards = controls.getByRole("button", { name: "Boards", exact: true });
+  const thickness = page.getByRole("textbox", { name: "Tail board thickness" });
+  await expect(boards).toHaveAttribute("aria-expanded", "true");
+  await expect(thickness).toBeVisible();
+  await boards.click();
+  await expect(boards).toHaveAttribute("aria-expanded", "false");
+  await expect(thickness).toBeHidden();
+  await boards.press("Enter");
+  await expect(boards).toHaveAttribute("aria-expanded", "true");
+  await expect(thickness).toBeVisible();
+});
+
+test("keeps every segmented control's options on one row", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const joint of ["Through", "Mitered"]) {
+      await page.getByRole("radio", { name: joint, exact: true }).click();
+      const rows = await page
+        .getByRole("radiogroup")
+        .evaluateAll((groups) =>
+          groups.map(
+            (group) =>
+              new Set(
+                [...group.querySelectorAll('[role="radio"]')].map((radio) =>
+                  Math.round(radio.getBoundingClientRect().top),
+                ),
+              ).size,
+          ),
+        );
+      expect(rows.length).toBeGreaterThan(4);
+      expect(rows.every((count) => count === 1)).toBe(true);
+    }
+  }
 });
 
 test("changes the table with a slider", async ({ page }) => {
@@ -102,10 +139,7 @@ test("puts a half tail beside the miter", async ({ page }) => {
 
 test("makes a mitered half-blind joint with half tails at both edges", async ({ page }) => {
   await page.getByRole("radio", { name: "Mitered half-blind" }).click();
-  await expect(page.getByRole("radio", { name: "Half-tail" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  await expect(page.getByRole("radiogroup", { name: "Miter style" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
   await expect(
     page.getByRole("main").getByText(/^Mitered half-blind dovetail \(half tails at the edges\)/),
@@ -129,6 +163,21 @@ test("takes the corner apart in a canvas that renders", async ({ page }) => {
   await page.getByRole("button", { name: "Take apart" }).click();
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
   await expect.poll(async () => (await canvas.screenshot()).equals(together)).toBe(false);
+});
+
+test("keeps a problem that names no field in sight over the 3D view", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const width = page.getByRole("textbox", { name: "Width", exact: true });
+  await width.fill("1/4");
+  await width.press("Enter");
+  const problem = page.getByRole("region", { name: "3D view" }).getByRole("alert");
+  await expect(problem).toHaveText(/^Pins add up to/);
+  await expect(
+    page.getByRole("complementary", { name: "Controls" }).getByRole("alert"),
+  ).toHaveCount(0);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(async () => (await problem.boundingBox())?.y).toBeLessThan(20);
+  await expect(problem).toBeInViewport();
 });
 
 test("marks the drawing with the dimensions, the distances or nothing", async ({ page }) => {

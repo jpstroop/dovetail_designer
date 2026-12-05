@@ -81,46 +81,22 @@ describe("the joint questions", () => {
     expect(question?.initial(design)).toBe("half_pin");
   });
 
-  it("asks a mitered half-blind joint only its miter style, with half tails by default", () => {
+  it("asks a mitered half-blind joint no miter questions and no proud", () => {
     const { design, asked } = drive(start, { "joint-type": "mitered_half_blind" });
     expect(design.joint).toEqual({ type: "mitered_half_blind" });
-    expect(asked).toContain("beside-miter");
+    expect(asked).not.toContain("beside-miter");
     expect(asked).not.toContain("miter-corners");
-    expect(asked).not.toContain("band-bottom");
+    expect(asked).not.toContain("miter-bottom");
     expect(asked).not.toContain("proud");
     expect(asked).not.toContain("chamfer");
   });
 
-  it("offers a mitered half-blind joint's half tails when going back", () => {
+  it("leaves a mitered half-blind joint as it is when given a miter style", () => {
     const question = JOINT_QUESTIONS.find((item) => item.id === "beside-miter");
     const joint: Joint = { type: "mitered_half_blind" };
     const design = { ...newDesign(inches(6), "in"), joint };
-    expect(question?.initial(design)).toBe("half_tail");
-  });
-
-  it("offers a band its suggestion when the joint has none", () => {
-    const question = JOINT_QUESTIONS.find((item) => item.id === "band-bottom");
-    expect(question?.initial(newDesign(inches(6), "in"))).toBe("3/4");
-  });
-
-  it("asks a half-pin mitered half-blind joint for its bands, leaving offered ones unset", () => {
-    const offered = drive(start, {
-      "joint-type": "mitered_half_blind",
-      "beside-miter": "half_pin",
-    });
-    expect(offered.asked).toContain("band-bottom");
-    expect(offered.asked).toContain("band-top");
-    expect(offered.design.joint).toEqual({ type: "mitered_half_blind", miterStyle: "half_pin" });
-    const typed = drive(start, {
-      "joint-type": "mitered_half_blind",
-      "beside-miter": "half_pin",
-      "band-bottom": "1/2",
-    });
-    expect(typed.design.joint).toEqual({
-      type: "mitered_half_blind",
-      miterStyle: "half_pin",
-      bottom: inches(1 / 2),
-    });
+    expect(question?.apply(design, "half_pin")).toEqual(design);
+    expect(question?.initial(design)).toBe("half_pin");
   });
 
   it("reports boards of different thickness at the joint question for a mitered joint", () => {

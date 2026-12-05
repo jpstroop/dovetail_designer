@@ -4,8 +4,9 @@ import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
 import type { Evaluation } from "../../core/evaluate";
 import type { Units } from "../../core/units/length";
-import { plainMessage } from "../problem";
+import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
+import { ControlSection } from "./ControlSection";
 import { JointControls } from "./JointControls";
 import { LayoutControls } from "./LayoutControls";
 import { NumberField } from "./NumberField";
@@ -20,6 +21,10 @@ const UNIT_CHOICES: ReadonlyArray<Segment<Units>> = [
   { value: "in", label: "Inches" },
   { value: "mm", label: "Millimeters" },
 ];
+
+const SIZE_FIELDS: ReadonlyArray<string> = ["width", "slope", "proud", "chamfer"];
+
+const BOARD_FIELDS: ReadonlyArray<string> = ["tail_board", "pin_board"];
 
 type Role = "tail" | "pin";
 
@@ -76,9 +81,9 @@ function BoardFields({
 }
 
 /**
- * Every field of the design, applied as it changes: units, sizes, boards, joint and layout. The
- * proud and chamfer are left out for a mitered half-blind joint, where nothing stands proud. A
- * problem shows beside the field it names, or above the controls when it names none.
+ * Every field of the design, applied as it changes, in panels that open and close: joint, size,
+ * boards and layout. The proud and chamfer are left out for a mitered half-blind joint, where
+ * nothing stands proud. A problem shows beside the field it names, opening its panel.
  */
 export function ControlsPanel({
   design,
@@ -92,19 +97,16 @@ export function ControlsPanel({
   readonly onChange: (design: Design) => void;
 }): JSX.Element {
   const { units } = design;
-  const general = evaluation.kind === "failed" && evaluation.field === undefined;
   const proud = design.proud ?? suggestions.proud;
   return (
-    <aside className="panel controls" aria-label="Controls">
-      {general && (
-        <p className="problem general" role="alert">
-          {plainMessage(evaluation)}
-        </p>
-      )}
-      <section className="group" aria-labelledby="size-heading">
-        <h2 id="size-heading" className="heading">
-          Size
-        </h2>
+    <aside className="controls" aria-label="Controls">
+      <JointControls
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+      />
+      <ControlSection id="size" title="Size" failing={failsWithin(evaluation, SIZE_FIELDS)}>
         <Segmented
           label="Units"
           options={UNIT_CHOICES}
@@ -127,13 +129,7 @@ export function ControlsPanel({
           id="slope"
           label="Slope"
           scale={slopeScale(SLIDERS.slope)}
-          value={design.slope}
-          optional={{
-            suggestion: suggestions.slope,
-            onReset: () => {
-              onChange({ ...design, slope: undefined });
-            },
-          }}
+          value={design.slope ?? suggestions.slope}
           onChange={(slope) => {
             onChange({ ...design, slope });
           }}
@@ -144,13 +140,7 @@ export function ControlsPanel({
             id="proud"
             label="Proud"
             scale={lengthScale(units, SLIDERS.proud)}
-            value={design.proud}
-            optional={{
-              suggestion: suggestions.proud,
-              onReset: () => {
-                onChange({ ...design, proud: undefined });
-              },
-            }}
+            value={proud}
             onChange={(value) => {
               onChange({ ...design, proud: value });
             }}
@@ -176,11 +166,8 @@ export function ControlsPanel({
               problem={problemAt(evaluation, "chamfer")}
             />
           )}
-      </section>
-      <section className="group" aria-labelledby="boards-heading">
-        <h2 id="boards-heading" className="heading">
-          Boards
-        </h2>
+      </ControlSection>
+      <ControlSection id="boards" title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
         <BoardFields
           role="tail"
           design={design}
@@ -197,13 +184,7 @@ export function ControlsPanel({
           evaluation={evaluation}
           onChange={onChange}
         />
-      </section>
-      <JointControls
-        design={design}
-        suggestions={suggestions}
-        evaluation={evaluation}
-        onChange={onChange}
-      />
+      </ControlSection>
       <LayoutControls
         design={design}
         suggestions={suggestions}

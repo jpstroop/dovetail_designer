@@ -14,6 +14,7 @@ import { printTitle } from "./export/download";
 import { FileActions } from "./export/FileActions";
 import { PrintTemplate } from "./export/PrintTemplate";
 import { Help } from "./help/Help";
+import { generalProblem } from "./problem";
 import { designerReducer } from "./state/designer";
 import { initialState } from "./state/designer";
 import { loadDesign } from "./state/designStorage";
@@ -52,6 +53,7 @@ export function App(): JSX.Element {
     [fitted, marking],
   );
   const works = evaluation.kind === "fitted";
+  const problem = generalProblem(evaluation);
 
   useEffect(() => {
     saveDesign(window.localStorage, json);
@@ -110,16 +112,18 @@ export function App(): JSX.Element {
       </header>
       <div className="workspace">
         <main className={works ? "views" : "views stale"}>
-          {!works && (
-            <p className="stale-note">
-              This design doesn’t work yet, so the views show the last one that did.
-            </p>
-          )}
           {fitted === undefined || figure === undefined ? (
-            <p className="panel empty">Nothing to show until the design works.</p>
+            <div className="panel empty">
+              <p>Nothing to show until the design works.</p>
+              {problem !== undefined && (
+                <p className="problem" role="alert">
+                  {problem}
+                </p>
+              )}
+            </div>
           ) : (
             <>
-              <CornerView corner={fitted.corner} />
+              <CornerView corner={fitted.corner} problem={problem} />
               <LayoutDrawing
                 figure={figure}
                 onMarking={(next) => {

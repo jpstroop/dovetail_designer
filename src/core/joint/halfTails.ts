@@ -12,7 +12,7 @@ const BOTH: HalfTails = { bottom: true, top: true };
 
 /**
  * The edges of a joint that end in a half tail: the mitered edges of a half-tail mitered joint,
- * and both edges of a half-tail mitered half-blind joint.
+ * and both edges of a mitered half-blind joint.
  */
 export function halfTails(joint: Joint): HalfTails {
   switch (joint.type) {
@@ -23,7 +23,7 @@ export function halfTails(joint: Joint): HalfTails {
       if (miterStyleOf(joint) !== "half_tail") return NONE;
       return { bottom: joint.bottom !== undefined, top: joint.top !== undefined };
     case "mitered_half_blind":
-      return miterStyleOf(joint) === "half_tail" ? BOTH : NONE;
+      return BOTH;
   }
 }
 

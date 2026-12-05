@@ -94,24 +94,10 @@ describe("writeDocument", () => {
     expect(writeDocument(halfPin)["joint"]).toEqual({ type: "mitered", top: "1/2" });
   });
 
-  it("writes a mitered half-blind joint's style only when it isn't the default half tail", () => {
+  it("writes a mitered half-blind joint as its type alone", () => {
     const design = newDesign(152.4, "in");
     expect(writeDocument({ ...design, joint: { type: "mitered_half_blind" } })["joint"]).toEqual({
       type: "mitered_half_blind",
-    });
-    const halfTail: Design = {
-      ...design,
-      joint: { type: "mitered_half_blind", miterStyle: "half_tail" },
-    };
-    expect(writeDocument(halfTail)["joint"]).toEqual({ type: "mitered_half_blind" });
-    const halfPin: Design = {
-      ...design,
-      joint: { type: "mitered_half_blind", miterStyle: "half_pin", bottom: 19.05 },
-    };
-    expect(writeDocument(halfPin)["joint"]).toEqual({
-      type: "mitered_half_blind",
-      bottom: "3/4",
-      miter_style: "half_pin",
     });
   });
 
@@ -119,7 +105,7 @@ describe("writeDocument", () => {
     const design: Design = {
       ...newDesign(127, "in"),
       tailBoard: { thickness: 12.7 },
-      joint: { type: "mitered_half_blind", miterStyle: "half_pin", top: 12.7, bottom: 6.35 },
+      joint: { type: "mitered_half_blind" },
       layout: { type: "london" },
     };
     expect(parseDocument(serializeDocument(design))).toEqual({

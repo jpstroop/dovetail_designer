@@ -29,10 +29,13 @@ describe("ControlsPanel", () => {
     expect(last()?.units).toBe("mm");
     type("Width", "200");
     expect(last()?.width).toBe(200);
+    expect(screen.getByRole("textbox", { name: "Slope" })).toHaveProperty("value", "1:7");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Proud" }).value).toBe("0 mm");
+    expect(screen.queryByRole("button", { name: "Use the suggested slope" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use the suggested proud" })).toBeNull();
     type("Slope", "1:6");
     expect(last()?.slope).toBe(6);
-    fireEvent.click(screen.getByRole("button", { name: "Use the suggested slope" }));
-    expect(last()?.slope).toBeUndefined();
+    expect(screen.queryByRole("button", { name: "Use the suggested slope" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Chamfer" })).toBeNull();
     type("Proud", "2");
     expect(last()?.proud).toBe(2);
@@ -40,8 +43,7 @@ describe("ControlsPanel", () => {
     expect(last()?.chamfer).toBe(0.5);
     fireEvent.click(screen.getByRole("button", { name: "Use the suggested chamfer" }));
     expect(last()?.chamfer).toBeUndefined();
-    fireEvent.click(screen.getByRole("button", { name: "Use the suggested proud" }));
-    expect(last()?.proud).toBeUndefined();
+    expect(screen.queryByRole("button", { name: "Use the suggested proud" })).toBeNull();
   });
 
   it("covers both boards", () => {
@@ -88,13 +90,40 @@ describe("ControlsPanel", () => {
     expect(screen.getByText(/^A mitered joint needs both boards the same thickness/)).toBeTruthy();
   });
 
-  it("shows a problem beside its field, and one without a field above the controls", () => {
+  it("shows a problem beside its field, and leaves one without a field to the views", () => {
     setUp();
     type("Width", "0");
-    expect(screen.getByText("Must be greater than zero")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Must be greater than zero");
     type("Width", "1/4");
-    const general = screen.getAllByRole("alert")[0];
-    expect(general?.className).toBe("problem general");
-    expect(general?.textContent).toMatch(/^Pin/);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("puts each section in a panel that starts expanded and toggles", () => {
+    setUp();
+    for (const name of ["Size", "Boards", "Joint", "Layout"]) {
+      expect(screen.getByRole("region", { name })).toBeTruthy();
+      expect(screen.getByRole("button", { name }).getAttribute("aria-expanded")).toBe("true");
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Boards" }));
+    expect(screen.getByRole("button", { name: "Boards" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    expect(screen.queryByRole("textbox", { name: "Tail board thickness" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Width" })).toBeTruthy();
+  });
+
+  it("opens a collapsed section when the design fails on a field inside it", () => {
+    const start = newDesign(inches(6), "in");
+    setUp({
+      ...start,
+      tailBoard: { ...start.tailBoard, thickness: inches(3 / 4) },
+      pinBoard: { ...start.pinBoard, thickness: inches(5 / 8) },
+    });
+    const boards = screen.getByRole("button", { name: "Boards" });
+    fireEvent.click(boards);
+    expect(boards.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
+    expect(boards.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(/^A mitered joint needs both boards the same thickness/)).toBeTruthy();
   });
 });

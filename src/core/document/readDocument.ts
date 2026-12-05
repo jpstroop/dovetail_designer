@@ -51,7 +51,7 @@ const JOINT_KEYS: Readonly<Record<JointType, ReadonlyArray<string>>> = {
   through: ["type"],
   half_blind: ["type", "lap"],
   mitered: ["type", "top", "bottom", "miter_style"],
-  mitered_half_blind: ["type", "miter_style", "top", "bottom"],
+  mitered_half_blind: ["type"],
 };
 const SPACED_KEYS = ["type", "tails", "end_pins", "end_pin_width"];
 const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
@@ -154,11 +154,11 @@ function readJoint(root: Place, length: Parse<number>): Joint {
   onlyKnown(place, JOINT_KEYS[type]);
   switch (type) {
     case "through":
+    case "mitered_half_blind":
       return { type };
     case "half_blind":
       return { type, lap: required(place, "lap", length) };
     case "mitered":
-    case "mitered_half_blind":
       return {
         type,
         top: read(place, "top", length),

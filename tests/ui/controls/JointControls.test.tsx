@@ -24,7 +24,7 @@ describe("JointControls", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Lap" }), { target: { value: "1/4" } });
     expect(last()?.joint).toEqual({ type: "half_blind", lap: inches(1 / 4) });
     fireEvent.change(screen.getByRole("textbox", { name: "Lap" }), { target: { value: "1" } });
-    expect(screen.getByRole("alert").textContent).toMatch(/must be thinner than the pin board/);
+    expect(last()?.joint).toEqual({ type: "half_blind", lap: inches(1) });
   });
 
   it("turns each miter on and off and sizes it", () => {
@@ -69,47 +69,15 @@ describe("JointControls", () => {
     });
   });
 
-  it("makes a mitered half-blind joint with half tails, or half pins and miter bands", () => {
+  it("makes a mitered half-blind joint with no miter style or miter widths", () => {
     const last = setUp();
     fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
     expect(last()?.joint).toEqual({ type: "mitered_half_blind" });
-    expect(screen.getByRole("radio", { name: "Half-tail" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
+    expect(screen.queryByRole("radiogroup", { name: "Miter style" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Half-pin" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Top miter" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Bottom miter" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Miter the top corner" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Half-pin" }));
-    expect(last()?.joint).toEqual({ type: "mitered_half_blind", miterStyle: "half_pin" });
-    const top = screen.getByRole("textbox", { name: "Top miter" });
-    expect(top).toHaveProperty("value", "3⁄4″");
-    fireEvent.change(top, { target: { value: "1/2" } });
-    expect(last()?.joint).toEqual({
-      type: "mitered_half_blind",
-      miterStyle: "half_pin",
-      top: inches(1 / 2),
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Use the suggested top miter" }));
-    expect(last()?.joint).toEqual({
-      type: "mitered_half_blind",
-      miterStyle: "half_pin",
-      top: undefined,
-    });
-    fireEvent.change(screen.getByRole("textbox", { name: "Bottom miter" }), {
-      target: { value: "1/4" },
-    });
-    fireEvent.click(screen.getByRole("radio", { name: "Half-tail" }));
-    expect(last()?.joint).toEqual({ type: "mitered_half_blind", miterStyle: undefined });
-  });
-
-  it("shows a mitered half-blind joint's band problem beside the band", () => {
-    const last = setUp();
-    fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Half-pin" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Bottom miter" }), {
-      target: { value: "0" },
-    });
-    expect(last()?.joint).toMatchObject({ bottom: 0 });
-    expect(screen.getByRole("alert").textContent).toBe("Must be greater than zero");
   });
 
   it("keeps a custom layout's weights in step with its half tails", () => {
@@ -124,6 +92,10 @@ describe("JointControls", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Half-pin" }));
     expect(last()?.layout).toMatchObject({ tailWeights: [2] });
     fireEvent.click(screen.getByRole("radio", { name: "Through" }));
+    expect(last()?.layout).toMatchObject({ tailWeights: [2] });
+    fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
+    expect(last()?.layout).toMatchObject({ tailWeights: [1, 2, 1] });
+    fireEvent.click(screen.getByRole("radio", { name: "Half-blind" }));
     expect(last()?.layout).toMatchObject({ tailWeights: [2] });
   });
 });

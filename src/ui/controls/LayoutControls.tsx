@@ -7,8 +7,10 @@ import { halfTails } from "../../core/joint/halfTails";
 import type { EndPins } from "../../core/layout/layout";
 import type { LayoutType } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
+import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { CustomLayoutControls } from "./CustomLayoutControls";
+import { ControlSection } from "./ControlSection";
 import { NumberField } from "./NumberField";
 import type { Scale } from "./scales";
 import { countScale } from "./scales";
@@ -242,10 +244,7 @@ export function LayoutControls({
   const { layout } = design;
   const problem = problemAt(evaluation, "layout");
   return (
-    <section className="group" aria-labelledby="layout-heading">
-      <h2 id="layout-heading" className="heading">
-        Layout
-      </h2>
+    <ControlSection id="layout" title="Layout" failing={failsWithin(evaluation, ["layout"])}>
       <Segmented
         label="Layout type"
         options={LAYOUTS}
@@ -277,6 +276,6 @@ export function LayoutControls({
           {problem}
         </p>
       )}
-    </section>
+    </ControlSection>
   );
 }

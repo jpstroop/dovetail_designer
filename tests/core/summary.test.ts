@@ -50,18 +50,10 @@ describe("summarize", () => {
     );
   });
 
-  it("describes a mitered half-blind joint by its edges", () => {
+  it("describes a mitered half-blind joint by its half tails", () => {
     const halfTail = summary(makeDesign({ joint: { type: "mitered_half_blind" } }));
     expect(halfTail.lines[0]).toBe(
       "Mitered half-blind dovetail (half tails at the edges), 1:7 slope (8.1°), 6″ wide",
-    );
-    const halfPin = summary(
-      makeDesign({
-        joint: { type: "mitered_half_blind", miterStyle: "half_pin", bottom: inches(0.5) },
-      }),
-    );
-    expect(halfPin.lines[0]).toContain(
-      "Mitered half-blind dovetail (miters: bottom 1⁄2″, top 3⁄4″)",
     );
   });
 

@@ -58,13 +58,6 @@ describe("suggestions", () => {
     expect(bottomOnly.miterTop).toBeCloseTo(inches(0.25), 9);
   });
 
-  it("suggests a half-pin mitered half-blind joint's bands the same way", () => {
-    const joint: Joint = { type: "mitered_half_blind", miterStyle: "half_pin", top: inches(5) };
-    const result = suggestions(makeDesign({ joint }));
-    expect(result.miterBottom).toBeCloseTo(inches(0.25), 9);
-    expect(result.miterTop).toBeCloseTo(inches(0.75), 9);
-  });
-
   it("makes a board's thickness follow the other's when the joint has a miter", () => {
     const tailSet: Design = {
       ...makeDesign({ joint: { type: "mitered_half_blind" }, tailThickness: 0.5 }),

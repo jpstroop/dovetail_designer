@@ -38,6 +38,15 @@ describe("CornerView", () => {
     expect(scene.dispose).toHaveBeenCalled();
   });
 
+  it("shows a problem with the design across the top of the view", () => {
+    const { rerender } = render(
+      <CornerView corner={corner} problem="Pins leave no room" createScene={() => undefined} />,
+    );
+    expect(screen.getByRole("alert").textContent).toBe("Pins leave no room");
+    rerender(<CornerView corner={corner} problem={undefined} createScene={() => undefined} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("says so when the browser has no WebGL", () => {
     render(<CornerView corner={corner} createScene={() => undefined} />);
     expect(screen.getByText(/needs WebGL/)).toBeTruthy();

@@ -353,36 +353,20 @@ describe("boardBuffers", () => {
   });
 
   describe.each<[string, Design]>([
-    ["half-tail", makeDesign({ joint: { type: "mitered_half_blind" } })],
+    ["default", makeDesign({ joint: { type: "mitered_half_blind" } })],
     [
-      "half-tail, London at 1:8, pins to a point",
+      "London at 1:8, pins to a point",
       {
         ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
         slope: 8,
       },
     ],
     [
-      "half-tail, graduated",
+      "graduated",
       makeDesign({
         joint: { type: "mitered_half_blind" },
         layout: { type: "graduated", tails: 3 },
       }),
-    ],
-    ["half-pin", makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin" } })],
-    [
-      "half-pin, London at 1:8, with bands set",
-      {
-        ...makeDesign({
-          joint: {
-            type: "mitered_half_blind",
-            miterStyle: "half_pin",
-            bottom: inches(1 / 2),
-            top: inches(1),
-          },
-          layout: { type: "london" },
-        }),
-        slope: 8,
-      },
     ],
   ])("a %s mitered half-blind corner", (_, design) => {
     const { corner } = fittedOf(design);

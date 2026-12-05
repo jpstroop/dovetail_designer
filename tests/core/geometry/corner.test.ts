@@ -115,11 +115,7 @@ const JOINTS: ReadonlyArray<Joint> = [
   halfTailJoint(),
 ];
 
-const MITERED_HALF_BLIND: ReadonlyArray<Joint> = [
-  { type: "mitered_half_blind" },
-  { type: "mitered_half_blind", miterStyle: "half_pin" },
-  { type: "mitered_half_blind", miterStyle: "half_pin", bottom: inches(0.5), top: inches(1) },
-];
+const MITERED_HALF_BLIND: ReadonlyArray<Joint> = [{ type: "mitered_half_blind" }];
 
 function wedges(board: CornerBoard): ReadonlyArray<Wedge> {
   return board.solids.flatMap((solid) => (solid.kind === "wedge" ? [solid] : []));
@@ -279,16 +275,6 @@ describe("buildCorner", () => {
     for (const { ridge } of pins) {
       expect(ridge[0][2]).toBeCloseTo(ridge[1][2], 9);
     }
-  });
-
-  it("splits a half-pin mitered half-blind joint's bands diagonally between the boards", () => {
-    const design = makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin" } });
-    const corner = build(design);
-    const band = (inches(0.75) * inches(0.75) * inches(0.75)) / 2;
-    const tailMiters = corner.tailBoard.solids.filter(
-      (solid) => solid.kind === "prism" && solid.outline.length === 3,
-    );
-    expect(tailMiters.map(volume)).toEqual([expect.closeTo(band, 6), expect.closeTo(band, 6)]);
   });
 
   it("colors the boards by species", () => {

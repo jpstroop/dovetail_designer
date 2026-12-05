@@ -7,7 +7,6 @@ import { halfTailCount } from "../joint/halfTails";
 import { halfTails } from "../joint/halfTails";
 import type { Joint } from "../joint/joint";
 import { hasMiter } from "../joint/joint";
-import { miterStyleOf } from "../joint/joint";
 import { jointFrame } from "../joint/jointFrame";
 import type { Layout } from "../layout/layout";
 import { formatLength } from "../units/length";
@@ -44,6 +43,7 @@ function checkBoard(board: Board, field: string): void {
 function checkJoint(joint: Joint): void {
   switch (joint.type) {
     case "through":
+    case "mitered_half_blind":
       return;
     case "half_blind":
       positive(joint.lap, "joint.lap");
@@ -51,20 +51,6 @@ function checkJoint(joint: Joint): void {
     case "mitered":
       if (joint.top === undefined && joint.bottom === undefined) {
         throw new DesignError("a mitered joint needs a top miter, a bottom miter or both", "joint");
-      }
-      positive(joint.top, "joint.top");
-      positive(joint.bottom, "joint.bottom");
-      return;
-    case "mitered_half_blind":
-      if (miterStyleOf(joint) === "half_tail") {
-        for (const edge of ["top", "bottom"] as const) {
-          if (joint[edge] !== undefined) {
-            throw new DesignError(
-              "only a half-pin miter has a width; a half tail runs to the edge",
-              `joint.${edge}`,
-            );
-          }
-        }
       }
       positive(joint.top, "joint.top");
       positive(joint.bottom, "joint.bottom");
@@ -121,8 +107,7 @@ function checkLayout(layout: Layout, ends: HalfTails): void {
 
 /**
  * Checks each of a design's fields on its own: lengths in range, whole numbers whole, species
- * known, miter widths only where a miter style has them, and a custom layout's lists the right
- * lengths for its joint's half tails. Throws a {@link DesignError} naming the first field at fault.
+ * known, and a custom layout's lists the right lengths for its joint's half tails. Throws a {@link DesignError} naming the first field at fault.
  */
 export function checkFields(design: Design): void {
   positive(design.width, "width");

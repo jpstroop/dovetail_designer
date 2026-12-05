@@ -83,15 +83,6 @@ describe("fitJoint", () => {
     );
   });
 
-  it("fits a half-pin mitered half-blind joint between its bands, with square end pins", () => {
-    const { frame, layout } = fitted(
-      makeDesign({ joint: { type: "mitered_half_blind", miterStyle: "half_pin" } }),
-    );
-    expect(frame.spanStart).toBeCloseTo(inches(0.75), 9);
-    expect(layout.pins[0]).toMatchObject({ low: frame.spanStart, straightLow: true });
-    expect(layout.pins.at(-1)).toMatchObject({ high: frame.spanEnd, straightHigh: true });
-  });
-
   it.each<[string, Joint]>([
     ["through", { type: "through" }],
     ["half-blind", { type: "half_blind", lap: inches(3 / 16) }],
@@ -100,7 +91,6 @@ describe("fitJoint", () => {
     ["top half-tail mitered", halfTailJoint(true, false)],
     ["bottom half-tail mitered", halfTailJoint(false, true)],
     ["half-tail mitered half-blind", { type: "mitered_half_blind" }],
-    ["half-pin mitered half-blind", { type: "mitered_half_blind", miterStyle: "half_pin" }],
   ])("fits the default London layout in a %s joint", (_, joint) => {
     const design: Design = {
       ...newDesign(inches(6), "in"),
