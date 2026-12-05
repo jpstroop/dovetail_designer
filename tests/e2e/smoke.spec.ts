@@ -218,6 +218,33 @@ test("hides each board and shows it again", async ({ page }) => {
   }
 });
 
+test("turns the corner and resets the view, leaving the boards apart", async ({ page }) => {
+  const canvas = page.getByLabel(/^The corner in 3D/);
+  await expect(canvas).toBeVisible();
+  await page.getByRole("button", { name: "Take apart" }).click();
+  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
+  let apart = await canvas.screenshot();
+  await expect
+    .poll(async () => {
+      const shot = await canvas.screenshot();
+      const still = shot.equals(apart);
+      apart = shot;
+      return still;
+    })
+    .toBe(true);
+  const box = await canvas.boundingBox();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 150, y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await canvas.screenshot()).equals(apart)).toBe(false);
+  await page.getByRole("button", { name: "Reset view" }).click();
+  await expect.poll(async () => (await canvas.screenshot()).equals(apart)).toBe(true);
+  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
+});
+
 test("keeps the 3D view's buttons on one row beside its heading", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const view = page.getByRole("region", { name: "3D view" });
@@ -227,6 +254,7 @@ test("keeps the 3D view's buttons on one row beside its heading", async ({ page 
       view.getByRole("button", { name: "Hide pin board" }),
       view.getByRole("button", { name: "Hide tail board" }),
       view.getByRole("button", { name: "Take apart" }),
+      view.getByRole("button", { name: "Reset view" }),
     ].map(async (item) => {
       const box = await item.boundingBox();
       return (box?.y ?? 0) + (box?.height ?? 0) / 2;

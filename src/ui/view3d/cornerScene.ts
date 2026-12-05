@@ -9,6 +9,7 @@ import { LineSegments } from "three";
 import { Mesh } from "three";
 import { MeshStandardMaterial } from "three";
 import { PerspectiveCamera } from "three";
+import { Quaternion } from "three";
 import { Scene } from "three";
 import { Sphere } from "three";
 import { Vector3 } from "three";
@@ -29,6 +30,8 @@ export interface CornerScene {
   readonly setApart: (apart: boolean) => void;
   /** Hides a board, or shows it again; a hidden board stays hidden when a new corner is shown. */
   readonly setHidden: (board: BoardName, hidden: boolean) => void;
+  /** Turns, moves and zooms the camera back to where it starts for the corner shown. */
+  readonly resetView: () => void;
   /** Frees the renderer and everything it drew. */
   readonly dispose: () => void;
 }
@@ -41,9 +44,36 @@ const FIELD_OF_VIEW = 35;
 const ANIMATION_MS = 450;
 const EYE = new Vector3(-1, -1, 0.9).normalize();
 const MARGIN = 1.15;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function ease(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+}
+
+interface Animation {
+  readonly run: (apply: (t: number) => void) => void;
+  readonly cancel: () => void;
+}
+
+function animation(render: () => void): Animation {
+  let frame = 0;
+  const cancel = (): void => {
+    cancelAnimationFrame(frame);
+  };
+  return {
+    run: (apply) => {
+      cancel();
+      const start = performance.now();
+      const step = (now: number): void => {
+        const t = Math.min((now - start) / ANIMATION_MS, 1);
+        apply(t);
+        render();
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    },
+    cancel,
+  };
 }
 
 interface Disposable {
@@ -103,7 +133,6 @@ export const createCornerScene: SceneFactory = (canvas) => {
   const controls = new OrbitControls(camera, canvas);
   const explode = new Vector3();
   let progress = 0;
-  let frame = 0;
   let radius = 0;
 
   const render = (): void => {
@@ -112,6 +141,12 @@ export const createCornerScene: SceneFactory = (canvas) => {
     renderer.render(scene, camera);
   };
   controls.addEventListener("change", render);
+  const apartMotion = animation(render);
+  const cameraMotion = animation(render);
+  const stopCamera = (): void => {
+    cameraMotion.cancel();
+  };
+  controls.addEventListener("start", stopCamera);
 
   const resize = (): void => {
     const width = Math.max(canvas.clientWidth, 1);
@@ -124,24 +159,40 @@ export const createCornerScene: SceneFactory = (canvas) => {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 
-  const frameCorner = (): void => {
-    const box = new Box3().setFromObject(pin).union(new Box3().setFromObject(tail));
-    const other = explode.clone().multiplyScalar(1 - 2 * ease(progress));
-    const moved = new Box3().setFromObject(tail).translate(other);
-    const sphere = box.union(moved).getBoundingSphere(new Sphere());
-    const direction =
-      radius === 0 ? EYE.clone() : camera.position.clone().sub(controls.target).normalize();
-    const distance =
-      radius === 0
-        ? (sphere.radius * MARGIN) / Math.sin((FIELD_OF_VIEW * Math.PI) / 360)
-        : (camera.position.distanceTo(controls.target) * sphere.radius) / radius;
-    radius = sphere.radius;
-    controls.target.copy(sphere.center);
-    camera.position.copy(sphere.center).add(direction.multiplyScalar(distance));
+  const look = (target: Vector3, position: Vector3): void => {
+    const distance = position.distanceTo(target);
+    controls.target.copy(target);
+    camera.position.copy(position);
     camera.near = distance / 100;
     camera.far = distance * 100;
     camera.updateProjectionMatrix();
     controls.update();
+  };
+
+  const bounds = (): Sphere => {
+    const box = new Box3().setFromObject(pin).union(new Box3().setFromObject(tail));
+    const other = explode.clone().multiplyScalar(1 - 2 * ease(progress));
+    const moved = new Box3().setFromObject(tail).translate(other);
+    return box.union(moved).getBoundingSphere(new Sphere());
+  };
+
+  const home = (sphere: Sphere): Vector3 =>
+    EYE.clone()
+      .multiplyScalar((sphere.radius * MARGIN) / Math.sin((FIELD_OF_VIEW * Math.PI) / 360))
+      .add(sphere.center);
+
+  const frameCorner = (): void => {
+    const sphere = bounds();
+    const position =
+      radius === 0
+        ? home(sphere)
+        : camera.position
+            .clone()
+            .sub(controls.target)
+            .multiplyScalar(sphere.radius / radius)
+            .add(sphere.center);
+    radius = sphere.radius;
+    look(sphere.center, position);
   };
 
   const place = (): void => {
@@ -158,27 +209,54 @@ export const createCornerScene: SceneFactory = (canvas) => {
       render();
     },
     setApart: (apart) => {
-      cancelAnimationFrame(frame);
       const target = apart ? 1 : 0;
       const from = progress;
-      const start = performance.now();
-      const step = (now: number): void => {
-        const t = Math.min((now - start) / ANIMATION_MS, 1);
+      apartMotion.run((t) => {
         progress = from + (target - from) * t;
         place();
-        render();
-        if (t < 1) frame = requestAnimationFrame(step);
-      };
-      frame = requestAnimationFrame(step);
+      });
     },
     setHidden: (board, hidden) => {
       (board === "pin" ? pin : tail).visible = !hidden;
       render();
     },
+    resetView: () => {
+      const sphere = bounds();
+      const target = sphere.center;
+      const position = home(sphere);
+      radius = sphere.radius;
+      if (window.matchMedia(REDUCED_MOTION).matches) {
+        stopCamera();
+        look(target, position);
+        render();
+        return;
+      }
+      const fromTarget = controls.target.clone();
+      const offset = camera.position.clone().sub(fromTarget);
+      const fromDistance = offset.length();
+      const toDistance = position.distanceTo(target);
+      const fromDirection = offset.normalize();
+      const turn = new Quaternion().setFromUnitVectors(fromDirection, EYE);
+      cameraMotion.run((t) => {
+        if (t === 1) {
+          look(target, position);
+          return;
+        }
+        const k = ease(t);
+        const center = fromTarget.clone().lerp(target, k);
+        const toward = fromDirection
+          .clone()
+          .applyQuaternion(new Quaternion().slerp(turn, k))
+          .multiplyScalar(fromDistance + (toDistance - fromDistance) * k);
+        look(center, toward.add(center));
+      });
+    },
     dispose: () => {
-      cancelAnimationFrame(frame);
+      apartMotion.cancel();
+      stopCamera();
       observer.disconnect();
       controls.removeEventListener("change", render);
+      controls.removeEventListener("start", stopCamera);
       controls.dispose();
       clear(tailBoard);
       clear(pinBoard);

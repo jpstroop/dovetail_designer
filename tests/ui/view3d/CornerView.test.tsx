@@ -18,6 +18,7 @@ function fakeScene() {
     show: vi.fn(),
     setApart: vi.fn(),
     setHidden: vi.fn(),
+    resetView: vi.fn(),
     dispose: vi.fn(),
   } satisfies CornerScene;
 }
@@ -79,6 +80,23 @@ describe("CornerView", () => {
     expect(scene.setHidden).toHaveBeenLastCalledWith("tail", false);
   });
 
+  it("resets the camera without touching the boards", () => {
+    const scene = fakeScene();
+    render(<CornerView corner={corner} createScene={() => scene} />);
+    fireEvent.click(screen.getByRole("button", { name: "Take apart" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide pin board" }));
+    scene.setApart.mockClear();
+    scene.setHidden.mockClear();
+    scene.show.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+    expect(scene.resetView).toHaveBeenCalledTimes(1);
+    expect(scene.setApart).not.toHaveBeenCalled();
+    expect(scene.setHidden).not.toHaveBeenCalled();
+    expect(scene.show).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Put together" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show pin board" })).toBeTruthy();
+  });
+
   it("shows a problem with the design across the top of the view", () => {
     const { rerender } = render(
       <CornerView corner={corner} problem="Pins leave no room" createScene={() => undefined} />,
@@ -91,7 +109,7 @@ describe("CornerView", () => {
   it("says so when the browser has no WebGL", () => {
     render(<CornerView corner={corner} createScene={() => undefined} />);
     expect(screen.getByText(/needs WebGL/)).toBeTruthy();
-    for (const name of ["Take apart", "Hide pin board", "Hide tail board"]) {
+    for (const name of ["Take apart", "Hide pin board", "Hide tail board", "Reset view"]) {
       expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
     }
   });

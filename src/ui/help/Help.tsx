@@ -84,7 +84,8 @@ export function Help(): JSX.Element {
           <ul>
             <li>
               Drag the 3D view to turn the corner, and scroll to zoom. Take apart separates it, and
-              Hide pin board or Hide tail board shows the other board alone.
+              Hide pin board or Hide tail board shows the other board alone. Reset view turns the
+              corner back to where it started.
             </li>
             <li>
               The layout is the tail board’s outside face with the pin board’s end grain beside it,
