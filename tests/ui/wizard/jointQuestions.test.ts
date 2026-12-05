@@ -134,9 +134,12 @@ describe("the joint questions", () => {
   });
 
   it("turns a layout into an even one when the joint becomes secret mitered", () => {
-    const london: Design = { ...newDesign(inches(6), "in"), layout: { type: "london", tails: 3 } };
+    const graduated: Design = {
+      ...newDesign(inches(6), "in"),
+      layout: { type: "graduated", tails: 3 },
+    };
     const question = JOINT_QUESTIONS.find((item) => item.id === "joint-type");
-    expect(question?.apply(london, "secret_mitered").layout).toEqual({ type: "even", tails: 3 });
+    expect(question?.apply(graduated, "secret_mitered").layout).toEqual({ type: "even", tails: 3 });
   });
 
   it("offers a third of the board for the secret mitered lap", () => {

@@ -26,7 +26,7 @@ const INCH_DESIGN = {
   tail_board: { thickness: "1/2", species: "maple" },
   pin_board: { thickness: 0.75 },
   joint: { type: "half_blind", lap: "3/16" },
-  layout: { type: "london", tails: 3, pin_width: "1/8" },
+  layout: { type: "even", tails: 3, pin_width: "1/8" },
 };
 
 describe("parseDocument", () => {
@@ -39,7 +39,7 @@ describe("parseDocument", () => {
     expect(design.pinBoard.thickness).toBeCloseTo(19.05, 9);
     expect(rounded(design.joint)).toEqual({ type: "half_blind", lap: 4.7625 });
     expect(rounded(design.layout)).toEqual({
-      type: "london",
+      type: "even",
       tails: 3,
       endPins: undefined,
       endPinWidth: undefined,
@@ -118,13 +118,14 @@ describe("parseDocument", () => {
         pin_width_min: 5,
         pin_width_max: 9,
         variation: 0.2,
+        end_pins: "custom",
         end_pin_width: 6,
       },
     });
     expect(random.layout).toEqual({
       type: "random",
       tails: undefined,
-      endPins: undefined,
+      endPins: "custom",
       endPinWidth: 6,
       seed: 4,
       pinWidthMin: 5,
@@ -290,8 +291,8 @@ describe("parseDocument", () => {
     ],
     [
       "an unknown layout type",
-      { width: "6", layout: { type: "dense" } },
-      /^layout.type: expected "even", "graduated", "london", "random" or "custom", got "dense"$/,
+      { width: "6", layout: { type: "london" } },
+      /^layout.type: expected "even", "graduated", "random" or "custom", got "london"$/,
     ],
     [
       "part of a tail",
@@ -309,9 +310,24 @@ describe("parseDocument", () => {
       /^layout.tails: must be a whole number of at least 1$/,
     ],
     [
-      "an unknown end pin rule",
-      { width: "6", layout: { type: "london", end_pins: "third" } },
-      /^layout.end_pins: expected "half" or "full", got "third"$/,
+      "an unknown end pin choice",
+      { width: "6", layout: { type: "even", end_pins: "third" } },
+      /^layout.end_pins: expected "half", "full" or "custom", got "third"$/,
+    ],
+    [
+      "custom end pins without a width",
+      { width: "6", layout: { type: "even", end_pins: "custom" } },
+      /^layout.end_pin_width: required when end_pins is "custom"$/,
+    ],
+    [
+      "an end pin width beside full end pins",
+      { width: "6", layout: { type: "graduated", end_pins: "full", end_pin_width: "1/4" } },
+      /^layout.end_pin_width: set only when end_pins is "custom"$/,
+    ],
+    [
+      "an end pin width without an end pin choice",
+      { width: "6", layout: { type: "random", end_pin_width: "1/4" } },
+      /^layout.end_pin_width: set only when end_pins is "custom"$/,
     ],
     [
       "a ratio as text",

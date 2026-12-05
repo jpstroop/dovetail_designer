@@ -52,7 +52,13 @@ function cramped(): DimensionPlan {
       width: 4.5,
       tailThickness: 0.375,
       pinThickness: 0.875,
-      layout: { type: "london", tails: 4, pinWidth: inches(0.25), endPinWidth: inches(0.375) },
+      layout: {
+        type: "even",
+        tails: 4,
+        pinWidth: inches(0.25),
+        endPins: "custom",
+        endPinWidth: inches(0.375),
+      },
       joint: { type: "half_blind", lap: inches(0.25) },
     }),
   );
@@ -194,13 +200,7 @@ describe("dimensionPlan", () => {
     expect(result.dimensions.at(-1)?.offset).toBeCloseTo(reach + fontSize * 2.2, 12);
     const roomy = plan(
       makeDesign({
-        layout: {
-          type: "even",
-          tails: 1,
-          pinWidth: inches(2),
-          endPins: "full",
-          endPinWidth: inches(2),
-        },
+        layout: { type: "even", tails: 1, pinWidth: inches(2), endPins: "full" },
       }),
     );
     const chain = Math.max(...atU(roomy, 0).map(({ offset }) => offset));
@@ -229,9 +229,15 @@ describe("dimensionPlan", () => {
     expect(result.notes.some(({ text }) => text.startsWith(CHAMFER_NOTE))).toBe(false);
   });
 
-  it.each([7, 8])("merges a pin's sides where it comes to a point, or nearly, at 1:%i", (slope) => {
+  it.each([
+    [7, 7 / 32],
+    [8, 3 / 16],
+  ])("merges a pin's sides where it comes to a point, or nearly, at 1:%i", (slope, width) => {
     const design: Design = {
-      ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
+      ...makeDesign({
+        joint: { type: "mitered_half_blind" },
+        layout: { type: "even", pinWidth: inches(width) },
+      }),
       slope,
     };
     const result = plan(design);

@@ -10,14 +10,14 @@ import { halfTails } from "../../core/joint/halfTails";
 import type { Joint } from "../../core/joint/joint";
 import { evenOnly } from "../../core/joint/joint";
 import type { CustomLayout } from "../../core/layout/layout";
+import type { EndPins } from "../../core/layout/layout";
 import type { EvenLayout } from "../../core/layout/layout";
 import type { GraduatedLayout } from "../../core/layout/layout";
 import type { Layout } from "../../core/layout/layout";
 import type { LayoutType } from "../../core/layout/layout";
-import type { LondonLayout } from "../../core/layout/layout";
 import type { RandomLayout } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
-import { defaultEndPins } from "../../core/layout/layoutDefaults";
+import { endPinsOf } from "../../core/layout/layoutDefaults";
 import { customTailWeights } from "../../core/layout/layoutPlan";
 import { formatLength } from "../../core/units/length";
 import { plainNumber } from "../../core/units/length";
@@ -31,25 +31,19 @@ import { choiceQuestion } from "./question";
 import { lengthQuestion } from "./question";
 import { numberQuestion } from "./question";
 
-type EndPinChoice = "half" | "full" | "exact";
 type TailSizes = "equal" | "weighted";
 
 const LAYOUTS: ReadonlyArray<Option<LayoutType>> = [
   { value: "even", label: "Even", detail: "equal tails and equal pins" },
   { value: "graduated", label: "Graduated", detail: "tails that shrink from bottom to top" },
-  {
-    value: "london",
-    label: "London",
-    detail: "pins as narrow as your narrowest chisel, between wide tails",
-  },
   { value: "random", label: "Random", detail: "random pins and tails, repeatable from a seed" },
   { value: "custom", label: "Custom", detail: "you give every pin’s width and each tail’s share" },
 ];
 
-const END_PINS: ReadonlyArray<Option<EndPinChoice>> = [
+const END_PINS: ReadonlyArray<Option<EndPins>> = [
   { value: "half", label: "Half", detail: "half the width of the other pins" },
   { value: "full", label: "Full", detail: "the same width as the other pins" },
-  { value: "exact", label: "Exact", detail: "a width you give" },
+  { value: "custom", label: "Custom", detail: "a width you give" },
 ];
 
 const TAIL_SIZES: ReadonlyArray<Option<TailSizes>> = [
@@ -78,15 +72,11 @@ function tailsQuestion(layout: SpacedLayout): Question {
   );
 }
 
-const PIN_WIDTH = "Pin width at the baseline, the pin’s wide end (half the pin board’s thickness)";
-const LONDON_PIN_WIDTH =
-  "Pin width at the baseline, the pin’s wide end (often your narrowest chisel’s width, plus " +
-  "any clearance)";
-
-function pinWidthQuestion(layout: EvenLayout | GraduatedLayout | LondonLayout): Question {
+function pinWidthQuestion(layout: EvenLayout | GraduatedLayout): Question {
   return lengthQuestion({
     id: "pin-width",
-    prompt: layout.type === "london" ? LONDON_PIN_WIDTH : PIN_WIDTH,
+    prompt: "Pin width at the baseline (half the pin board’s thickness suggested)",
+    hint: "Measured at the baseline, the pin’s wide side on the tail board’s face; often your chisel’s width.",
     offer: (design) => suggestions(design).pinWidth,
     get: () => undefined,
     set: (design, pinWidth) => withLayout(design, { ...layout, pinWidth }),
@@ -151,32 +141,28 @@ function randomQuestions(layout: RandomLayout): ReadonlyArray<Question> {
   ];
 }
 
-function halfEndPin(design: Design, layout: SpacedLayout): number {
-  const half = { ...layout, endPins: "half" as const, endPinWidth: undefined };
-  return suggestions(withLayout(design, half)).endPinWidth;
-}
-
 function endPinQuestions(layout: SpacedLayout): ReadonlyArray<Question> {
-  const usual = defaultEndPins(layout.type);
   const choice = choiceQuestion({
     id: "end-pins",
     prompt: "End pins, at the top and bottom edges",
     options: END_PINS,
-    get: () => usual,
-    set: (design, picked: EndPinChoice) => {
-      if (picked === "exact") {
-        return withLayout(design, { ...layout, endPinWidth: halfEndPin(design, layout) });
+    get: () => endPinsOf(layout),
+    set: (design, endPins: EndPins) => {
+      if (endPins === "custom") {
+        const endPinWidth = suggestions(design).endPinWidth;
+        return withLayout(design, { ...layout, endPins, endPinWidth });
       }
-      return withLayout(design, { ...layout, endPins: picked === usual ? undefined : picked });
+      const rule = endPins === CONFIG.endPins ? undefined : endPins;
+      return withLayout(design, { ...layout, endPins: rule, endPinWidth: undefined });
     },
   });
-  if (layout.endPinWidth === undefined) return [choice];
+  if (layout.endPins !== "custom") return [choice];
   return [
     choice,
     lengthQuestion({
       id: "end-pin-width",
       prompt: "End pin width at the baseline",
-      offer: (design) => halfEndPin(design, layout),
+      offer: (design) => suggestions(design).endPinWidth,
       get: () => undefined,
       set: (design, endPinWidth) => withLayout(design, { ...layout, endPinWidth }),
       optional: false,
@@ -191,8 +177,6 @@ function spacedQuestions(layout: SpacedLayout, joint: Joint): ReadonlyArray<Ques
       return [tailsQuestion(layout), pinWidthQuestion(layout), ...ends];
     case "graduated":
       return [tailsQuestion(layout), pinWidthQuestion(layout), ratioQuestion(layout), ...ends];
-    case "london":
-      return [pinWidthQuestion(layout), tailsQuestion(layout), ...ends];
     case "random":
       return [tailsQuestion(layout), ...randomQuestions(layout), ...ends];
   }

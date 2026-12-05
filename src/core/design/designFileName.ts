@@ -12,7 +12,7 @@ function otherStyle(joint: Joint): ReadonlyArray<string> {
 }
 
 /**
- * A file name for a design, after its joint, layout and width: `half-blind-london-6in.json`, or
+ * A file name for a design, after its joint, layout and width: `half-blind-even-6in.json`, or
  * `mitered-half-tail-even-6in.json` for a mitered joint with half tails beside the miters.
  */
 export function designFileName(design: Design): string {

@@ -3,9 +3,7 @@ import type { HalfTails } from "../joint/halfTails";
 import type { MiterEdges } from "../joint/halfTails";
 import { halfTailCount } from "../joint/halfTails";
 import { roundHalfEven } from "../roundHalfEven";
-import type { Units } from "../units/length";
 import type { EndPins } from "./layout";
-import type { LayoutType } from "./layout";
 import type { RandomLayout } from "./layout";
 import type { SpacedLayout } from "./layout";
 
@@ -18,15 +16,8 @@ export interface LayoutDefaults {
   readonly tails: number;
   /** Half the pin board's thickness. */
   readonly pinWidth: number;
-  /**
-   * A London layout's interior pin width: the narrowest that leaves the smallest gap between the
-   * tails at the end of the tail board, rounded up to the next 1⁄32″ or 0.5 mm.
-   */
-  readonly londonPinWidth: number;
   /** How far each sloped side moves from the baseline to the end of the tail board, proud too. */
   readonly cutInset: number;
-  /** The design's units, for messages about these sizes. */
-  readonly units: Units;
   /** The edges that end in a half tail instead of an end pin. */
   readonly halfTails: HalfTails;
   /** Whether the tails end in a miter, so pins may come to a point at the outer corner. */
@@ -42,13 +33,11 @@ export interface PinRange {
 }
 
 /**
- * The smallest gap a layout of the given kind leaves between tails at the end of the tail board,
- * where each pin is sawn and chopped: 1⁄32″ for London, 1⁄16″ for the rest, and none when the
- * tails end in a miter, where pins may come to a point.
+ * The smallest gap a layout leaves between tails at the end of the tail board, where each pin is
+ * sawn and chopped: 1⁄64″, or none when the tails end in a miter, where pins may come to a point.
  */
-export function minGapOf(type: LayoutType, endMiter: boolean): number {
-  if (endMiter) return CONFIG.endMiterMinGap;
-  return type === "london" ? CONFIG.londonMinGap : CONFIG.minGap;
+export function minGapOf(endMiter: boolean): number {
+  return endMiter ? CONFIG.endMiterMinGap : CONFIG.minGap;
 }
 
 /**
@@ -62,7 +51,6 @@ export function layoutDefaults(
   span: number,
   pinThickness: number,
   cutInset: number,
-  units: Units,
   halfTails: HalfTails,
   endMiter: boolean,
   miterEdges: MiterEdges | undefined,
@@ -73,14 +61,10 @@ export function layoutDefaults(
     set === undefined
       ? span / CONFIG.tailSpacing - edges * CONFIG.halfTailShare
       : (span - edges * set) / CONFIG.tailSpacing;
-  const step = CONFIG.londonPinStep[units];
   return {
     tails: Math.max(1, roundHalfEven(room)),
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
-    londonPinWidth:
-      Math.ceil((minGapOf("london", endMiter) + 2 * cutInset) / step - CONFIG.sameLength) * step,
     cutInset,
-    units,
     halfTails,
     endMiter,
     miterEdges,
@@ -112,8 +96,6 @@ export function pinWidthOf(layout: SpacedLayout, defaults: LayoutDefaults): numb
     case "even":
     case "graduated":
       return layout.pinWidth ?? defaults.pinWidth;
-    case "london":
-      return layout.pinWidth ?? defaults.londonPinWidth;
     case "random": {
       const { low, high } = pinRange(layout, defaults);
       return (low + high) / 2;
@@ -121,19 +103,17 @@ export function pinWidthOf(layout: SpacedLayout, defaults: LayoutDefaults): numb
   }
 }
 
-/** The end pin rule a kind of layout gets when it doesn't say: full for London, half for the rest. */
-export function defaultEndPins(type: LayoutType): EndPins {
-  return type === "london" ? "full" : "half";
-}
-
-/** The end pin rule a layout gets. */
+/** The end pin choice a layout gets. */
 export function endPinsOf(layout: SpacedLayout): EndPins {
-  return layout.endPins ?? defaultEndPins(layout.type);
+  return layout.endPins ?? CONFIG.endPins;
 }
 
-/** The baseline width of a layout's end pins. */
+/**
+ * The baseline width of a layout's end pins: half or all of an interior pin, or the width given
+ * for custom end pins.
+ */
 export function endPinWidthOf(layout: SpacedLayout, defaults: LayoutDefaults): number {
-  if (layout.endPinWidth !== undefined) return layout.endPinWidth;
+  if (layout.endPins === "custom") return layout.endPinWidth;
   const full = pinWidthOf(layout, defaults);
   return endPinsOf(layout) === "half" ? full / 2 : full;
 }

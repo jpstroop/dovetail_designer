@@ -1,53 +1,54 @@
-/** How wide the end pins are: half an interior pin, or a full one. */
-export type EndPins = "half" | "full";
+/** How wide the end pins are: half an interior pin, a full one, or a width given. */
+export type EndPins = "half" | "full" | "custom";
 
-/** Every end pin rule. */
-export const END_PINS: ReadonlyArray<EndPins> = ["half", "full"];
+/** Every end pin choice. */
+export const END_PINS: ReadonlyArray<EndPins> = ["half", "full", "custom"];
 
-/** Fields shared by the layouts set by a tail count and an end pin rule. */
-export interface SpacedFields {
+/** End pins sized from the interior pins: half or full. */
+export interface RuleEndPins {
+  /** The end pin choice; half when left out. */
+  readonly endPins?: "half" | "full" | undefined;
+  /** No width: the choice sizes the end pins. */
+  readonly endPinWidth?: undefined;
+}
+
+/** End pins of a width given. */
+export interface CustomEndPins {
+  readonly endPins: "custom";
+  /** The end pins' baseline width in millimeters. */
+  readonly endPinWidth: number;
+}
+
+/** How a layout sizes its end pins. Only an edge that ends in a pin has an end pin. */
+export type EndPinFields = RuleEndPins | CustomEndPins;
+
+/** Fields shared by the layouts set by a tail count and an end pin choice. */
+export type SpacedFields = EndPinFields & {
   /**
    * Number of full tails, not counting any half tails beside the miters; about one per 1 1⁄2″ of
    * dovetailed width, counting each half tail as half a tail, when left out.
    */
   readonly tails?: number | undefined;
-  /**
-   * The end pin rule; half, or full for a London layout, when left out. Only an edge that ends in
-   * a pin has an end pin.
-   */
-  readonly endPins?: EndPins | undefined;
-  /** The end pins' baseline width in millimeters, overriding `endPins`. */
-  readonly endPinWidth?: number | undefined;
-}
+};
 
 /** Equal tails between equal pins. */
-export interface EvenLayout extends SpacedFields {
+export type EvenLayout = SpacedFields & {
   readonly type: "even";
   /** Interior pin width at the baseline; half the pin board's thickness when left out. */
   readonly pinWidth?: number | undefined;
-}
+};
 
 /** Equal pins between tails that grow by a constant ratio toward the bottom edge. */
-export interface GraduatedLayout extends SpacedFields {
+export type GraduatedLayout = SpacedFields & {
   readonly type: "graduated";
   /** Interior pin width at the baseline; half the pin board's thickness when left out. */
   readonly pinWidth?: number | undefined;
   /** Each tail's width relative to the one above it; 1.25 when left out. */
   readonly ratio?: number | undefined;
-}
-
-/** Narrow interior pins between wide, equal tails. */
-export interface LondonLayout extends SpacedFields {
-  readonly type: "london";
-  /**
-   * Interior pin width at the baseline; when left out, the narrowest that leaves 1⁄32″ between the
-   * tails at the end of the tail board, rounded up to the next 1⁄32″ or 0.5 mm.
-   */
-  readonly pinWidth?: number | undefined;
-}
+};
 
 /** Seeded random pins and tails: the same seed always gives the same joint. */
-export interface RandomLayout extends SpacedFields {
+export type RandomLayout = SpacedFields & {
   readonly type: "random";
   /** The seed; 1 when left out. */
   readonly seed?: number | undefined;
@@ -57,7 +58,7 @@ export interface RandomLayout extends SpacedFields {
   readonly pinWidthMax?: number | undefined;
   /** How much tail widths vary, from 0 up to but not including 1; 0.5 when left out. */
   readonly variation?: number | undefined;
-}
+};
 
 /**
  * Every pin's width given, with the tails sharing what's left by weight. Half tails beside the
@@ -76,8 +77,8 @@ export interface CustomLayout {
   readonly tailWeights?: ReadonlyArray<number> | undefined;
 }
 
-/** A layout set by a tail count and an end pin rule. */
-export type SpacedLayout = EvenLayout | GraduatedLayout | LondonLayout | RandomLayout;
+/** A layout set by a tail count and an end pin choice. */
+export type SpacedLayout = EvenLayout | GraduatedLayout | RandomLayout;
 
 /** How pins and tails are spaced across the width. */
 export type Layout = SpacedLayout | CustomLayout;
@@ -86,10 +87,4 @@ export type Layout = SpacedLayout | CustomLayout;
 export type LayoutType = Layout["type"];
 
 /** Every kind of layout, the default first. */
-export const LAYOUT_TYPES: ReadonlyArray<LayoutType> = [
-  "even",
-  "graduated",
-  "london",
-  "random",
-  "custom",
-];
+export const LAYOUT_TYPES: ReadonlyArray<LayoutType> = ["even", "graduated", "random", "custom"];

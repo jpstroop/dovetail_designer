@@ -17,9 +17,7 @@ const TOP: HalfTails = { bottom: false, top: true };
 const DEFAULTS: LayoutDefaults = {
   tails: 5,
   pinWidth: 8,
-  londonPinWidth: 6.5,
   cutInset: 2.7,
-  units: "mm",
   halfTails: NONE,
   endMiter: false,
   miterEdges: undefined,
@@ -43,7 +41,7 @@ describe("planLayout", () => {
 
   it("lets pins come to a point when the tails end in a miter", () => {
     const mitered: LayoutDefaults = { ...DEFAULTS, halfTails: BOTH, endMiter: true };
-    expect(planLayout({ type: "london", tails: 2 }, mitered).minGap).toBe(0);
+    expect(planLayout({ type: "even", tails: 2 }, mitered).minGap).toBe(0);
     expect(planLayout({ type: "custom", pinWidths: [4, 4] }, mitered).minGap).toBe(0);
   });
 
@@ -76,18 +74,6 @@ describe("planLayout", () => {
     [4, 3, 2, 1, 0].forEach((power, index) => {
       expect(weights[index]).toBeCloseTo(1.25 ** power, 12);
     });
-  });
-
-  it("makes London pins the narrowest that leave 1⁄32″, with full end pins", () => {
-    expect(planLayout({ type: "london", tails: 3 }, DEFAULTS)).toEqual({
-      pinWidths: [6.5, 6.5, 6.5, 6.5],
-      tailWeights: [1, 1, 1],
-      halfTails: NONE,
-      miterEdges: undefined,
-      minGap: CONFIG.londonMinGap,
-    });
-    const given = planLayout({ type: "london", pinWidth: 4 }, DEFAULTS);
-    expect(given.pinWidths).toEqual([4, 4, 4, 4, 4, 4]);
   });
 
   const random = (seed: number, variation = 0.5): RandomLayout => ({
@@ -165,13 +151,13 @@ describe("planLayout", () => {
         miterEdges: undefined,
         minGap: MIN_GAP,
       });
-      const top = planLayout({ type: "london", tails: 2, endPins: "half" }, halved(TOP));
+      const top = planLayout({ type: "even", tails: 2, endPins: "full" }, halved(TOP));
       expect(top).toEqual({
-        pinWidths: [3.25, 6.5, 6.5],
+        pinWidths: [8, 8, 8],
         tailWeights: [1, 1, 0.5],
         halfTails: TOP,
         miterEdges: undefined,
-        minGap: CONFIG.londonMinGap,
+        minGap: MIN_GAP,
       });
     });
 

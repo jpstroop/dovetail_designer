@@ -82,7 +82,6 @@ function spaced(value: SpacedLayout, write: Write, own: ReadonlyArray<Entry>): J
 function layout(value: Layout, write: Write): JSONObject {
   switch (value.type) {
     case "even":
-    case "london":
       return spaced(value, write, [["pin_width", write.optional(value.pinWidth)]]);
     case "graduated":
       return spaced(value, write, [

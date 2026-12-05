@@ -131,7 +131,7 @@ describe("writeDocument", () => {
       ...newDesign(127, "in"),
       tailBoard: { thickness: 12.7 },
       joint: { type: "mitered_half_blind" },
-      layout: { type: "london" },
+      layout: { type: "even" },
     };
     expect(parseDocument(serializeDocument(design))).toEqual({
       ...design,
@@ -141,7 +141,7 @@ describe("writeDocument", () => {
       tailBoard: { thickness: 12.7, species: undefined },
       pinBoard: {},
       layout: {
-        type: "london",
+        type: "even",
         tails: undefined,
         pinWidth: undefined,
         endPins: undefined,
@@ -167,8 +167,12 @@ describe("writeDocument", () => {
 
   it.each<[Layout, Readonly<Record<string, unknown>>]>([
     [
-      { type: "london", tails: 3, pinWidth: 6.35, endPins: "half", endPinWidth: 3.175 },
-      { type: "london", tails: 3, pin_width: "1/4", end_pins: "half", end_pin_width: "1/8" },
+      { type: "even", tails: 3, pinWidth: 6.35, endPins: "custom", endPinWidth: 3.175 },
+      { type: "even", tails: 3, pin_width: "1/4", end_pins: "custom", end_pin_width: "1/8" },
+    ],
+    [
+      { type: "even", endPins: "full" },
+      { type: "even", end_pins: "full" },
     ],
     [
       { type: "graduated", ratio: 1.5 },

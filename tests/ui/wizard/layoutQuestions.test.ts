@@ -24,7 +24,7 @@ describe("the layout questions", () => {
       "ratio",
       "end-pins",
     ]);
-    expect(ids({ "layout-type": "london" })).toEqual(["pin-width", "tails", "end-pins"]);
+    expect(ids({ "layout-type": "even" })).toEqual(["tails", "pin-width", "end-pins"]);
     expect(ids({ "layout-type": "random", "pin-width-min": "1/4", "end-pins": "full" })).toEqual([
       "tails",
       "seed",
@@ -35,18 +35,14 @@ describe("the layout questions", () => {
     ]);
   });
 
-  it("names a London layout's pin by the chisel", () => {
-    const [, pin] = layoutQuestions({ ...newDesign(inches(6), "in"), layout: { type: "london" } });
-    expect(pin?.prompt).toMatch(/narrowest chisel/);
-  });
-
-  it("offers the narrowest London pin that fits, and fits it with the default boards", () => {
-    const { design } = drive(start, { "layout-type": "london" });
-    expect(design.layout).toEqual({ type: "london", endPins: undefined });
-    const [, pin] = layoutQuestions(design);
-    expect(pin?.initial(design)).toBe("1/4");
+  it("measures the pin width at the baseline, often a chisel's width", () => {
+    const design = newDesign(inches(6), "in");
+    const pin = layoutQuestions(design).find((item) => item.id === "pin-width");
+    expect(pin?.prompt).toMatch(/^Pin width at the baseline/);
+    expect(pin?.hint).toMatch(/^Measured at the baseline, .*; often your chisel’s width\.$/);
+    expect(pin?.initial(design)).toBe("3/8");
     const thin: Design = { ...design, pinBoard: { thickness: inches(1 / 2) } };
-    expect(pin?.initial(thin)).toBe("3/16");
+    expect(pin?.initial(thin)).toBe("1/4");
   });
 
   it("sets what differs from the suggestions", () => {
@@ -73,22 +69,29 @@ describe("the layout questions", () => {
     });
   });
 
-  it("takes an end pin rule, or an exact width", () => {
+  it("takes half or full end pins, or a custom width", () => {
     expect(drive(start, { "end-pins": "full" }).design.layout).toEqual({
       type: "even",
       endPins: "full",
     });
-    expect(
-      drive(start, { ...THIN, "layout-type": "london", "end-pins": "full" }).design.layout,
-    ).toEqual({
-      type: "london",
+    expect(drive(start, { ...THIN, "end-pins": "half" }).design.layout).toEqual({
+      type: "even",
       endPins: undefined,
     });
-    const exact = drive(start, { "end-pins": "exact", "end-pin-width": "1/4" });
-    expect(exact.asked).toContain("end-pin-width");
-    expect(exact.design.layout).toEqual({ type: "even", endPinWidth: inches(1 / 4) });
-    const offered = drive(start, { "end-pins": "exact" });
-    expect(offered.design.layout).toEqual({ type: "even", endPinWidth: inches(3 / 16) });
+    expect(drive(start, { "end-pins": "full" }).asked).not.toContain("end-pin-width");
+    const custom = drive(start, { "end-pins": "custom", "end-pin-width": "1/4" });
+    expect(custom.asked).toContain("end-pin-width");
+    expect(custom.design.layout).toEqual({
+      type: "even",
+      endPins: "custom",
+      endPinWidth: inches(1 / 4),
+    });
+    const offered = drive(start, { "end-pins": "custom" });
+    expect(offered.design.layout).toEqual({
+      type: "even",
+      endPins: "custom",
+      endPinWidth: inches(3 / 16),
+    });
   });
 
   it("asks for every pin of a custom layout, and each tail's share when weighted", () => {

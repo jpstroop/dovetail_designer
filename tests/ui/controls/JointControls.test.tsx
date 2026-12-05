@@ -96,19 +96,19 @@ describe("JointControls", () => {
     expect(screen.queryByRole("textbox", { name: "Proud" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Chamfer" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "End pins" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "End pin width" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "End pin width at baseline" })).toBeNull();
     fireEvent.change(screen.getByRole("textbox", { name: "Lap" }), { target: { value: "3/16" } });
     expect(last()?.joint).toEqual({ type: "secret_mitered", lap: inches(3 / 16) });
   });
 
   it("sets a secret mitered joint's edge to first pin, half a tail until set", () => {
-    const last = setUp({ ...newDesign(inches(6), "in"), layout: { type: "london", tails: 3 } });
+    const last = setUp({ ...newDesign(inches(6), "in"), layout: { type: "graduated", tails: 3 } });
     expect(screen.getByRole("radiogroup", { name: "Layout type" })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Secret mitered" }));
     expect(last()?.layout).toEqual({ type: "even", tails: 3 });
     expect(screen.queryByRole("radiogroup", { name: "Layout type" })).toBeNull();
     expect(screen.getByRole("textbox", { name: "Tails" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Pin width" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Pin width at baseline" })).toBeTruthy();
     const edge = (): HTMLInputElement => screen.getByRole("textbox", { name: "Edge to first pin" });
     expect(edge().value).toBe("9⁄16″");
     fireEvent.change(edge(), { target: { value: "3/4" } });

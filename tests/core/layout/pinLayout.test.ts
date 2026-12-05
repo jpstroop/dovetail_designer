@@ -57,27 +57,27 @@ describe("resolvePins", () => {
     );
   });
 
-  it("rejects pins that leave less than a sixteenth between tails", () => {
-    const given = plan([5, 7, 5], [1, 1]);
+  it("rejects pins that leave less than 1⁄64″ between tails", () => {
+    const given = plan([5, 6.3, 5], [1, 1]);
     expect(() => resolvePins(given, 0, 100, 3, 3, "mm")).toThrow(
-      /^pin 2 is 7 mm at the baseline, which leaves 1 mm between the tails at the end of the tail board; make it at least 7.6 mm at the baseline to leave 1.6 mm to saw and chop$/,
+      /^pin 2 is 6.3 mm at the baseline, which leaves 0.3 mm between the tails at the end of the tail board; make it at least 6.4 mm at the baseline to leave 0.4 mm to saw and chop$/,
     );
   });
 
   it("states the plan's own smallest gap", () => {
-    const given = plan([5, 6, 5], [1, 1], NONE, CONFIG.londonMinGap);
+    const given = plan([5, 6, 5], [1, 1], NONE, CONFIG.inch / 16);
     expect(() => resolvePins(given, 0, 100, 3, 3, "in")).toThrow(
-      /^pin 2 is ~15⁄64″ at the baseline, which leaves 0″ between the tails at the end of the tail board; make it at least 9⁄32″ at the baseline to leave 1⁄32″ to saw and chop$/,
+      /^pin 2 is ~15⁄64″ at the baseline, which leaves 0″ between the tails at the end of the tail board; make it at least 5⁄16″ at the baseline to leave 1⁄16″ to saw and chop$/,
     );
-    expect(() => resolvePins(given, 0, 100, 3, 3, "mm")).toThrow(/at least 6.8 mm .* 0.8 mm to/);
+    expect(() => resolvePins(given, 0, 100, 3, 3, "mm")).toThrow(/at least 7.6 mm .* 1.6 mm to/);
   });
 
   it("accepts exactly the plan's own smallest gap, at end pins too", () => {
-    const gap = CONFIG.londonMinGap;
+    const gap = CONFIG.minGap;
     const given = plan([gap + 3, gap + 6, gap + 3], [1, 1], NONE, gap);
     expect(resolvePins(given, 0, 100, 3, 3, "mm").pins).toHaveLength(3);
     const end = plan([gap + 2.9, gap + 6, gap + 3], [1, 1], NONE, gap);
-    expect(() => resolvePins(end, 0, 100, 3, 3, "mm")).toThrow(/^pin 1 .* 0.8 mm to saw/);
+    expect(() => resolvePins(end, 0, 100, 3, 3, "mm")).toThrow(/^pin 1 .* 0.4 mm to saw/);
   });
 
   it("lets a pin come to a point, but not cross, when the plan leaves no gap", () => {
@@ -91,8 +91,8 @@ describe("resolvePins", () => {
     );
   });
 
-  it("keeps a half tail at a sixteenth when the plan's gap is smaller", () => {
-    const given = plan([10, 10], [0.01, 1, 1], BOTH, CONFIG.londonMinGap);
+  it("keeps a half tail at 1⁄16″, wider than the gap between tails", () => {
+    const given = plan([10, 10], [0.01, 1, 1], BOTH);
     expect(() => resolvePins(given, 0, 100, 2, 2, "in")).toThrow(/at least 1⁄16″ to leave room/);
   });
 
@@ -104,15 +104,15 @@ describe("resolvePins", () => {
     );
   });
 
-  it("accepts exactly a sixteenth", () => {
+  it("accepts exactly 1⁄64″", () => {
     const given = plan([5, CONFIG.minGap + 6, 5], [1, 1]);
     expect(resolvePins(given, 0, 100, 3, 3, "mm").pins).toHaveLength(3);
   });
 
   it("gives end pins one sloped side", () => {
-    const given = plan([4, 10], [1]);
+    const given = plan([3.25, 10], [1]);
     expect(() => resolvePins(given, 0, 100, 3, 3, "in")).toThrow(
-      /pin 1 is ~5⁄32″ .* leaves ~3⁄64″ .* at least 3⁄16″ at/,
+      /pin 1 is ~1⁄8″ .* leaves ~1⁄64″ .* at least 9⁄64″ at/,
     );
   });
 
@@ -197,9 +197,9 @@ describe("resolvePins", () => {
     );
   });
 
-  it("accepts a half tail of exactly a sixteenth", () => {
-    const share = (2 * CONFIG.minGap) / (80 - CONFIG.minGap);
+  it("accepts a half tail of exactly 1⁄16″", () => {
+    const share = (2 * CONFIG.halfTailMinWidth) / (80 - CONFIG.halfTailMinWidth);
     const layout = resolvePins(plan([10, 10], [share, 1, 1], BOTH), 0, 100, 2, 2, "mm");
-    expect(layout.tails[0]?.high).toBeCloseTo(CONFIG.minGap, 9);
+    expect(layout.tails[0]?.high).toBeCloseTo(CONFIG.halfTailMinWidth, 9);
   });
 });

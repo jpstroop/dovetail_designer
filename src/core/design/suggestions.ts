@@ -12,7 +12,6 @@ import type { Layout } from "../layout/layout";
 import type { LayoutType } from "../layout/layout";
 import type { LayoutDefaults } from "../layout/layoutDefaults";
 import type { SpacedLayout } from "../layout/layout";
-import { defaultEndPins } from "../layout/layoutDefaults";
 import { endPinWidthOf } from "../layout/layoutDefaults";
 import { pinRange } from "../layout/layoutDefaults";
 import { pinWidthOf } from "../layout/layoutDefaults";
@@ -56,14 +55,13 @@ export interface Suggestions {
   readonly edge: number;
   /** About one tail per 1 1⁄2″ of dovetailed width, counting any half tails. */
   readonly tails: number;
-  /**
-   * The interior pin width for the layout's kind: for London, the narrowest that leaves the
-   * smallest gap between the tails at the end of the tail board (1⁄32″, or none when the tails end
-   * in a miter), rounded up to the next 1⁄32″ or 0.5 mm; else half the pin board.
-   */
+  /** The interior pin width at the baseline: half the pin board's thickness. */
   readonly pinWidth: number;
   readonly endPins: EndPins;
-  /** The end pins' width as the end pin rule makes them. */
+  /**
+   * The end pins' width as the layout's end pin choice makes them, or as given for custom end
+   * pins; what custom end pins start from.
+   */
   readonly endPinWidth: number;
   readonly ratio: number;
   readonly seed: number;
@@ -124,9 +122,9 @@ export function suggestions(design: Design): Suggestions {
     miterBottom: suggestedMiter(settled, joint.type === "mitered" ? (joint.top ?? 0) : 0),
     edge: halfTailEdge(settled, spaced),
     tails: defaults.tails,
-    pinWidth: layout.type === "london" ? defaults.londonPinWidth : defaults.pinWidth,
-    endPins: defaultEndPins(layout.type),
-    endPinWidth: endPinWidthOf({ ...spaced, endPinWidth: undefined }, defaults),
+    pinWidth: defaults.pinWidth,
+    endPins: CONFIG.endPins,
+    endPinWidth: endPinWidthOf(spaced, defaults),
     ratio: CONFIG.graduatedRatio,
     seed: CONFIG.randomSeed,
     pinWidthMin: pinRange(
@@ -175,6 +173,6 @@ export function customPinWidths(design: Design, tails: number): ReadonlyArray<nu
 
 /** A layout of the given kind for a design, a custom layout's pins set to their suggestions. */
 export function layoutOfType(design: Design, type: LayoutType): Layout {
-  if (type !== "custom") return { type };
+  if (type !== "custom") return { type, endPins: undefined };
   return { type, pinWidths: customPinWidths(design, defaultsOf(settle(design)).tails) };
 }

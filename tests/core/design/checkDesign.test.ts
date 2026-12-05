@@ -56,9 +56,12 @@ describe("checkFields", () => {
       /^layout.tails: must be a whole number of at least 1$/,
     ],
     ["part of a tail", withLayout({ type: "even", tails: 1.5 }), /^layout.tails: must be a whole/],
-    ["no end pins", withLayout({ type: "even", endPinWidth: 0 }), /^layout.end_pin_width: must/],
+    [
+      "no end pins",
+      withLayout({ type: "even", endPins: "custom", endPinWidth: 0 }),
+      /^layout.end_pin_width: must/,
+    ],
     ["no even pins", withLayout({ type: "even", pinWidth: 0 }), /^layout.pin_width: must/],
-    ["no London pins", withLayout({ type: "london", pinWidth: 0 }), /^layout.pin_width: must/],
     ["no graduated pins", withLayout({ type: "graduated", pinWidth: 0 }), /^layout.pin_width/],
     ["a flat grading", withLayout({ type: "graduated", ratio: 0 }), /^layout.ratio: must be/],
     ["a negative seed", withLayout({ type: "random", seed: -1 }), /^layout.seed: must be a whole/],
@@ -113,7 +116,7 @@ describe("checkFields", () => {
     ],
     [
       "a secret mitered joint with another layout",
-      { ...withLayout({ type: "london" }), joint: { type: "secret_mitered", lap: 4 } },
+      { ...withLayout({ type: "graduated" }), joint: { type: "secret_mitered", lap: 4 } },
       /^layout.type: a secret mitered joint uses the even layout$/,
     ],
     [
@@ -130,7 +133,7 @@ describe("checkFields", () => {
   it("accepts every kind of layout in range", () => {
     const layouts: ReadonlyArray<Layout> = [
       { type: "graduated", tails: 3, pinWidth: 9, ratio: 1.5, endPins: "full" },
-      { type: "london", endPinWidth: 6 },
+      { type: "even", endPins: "custom", endPinWidth: 6 },
       { type: "random", seed: 3, pinWidthMin: 4, pinWidthMax: 9, variation: 0 },
       { type: "custom", pinWidths: [4, 8, 4] },
       { type: "custom", pinWidths: [4, 8, 4], tailWeights: [1, 2] },

@@ -25,21 +25,21 @@ export const CONFIG = {
   secretLapRatio: 1 / 3,
   /** Suggested miter: this fraction of the width the other miter leaves, at most the pin board's thickness. */
   miterRatio: 0.25,
-  /** The smallest gap between tails at the end of the tail board, sawn and chopped: 1⁄16″. */
-  minGap: INCH / 16,
-  /** The smallest gap between tails at the end of the tail board in a London layout: 1⁄32″. */
-  londonMinGap: INCH / 32,
+  /** The smallest gap between tails at the end of the tail board, sawn and chopped: 1⁄64″. */
+  minGap: INCH / 64,
+  /** The narrowest half tail at the baseline, leaving room to saw and chop its socket: 1⁄16″. */
+  halfTailMinWidth: INCH / 16,
   /**
    * The smallest gap between tails at the end of the tail board when the tails end in a miter, as
    * in a mitered half-blind joint: pins may come to a point at the outer corner, but not cross.
    */
   endMiterMinGap: 0,
-  /** A London layout's suggested pin width is rounded up to this in each unit: 1⁄32″ or 0.5 mm. */
-  londonPinStep: { in: INCH / 32, mm: 0.5 },
   /** About one tail for every this much dovetailed width: 1 1⁄2″. */
   tailSpacing: 1.5 * INCH,
   /** A half tail's share of the width, as a fraction of the tail beside it. */
   halfTailShare: 0.5,
+  /** End pin rule when none is given: end pins half the width of an interior pin. */
+  endPins: "half",
   /** Interior pin width when none is given: this fraction of the pin board's thickness. */
   pinWidthRatio: 0.5,
   /** Each graduated tail's size relative to the one above it, when none is given. */

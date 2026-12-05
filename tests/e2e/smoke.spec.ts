@@ -230,13 +230,13 @@ test("makes a mitered half-blind joint with half tails at both edges", async ({ 
 test("makes a secret mitered joint hidden on both faces, mitered at the edges", async ({
   page,
 }) => {
-  await page.getByRole("radio", { name: "London" }).click();
+  await page.getByRole("radio", { name: "Graduated" }).click();
   await page.getByRole("radio", { name: "Secret mitered" }).click();
   await expect(page.getByRole("textbox", { name: "Lap" })).toHaveValue("1⁄4″");
   await expect(page.getByRole("textbox", { name: "Edge to first pin" })).toHaveValue("9⁄16″");
   await expect(page.getByRole("radiogroup", { name: "Layout type" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Tails" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Pin width" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Pin width at baseline" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
   await expect(page.getByRole("radiogroup", { name: "End pins" })).toHaveCount(0);
   await expect(

@@ -93,7 +93,6 @@ function checkLayout(layout: Layout, ends: HalfTails): void {
   positive(layout.endPinWidth, "layout.end_pin_width");
   switch (layout.type) {
     case "even":
-    case "london":
       positive(layout.pinWidth, "layout.pin_width");
       return;
     case "graduated":

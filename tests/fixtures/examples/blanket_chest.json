@@ -20,6 +20,7 @@
     "type": "even",
     "tails": 8,
     "pin_width": "5/8",
+    "end_pins": "custom",
     "end_pin_width": "1/2"
   }
 }

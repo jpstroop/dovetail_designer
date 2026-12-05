@@ -17,9 +17,9 @@
     "lap": "1/8"
   },
   "layout": {
-    "type": "london",
+    "type": "even",
     "tails": 4,
     "pin_width": "1/4",
-    "end_pin_width": "1/4"
+    "end_pins": "full"
   }
 }

@@ -45,10 +45,10 @@ describe("withJoint", () => {
       type: "even",
       tails: 2,
     });
-    const london = makeDesign({
-      layout: { type: "london", tails: 5, pinWidth: 4, endPins: "half" },
+    const graduated = makeDesign({
+      layout: { type: "graduated", tails: 5, pinWidth: 4, endPins: "half" },
     });
-    expect(withJoint(london, joint).layout).toEqual({ type: "even", tails: 5 });
+    expect(withJoint(graduated, joint).layout).toEqual({ type: "even", tails: 5 });
     expect(withJoint(makeDesign({ layout: { type: "random" } }), joint).layout).toEqual({
       type: "even",
       tails: undefined,

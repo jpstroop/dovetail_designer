@@ -65,7 +65,7 @@ function spaced(
     tailWeights: withHalfTailWeights(weights, ends),
     halfTails: ends,
     miterEdges: defaults.miterEdges,
-    minGap: minGapOf(layout.type, defaults.endMiter),
+    minGap: minGapOf(defaults.endMiter),
   };
 }
 
@@ -92,7 +92,6 @@ function uniform(
 export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan {
   switch (layout.type) {
     case "even":
-    case "london":
       return uniform(layout, defaults, equal(tailCount(layout, defaults)));
     case "graduated": {
       const tails = tailCount(layout, defaults);
@@ -119,7 +118,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
           layout.tailWeights ?? customTailWeights(layout.pinWidths.length, defaults.halfTails),
         halfTails: defaults.halfTails,
         miterEdges: defaults.miterEdges,
-        minGap: minGapOf(layout.type, defaults.endMiter),
+        minGap: minGapOf(defaults.endMiter),
       };
   }
 }

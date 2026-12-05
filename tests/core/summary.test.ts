@@ -85,7 +85,10 @@ describe("summarize", () => {
 
   it("lists a pin that comes to a point as nothing wide at its end", () => {
     const design: Design = {
-      ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
+      ...makeDesign({
+        joint: { type: "mitered_half_blind" },
+        layout: { type: "even", pinWidth: inches(3 / 16) },
+      }),
       slope: 8,
     };
     const pins = summary(design).rows.filter(({ kind }) => kind === "pin");

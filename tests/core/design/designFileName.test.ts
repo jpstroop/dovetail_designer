@@ -11,8 +11,8 @@ describe("designFileName", () => {
   it("names a design after its joint, layout and width", () => {
     expect(designFileName(makeDesign())).toBe("through-even-6in.json");
     const lap: Joint = { type: "half_blind", lap: inches(0.25) };
-    expect(designFileName(makeDesign({ joint: lap, layout: { type: "london" } }))).toBe(
-      "half-blind-london-6in.json",
+    expect(designFileName(makeDesign({ joint: lap, layout: { type: "graduated" } }))).toBe(
+      "half-blind-graduated-6in.json",
     );
     expect(
       designFileName(makeDesign({ joint: { type: "mitered", top: inches(1) }, width: 5.5 })),
@@ -25,9 +25,9 @@ describe("designFileName", () => {
   it("hyphenates a mitered half-blind joint and names a mitered joint's style only when it isn't the default", () => {
     const halfTail = makeDesign({
       joint: { type: "mitered_half_blind" },
-      layout: { type: "london" },
+      layout: { type: "random" },
     });
-    expect(designFileName(halfTail)).toBe("mitered-half-blind-london-6in.json");
+    expect(designFileName(halfTail)).toBe("mitered-half-blind-random-6in.json");
     const named = makeDesign({ joint: { type: "mitered", top: 10, miterStyle: "half_pin" } });
     expect(designFileName(named)).toBe("mitered-even-6in.json");
   });

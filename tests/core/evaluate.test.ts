@@ -50,13 +50,6 @@ const PIN_POSITIONS: Readonly<Record<string, ReadonlyArray<readonly [number, num
     [107.95, 120.65],
     [146.05, 152.4],
   ],
-  "london_drawer.json": [
-    [0, 6.35],
-    [26.9875, 33.3375],
-    [53.975, 60.325],
-    [80.9625, 87.3125],
-    [107.95, 114.3],
-  ],
   "metric_drawer.json": [
     [0, 5],
     [30, 40],
@@ -68,6 +61,13 @@ const PIN_POSITIONS: Readonly<Record<string, ReadonlyArray<readonly [number, num
     [6.35, 12.7],
     [35.9833, 48.6833],
     [71.9667, 84.6667],
+    [107.95, 114.3],
+  ],
+  "narrow_pin_drawer.json": [
+    [0, 6.35],
+    [26.9875, 33.3375],
+    [53.975, 60.325],
+    [80.9625, 87.3125],
     [107.95, 114.3],
   ],
   "small_box.json": [

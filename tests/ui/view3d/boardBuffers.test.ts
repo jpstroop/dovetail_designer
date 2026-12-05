@@ -356,9 +356,12 @@ describe("boardBuffers", () => {
   describe.each<[string, Design]>([
     ["default", makeDesign({ joint: { type: "mitered_half_blind" } })],
     [
-      "London at 1:8, pins to a point",
+      "narrow pins at 1:8, to a point",
       {
-        ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
+        ...makeDesign({
+          joint: { type: "mitered_half_blind" },
+          layout: { type: "even", pinWidth: inches(3 / 16) },
+        }),
         slope: 8,
       },
     ],

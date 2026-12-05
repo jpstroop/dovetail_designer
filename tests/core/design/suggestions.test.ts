@@ -72,12 +72,8 @@ describe("suggestions", () => {
     expect(suggestions(through).pinThickness).toBe(inches(0.75));
   });
 
-  it("suggests the narrowest London pins that come to a point when the tails end in a miter", () => {
-    const design: Design = {
-      ...makeDesign({ joint: { type: "mitered_half_blind" }, layout: { type: "london" } }),
-      slope: 8,
-    };
-    expect(suggestions(design).pinWidth).toBeCloseTo(inches(3 / 16), 9);
+  it("suggests nothing proud when the tails end in a miter", () => {
+    const design: Design = makeDesign({ joint: { type: "mitered_half_blind" } });
     expect(suggestions(design).proud).toBe(0);
     expect(suggestions(design).chamfer).toBe(0);
   });
@@ -121,36 +117,18 @@ describe("suggestions", () => {
     expect(suggestions(design).tailWeights).toEqual([1, 1, 0.5]);
   });
 
-  it("suggests London pins and end pins", () => {
-    const result = suggestions(withLayout({ type: "london" }));
-    expect(result.pinWidth).toBeCloseTo(inches(0.25), 9);
-    expect(result.endPins).toBe("full");
-    expect(result.endPinWidth).toBeCloseTo(inches(0.25), 9);
+  it("suggests pins half the pin board's thickness and half end pins, whatever is typed", () => {
+    const result = suggestions(withLayout({ type: "even", pinWidth: inches(1), endPins: "full" }));
+    expect(result.pinWidth).toBeCloseTo(inches(0.375), 9);
+    expect(result.endPins).toBe("half");
+    expect(suggestions(makeDesign({ pinThickness: 0.5 })).pinWidth).toBeCloseTo(inches(0.25), 9);
   });
 
-  it.each([
-    [{ pinThickness: 0.5 }, 3 / 16],
-    [{ proud: 1 / 16 }, 9 / 32],
-    [{ joint: { type: "half_blind", lap: inches(3 / 16) } as const }, 7 / 32],
-  ])("suggests London pins that leave 1⁄32″ with %o", (options, width) => {
-    const result = suggestions(makeDesign({ ...options, layout: { type: "london" } }));
-    expect(result.pinWidth).toBeCloseTo(inches(width), 9);
-  });
-
-  it("suggests London pins from the slope and the units, whatever pin width is typed", () => {
-    const layout: Layout = { type: "london", pinWidth: inches(1) };
-    expect(suggestions({ ...makeDesign({ layout }), slope: 4 }).pinWidth).toBeCloseTo(
-      inches(13 / 32),
-      9,
-    );
-    expect(suggestions(makeDesign({ layout, units: "mm" })).pinWidth).toBeCloseTo(6.5, 9);
-  });
-
-  it("suggests end pins as the rule makes them", () => {
-    const full = suggestions(
-      withLayout({ type: "even", pinWidth: 10, endPins: "full", endPinWidth: 3 }),
-    );
+  it("suggests end pins as the choice makes them", () => {
+    const full = suggestions(withLayout({ type: "even", pinWidth: 10, endPins: "full" }));
     expect(full.endPinWidth).toBe(10);
+    const custom = suggestions(withLayout({ type: "even", endPins: "custom", endPinWidth: 7 }));
+    expect(custom.endPinWidth).toBe(7);
     const random = suggestions(withLayout({ type: "random", pinWidthMin: 4, pinWidthMax: 8 }));
     expect(random.endPinWidth).toBe(3);
     expect(suggestions(withLayout({ type: "custom", pinWidths: [4, 4] })).endPinWidth).toBeCloseTo(

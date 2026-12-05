@@ -54,6 +54,14 @@ export function Help(): JSX.Element {
               suggested lets it follow again.
             </li>
             <li>
+              Pin widths are measured at the baseline, where each pin is at its widest, so you can
+              set them to match a chisel.
+            </li>
+            <li>
+              End pins, at the top and bottom edges, can be Half, half as wide as the other pins;
+              Full, as wide as them; or Custom, a width you give, starting from the width they had.
+            </li>
+            <li>
               When a design doesn’t work, the problem shows beside the field at fault, or across the
               top of the 3D view when no one field is to blame. The views keep the last design that
               worked, dimmed.

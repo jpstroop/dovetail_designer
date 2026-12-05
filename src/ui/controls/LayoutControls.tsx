@@ -24,7 +24,6 @@ import { SLIDERS } from "./sliders";
 const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = [
   { value: "even", label: "Even" },
   { value: "graduated", label: "Graduated" },
-  { value: "london", label: "London" },
   { value: "random", label: "Random" },
   { value: "custom", label: "Custom" },
 ];
@@ -32,6 +31,7 @@ const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = [
 const END_PIN_CHOICES: ReadonlyArray<Segment<EndPins>> = [
   { value: "half", label: "Half" },
   { value: "full", label: "Full" },
+  { value: "custom", label: "Custom" },
 ];
 
 /** A fresh seed for a random layout: any of the slider's seeds but the current one. */
@@ -114,7 +114,7 @@ function SpacedControls({
         <LayoutField
           evaluation={evaluation}
           id="pin-width"
-          label="Pin width"
+          label="Pin width at baseline"
           scale={length}
           value={layout.pinWidth}
           suggestion={suggestions.pinWidth}
@@ -166,7 +166,7 @@ function SpacedControls({
           <LayoutField
             evaluation={evaluation}
             id="pin-width-min"
-            label="Narrowest pin"
+            label="Narrowest pin at baseline"
             scale={length}
             value={layout.pinWidthMin}
             suggestion={suggestions.pinWidthMin}
@@ -178,7 +178,7 @@ function SpacedControls({
           <LayoutField
             evaluation={evaluation}
             id="pin-width-max"
-            label="Widest pin"
+            label="Widest pin at baseline"
             scale={length}
             value={layout.pinWidthMax}
             suggestion={suggestions.pinWidthMax}
@@ -208,21 +208,29 @@ function SpacedControls({
             options={END_PIN_CHOICES}
             value={layout.endPins ?? suggestions.endPins}
             onChange={(endPins) => {
-              put({ ...layout, endPins: endPins === suggestions.endPins ? undefined : endPins });
+              put(
+                endPins === "custom"
+                  ? { ...layout, endPins, endPinWidth: suggestions.endPinWidth }
+                  : {
+                      ...layout,
+                      endPins: endPins === suggestions.endPins ? undefined : endPins,
+                      endPinWidth: undefined,
+                    },
+              );
             }}
           />
-          <LayoutField
-            evaluation={evaluation}
-            id="end-pin-width"
-            label="End pin width"
-            scale={length}
-            value={layout.endPinWidth}
-            suggestion={suggestions.endPinWidth}
-            field="end_pin_width"
-            set={(endPinWidth) => {
-              put({ ...layout, endPinWidth });
-            }}
-          />
+          {layout.endPins === "custom" && (
+            <NumberField
+              id="end-pin-width"
+              label="End pin width at baseline"
+              scale={length}
+              value={layout.endPinWidth}
+              onChange={(endPinWidth) => {
+                put({ ...layout, endPinWidth });
+              }}
+              problem={problemAt(evaluation, "layout.end_pin_width")}
+            />
+          )}
         </>
       )}
     </>

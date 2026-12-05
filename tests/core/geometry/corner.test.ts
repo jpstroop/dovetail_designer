@@ -286,7 +286,7 @@ describe("buildCorner", () => {
   it("brings a mitered half-blind joint's narrow pins to a point at the outer corner", () => {
     const design = makeDesign({
       joint: { type: "mitered_half_blind" },
-      layout: { type: "london" },
+      layout: { type: "even", pinWidth: inches(3 / 16) },
     });
     const pins = wedges(build({ ...design, slope: 8 }).pinBoard);
     expect(pins.length).toBeGreaterThan(0);

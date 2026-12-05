@@ -80,7 +80,7 @@ function tooNarrow(
 function halfTailTooNarrow(index: number, width: number, units: Units): DesignError {
   return new DesignError(
     `tail ${index + 1}, a half tail, is ${formatLength(width, units)} at the baseline; make it ` +
-      `at least ${formatLength(CONFIG.minGap, units)} to leave room to saw and chop its socket`,
+      `at least ${formatLength(CONFIG.halfTailMinWidth, units)} to leave room to saw and chop its socket`,
   );
 }
 
@@ -131,7 +131,7 @@ export function resolvePins(
       bands.push(part);
       return;
     }
-    if (high - low < CONFIG.minGap - CONFIG.gapSlack) {
+    if (high - low < CONFIG.halfTailMinWidth - CONFIG.gapSlack) {
       throw halfTailTooNarrow(tails.length, high - low, units);
     }
     tails.push(part);

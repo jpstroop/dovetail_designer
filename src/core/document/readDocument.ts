@@ -58,7 +58,6 @@ const SPACED_KEYS = ["type", "tails", "end_pins", "end_pin_width"];
 const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
   even: [...SPACED_KEYS, "pin_width"],
   graduated: [...SPACED_KEYS, "pin_width", "ratio"],
-  london: [...SPACED_KEYS, "pin_width"],
   random: [...SPACED_KEYS, "seed", "pin_width_min", "pin_width_max", "variation"],
   custom: ["type", "pin_widths", "tail_weights"],
 };
@@ -172,11 +171,21 @@ function readJoint(root: Place, length: Parse<number>): Joint {
 }
 
 function readSpaced(place: Place, length: Parse<number>): SpacedFields {
-  return {
-    tails: read(place, "tails", wholeNumber),
-    endPins: read(place, "end_pins", choice(END_PINS)),
-    endPinWidth: read(place, "end_pin_width", length),
-  };
+  const tails = read(place, "tails", wholeNumber);
+  const endPins = read(place, "end_pins", choice(END_PINS));
+  const endPinWidth = read(place, "end_pin_width", length);
+  if (endPins === "custom") {
+    return {
+      tails,
+      endPins,
+      endPinWidth:
+        endPinWidth ?? fail(pathOf(place, "end_pin_width"), 'required when end_pins is "custom"'),
+    };
+  }
+  if (endPinWidth !== undefined) {
+    fail(pathOf(place, "end_pin_width"), 'set only when end_pins is "custom"');
+  }
+  return { tails, endPins };
 }
 
 function readLayout(root: Place, length: Parse<number>): Layout {
@@ -186,7 +195,6 @@ function readLayout(root: Place, length: Parse<number>): Layout {
   onlyKnown(place, LAYOUT_KEYS[type]);
   switch (type) {
     case "even":
-    case "london":
       return { type, ...readSpaced(place, length), pinWidth: read(place, "pin_width", length) };
     case "graduated":
       return {

@@ -37,25 +37,28 @@ describe("fitJoint", () => {
   it("measures the gap past proud tails", () => {
     const layout: Layout = { type: "even", tails: 4, pinWidth: inches(0.25) };
     expect(() => fitted(makeDesign({ layout, proud: 0.25 }))).toThrow(
-      /^pin 1 is 1⁄8″ at the baseline, which leaves 0″ between the tails at the end of the tail board; make it at least 7⁄32″ at the baseline to leave 1⁄16″ to saw and chop$/,
+      /^pin 1 is 1⁄8″ at the baseline, which leaves 0″ between the tails at the end of the tail board; make it at least 11⁄64″ at the baseline to leave 1⁄64″ to saw and chop$/,
     );
   });
 
-  it("leaves London pins 1⁄32″ to saw and chop", () => {
-    const layout: Layout = { type: "london", tails: 4, pinWidth: inches(15 / 64) };
+  it("leaves 1⁄64″ to saw and chop", () => {
+    const layout: Layout = { type: "even", tails: 4, pinWidth: inches(7 / 32), endPins: "full" };
     expect(() => fitted(makeDesign({ layout }))).toThrow(
-      /^pin 2 is 15⁄64″ at the baseline, which leaves ~1⁄64″ between the tails at the end of the tail board; make it at least 1⁄4″ at the baseline to leave 1⁄32″ to saw and chop$/,
+      /^pin 2 is 7⁄32″ at the baseline, which leaves ~0″ between the tails at the end of the tail board; make it at least 15⁄64″ at the baseline to leave 1⁄64″ to saw and chop$/,
+    );
+    expect(() => fitted(makeDesign({ layout: { ...layout, pinWidth: inches(29 / 128) } }))).toThrow(
+      /leaves ~1⁄64″ .* at least 15⁄64″ at the baseline to leave 1⁄64″ to saw and chop$/,
     );
     expect(
-      fitted(makeDesign({ layout: { ...layout, pinWidth: inches(1 / 4) } })).layout.pins,
+      fitted(makeDesign({ layout: { ...layout, pinWidth: inches(15 / 64) } })).layout.pins,
     ).toHaveLength(5);
   });
 
-  it("brings a mitered half-blind joint's London pins to a point at the outer corner", () => {
+  it("brings a mitered half-blind joint's narrow pins to a point at the outer corner", () => {
     const design: Design = {
       ...makeDesign({
         joint: { type: "mitered_half_blind" },
-        layout: { type: "london" },
+        layout: { type: "even", pinWidth: inches(3 / 16) },
         width: 15.75,
       }),
       slope: 8,
@@ -91,11 +94,11 @@ describe("fitJoint", () => {
     ["top half-tail mitered", halfTailJoint(true, false)],
     ["bottom half-tail mitered", halfTailJoint(false, true)],
     ["half-tail mitered half-blind", { type: "mitered_half_blind" }],
-  ])("fits the default London layout in a %s joint", (_, joint) => {
+  ])("fits narrow pins with full end pins in a %s joint", (_, joint) => {
     const design: Design = {
       ...newDesign(inches(6), "in"),
       joint,
-      layout: { type: "london" },
+      layout: { type: "even", pinWidth: inches(1 / 4), endPins: "full" },
     };
     expect(fitted(design).layout.pins.length).toBeGreaterThan(2);
   });
@@ -148,7 +151,7 @@ describe("fitJoint", () => {
     });
 
     it("ignores the end pin settings when both edges are half tails", () => {
-      const stale: Layout = { ...even, endPins: "full", endPinWidth: inches(3) };
+      const stale: Layout = { ...even, endPins: "custom", endPinWidth: inches(3) };
       const plain = fitted(makeDesign({ joint: joint(true, true), layout: even })).layout;
       expect(fitted(makeDesign({ joint: joint(true, true), layout: stale })).layout).toEqual(plain);
     });
