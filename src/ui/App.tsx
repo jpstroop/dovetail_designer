@@ -112,16 +112,6 @@ export function App(): JSX.Element {
         </div>
         <div className="header-actions">
           <MyDesigns designs={designs} onNew={startNew} />
-          <button
-            type="button"
-            className="button"
-            disabled={!works}
-            onClick={() => {
-              window.print();
-            }}
-          >
-            Print
-          </button>
           <Help />
           <ThemeToggle
             theme={theme}
@@ -149,6 +139,7 @@ export function App(): JSX.Element {
                 <CornerView corner={fitted.corner} problem={problem} />
                 <LayoutDrawing
                   figure={figure}
+                  printable={works}
                   onMarking={(next) => {
                     dispatch({ type: "marking", marking: next });
                   }}

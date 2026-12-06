@@ -21,7 +21,9 @@ function viewBox(): ReadonlyArray<number> {
 function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
   const fitted = fittedOf(makeDesign());
   const figure = (marking: Marking) => layoutFigure(fitted.view, fitted.dimensions, marking);
-  const { rerender } = render(<LayoutDrawing figure={figure("dimensions")} onMarking={vi.fn()} />);
+  const { rerender } = render(
+    <LayoutDrawing figure={figure("dimensions")} printable onMarking={vi.fn()} />,
+  );
   const svg = screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
   const { width, height } = figure("dimensions").box;
   Object.defineProperty(svg, "getBoundingClientRect", {
@@ -30,7 +32,7 @@ function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
   return {
     svg,
     rerender: (marking) => {
-      rerender(<LayoutDrawing figure={figure(marking)} onMarking={vi.fn()} />);
+      rerender(<LayoutDrawing figure={figure(marking)} printable onMarking={vi.fn()} />);
     },
   };
 }
@@ -40,7 +42,7 @@ describe("LayoutDrawing", () => {
     const fitted = fittedOf(makeDesign());
     const figure = layoutFigure(fitted.view, fitted.dimensions, "dimensions");
     const onMarking = vi.fn();
-    render(<LayoutDrawing figure={figure} onMarking={onMarking} />);
+    render(<LayoutDrawing figure={figure} printable onMarking={onMarking} />);
     expect(
       screen.getByRole("img", { name: "Layout of the tail board’s outside face" }),
     ).toBeTruthy();
@@ -57,7 +59,7 @@ describe("LayoutDrawing", () => {
   it("says a secret mitered joint's layout is inside the laps, marked after rebating", () => {
     const fitted = fittedOf(makeDesign({ joint: secretJoint() }));
     const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
-    render(<LayoutDrawing figure={figure} onMarking={vi.fn()} />);
+    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     expect(screen.getByRole("img", { name: "Layout of the joint inside the laps" })).toBeTruthy();
     expect(
       screen.getByText(
@@ -79,7 +81,7 @@ describe("LayoutDrawing", () => {
       value: (query: string) => ({ matches: reduced && query.includes("reduce") }),
       configurable: true,
     });
-    render(<LayoutDrawing figure={figure} onMarking={vi.fn()} />);
+    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     const heading = screen.getByRole("heading", { name: "Layout" });
     const button = screen.getByRole("button", { name: "Layout" });
     expect(heading.contains(button)).toBe(true);

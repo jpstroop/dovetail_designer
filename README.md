@@ -37,7 +37,7 @@ Lengths are in inches or millimeters.
 
 **Files.** Download in My designs saves one design as a file named after it, such as `blanket-chest-corners.json`, to keep or share. Back up all saves every design in `dovetail-designs.json`.
 
-**Printing.** Print prints only the layout, at full size. Each page has a calibration bar: if it doesn't measure what it says, print at 100% ("Actual size"), not "Fit to page". A layout bigger than a letter page is split across overlapping pages; lay each over the next so the crosses meet, then tape them together.
+**Printing.** Print prints only the layout, at full size. Each page has a calibration bar: if it doesn't measure what it says, print at 100% ("Actual size"), not "Fit to page". A layout bigger than a letter page is split across pages.
 
 ## Running it
 

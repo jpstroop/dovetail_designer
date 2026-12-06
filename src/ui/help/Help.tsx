@@ -126,7 +126,6 @@ export function Help(): JSX.Element {
           <ul>
             <li>
               Print prints the layout at full size, across several pages when it doesn’t fit on one.
-              Check the calibration bar, then line the pages up by their crosses.
             </li>
           </ul>
         </div>

@@ -509,8 +509,7 @@
     touch-action: none;
   }
   .view3d .note,
-  .drawing .note,
-  .pin-table .note {
+  .drawing .note {
     margin-top: 8px;
   }
   .layout-svg {

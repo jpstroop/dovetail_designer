@@ -54,10 +54,6 @@ export function PinTable({
           ))}
         </tbody>
       </table>
-      <p className="note">
-        Widths are at the baseline and at the end of the tail board: a pin’s end is its narrow face,
-        a tail’s end its wide one.
-      </p>
     </div>
   );
 }

@@ -164,7 +164,7 @@ describe("App", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/^Pins add up to/);
     type("Width", "0");
     expect(screen.getByRole("alert").textContent).toBe("Must be greater than zero");
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Print" }).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
     type("Width", "6");
     expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();
   });
@@ -357,7 +357,8 @@ describe("App", () => {
     const print = vi.fn();
     Object.defineProperty(window, "print", { value: print, configurable: true });
     await renderApp();
-    fireEvent.click(screen.getByRole("button", { name: "Print" }));
+    const layout = screen.getByRole("region", { name: "Layout drawing" });
+    fireEvent.click(within(layout).getByRole("button", { name: "Print" }));
     expect(print).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Light mode" }).textContent).toBe("");
     expect(screen.queryByRole("button", { name: "Save JSON" })).toBeNull();

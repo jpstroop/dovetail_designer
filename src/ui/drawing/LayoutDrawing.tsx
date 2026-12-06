@@ -40,13 +40,17 @@ interface ScreenPoint {
  * dimensions or the running distances from the top edge. Its heading is a button that scrolls the
  * layout into view, smoothly unless reduced motion is asked for. It zooms with its buttons, the + and
  * − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
- * zoomed in. The zoom is relative to the figure, so it stays when the figure changes.
+ * zoomed in. The zoom is relative to the figure, so it stays when the figure changes. Print prints
+ * the layout at full size.
  */
 export function LayoutDrawing({
   figure,
+  printable,
   onMarking,
 }: {
   readonly figure: LayoutFigure;
+  /** Whether Print is offered: only while the design works, not while a stale layout shows. */
+  readonly printable: boolean;
   readonly onMarking: (marking: Marking) => void;
 }): JSX.Element {
   const section = useRef<HTMLElement>(null);
@@ -135,6 +139,17 @@ export function LayoutDrawing({
               Fit
             </button>
           </div>
+          <button
+            type="button"
+            className="button"
+            title="Print the layout at full size"
+            disabled={!printable}
+            onClick={() => {
+              window.print();
+            }}
+          >
+            Print
+          </button>
         </div>
       </div>
       <svg
