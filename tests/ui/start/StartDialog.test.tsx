@@ -14,7 +14,7 @@ function dialog(): HTMLDialogElement {
 
 describe("StartDialog", () => {
   it("opens with New design focused and explains itself", () => {
-    render(<StartDialog onNew={vi.fn()} dispatch={vi.fn()} />);
+    render(<StartDialog onNew={vi.fn()} onOpen={vi.fn()} onMessage={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "Start a design" })).toBe(dialog());
     expect(dialog().open).toBe(true);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "New design" }));
@@ -23,27 +23,34 @@ describe("StartDialog", () => {
 
   it("closes and starts a new design", () => {
     const onNew = vi.fn();
-    render(<StartDialog onNew={onNew} dispatch={vi.fn()} />);
+    render(<StartDialog onNew={onNew} onOpen={vi.fn()} onMessage={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "New design" }));
     expect(dialog().open).toBe(false);
     expect(onNew).toHaveBeenCalledOnce();
   });
 
-  it("closes and opens a design file", async () => {
-    const dispatch = vi.fn();
-    render(<StartDialog onNew={vi.fn()} dispatch={dispatch} />);
-    const file = new File(["{}"], "box.json");
-    fireEvent.change(screen.getByLabelText("Open a design file"), { target: { files: [file] } });
+  it("closes and opens a design file, or says it couldn't read it", async () => {
+    const onOpen = vi.fn();
+    const onMessage = vi.fn();
+    render(<StartDialog onNew={vi.fn()} onOpen={onOpen} onMessage={onMessage} />);
+    const input = screen.getByLabelText("Open file…");
+    fireEvent.change(input, { target: { files: [new File(["{}"], "box.json")] } });
     expect(dialog().open).toBe(false);
     await waitFor(() => {
-      expect(dispatch).toHaveBeenCalledWith({ type: "open", text: "{}", name: "box.json" });
+      expect(onOpen).toHaveBeenCalledWith("{}", "box.json");
+    });
+    const broken = new File(["x"], "bad.json");
+    Object.defineProperty(broken, "text", { value: () => Promise.reject(new Error("gone")) });
+    fireEvent.change(input, { target: { files: [broken] } });
+    await waitFor(() => {
+      expect(onMessage).toHaveBeenCalledWith({ text: "Could not read bad.json.", error: true });
     });
   });
 
   it("closes without a choice from Close or a press outside the panel", () => {
     const onNew = vi.fn();
-    render(<StartDialog onNew={onNew} dispatch={vi.fn()} />);
-    fireEvent.click(screen.getByText(/^Answer a few questions/));
+    render(<StartDialog onNew={onNew} onOpen={vi.fn()} onMessage={vi.fn()} />);
+    fireEvent.click(screen.getByText(/^Start a new design/));
     expect(dialog().open).toBe(true);
     fireEvent.click(dialog());
     expect(dialog().open).toBe(false);

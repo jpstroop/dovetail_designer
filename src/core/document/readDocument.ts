@@ -12,26 +12,27 @@ import type { LayoutType } from "../layout/layout";
 import type { SpacedFields } from "../layout/layout";
 import { END_PINS } from "../layout/layout";
 import { LAYOUT_TYPES } from "../layout/layout";
-import type { Units } from "../units/length";
 import { UNITS } from "../units/length";
 import { parseLength } from "../units/length";
 import { parseSlope } from "../units/slope";
 import { DOCUMENT_FORMAT } from "./documentFormat";
 import { DOCUMENT_VERSION } from "./documentFormat";
-
-/** A document that can't be read, with a message for the user naming the field at fault. */
-export class DocumentError extends Error {
-  override readonly name = "DocumentError";
-}
-
-type Fields = Readonly<Record<string, unknown>>;
-
-interface Place {
-  readonly fields: Fields;
-  readonly path: string;
-}
-
-type Parse<T> = (value: unknown) => T;
+import { DocumentError } from "./documentError";
+import type { Parse } from "./fields";
+import type { Place } from "./fields";
+import { choice } from "./fields";
+import { fail } from "./fields";
+import { inner } from "./fields";
+import { number } from "./fields";
+import { onlyKnown } from "./fields";
+import { parseObject } from "./fields";
+import { pathOf } from "./fields";
+import { read } from "./fields";
+import { readHeader } from "./fields";
+import { readList } from "./fields";
+import { required } from "./fields";
+import { text } from "./fields";
+import { wholeNumber } from "./fields";
 
 const ROOT_KEYS = [
   "format",
@@ -61,84 +62,6 @@ const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
   random: [...SPACED_KEYS, "seed", "pin_width_min", "pin_width_max", "variation"],
   custom: ["type", "pin_widths", "tail_weights"],
 };
-
-function pathOf(place: Place, key: string): string {
-  return place.path === "" ? key : `${place.path}.${key}`;
-}
-
-function fail(path: string, message: string): never {
-  throw new DocumentError(`${path}: ${message}`);
-}
-
-function shown(value: unknown): string {
-  return JSON.stringify(value);
-}
-
-function isFields(value: unknown): value is Fields {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function onlyKnown(place: Place, known: ReadonlyArray<string>): void {
-  for (const key of Object.keys(place.fields)) {
-    if (!known.includes(key)) fail(pathOf(place, key), "unknown field");
-  }
-}
-
-function inner(place: Place, key: string): Place | undefined {
-  const value = place.fields[key];
-  if (value === undefined) return undefined;
-  if (!isFields(value)) return fail(pathOf(place, key), `expected an object, got ${shown(value)}`);
-  return { fields: value, path: pathOf(place, key) };
-}
-
-function convert<T>(value: unknown, parse: Parse<T>, path: string): T {
-  const parsed = attempt(() => parse(value), DesignError);
-  return parsed instanceof DesignError ? fail(path, parsed.message) : parsed;
-}
-
-function read<T>(place: Place, key: string, parse: Parse<T>): T | undefined {
-  const value = place.fields[key];
-  return value === undefined ? undefined : convert(value, parse, pathOf(place, key));
-}
-
-function required<T>(place: Place, key: string, parse: Parse<T>): T {
-  return read(place, key, parse) ?? fail(pathOf(place, key), "required");
-}
-
-function readList<T>(place: Place, key: string, parse: Parse<T>): ReadonlyArray<T> | undefined {
-  const value = place.fields[key];
-  if (value === undefined) return undefined;
-  const path = pathOf(place, key);
-  if (!Array.isArray(value)) return fail(path, `expected a list, got ${shown(value)}`);
-  return value.map((entry: unknown, index) => convert(entry, parse, `${path}.${index}`));
-}
-
-function choice<T extends string>(choices: ReadonlyArray<T>): Parse<T> {
-  const names = choices.map(shown);
-  const listed = `${names.slice(0, -1).join(", ")} or ${names.slice(-1).join("")}`;
-  return (value) => {
-    const found = choices.find((item) => item === value);
-    if (found === undefined) throw new DesignError(`expected ${listed}, got ${shown(value)}`);
-    return found;
-  };
-}
-
-function number(value: unknown): number {
-  if (typeof value !== "number") throw new DesignError(`expected a number, got ${shown(value)}`);
-  return value;
-}
-
-function wholeNumber(value: unknown): number {
-  if (!Number.isSafeInteger(value)) {
-    throw new DesignError(`expected a whole number, got ${shown(value)}`);
-  }
-  return number(value);
-}
-
-function text(value: unknown): string {
-  if (typeof value !== "string") throw new DesignError(`expected text, got ${shown(value)}`);
-  return value;
-}
 
 function readBoard(root: Place, key: string, length: Parse<number>): Board {
   const place = inner(root, key);
@@ -215,39 +138,23 @@ function readLayout(root: Place, length: Parse<number>): Layout {
     case "custom":
       return {
         type,
-        pinWidths: readList(place, "pin_widths", length) ?? fail("layout.pin_widths", "required"),
+        pinWidths:
+          readList(place, "pin_widths", length) ?? fail(pathOf(place, "pin_widths"), "required"),
         tailWeights: readList(place, "tail_weights", number),
       };
   }
 }
 
-function parseJSON(source: string): unknown {
-  return JSON.parse(source);
-}
-
-function readHeader(place: Place): Units {
-  if (place.fields["format"] !== DOCUMENT_FORMAT) {
-    fail("format", `expected ${shown(DOCUMENT_FORMAT)}, got ${shown(place.fields["format"])}`);
-  }
-  if (place.fields["version"] !== DOCUMENT_VERSION) {
-    fail("version", `expected ${DOCUMENT_VERSION}, got ${shown(place.fields["version"])}`);
-  }
-  return read(place, "units", choice(UNITS)) ?? "in";
-}
-
 /**
- * Reads a design document. Only `format`, `version` and `width` are required; any other field
- * left out follows its default. Throws a {@link DocumentError} naming the field for text that
- * isn't JSON, an unknown field or type, a value of the wrong type, or a value out of range.
+ * Reads a design document's object at the given place. Only `format`, `version` and `width` are
+ * required; any other field left out follows its default. Throws a {@link DocumentError} naming
+ * the field for an unknown field or type, a value of the wrong type, or a value out of range.
  * Rules between fields, such as a lap thinner than the pin board, are left to evaluation.
  */
-export function parseDocument(source: string): Design {
-  const parsed = attempt(() => parseJSON(source), SyntaxError);
-  if (parsed instanceof SyntaxError) throw new DocumentError(`not valid JSON: ${parsed.message}`);
-  if (!isFields(parsed)) throw new DocumentError("a design document must be a JSON object");
-  const place: Place = { fields: parsed, path: "" };
+export function readDesign(place: Place): Design {
   onlyKnown(place, ROOT_KEYS);
-  const units = readHeader(place);
+  readHeader(place, DOCUMENT_FORMAT, DOCUMENT_VERSION);
+  const units = read(place, "units", choice(UNITS)) ?? "in";
   const length: Parse<number> = (value) => parseLength(value, units);
   const design: Design = {
     units,
@@ -263,6 +170,18 @@ export function parseDocument(source: string): Design {
   const problem = attempt(() => {
     checkFields(design);
   }, DesignError);
-  if (problem instanceof DesignError) throw new DocumentError(problem.message);
+  if (problem instanceof DesignError) {
+    throw new DocumentError(
+      place.path === "" ? problem.message : `${place.path}.${problem.message}`,
+    );
+  }
   return design;
+}
+
+/**
+ * Reads a design document's text, as {@link readDesign} does, throwing a {@link DocumentError}
+ * also for text that isn't JSON or isn't an object.
+ */
+export function parseDocument(source: string): Design {
+  return readDesign(parseObject(source, "a design document"));
 }

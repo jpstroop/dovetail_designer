@@ -9,6 +9,8 @@ import type { Joint } from "../../core/joint/joint";
 import type { JointType } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
 import { DEFAULT_MITER_STYLE } from "../../core/joint/joint";
+import { JOINT_LABELS } from "../../core/joint/joint";
+import { JOINT_TYPES } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
@@ -19,13 +21,10 @@ import { Segmented } from "./Segmented";
 import { lengthScale } from "./scales";
 import { SLIDERS } from "./sliders";
 
-const JOINTS: ReadonlyArray<Segment<JointType>> = [
-  { value: "through", label: "Through" },
-  { value: "half_blind", label: "Half-blind" },
-  { value: "mitered", label: "Mitered" },
-  { value: "mitered_half_blind", label: "Mitered half-blind" },
-  { value: "secret_mitered", label: "Secret mitered" },
-];
+const JOINTS: ReadonlyArray<Segment<JointType>> = JOINT_TYPES.map((value) => ({
+  value,
+  label: JOINT_LABELS[value],
+}));
 
 const BESIDE: ReadonlyArray<Segment<MiterStyle>> = [
   { value: "half_pin", label: "Half-pin" },

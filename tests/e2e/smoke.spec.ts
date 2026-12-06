@@ -192,7 +192,11 @@ test("changes the table with a slider", async ({ page }) => {
 });
 
 test("makes a half-blind design with the wizard", async ({ page }) => {
-  await page.getByRole("button", { name: "New design" }).click();
+  await page.getByRole("button", { name: "My designs" }).click();
+  await page
+    .getByRole("dialog", { name: "My designs" })
+    .getByRole("button", { name: "New design" })
+    .click();
   const wizard = page.getByRole("dialog", { name: "New design" });
   const next = wizard.getByRole("button", { name: "Next" });
   for (let step = 0; step < 7; step += 1) await next.click();
@@ -202,6 +206,10 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   for (let step = 0; step < 6; step += 1) await next.click();
   await expect(wizard.getByRole("table", { name: "Pins and tails" })).toBeVisible();
   await wizard.getByRole("button", { name: "Use this layout" }).click();
+  await expect(wizard.getByRole("textbox", { name: "Name" })).toHaveValue(
+    /^Half-blind, \d+ tails$/,
+  );
+  await wizard.getByRole("button", { name: "Create design" }).click();
   await expect(wizard).toBeHidden();
   await expect(page.getByRole("radio", { name: "Half-blind", exact: true })).toHaveAttribute(
     "aria-checked",
@@ -225,9 +233,8 @@ test("puts a half tail beside the miter", async ({ page }) => {
   );
   await expect(page.getByRole("main").getByText(/half tails at the miters\)/)).toBeVisible();
   await expect(pinsTable(page).getByRole("rowheader").first()).toHaveText("Tail 1");
-  const json = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save JSON" }).click();
-  expect((await json).suggestedFilename()).toBe("mitered-half-tail-even-6in.json");
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page).toHaveTitle("mitered-half-tail-even-6in-layout");
 });
 
 test("makes a mitered half-blind joint with half tails at both edges", async ({ page }) => {
@@ -242,9 +249,8 @@ test("makes a mitered half-blind joint with half tails at both edges", async ({ 
   const together = await stableShot(canvas);
   await page.getByRole("button", { name: "Take apart" }).click();
   await expectChanged(canvas, together);
-  const json = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save JSON" }).click();
-  expect((await json).suggestedFilename()).toBe("mitered-half-blind-even-6in.json");
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page).toHaveTitle("mitered-half-blind-even-6in-layout");
 });
 
 test("makes a secret mitered joint hidden on both faces, mitered at the edges", async ({
@@ -278,9 +284,8 @@ test("makes a secret mitered joint hidden on both faces, mitered at the edges", 
   const together = await stableShot(canvas);
   await page.getByRole("button", { name: "Take apart" }).click();
   await expectChanged(canvas, together);
-  const json = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save JSON" }).click();
-  expect((await json).suggestedFilename()).toBe("secret-mitered-even-6in.json");
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page).toHaveTitle("secret-mitered-even-6in-layout");
 });
 
 test("takes the corner apart in a canvas that renders", async ({ page }) => {
@@ -396,12 +401,6 @@ test("zooms the drawing in, pans it and fits it again", async ({ page }) => {
   expect(panned[2]).toBeCloseTo(zoomed[2] ?? 0);
   await page.getByRole("button", { name: "Fit" }).click();
   expect(await viewBox()).toEqual(fit);
-});
-
-test("saves the design under its name", async ({ page }) => {
-  const json = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save JSON" }).click();
-  expect((await json).suggestedFilename()).toBe("through-even-6in.json");
 });
 
 test("prints only the full-size layout", async ({ page }) => {

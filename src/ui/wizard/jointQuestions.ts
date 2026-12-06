@@ -7,6 +7,7 @@ import type { JointType } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
 import type { SecretMiteredJoint } from "../../core/joint/joint";
 import { DEFAULT_MITER_STYLE } from "../../core/joint/joint";
+import { JOINT_LABELS } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
 import { nothingProud } from "../../core/joint/joint";
 import type { Option } from "./question";
@@ -18,27 +19,31 @@ type Corners = "bottom" | "top" | "both";
 type Edge = "bottom" | "top";
 
 const JOINTS: ReadonlyArray<Option<JointType>> = [
-  { value: "through", label: "Through", detail: "pins and tails show on both outside faces" },
+  {
+    value: "through",
+    label: JOINT_LABELS.through,
+    detail: "pins and tails show on both outside faces",
+  },
   {
     value: "half_blind",
-    label: "Half-blind",
+    label: JOINT_LABELS.half_blind,
     detail: "a lap on the pin board hides the tail ends, as on a drawer front",
   },
   {
     value: "mitered",
-    label: "Mitered",
+    label: JOINT_LABELS.mitered,
     detail: "a through joint with the top or bottom corner mitered, or both",
   },
   {
     value: "mitered_half_blind",
-    label: "Mitered half-blind",
+    label: JOINT_LABELS.mitered_half_blind,
     detail:
       "the tails and the pin board meet in a miter along the corner, so the pins show only on " +
       "the tail board and both edges show a miter",
   },
   {
     value: "secret_mitered",
-    label: "Secret mitered",
+    label: JOINT_LABELS.secret_mitered,
     detail:
       "also called a full-blind dovetail: both boards are lapped and meet in a miter, so the " +
       "corner looks like a plain miter and the dovetails are hidden",

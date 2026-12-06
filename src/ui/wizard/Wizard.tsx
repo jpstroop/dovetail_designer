@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
 import type { Design } from "../../core/design/design";
+import { designName } from "../../core/design/designName";
 import { evaluate } from "../../core/evaluate";
 import { plainMessage } from "../problem";
 import { PinTable } from "../summary/PinTable";
@@ -9,7 +10,6 @@ import type { Question } from "./question";
 import type { WizardState } from "./wizardState";
 import { changeLayout } from "./wizardState";
 import { currentStep } from "./wizardState";
-import { finished } from "./wizardState";
 import { nextStep } from "./wizardState";
 import { offered } from "./wizardState";
 import { previousStep } from "./wizardState";
@@ -157,9 +157,64 @@ function SummaryForm({
   );
 }
 
+function NameForm({
+  state,
+  onState,
+  onFinish,
+}: {
+  readonly state: WizardState;
+  readonly onState: (state: WizardState) => void;
+  readonly onFinish: (design: Design, name: string) => void;
+}): JSX.Element {
+  const design = wizardDesign(state);
+  const [name, setName] = useState(() => designName(design));
+  const trimmed = name.trim();
+  return (
+    <form
+      className="wizard-step"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        onFinish(design, trimmed);
+      }}
+    >
+      <div className="answer">
+        <label htmlFor="wizard-name">Name</label>
+        <input
+          id="wizard-name"
+          type="text"
+          autoComplete="off"
+          autoFocus
+          value={name}
+          onFocus={(ev) => {
+            ev.currentTarget.select();
+          }}
+          onChange={(ev) => {
+            setName(ev.target.value);
+          }}
+        />
+      </div>
+      <div className="wizard-actions">
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            onState(previousStep(state));
+          }}
+        >
+          Back
+        </button>
+        <button type="submit" className="button primary" disabled={trimmed === ""}>
+          Create design
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /**
  * The new design wizard's questions, one at a time, each offering a suggestion worked out from
- * the answers before it. Calls `onFinish` with the design once every step is done.
+ * the answers before it, and last a name for the design, offering one taken from the joint. Calls
+ * `onFinish` with the design and its name.
  */
 export function Wizard({
   state,
@@ -168,25 +223,28 @@ export function Wizard({
 }: {
   readonly state: WizardState;
   readonly onState: (state: WizardState) => void;
-  readonly onFinish: (design: Design) => void;
+  readonly onFinish: (design: Design, name: string) => void;
 }): JSX.Element {
   const step = currentStep(state);
-  const advance = (next: WizardState): void => {
-    if (finished(next)) onFinish(wizardDesign(next));
-    else onState(next);
-  };
-  if (step === undefined) return <p>Done.</p>;
+  if (step === undefined) {
+    return (
+      <div className="wizard">
+        <p className="wizard-count">Step {state.index + 1}</p>
+        <NameForm state={state} onState={onState} onFinish={onFinish} />
+      </div>
+    );
+  }
   return (
     <div className="wizard">
       <p className="wizard-count">Step {state.index + 1}</p>
       {step.kind === "summary" ? (
-        <SummaryForm state={state} onState={advance} />
+        <SummaryForm state={state} onState={onState} />
       ) : (
         <QuestionForm
           key={`${state.index} ${step.id}`}
           state={state}
           question={step}
-          onState={advance}
+          onState={onState}
         />
       )}
     </div>

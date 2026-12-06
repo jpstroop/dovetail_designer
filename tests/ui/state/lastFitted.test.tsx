@@ -11,13 +11,31 @@ describe("useLastFitted", () => {
   it("keeps the last evaluation that fitted", () => {
     const failed = evaluate(newDesign(0, "in"));
     const good = evaluate(newDesign(152.4, "in"));
-    const { result, rerender } = renderHook((evaluation: Evaluation) => useLastFitted(evaluation), {
-      initialProps: failed,
-    });
+    const { result, rerender } = renderHook(
+      ({ evaluation, design }: { evaluation: Evaluation; design: number }) =>
+        useLastFitted(evaluation, design),
+      { initialProps: { evaluation: failed, design: 0 } },
+    );
     expect(result.current).toBeUndefined();
-    rerender(good);
+    rerender({ evaluation: good, design: 0 });
     expect(result.current).toBe(good);
-    rerender(failed);
+    rerender({ evaluation: failed, design: 0 });
     expect(result.current).toBe(good);
+  });
+
+  it("forgets it when another design opens", () => {
+    const failed = evaluate(newDesign(0, "in"));
+    const good = evaluate(newDesign(152.4, "in"));
+    const { result, rerender } = renderHook(
+      ({ evaluation, design }: { evaluation: Evaluation; design: number }) =>
+        useLastFitted(evaluation, design),
+      { initialProps: { evaluation: good, design: 0 } },
+    );
+    rerender({ evaluation: good, design: 1 });
+    expect(result.current).toBe(good);
+    rerender({ evaluation: failed, design: 1 });
+    expect(result.current).toBe(good);
+    rerender({ evaluation: failed, design: 2 });
+    expect(result.current).toBeUndefined();
   });
 });

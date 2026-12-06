@@ -2,8 +2,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { rounded } from "../../rounded";
-import { DocumentError } from "../../../src/core/document/readDocument";
+import { DocumentError } from "../../../src/core/document/documentError";
 import { parseDocument } from "../../../src/core/document/readDocument";
+import { readDesign } from "../../../src/core/document/readDocument";
 
 const HEADER = { format: "dovetail-design", version: 1 };
 
@@ -365,5 +366,21 @@ describe("parseDocument", () => {
     expect(() =>
       parseDocument('{"format": "dovetail-design", "version": 2, "width": "6"}'),
     ).toThrow(/^version: expected 1, got 2$/);
+  });
+});
+
+describe("readDesign", () => {
+  it("reads a document inside another, naming fields by their full path", () => {
+    const fields = { ...HEADER, width: "6" };
+    expect(readDesign({ fields, path: "designs.0.document" }).width).toBeCloseTo(152.4, 9);
+    expect(() => readDesign({ fields: { ...HEADER }, path: "designs.0.document" })).toThrow(
+      /^designs\.0\.document\.width: required$/,
+    );
+    expect(() =>
+      readDesign({ fields: { ...HEADER, version: 2, width: "6" }, path: "designs.1.document" }),
+    ).toThrow(/^designs\.1\.document\.version: expected 1, got 2$/);
+    expect(() =>
+      readDesign({ fields: { ...HEADER, width: "0" }, path: "designs.2.document" }),
+    ).toThrow(/^designs\.2\.document\.width: must be greater than zero$/);
   });
 });

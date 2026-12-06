@@ -17,7 +17,8 @@ describe("Help", () => {
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     expect(dialog().open).toBe(true);
     expect(screen.getByRole("heading", { name: "Designing" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Files and printing" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your designs" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Printing" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(dialog().open).toBe(false);
   });

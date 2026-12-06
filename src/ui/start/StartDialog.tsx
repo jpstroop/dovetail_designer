@@ -1,20 +1,23 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
-import { OpenJson } from "../export/FileActions";
-import type { DesignerAction } from "../state/designer";
+import { OpenFile } from "../export/OpenFile";
+import { unreadable } from "../export/OpenFile";
+import type { StatusMessage } from "../state/designer";
 
 /**
- * A dialog shown on opening, when nothing is saved in this browser: start a new design in the
- * wizard or open a design file. Escape, Close or a press outside the panel keeps the sample design.
+ * A dialog shown when no design is saved in this browser: start a new design in the wizard or
+ * open a design file or backup, whose text and name go to `onOpen`. Escape, Close or a press
+ * outside the panel keeps the sample design.
  */
 export function StartDialog({
   onNew,
-  dispatch,
+  onOpen,
+  onMessage,
 }: {
   readonly onNew: () => void;
-  readonly dispatch: Dispatch<DesignerAction>;
+  readonly onOpen: (text: string, fileName: string) => void;
+  readonly onMessage: (message: StatusMessage) => void;
 }): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
   const first = useRef<HTMLButtonElement>(null);
@@ -45,8 +48,8 @@ export function StartDialog({
           </button>
         </header>
         <p id="start-hint" className="hint">
-          Answer a few questions for a new design, or open a design file you saved. Close this to
-          try a sample joint.
+          Start a new design, or open a file you saved. Or close this and try the sample joint. Your
+          changes to it are saved.
         </p>
         <div className="start-actions">
           <button
@@ -60,7 +63,13 @@ export function StartDialog({
           >
             New design
           </button>
-          <OpenJson label="Open a design file" dispatch={dispatch} onPick={close} />
+          <OpenFile
+            onText={onOpen}
+            onUnreadable={(fileName) => {
+              onMessage({ text: unreadable(fileName), error: true });
+            }}
+            onPick={close}
+          />
         </div>
       </div>
     </dialog>

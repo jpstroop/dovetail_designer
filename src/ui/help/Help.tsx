@@ -2,7 +2,8 @@ import type { JSX } from "react";
 import { useRef } from "react";
 
 /**
- * A Help button that opens a dialog explaining the controls, the views and the files. Escape, the
+ * A Help button that opens a dialog explaining the controls, the views, saved designs and the
+ * files. Escape, the
  * Close button or a press outside the panel closes it.
  */
 export function Help(): JSX.Element {
@@ -110,16 +111,22 @@ export function Help(): JSX.Element {
               move around it. Fit shows the whole layout again.
             </li>
           </ul>
-          <h3>Files and printing</h3>
+          <h3>Your designs</h3>
           <ul>
-            <li>Save JSON keeps the design as a file; Open JSON brings it back.</li>
+            <li>Your designs save in this browser as you work. There’s no Save button.</li>
+            <li>
+              Click the design’s name to rename it. Use My designs to open, download or delete one.
+            </li>
+            <li>
+              Designs stay on this device and browser. Use Back up all to keep a copy or move them
+              to another computer, and Open file… to bring them back.
+            </li>
+          </ul>
+          <h3>Printing</h3>
+          <ul>
             <li>
               Print prints the layout at full size, across several pages when it doesn’t fit on one.
               Check the calibration bar, then line the pages up by their crosses.
-            </li>
-            <li>
-              The design is kept in this browser between visits. With none kept, the designer opens
-              offering a new design or a design file.
             </li>
           </ul>
         </div>

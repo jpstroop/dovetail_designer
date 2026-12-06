@@ -2,40 +2,25 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
-import { serializeDocument } from "../../../src/core/document/writeDocument";
 import { designerReducer } from "../../../src/ui/state/designer";
-import { initialState } from "../../../src/ui/state/designer";
+import { INITIAL_STATE } from "../../../src/ui/state/designer";
 import { START } from "../../../src/ui/state/designer";
 
-describe("initialState", () => {
-  it("starts from the saved design, or a 6″ through joint", () => {
-    expect(initialState(undefined).design).toEqual(START);
+describe("INITIAL_STATE", () => {
+  it("starts from a 6″ through joint", () => {
+    expect(INITIAL_STATE.design).toBe(START);
     expect(START.width).toBeCloseTo(152.4);
-    const saved = newDesign(100, "mm");
-    const state = initialState(saved);
-    expect(state.design).toBe(saved);
-    expect(state.marking).toBe("dimensions");
-    expect(state.message).toBeUndefined();
+    expect(INITIAL_STATE.marking).toBe("dimensions");
+    expect(INITIAL_STATE.message).toBeUndefined();
   });
 });
 
 describe("designerReducer", () => {
-  const state = initialState(undefined);
+  const state = INITIAL_STATE;
 
   it("replaces the design", () => {
     const design = newDesign(100, "mm");
     expect(designerReducer(state, { type: "design", design }).design).toBe(design);
-  });
-
-  it("opens a document, or says why it can't", () => {
-    const text = serializeDocument(newDesign(100, "mm"));
-    const opened = designerReducer(state, { type: "open", text, name: "box.json" });
-    expect(opened.design).toEqual(newDesign(100, "mm"));
-    expect(opened.message).toEqual({ text: "Opened box.json.", error: false });
-    const bad = designerReducer(state, { type: "open", text: "{}", name: "bad.json" });
-    expect(bad.design).toBe(state.design);
-    expect(bad.message?.error).toBe(true);
-    expect(bad.message?.text).toMatch(/^Could not open bad\.json: format: expected/);
   });
 
   it("sets and clears the message", () => {

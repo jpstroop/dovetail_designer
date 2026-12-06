@@ -20,7 +20,7 @@ function Host({
   onFinish,
 }: {
   readonly start: WizardState;
-  readonly onFinish: (design: Design) => void;
+  readonly onFinish: (design: Design, name: string) => void;
 }): JSX.Element {
   const [state, setState] = useState(start);
   return <Wizard state={state} onState={setState} onFinish={onFinish} />;
@@ -62,8 +62,23 @@ describe("Wizard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use this layout" }));
     expect(screen.getByRole("textbox", { name: /Chamfer/ })).toBeTruthy();
     next();
+    const name = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
+    expect(name.value).toMatch(/^Half-blind, \d+ tails$/);
+    expect(document.activeElement).toBe(name);
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, name.value.length]);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("textbox", { name: /Chamfer/ })).toBeTruthy();
+    next();
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "  " } });
+    const create = screen.getByRole<HTMLButtonElement>("button", { name: "Create design" });
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+      target: { value: " Drawer " },
+    });
+    fireEvent.click(create);
     expect(onFinish).toHaveBeenCalledWith(
       drive(START, { "joint-type": "half_blind", proud: "1/32" }).design,
+      "Drawer",
     );
   });
 
@@ -99,9 +114,9 @@ describe("Wizard", () => {
     expect(screen.getByRole("group", { name: "Layout" })).toBeTruthy();
   });
 
-  it("shows nothing more once every step is done", () => {
+  it("asks for a name once every step is done", () => {
     render(<Wizard state={finishedState()} onState={vi.fn()} onFinish={vi.fn()} />);
-    expect(screen.getByText("Done.")).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
   });
 });
 

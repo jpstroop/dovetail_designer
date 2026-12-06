@@ -119,20 +119,18 @@ export function evenOnly(joint: Joint): boolean {
   }
 }
 
+/** Each joint type's label, as the controls show it. */
+export const JOINT_LABELS: Readonly<Record<JointType, string>> = {
+  through: "Through",
+  half_blind: "Half-blind",
+  mitered: "Mitered",
+  mitered_half_blind: "Mitered half-blind",
+  secret_mitered: "Secret mitered",
+};
+
 /** A joint's name in messages, such as "a mitered half-blind joint". */
 export function jointName(joint: Joint): string {
-  switch (joint.type) {
-    case "through":
-      return "a through joint";
-    case "half_blind":
-      return "a half-blind joint";
-    case "mitered":
-      return "a mitered joint";
-    case "mitered_half_blind":
-      return "a mitered half-blind joint";
-    case "secret_mitered":
-      return "a secret mitered joint";
-  }
+  return `a ${JOINT_LABELS[joint.type].toLowerCase()} joint`;
 }
 
 /** The miter style a mitered joint has when it doesn't say. */
