@@ -24,7 +24,7 @@ export interface LocalStoreOptions {
 const QUOTA_ERRORS: ReadonlyArray<string> = ["QuotaExceededError", "NS_ERROR_DOM_QUOTA_REACHED"];
 
 const FULL =
-  "This browser’s storage is full, so your designs aren’t being saved. Export them, then delete " +
+  "This browser’s storage is full, so your designs aren’t being saved. Back them up, then delete " +
   "some you don’t need.";
 const BLOCKED = "This browser blocks storage for this site, so your designs can’t be saved.";
 const UNREADABLE = "The list of saved designs in this browser can’t be read.";
