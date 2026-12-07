@@ -43,8 +43,9 @@ export function Help(): JSX.Element {
           <h3>Designing</h3>
           <ul>
             <li>
-              New design asks a few questions in turn, offering a suggestion for each, and shows the
-              layout they make before you use it.
+              New design takes four steps: the joint, the size and boards, the layout, with a
+              drawing of it as it stands, and a name. Every field starts with a suggestion, so you
+              can go straight through and refine the design in the controls later.
             </li>
             <li>
               Every control applies as you change it. Type a length as 0.75, 3/4, 1-1/2 or 19mm, or

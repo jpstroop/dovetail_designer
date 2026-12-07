@@ -1,6 +1,5 @@
 import type { JSX } from "react";
 import type { Design } from "../../core/design/design";
-import type { Suggestions } from "../../core/design/suggestions";
 import { jointOfType } from "../../core/design/suggestions";
 import { withJoint } from "../../core/design/withJoint";
 import type { Evaluation } from "../../core/evaluate";
@@ -15,6 +14,7 @@ import { miterStyleOf } from "../../core/joint/joint";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { ControlSection } from "./ControlSection";
+import type { DesignFieldsProps } from "./fieldContext";
 import { NumberField } from "./NumberField";
 import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
@@ -33,12 +33,26 @@ const BESIDE: ReadonlyArray<Segment<MiterStyle>> = [
 
 type Edge = "top" | "bottom";
 
+type Corners = "bottom" | "top" | "both";
+
+const CORNERS: ReadonlyArray<Segment<Corners>> = [
+  { value: "bottom", label: "Bottom" },
+  { value: "top", label: "Top" },
+  { value: "both", label: "Both" },
+];
+
+function cornersOf(joint: MiteredJoint): Corners {
+  if (joint.top === undefined) return "bottom";
+  return joint.bottom === undefined ? "top" : "both";
+}
+
 function MiterField({
   edge,
   joint,
   design,
   suggestion,
   evaluation,
+  check,
   onChange,
 }: {
   readonly edge: Edge;
@@ -46,6 +60,7 @@ function MiterField({
   readonly design: Design;
   readonly suggestion: number;
   readonly evaluation: Evaluation;
+  readonly check: boolean;
   readonly onChange: (joint: Joint) => void;
 }): JSX.Element {
   const value = joint[edge];
@@ -55,16 +70,18 @@ function MiterField({
   };
   return (
     <div className="miter">
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={value !== undefined}
-          onChange={(ev) => {
-            set(ev.target.checked ? suggestion : undefined);
-          }}
-        />
-        Miter the {edge} corner
-      </label>
+      {check && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={value !== undefined}
+            onChange={(ev) => {
+              set(ev.target.checked ? suggestion : undefined);
+            }}
+          />
+          Miter the {edge} corner
+        </label>
+      )}
       {value !== undefined && (
         <NumberField
           id={`miter-${edge}`}
@@ -99,36 +116,25 @@ function StyleField({
 }
 
 /**
- * The joint's type and the sizes that type takes: a lap, a secret mitered joint's laps and the
- * distance from each edge to its first pin, or a mitered joint's miters and whether a half pin or a
- * half tail sits beside them.
+ * The sizes a joint's type takes: a lap, a secret mitered joint's laps and the distance from each
+ * edge to its first pin, or a mitered joint's miters and whether a half pin or a half tail sits
+ * beside them. The miters are chosen with a check box for each corner, or with `corners`, one
+ * choice of Bottom, Top or Both. A problem with the joint as a whole shows under them.
  */
-export function JointControls({
+export function JointFields({
   design,
   suggestions,
   evaluation,
   onChange,
-}: {
-  readonly design: Design;
-  readonly suggestions: Suggestions;
-  readonly evaluation: Evaluation;
-  readonly onChange: (design: Design) => void;
-}): JSX.Element {
+  corners = false,
+}: DesignFieldsProps & { readonly corners?: boolean }): JSX.Element {
   const { joint } = design;
   const problem = problemAt(evaluation, "joint");
   const setJoint = (next: Joint): void => {
     onChange(withJoint(design, next));
   };
   return (
-    <ControlSection id="joint" title="Joint" failing={failsWithin(evaluation, ["joint"])}>
-      <Segmented
-        label="Joint type"
-        options={JOINTS}
-        value={joint.type}
-        onChange={(type) => {
-          setJoint(jointOfType(design, type));
-        }}
-      />
+    <>
       {(joint.type === "half_blind" || joint.type === "secret_mitered") && (
         <NumberField
           id="lap"
@@ -161,12 +167,27 @@ export function JointControls({
       )}
       {joint.type === "mitered" && (
         <>
+          {corners && (
+            <Segmented
+              label="Mitered corners"
+              options={CORNERS}
+              value={cornersOf(joint)}
+              onChange={(choice) => {
+                setJoint({
+                  ...joint,
+                  top: choice === "bottom" ? undefined : (joint.top ?? suggestions.miterTop),
+                  bottom: choice === "top" ? undefined : (joint.bottom ?? suggestions.miterBottom),
+                });
+              }}
+            />
+          )}
           <MiterField
             edge="top"
             joint={joint}
             design={design}
             suggestion={suggestions.miterTop}
             evaluation={evaluation}
+            check={!corners}
             onChange={setJoint}
           />
           <MiterField
@@ -175,6 +196,7 @@ export function JointControls({
             design={design}
             suggestion={suggestions.miterBottom}
             evaluation={evaluation}
+            check={!corners}
             onChange={setJoint}
           />
           <StyleField joint={joint} onChange={setJoint} />
@@ -185,6 +207,24 @@ export function JointControls({
           {problem}
         </p>
       )}
+    </>
+  );
+}
+
+/** The joint's type and its sizes, in the controls' Joint section. */
+export function JointControls(props: DesignFieldsProps): JSX.Element {
+  const { design, onChange } = props;
+  return (
+    <ControlSection id="joint" title="Joint" failing={failsWithin(props.evaluation, ["joint"])}>
+      <Segmented
+        label="Joint type"
+        options={JOINTS}
+        value={design.joint.type}
+        onChange={(type) => {
+          onChange(withJoint(design, jointOfType(design, type)));
+        }}
+      />
+      <JointFields {...props} />
     </ControlSection>
   );
 }

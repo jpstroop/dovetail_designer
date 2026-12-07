@@ -88,3 +88,11 @@ export type LayoutType = Layout["type"];
 
 /** Every kind of layout, the default first. */
 export const LAYOUT_TYPES: ReadonlyArray<LayoutType> = ["even", "graduated", "random", "custom"];
+
+/** Each layout type's label, as the controls show it. */
+export const LAYOUT_LABELS: Readonly<Record<LayoutType, string>> = {
+  even: "Even",
+  graduated: "Graduated",
+  random: "Random",
+  custom: "Custom",
+};

@@ -1,8 +1,10 @@
 import { speciesName } from "./boards/species";
+import type { SettledBoard } from "./design/design";
 import type { SettledDesign } from "./design/design";
 import type { FittedJoint } from "./joint/fitJoint";
 import type { Part } from "./layout/pinLayout";
 import { edgesAt } from "./layout/pinLayout";
+import type { Units } from "./units/length";
 import { formatLength } from "./units/length";
 import { formatSlope } from "./units/slope";
 import { slopeDegrees } from "./units/slope";
@@ -68,14 +70,19 @@ function jointLine(design: SettledDesign, fitted: FittedJoint): string {
   return `${kind}, ${formatSlope(slope)} slope (${angle}°), ${formatLength(width, units)} wide`;
 }
 
+/** A board described in one line, as in "Tail board: 3⁄4″ thick, maple". */
+export function boardLine(name: string, board: SettledBoard, units: Units): string {
+  return `${name}: ${formatLength(board.thickness, units)} thick, ${speciesName(board.species).toLowerCase()}`;
+}
+
 /** Summarizes a fitted joint. */
 export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const { units, tailBoard, pinBoard, proud } = design;
   const { layout, chamfer } = fitted;
   const lines = [
     jointLine(design, fitted),
-    `Tail board: ${formatLength(tailBoard.thickness, units)} thick, ${speciesName(tailBoard.species).toLowerCase()}`,
-    `Pin board: ${formatLength(pinBoard.thickness, units)} thick, ${speciesName(pinBoard.species).toLowerCase()}`,
+    boardLine("Tail board", tailBoard, units),
+    boardLine("Pin board", pinBoard, units),
   ];
   if (proud > 0) {
     const ends = chamfer > 0 ? `, ends chamfered ${formatLength(chamfer, units)}` : "";

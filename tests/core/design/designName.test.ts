@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { designName } from "../../../src/core/design/designName";
+import { tailCount } from "../../../src/core/design/designName";
 import { suggestions } from "../../../src/core/design/suggestions";
 import { inches } from "../../makeDesign";
 
@@ -28,5 +29,14 @@ describe("designName", () => {
     const design = newDesign(inches(6), "in");
     const custom = { ...design, layout: { type: "custom", pinWidths: [5, 5, 5, 5] } } as const;
     expect(designName(custom)).toBe("Through, 3 tails");
+  });
+});
+
+describe("tailCount", () => {
+  it("counts the tails set, a custom layout's, or the suggested number", () => {
+    const design = newDesign(inches(6), "in");
+    expect(tailCount(design)).toBe(suggestions(design).tails);
+    expect(tailCount({ ...design, layout: { type: "random", tails: 2 } })).toBe(2);
+    expect(tailCount({ ...design, layout: { type: "custom", pinWidths: [5, 5] } })).toBe(1);
   });
 });

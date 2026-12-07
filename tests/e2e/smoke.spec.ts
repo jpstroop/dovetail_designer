@@ -199,16 +199,23 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
     .click();
   const wizard = page.getByRole("dialog", { name: "New design" });
   const next = wizard.getByRole("button", { name: "Next" });
-  for (let step = 0; step < 7; step += 1) await next.click();
-  await wizard.getByLabel(/^Half-blind/).check();
+  await expect(wizard.getByRole("heading", { name: "Step 1 of 4: Joint" })).toBeVisible();
+  await wizard.getByRole("radio", { name: /^Half-blind/ }).check();
+  await expect(wizard.getByRole("textbox", { name: "Lap" })).toHaveValue("3⁄16″");
   await next.click();
-  await expect(wizard.getByLabel(/^Lap/)).toHaveValue("3/16");
-  for (let step = 0; step < 6; step += 1) await next.click();
-  await expect(wizard.getByRole("table", { name: "Pins and tails" })).toBeVisible();
-  await wizard.getByRole("button", { name: "Use this layout" }).click();
-  await expect(wizard.getByRole("textbox", { name: "Name" })).toHaveValue(
-    /^Half-blind, \d+ tails$/,
-  );
+  await expect(wizard.getByRole("heading", { name: "Step 2 of 4: Size and boards" })).toBeFocused();
+  await next.click();
+  await expect(wizard.getByRole("img", { name: /^Layout of the tail board/ })).toBeVisible();
+  const tails = wizard.getByRole("textbox", { name: "Tails" });
+  await tails.fill("30");
+  await tails.press("Enter");
+  await expect(next).toBeDisabled();
+  await expect(wizard.getByText(/^This design doesn’t work yet/)).toBeVisible();
+  await tails.fill("3");
+  await tails.press("Enter");
+  await next.click();
+  await expect(wizard.getByText("Half-blind, 3⁄16″ lap")).toBeVisible();
+  await expect(wizard.getByRole("textbox", { name: "Name" })).toHaveValue("Half-blind, 3 tails");
   await wizard.getByRole("button", { name: "Create design" }).click();
   await expect(wizard).toBeHidden();
   await expect(page.getByRole("radio", { name: "Half-blind", exact: true })).toHaveAttribute(

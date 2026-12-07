@@ -111,6 +111,9 @@ export function App(): JSX.Element {
           )}
         </div>
         <div className="header-actions">
+          <button type="button" className="button" onClick={startNew}>
+            New design
+          </button>
           <MyDesigns designs={designs} onNew={startNew} />
           <Help />
           <ThemeToggle

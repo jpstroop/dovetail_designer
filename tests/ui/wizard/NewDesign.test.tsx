@@ -25,7 +25,7 @@ describe("NewDesign", () => {
       handle.current?.open();
     });
     expect(dialog().open).toBe(true);
-    expect(screen.getByText("Step 1")).toBeTruthy();
+    expect(screen.getByText("Step 1 of 4: Joint")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(dialog().open).toBe(false);
   });
@@ -37,7 +37,7 @@ describe("NewDesign", () => {
       handle.current?.open();
     });
     expect(dialog().open).toBe(true);
-    expect(screen.getByText("Step 1")).toBeTruthy();
+    expect(screen.getByText("Step 1 of 4: Joint")).toBeTruthy();
   });
 
   it("finishes with the design and closes", () => {
@@ -48,10 +48,9 @@ describe("NewDesign", () => {
     act(() => {
       handle.current?.open();
     });
-    for (let step = 0; step < 13; step += 1) {
+    for (let step = 0; step < 3; step += 1) {
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
     }
-    fireEvent.click(screen.getByRole("button", { name: "Use this layout" }));
     fireEvent.click(screen.getByRole("button", { name: "Create design" }));
     expect(onFinish).toHaveBeenCalledWith(
       newDesign(inches(6), "in"),

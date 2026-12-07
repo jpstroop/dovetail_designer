@@ -711,10 +711,83 @@
     flex-direction: column;
     gap: 12px;
   }
-  .wizard-count {
+  .dialog.wizard-dialog {
+    width: min(54rem, calc(100vw - 32px));
+  }
+  .wizard-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
     margin: 0;
+    padding: 0;
+    list-style: none;
     font-size: 12px;
     color: var(--faint);
+    counter-reset: step;
+  }
+  .wizard-steps li {
+    counter-increment: step;
+  }
+  .wizard-steps li::before {
+    content: counter(step) ". ";
+  }
+  .wizard-steps li[aria-current="step"] {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .wizard-title {
+    margin: 0;
+    font-size: 15px;
+  }
+  .wizard-title:focus {
+    outline: none;
+  }
+  .wizard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .wizard-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  @media (min-width: 760px) {
+    .wizard-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .wizard-preview .layout-svg {
+    max-height: 420px;
+  }
+  .wizard-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+  .wizard-summary-line {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .wizard-summary dt {
+    font-weight: 600;
+  }
+  .wizard-summary dd {
+    margin: 0;
+  }
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blue-dark);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
   .options {
     display: flex;
@@ -730,10 +803,20 @@
     font-weight: 600;
   }
   .option {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: baseline;
-    gap: 8px;
+    gap: 0 8px;
     cursor: pointer;
+  }
+  .option-detail {
+    grid-column: 2;
+  }
+  .wizard-step > .field,
+  .wizard-step > .miter,
+  .wizard-step > .choice,
+  .wizard-step > .species {
+    max-width: 34rem;
   }
   .option-label {
     font-weight: 600;
@@ -766,6 +849,10 @@
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+    position: sticky;
+    bottom: 0;
+    padding: 8px 0;
+    background: var(--panel);
   }
 
   .message-bar {

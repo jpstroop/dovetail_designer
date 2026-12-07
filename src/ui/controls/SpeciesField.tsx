@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import { SPECIES } from "../../core/boards/species";
 import { speciesColor } from "../../core/boards/species";
 import { speciesName } from "../../core/boards/species";
+import { useFieldId } from "./fieldContext";
 
 const CUSTOM = "custom";
 const NAMES = Object.keys(SPECIES);
@@ -11,7 +12,7 @@ const NAMES = Object.keys(SPECIES);
  * leaves the field unset.
  */
 export function SpeciesField({
-  id,
+  id: local,
   label,
   value,
   suggestion,
@@ -23,6 +24,7 @@ export function SpeciesField({
   readonly suggestion: string;
   readonly onChange: (value: string | undefined) => void;
 }): JSX.Element {
+  const id = useFieldId(local);
   const shown = (value ?? suggestion).toLowerCase();
   const named = NAMES.includes(shown);
   return (

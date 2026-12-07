@@ -68,3 +68,10 @@ export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX
 export function viewBoxOf(box: Box): string {
   return `${box.x} ${box.y} ${box.width} ${box.height}`;
 }
+
+/** What a layout figure shows, for its accessible name. */
+export function figureLabel(figure: LayoutFigure): string {
+  return figure.hidden
+    ? "Layout of the joint inside the laps"
+    : "Layout of the tail board’s outside face";
+}

@@ -9,6 +9,8 @@ import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { inches } from "../../makeDesign";
+import { JointFields } from "../../../src/ui/controls/JointControls";
+import { FieldsHost } from "./harness";
 import { Harness } from "./harness";
 
 const SECRET_LAP = CONFIG.boardThickness * CONFIG.secretLapRatio;
@@ -144,5 +146,31 @@ describe("JointControls", () => {
     expect(last()?.layout).toMatchObject({ tailWeights: [1, 2, 1] });
     fireEvent.click(screen.getByRole("radio", { name: "Half-blind" }));
     expect(last()?.layout).toMatchObject({ tailWeights: [2] });
+  });
+});
+
+describe("JointFields with a choice of corners", () => {
+  it("miters the bottom, the top or both, keeping widths set where they still apply", () => {
+    const onDesign = vi.fn<(design: Design) => void>();
+    const start: Design = { ...newDesign(inches(6), "in"), joint: { type: "mitered", bottom: 10 } };
+    render(
+      <FieldsHost
+        start={start}
+        onDesign={onDesign}
+        fields={(props) => <JointFields {...props} corners />}
+      />,
+    );
+    const last = (): Design | undefined => onDesign.mock.lastCall?.[0];
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("radio", { name: "Bottom" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Both" }));
+    expect(last()?.joint).toMatchObject({ type: "mitered", bottom: 10 });
+    expect(screen.getByRole("textbox", { name: "Top miter" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Top" }));
+    expect(last()?.joint).toMatchObject({ bottom: undefined });
+    expect(screen.queryByRole("textbox", { name: "Bottom miter" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Bottom" }));
+    expect(last()?.joint).toMatchObject({ top: undefined });
+    expect(screen.getByRole("radio", { name: "Bottom" }).getAttribute("aria-checked")).toBe("true");
   });
 });

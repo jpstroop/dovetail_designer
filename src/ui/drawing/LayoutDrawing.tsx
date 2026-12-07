@@ -7,6 +7,7 @@ import type { Segment } from "../controls/Segmented";
 import { CONFIG } from "../../core/config";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
+import { figureLabel } from "./FigureShapes";
 import { viewBoxOf } from "./FigureShapes";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marking } from "./layoutFigure";
@@ -189,11 +190,7 @@ export function LayoutDrawing({
           setGrab(undefined);
         }}
         role="img"
-        aria-label={
-          figure.hidden
-            ? "Layout of the joint inside the laps"
-            : "Layout of the tail board’s outside face"
-        }
+        aria-label={figureLabel(figure)}
       >
         <FigureShapes figure={figure} />
       </svg>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { attempt } from "../../core/attempt";
 import { DesignError } from "../../core/designError";
 import { plainMessage } from "../problem";
+import { useFieldId } from "./fieldContext";
 import type { Scale } from "./scales";
 
 /** What an optional field follows while it is unset, and how to unset it. */
@@ -43,7 +44,7 @@ export interface NumberFieldProps {
  * fixing. An optional field shows its suggestion until it is set, with a button to go back to it.
  */
 export function NumberField({
-  id,
+  id: local,
   label,
   scale,
   value,
@@ -51,6 +52,7 @@ export function NumberField({
   onChange,
   problem,
 }: NumberFieldProps): JSX.Element {
+  const id = useFieldId(local);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const shown = value ?? optional?.suggestion;
   const following = optional !== undefined && value === undefined;

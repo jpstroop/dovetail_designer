@@ -8,10 +8,13 @@ import { evenOnly } from "../../core/joint/joint";
 import type { EndPins } from "../../core/layout/layout";
 import type { LayoutType } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
+import { LAYOUT_LABELS } from "../../core/layout/layout";
+import { LAYOUT_TYPES } from "../../core/layout/layout";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { CustomLayoutControls } from "./CustomLayoutControls";
 import { ControlSection } from "./ControlSection";
+import type { DesignFieldsProps } from "./fieldContext";
 import { NumberField } from "./NumberField";
 import type { Scale } from "./scales";
 import { countScale } from "./scales";
@@ -21,12 +24,10 @@ import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
 import { SLIDERS } from "./sliders";
 
-const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = [
-  { value: "even", label: "Even" },
-  { value: "graduated", label: "Graduated" },
-  { value: "random", label: "Random" },
-  { value: "custom", label: "Custom" },
-];
+const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = LAYOUT_TYPES.map((value) => ({
+  value,
+  label: LAYOUT_LABELS[value],
+}));
 
 const END_PIN_CHOICES: ReadonlyArray<Segment<EndPins>> = [
   { value: "half", label: "Half" },
@@ -239,23 +240,18 @@ function SpacedControls({
 
 /**
  * The layout's type and the fields that type takes; only the even layout's fields for a joint
- * that takes only that.
+ * that takes only that. A problem with the layout as a whole shows under them.
  */
-export function LayoutControls({
+export function LayoutFields({
   design,
   suggestions,
   evaluation,
   onChange,
-}: {
-  readonly design: Design;
-  readonly suggestions: Suggestions;
-  readonly evaluation: Evaluation;
-  readonly onChange: (design: Design) => void;
-}): JSX.Element {
+}: DesignFieldsProps): JSX.Element {
   const { layout } = design;
   const problem = problemAt(evaluation, "layout");
   return (
-    <ControlSection id="layout" title="Layout" failing={failsWithin(evaluation, ["layout"])}>
+    <>
       {!evenOnly(design.joint) && (
         <Segmented
           label="Layout type"
@@ -289,6 +285,15 @@ export function LayoutControls({
           {problem}
         </p>
       )}
+    </>
+  );
+}
+
+/** The layout's fields in the controls' Layout section. */
+export function LayoutControls(props: DesignFieldsProps): JSX.Element {
+  return (
+    <ControlSection id="layout" title="Layout" failing={failsWithin(props.evaluation, ["layout"])}>
+      <LayoutFields {...props} />
     </ControlSection>
   );
 }

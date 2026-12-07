@@ -1,0 +1,38 @@
+import type { JSX } from "react";
+import { useMemo } from "react";
+import type { DesignFieldsProps } from "../controls/fieldContext";
+import { LayoutFields } from "../controls/LayoutControls";
+import { layoutFigure } from "../drawing/layoutFigure";
+import { LayoutPreview } from "../drawing/LayoutPreview";
+import { plainMessage } from "../problem";
+
+/**
+ * The wizard's third screen: the layout's fields beside a drawing of the layout as it stands, or,
+ * while the design doesn't work, why not.
+ */
+export function LayoutScreen(props: DesignFieldsProps): JSX.Element {
+  const { evaluation } = props;
+  const shown = useMemo(
+    () =>
+      evaluation.kind === "fitted"
+        ? layoutFigure(evaluation.view, evaluation.dimensions, "dimensions")
+        : plainMessage(evaluation),
+    [evaluation],
+  );
+  return (
+    <div className="wizard-layout">
+      <div className="wizard-fields">
+        <LayoutFields {...props} />
+      </div>
+      <div className="wizard-preview">
+        {typeof shown === "string" ? (
+          <p className="problem" role="alert">
+            This design doesn’t work yet: {shown}.
+          </p>
+        ) : (
+          <LayoutPreview figure={shown} />
+        )}
+      </div>
+    </div>
+  );
+}

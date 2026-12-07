@@ -1,196 +1,40 @@
 import type { JSX } from "react";
-import type { Board } from "../../core/design/design";
-import type { Design } from "../../core/design/design";
-import type { Suggestions } from "../../core/design/suggestions";
-import type { Evaluation } from "../../core/evaluate";
-import { nothingProud } from "../../core/joint/joint";
-import type { Units } from "../../core/units/length";
 import { failsWithin } from "../problem";
-import { problemAt } from "../problem";
+import { BoardFields } from "./BoardFields";
 import { ControlSection } from "./ControlSection";
+import type { DesignFieldsProps } from "./fieldContext";
 import { JointControls } from "./JointControls";
 import { LayoutControls } from "./LayoutControls";
-import { NumberField } from "./NumberField";
-import type { Segment } from "./Segmented";
-import { Segmented } from "./Segmented";
-import { SpeciesField } from "./SpeciesField";
-import { lengthScale } from "./scales";
-import { slopeScale } from "./scales";
-import { SLIDERS } from "./sliders";
-
-const UNIT_CHOICES: ReadonlyArray<Segment<Units>> = [
-  { value: "in", label: "Inches" },
-  { value: "mm", label: "Millimeters" },
-];
+import { ProudFields } from "./SizeFields";
+import { SlopeField } from "./SizeFields";
+import { UnitsField } from "./SizeFields";
+import { WidthField } from "./SizeFields";
 
 const SIZE_FIELDS: ReadonlyArray<string> = ["width", "slope", "proud", "chamfer"];
 
 const BOARD_FIELDS: ReadonlyArray<string> = ["tail_board", "pin_board"];
-
-type Role = "tail" | "pin";
-
-function BoardFields({
-  role,
-  design,
-  thickness,
-  species,
-  evaluation,
-  onChange,
-}: {
-  readonly role: Role;
-  readonly design: Design;
-  readonly thickness: number;
-  readonly species: string;
-  readonly evaluation: Evaluation;
-  readonly onChange: (design: Design) => void;
-}): JSX.Element {
-  const key = role === "tail" ? "tailBoard" : "pinBoard";
-  const board = design[key];
-  const name = role === "tail" ? "Tail board" : "Pin board";
-  const set = (next: Board): void => {
-    onChange({ ...design, [key]: next });
-  };
-  return (
-    <>
-      <NumberField
-        id={`${role}-thickness`}
-        label={`${name} thickness`}
-        scale={lengthScale(design.units, SLIDERS.thickness)}
-        value={board.thickness}
-        optional={{
-          suggestion: thickness,
-          onReset: () => {
-            set({ ...board, thickness: undefined });
-          },
-        }}
-        onChange={(value) => {
-          set({ ...board, thickness: value });
-        }}
-        problem={problemAt(evaluation, `${role}_board.thickness`)}
-      />
-      <SpeciesField
-        id={`${role}-species`}
-        label={`${name} wood`}
-        value={board.species}
-        suggestion={species}
-        onChange={(value) => {
-          set({ ...board, species: value });
-        }}
-      />
-    </>
-  );
-}
 
 /**
  * Every field of the design, applied as it changes, in panels that open and close: joint, size,
  * boards and layout. The proud and chamfer are left out for a mitered half-blind joint, where
  * nothing stands proud. A problem shows beside the field it names, opening its panel.
  */
-export function ControlsPanel({
-  design,
-  suggestions,
-  evaluation,
-  onChange,
-}: {
-  readonly design: Design;
-  readonly suggestions: Suggestions;
-  readonly evaluation: Evaluation;
-  readonly onChange: (design: Design) => void;
-}): JSX.Element {
-  const { units } = design;
-  const proud = design.proud ?? suggestions.proud;
+export function ControlsPanel(props: DesignFieldsProps): JSX.Element {
+  const { evaluation } = props;
   return (
     <aside className="controls" aria-label="Controls">
-      <JointControls
-        design={design}
-        suggestions={suggestions}
-        evaluation={evaluation}
-        onChange={onChange}
-      />
+      <JointControls {...props} />
       <ControlSection id="size" title="Size" failing={failsWithin(evaluation, SIZE_FIELDS)}>
-        <Segmented
-          label="Units"
-          options={UNIT_CHOICES}
-          value={units}
-          onChange={(value) => {
-            onChange({ ...design, units: value });
-          }}
-        />
-        <NumberField
-          id="width"
-          label="Width"
-          scale={lengthScale(units, SLIDERS.width)}
-          value={design.width}
-          onChange={(width) => {
-            onChange({ ...design, width });
-          }}
-          problem={problemAt(evaluation, "width")}
-        />
-        <NumberField
-          id="slope"
-          label="Slope"
-          scale={slopeScale(SLIDERS.slope)}
-          value={design.slope ?? suggestions.slope}
-          onChange={(slope) => {
-            onChange({ ...design, slope });
-          }}
-          problem={problemAt(evaluation, "slope")}
-        />
-        {!nothingProud(design.joint) && (
-          <NumberField
-            id="proud"
-            label="Proud"
-            scale={lengthScale(units, SLIDERS.proud)}
-            value={proud}
-            onChange={(value) => {
-              onChange({ ...design, proud: value });
-            }}
-            problem={problemAt(evaluation, "proud")}
-          />
-        )}
-        {!nothingProud(design.joint) && (proud > 0 || design.chamfer !== undefined) && (
-          <NumberField
-            id="chamfer"
-            label="Chamfer"
-            scale={lengthScale(units, SLIDERS.chamfer)}
-            value={design.chamfer}
-            optional={{
-              suggestion: suggestions.chamfer,
-              onReset: () => {
-                onChange({ ...design, chamfer: undefined });
-              },
-            }}
-            onChange={(chamfer) => {
-              onChange({ ...design, chamfer });
-            }}
-            problem={problemAt(evaluation, "chamfer")}
-          />
-        )}
+        <UnitsField {...props} />
+        <WidthField {...props} />
+        <SlopeField {...props} />
+        <ProudFields {...props} />
       </ControlSection>
       <ControlSection id="boards" title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
-        <BoardFields
-          role="tail"
-          design={design}
-          thickness={suggestions.tailThickness}
-          species={suggestions.tailSpecies}
-          evaluation={evaluation}
-          onChange={onChange}
-        />
-        <BoardFields
-          role="pin"
-          design={design}
-          thickness={suggestions.pinThickness}
-          species={suggestions.pinSpecies}
-          evaluation={evaluation}
-          onChange={onChange}
-        />
+        <BoardFields role="tail" {...props} />
+        <BoardFields role="pin" {...props} />
       </ControlSection>
-      <LayoutControls
-        design={design}
-        suggestions={suggestions}
-        evaluation={evaluation}
-        onChange={onChange}
-      />
+      <LayoutControls {...props} />
     </aside>
   );
 }

@@ -109,7 +109,7 @@ describe("App", () => {
     fireEvent.click(within(startDialog()).getByRole("button", { name: "New design" }));
     expect(startDialog().open).toBe(false);
     expect(screen.getByRole<HTMLDialogElement>("dialog", { name: "New design" }).open).toBe(true);
-    expect(screen.getByText("Step 1")).toBeTruthy();
+    expect(screen.getByText("Step 1 of 4: Joint")).toBeTruthy();
   });
 
   it("opens a design file from the start dialog", async () => {
@@ -243,17 +243,24 @@ describe("App", () => {
     });
   });
 
+  it("starts a new design from the header", async () => {
+    await keep(START);
+    await renderApp();
+    const header = within(screen.getByRole("banner"));
+    fireEvent.click(header.getByRole("button", { name: "New design" }));
+    expect(screen.getByRole<HTMLDialogElement>("dialog", { name: "New design" }).open).toBe(true);
+  });
+
   it("makes a new saved design with the wizard, under the name given", async () => {
     await keep(START);
     await renderApp();
     const dialog = await myDesigns();
     fireEvent.click(within(dialog).getByRole("button", { name: "New design" }));
     const wizard = within(screen.getByRole("dialog", { name: "New design" }));
-    fireEvent.click(wizard.getByRole("radio", { name: /Millimeters/ }));
-    for (let step = 0; step < 13; step += 1) {
-      fireEvent.click(wizard.getByRole("button", { name: "Next" }));
-    }
-    fireEvent.click(wizard.getByRole("button", { name: "Use this layout" }));
+    fireEvent.click(wizard.getByRole("button", { name: "Next" }));
+    fireEvent.click(wizard.getByRole("radio", { name: "Millimeters" }));
+    fireEvent.click(wizard.getByRole("button", { name: "Next" }));
+    fireEvent.click(wizard.getByRole("button", { name: "Next" }));
     fireEvent.change(wizard.getByRole("textbox", { name: "Name" }), {
       target: { value: "Kept" },
     });

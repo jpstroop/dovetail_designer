@@ -4,6 +4,7 @@ import { it } from "vitest";
 import type { Design } from "../../src/core/design/design";
 import { settle } from "../../src/core/design/design";
 import type { Summary } from "../../src/core/summary";
+import { boardLine } from "../../src/core/summary";
 import { summarize } from "../../src/core/summary";
 import { formatLength } from "../../src/core/units/length";
 import { fitted } from "../makeDesign";
@@ -139,5 +140,13 @@ describe("summarize", () => {
     const inset = inches(0.75) / 7;
     expect(half?.end).toBeCloseTo(inches(0.3125) + inset, 9);
     expect(full?.end).toBeCloseTo(inches(0.625) + 2 * inset, 9);
+  });
+});
+
+describe("boardLine", () => {
+  it("describes a board's thickness and wood", () => {
+    expect(boardLine("Pin board", { thickness: 19.05, species: "#123456" }, "in")).toBe(
+      "Pin board: 3⁄4″ thick, #123456",
+    );
   });
 });
