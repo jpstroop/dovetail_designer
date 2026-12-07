@@ -17,7 +17,7 @@ describe("wizardSummary", () => {
     expect(lines({ ...START, layout: { type: "even", tails: 1 } })).toEqual([
       "joint Joint: Through",
       "size Size: 6″ wide, 1:7 slope",
-      "size Boards: Tail board: 3⁄4″ thick, maple; Pin board: 3⁄4″ thick, walnut",
+      "size Boards: Tail board: 3⁄4″ thick, ash; Pin board: 3⁄4″ thick, walnut",
       "layout Layout: Even, 1 tail",
     ]);
   });

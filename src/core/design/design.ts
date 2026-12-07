@@ -11,7 +11,7 @@ export interface Board {
    * other's is set, else 3⁄4″.
    */
   readonly thickness?: number | undefined;
-  /** A named wood or a `#rrggbb` color; maple tails and walnut pins when left out. */
+  /** A named wood or a `#rrggbb` color; ash tails and walnut pins when left out. */
   readonly species?: string | undefined;
 }
 

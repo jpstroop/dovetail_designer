@@ -31,7 +31,7 @@ describe("layoutView", () => {
       [-0.75 * INCH - 0.35 * 6 * INCH, 6 * INCH],
     ]);
     expect(result.pins[0]?.[0]).toEqual([-0.75 * INCH, 0]);
-    expect(result.tailColor).toBe(SPECIES["maple"]?.color);
+    expect(result.tailColor).toBe(SPECIES["ash"]?.color);
     expect(result.pinColor).toBe(SPECIES["walnut"]?.color);
   });
 

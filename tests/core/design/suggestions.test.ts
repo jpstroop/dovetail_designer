@@ -24,7 +24,7 @@ describe("suggestions", () => {
         proud: 0,
         chamfer: 0,
         tailThickness: inches(0.75),
-        tailSpecies: "maple",
+        tailSpecies: "ash",
         pinThickness: inches(0.75),
         pinSpecies: "walnut",
         lap: inches(0.1875),

@@ -70,7 +70,7 @@ function jointLine(design: SettledDesign, fitted: FittedJoint): string {
   return `${kind}, ${formatSlope(slope)} slope (${angle}°), ${formatLength(width, units)} wide`;
 }
 
-/** A board described in one line, as in "Tail board: 3⁄4″ thick, maple". */
+/** A board described in one line, as in "Tail board: 3⁄4″ thick, ash". */
 export function boardLine(name: string, board: SettledBoard, units: Units): string {
   return `${name}: ${formatLength(board.thickness, units)} thick, ${speciesName(board.species).toLowerCase()}`;
 }

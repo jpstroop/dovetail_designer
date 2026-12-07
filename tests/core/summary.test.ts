@@ -21,7 +21,7 @@ describe("summarize", () => {
     const { lines, rows } = summary(makeDesign());
     expect(lines).toEqual([
       "Through dovetail, 1:7 slope (8.1°), 6″ wide",
-      "Tail board: 1⁄2″ thick, maple",
+      "Tail board: 1⁄2″ thick, ash",
       "Pin board: 3⁄4″ thick, walnut",
     ]);
     expect(rows).toHaveLength(9);

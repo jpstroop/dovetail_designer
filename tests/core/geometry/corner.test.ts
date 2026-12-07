@@ -352,7 +352,7 @@ describe("buildCorner", () => {
 
   it("colors the boards by species", () => {
     const corner = build(makeDesign());
-    expect(corner.tailBoard.color).toBe(SPECIES["maple"]?.color);
+    expect(corner.tailBoard.color).toBe(SPECIES["ash"]?.color);
     expect(corner.pinBoard.color).toBe(SPECIES["walnut"]?.color);
     expect(build(makeDesign({ species: "cherry" })).tailBoard.color).toBe(SPECIES["cherry"]?.color);
   });

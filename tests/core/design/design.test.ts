@@ -22,7 +22,7 @@ describe("newDesign", () => {
 });
 
 describe("settle", () => {
-  it("fills in 3⁄4″ maple tails and walnut pins, a 1:7 slope and no proud", () => {
+  it("fills in 3⁄4″ ash tails and walnut pins, a 1:7 slope and no proud", () => {
     const thickness = 19.05;
     expect(rounded(settle(newDesign(152.4, "in")))).toEqual({
       units: "in",
@@ -30,7 +30,7 @@ describe("settle", () => {
       slope: 7,
       proud: 0,
       chamfer: undefined,
-      tailBoard: { thickness, species: "maple" },
+      tailBoard: { thickness, species: "ash" },
       pinBoard: { thickness, species: "walnut" },
       joint: { type: "through" },
       layout: { type: "even" },

@@ -14,7 +14,7 @@ export const CONFIG = {
   /** Board thickness when none is given: 3⁄4″. */
   boardThickness: 0.75 * INCH,
   /** Tail board species when none is given. */
-  tailSpecies: "maple",
+  tailSpecies: "ash",
   /** Pin board species when none is given. */
   pinSpecies: "walnut",
   /** Slope run N of 1:N when none is given. */

@@ -55,7 +55,7 @@
     "tail_board": {
       "$ref": "#/$defs/board",
       "title": "Tail board",
-      "description": "The board with the tails. Maple when its species is left out."
+      "description": "The board with the tails. Ash when its species is left out."
     },
     "pin_board": {
       "$ref": "#/$defs/board",
@@ -147,13 +147,11 @@
                 "oak",
                 "padauk",
                 "pine",
-                "purpleheart",
-                "walnut",
-                "wenge"
+                "walnut"
               ]
             },
             {
-              "pattern": "^(?:#[0-9a-fA-F]{6}|[Aa][Ss][Hh]|[Bb][Ee][Ee][Cc][Hh]|[Cc][Hh][Ee][Rr][Rr][Yy]|[Mm][Aa][Hh][Oo][Gg][Aa][Nn][Yy]|[Mm][Aa][Pp][Ll][Ee]|[Oo][Aa][Kk\u212A]|[Pp][Aa][Dd][Aa][Uu][Kk\u212A]|[Pp][Ii][Nn][Ee]|[Pp][Uu][Rr][Pp][Ll][Ee][Hh][Ee][Aa][Rr][Tt]|[Ww][Aa][Ll][Nn][Uu][Tt]|[Ww][Ee][Nn][Gg][Ee])$"
+              "pattern": "^(?:#[0-9a-fA-F]{6}|[Aa][Ss][Hh]|[Bb][Ee][Ee][Cc][Hh]|[Cc][Hh][Ee][Rr][Rr][Yy]|[Mm][Aa][Hh][Oo][Gg][Aa][Nn][Yy]|[Mm][Aa][Pp][Ll][Ee]|[Oo][Aa][Kk\u212A]|[Pp][Aa][Dd][Aa][Uu][Kk\u212A]|[Pp][Ii][Nn][Ee]|[Ww][Aa][Ll][Nn][Uu][Tt])$"
             }
           ]
         }

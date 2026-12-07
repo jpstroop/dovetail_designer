@@ -16,9 +16,7 @@ export const SPECIES: Readonly<Record<string, Wood>> = {
   oak: { name: "Oak", color: "#c19a62" },
   padauk: { name: "Padauk", color: "#b8432a" },
   pine: { name: "Pine", color: "#e8cf96" },
-  purpleheart: { name: "Purpleheart", color: "#6d2f5c" },
   walnut: { name: "Walnut", color: "#5a3b26" },
-  wenge: { name: "Wenge", color: "#3b2a20" },
 };
 
 /** A species as it is shown: a named wood's name, such as `Maple`, or the color as given. */
