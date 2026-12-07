@@ -2,6 +2,7 @@ import type { Design } from "../design/design";
 import { DesignError } from "../designError";
 import type { JSONObject } from "../json";
 import { COLLECTION_FORMAT } from "./documentFormat";
+import { COLLECTION_SCHEMA } from "./documentFormat";
 import { COLLECTION_VERSION } from "./documentFormat";
 import type { Fields } from "./fields";
 import type { Place } from "./fields";
@@ -27,7 +28,7 @@ export interface CollectionEntry {
   readonly design: Design;
 }
 
-const ROOT_KEYS = ["format", "version", "designs"];
+const ROOT_KEYS = ["$schema", "format", "version", "designs"];
 const ENTRY_KEYS = ["name", "updated", "document"];
 
 function time(value: unknown): string {
@@ -46,11 +47,13 @@ function readEntry(fields: Fields, path: string): CollectionEntry {
 }
 
 /**
- * Several designs as one file's JSON text: a header naming the format and version, then each
- * design's name, when it last changed and its design document.
+ * Several designs as one file's JSON text: a header naming its JSON Schema, the format and the
+ * version, then each design's name, when it last changed and its design document. The design
+ * documents inside don't name a schema.
  */
 export function serializeCollection(entries: ReadonlyArray<CollectionEntry>): string {
   const file: JSONObject = {
+    $schema: COLLECTION_SCHEMA,
     format: COLLECTION_FORMAT,
     version: COLLECTION_VERSION,
     designs: entries.map(({ name, updated, design }) => ({

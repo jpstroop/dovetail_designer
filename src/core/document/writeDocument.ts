@@ -11,6 +11,7 @@ import type { Units } from "../units/length";
 import { lengthText } from "../units/length";
 import { formatSlope } from "../units/slope";
 import { DOCUMENT_FORMAT } from "./documentFormat";
+import { DOCUMENT_SCHEMA } from "./documentFormat";
 import { DOCUMENT_VERSION } from "./documentFormat";
 
 type Entry = readonly [string, JSONValue | undefined];
@@ -126,7 +127,11 @@ export function writeDocument(design: Design): JSONObject {
   ]);
 }
 
-/** A design document as two-space indented JSON text, ready to save. */
+/**
+ * A design document as a file's two-space indented JSON text, ready to save, starting with the
+ * `$schema` it follows.
+ */
 export function serializeDocument(design: Design): string {
-  return `${JSON.stringify(writeDocument(design), null, 2)}\n`;
+  const file: JSONObject = { $schema: DOCUMENT_SCHEMA, ...writeDocument(design) };
+  return `${JSON.stringify(file, null, 2)}\n`;
 }

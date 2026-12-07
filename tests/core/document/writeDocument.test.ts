@@ -9,6 +9,7 @@ import { writeDocument } from "../../../src/core/document/writeDocument";
 import type { Layout } from "../../../src/core/layout/layout";
 
 const EXAMPLE = `{
+  "$schema": "https://jopast.io/dtaw/schemas/dovetail-design.schema.json",
   "format": "dovetail-design",
   "version": 1,
   "units": "in",
@@ -37,7 +38,7 @@ const EXAMPLE = `{
 `;
 
 describe("serializeDocument", () => {
-  it("writes a design as the document it was read from", () => {
+  it("writes a design as the document it was read from, naming its schema first", () => {
     expect(serializeDocument(parseDocument(EXAMPLE))).toBe(EXAMPLE);
   });
 });

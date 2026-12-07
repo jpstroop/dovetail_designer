@@ -37,6 +37,8 @@ Lengths are in inches or millimeters.
 
 **Files.** Download in My designs saves one design as a file named after it, such as `blanket-chest-corners.json`, to keep or share. Back up all saves every design in `dovetail-designs.json`.
 
+**File formats.** Design files and backups are JSON, described by two JSON Schemas: [`dovetail-design.schema.json`](https://jopast.io/dtaw/schemas/dovetail-design.schema.json) for one design and [`dovetail-designs.schema.json`](https://jopast.io/dtaw/schemas/dovetail-designs.schema.json) for a backup. They list every field, its allowed values and its default, for anyone writing or checking design files by hand. Downloaded files name their schema in a `"$schema"` field, so editors such as VS Code check and complete them as you type. The schemas are in `schema/` and ship with the package, as `dovetail-designer/schema/dovetail-design.schema.json` and `dovetail-designer/schema/dovetail-designs.schema.json`.
+
 **Printing.** Print prints only the layout, at full size. Each page has a calibration bar: if it doesn't measure what it says, print at 100% ("Actual size"), not "Fit to page". A layout bigger than a letter page is split across pages.
 
 ## Running it

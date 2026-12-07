@@ -178,6 +178,11 @@ describe("parseDocument", () => {
     });
   });
 
+  it("ignores any schema link, and reads a document without one", () => {
+    const linked = read({ width: "6", $schema: "https://example.com/other.json" });
+    expect(linked).toEqual(read({ width: "6" }));
+  });
+
   it("leaves rules between fields to evaluation", () => {
     const design = read({ width: "6", joint: { type: "half_blind", lap: "1" } });
     expect(design.joint).toEqual({ type: "half_blind", lap: 25.4 });
@@ -199,7 +204,11 @@ describe("parseDocument", () => {
 
   it.each<[string, Readonly<Record<string, unknown>>, RegExp]>([
     ["an unknown field", { width: "6", color: "red" }, /^color: unknown field$/],
-    ["a schema link", { width: "6", $schema: "x.json" }, /^\$schema: unknown field$/],
+    [
+      "a schema link that isn't text",
+      { width: "6", $schema: 3 },
+      /^\$schema: expected text, got 3$/,
+    ],
     ["render options", { width: "6", render: {} }, /^render: unknown field$/],
     [
       "an unknown board field",

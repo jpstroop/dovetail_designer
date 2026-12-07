@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jopast.io/dtaw/schemas/dovetail-designs.schema.json",
+  "title": "Dovetail designs backup",
+  "description": "Several dovetail designs in one file, as Dovetail Designer's Back up all saves them.",
+  "type": "object",
+  "required": ["format", "version", "designs"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "title": "Schema",
+      "description": "The JSON Schema this file follows, so editors can check it. Any text; the designer ignores it."
+    },
+    "format": {
+      "title": "Format",
+      "description": "Marks the file as a backup of several designs.",
+      "const": "dovetail-designs"
+    },
+    "version": {
+      "title": "Version",
+      "description": "The backup format version.",
+      "const": 1
+    },
+    "designs": {
+      "title": "Designs",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "updated", "document"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "description": "The design's name.",
+            "type": "string"
+          },
+          "updated": {
+            "title": "Updated",
+            "description": "When the design last changed, as an ISO 8601 date and time.",
+            "type": "string",
+            "examples": ["2026-12-01T10:00:00.000Z"]
+          },
+          "document": {
+            "$ref": "https://jopast.io/dtaw/schemas/dovetail-design.schema.json",
+            "title": "Document",
+            "description": "The design document."
+          }
+        }
+      }
+    }
+  }
+}

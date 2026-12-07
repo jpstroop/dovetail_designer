@@ -49,8 +49,12 @@ export function onlyKnown(place: Place, known: ReadonlyArray<string>): void {
   }
 }
 
-/** Checks a format marker and version, the header every document starts with. */
+/**
+ * Checks the header every document starts with: a format marker and version, after an optional
+ * `$schema` naming the document's JSON Schema, which must be text and is otherwise ignored.
+ */
 export function readHeader(place: Place, format: string, version: number): void {
+  read(place, "$schema", text);
   if (place.fields["format"] !== format) {
     fail(
       pathOf(place, "format"),

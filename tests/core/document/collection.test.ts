@@ -14,10 +14,16 @@ function file(designs: unknown): string {
 }
 
 describe("serializeCollection", () => {
-  it("writes a header and each design's name, time and document", () => {
+  it("writes a header and each design's name, time and document, naming its schema first", () => {
     const text = serializeCollection([entry]);
     expect(text.endsWith("}\n")).toBe(true);
+    expect(
+      text.startsWith(
+        '{\n  "$schema": "https://jopast.io/dtaw/schemas/dovetail-designs.schema.json",\n',
+      ),
+    ).toBe(true);
     expect(JSON.parse(text)).toEqual({
+      $schema: "https://jopast.io/dtaw/schemas/dovetail-designs.schema.json",
       format: "dovetail-designs",
       version: 1,
       designs: [{ name: "Box", updated: entry.updated, document: writeDocument(design) }],
@@ -32,6 +38,19 @@ describe("parseCollection", () => {
       { ...entry, name: "Two" },
     ]);
     expect(parseCollection(file([]))).toEqual([]);
+  });
+
+  it("ignores any schema link, and reads a file without one", () => {
+    const linked = JSON.stringify({
+      $schema: "other.json",
+      format: "dovetail-designs",
+      version: 1,
+      designs: [],
+    });
+    expect(parseCollection(linked)).toEqual([]);
+    expect(() => parseCollection(linked.replace('"other.json"', "true"))).toThrow(
+      /^\$schema: expected text, got true$/,
+    );
   });
 
   it("makes each time an ISO time", () => {

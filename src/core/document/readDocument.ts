@@ -35,6 +35,7 @@ import { text } from "./fields";
 import { wholeNumber } from "./fields";
 
 const ROOT_KEYS = [
+  "$schema",
   "format",
   "version",
   "units",
