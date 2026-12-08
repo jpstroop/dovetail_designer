@@ -2,6 +2,16 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { DEFAULT_MITER_STYLE } from "../../../src/core/joint/joint";
+import type { MiteredHalfBlindJoint } from "../../../src/core/joint/joint";
+import { JOINT_END_NAMES } from "../../../src/core/joint/joint";
+import { JOINT_ENDS } from "../../../src/core/joint/joint";
+import { endOf } from "../../../src/core/joint/joint";
+import { withEnd } from "../../../src/core/joint/joint";
+import type { Joint } from "../../../src/core/joint/joint";
+import type { JointType } from "../../../src/core/joint/joint";
+import { JOINT_TYPES } from "../../../src/core/joint/joint";
+import { edgeMitered } from "../../../src/core/joint/joint";
+import { keptMiterStyle } from "../../../src/core/joint/joint";
 import { hasMiter } from "../../../src/core/joint/joint";
 import { evenOnly } from "../../../src/core/joint/joint";
 import { jointName } from "../../../src/core/joint/joint";
@@ -44,10 +54,72 @@ describe("miter styles", () => {
     expect(miterStyleOf({ type: "mitered", top: 10 })).toBe("half_pin");
   });
 
-  it("are kept when given", () => {
+  it("are kept when given, and left out when they are the default", () => {
     expect(miterStyleOf({ type: "mitered", top: 10, miterStyle: "half_tail" })).toBe("half_tail");
+    expect(keptMiterStyle("half_pin")).toBeUndefined();
+    expect(keptMiterStyle("half_tail")).toBe("half_tail");
   });
 });
+
+describe("edgeMitered", () => {
+  it("is true for the joints that may carry a miter across an end", () => {
+    expect(JOINT_TYPES.filter((type) => edgeMitered(jointOf(type)))).toEqual([
+      "mitered",
+      "mitered_half_blind",
+    ]);
+  });
+});
+
+describe("a mitered half-blind joint's ends", () => {
+  it("are butt ends unless mitered, and half-pin miters unless they say", () => {
+    const joint: MiteredHalfBlindJoint = {
+      type: "mitered_half_blind",
+      top: 10,
+      bottom: 12,
+      bottomStyle: "half_tail",
+    };
+    expect(endOf({ type: "mitered_half_blind" }, "top")).toBe("butt");
+    expect(endOf(joint, "top")).toBe("half_pin");
+    expect(endOf(joint, "bottom")).toBe("half_tail");
+    expect(JOINT_ENDS.map((end) => JOINT_END_NAMES[end])).toEqual([
+      "butt",
+      "half-pin miter",
+      "half-tail miter",
+    ]);
+  });
+
+  it("change one at a time, keeping a width already set", () => {
+    const joint: MiteredHalfBlindJoint = { type: "mitered_half_blind", top: 10 };
+    expect(withEnd(joint, "top", "half_tail", 20)).toEqual({
+      type: "mitered_half_blind",
+      top: 10,
+      topStyle: "half_tail",
+    });
+    expect(withEnd(joint, "bottom", "half_pin", 20)).toEqual({
+      type: "mitered_half_blind",
+      top: 10,
+      bottom: 20,
+      bottomStyle: undefined,
+    });
+    expect(withEnd(joint, "top", "butt", 20)).toEqual({
+      type: "mitered_half_blind",
+      top: undefined,
+      topStyle: undefined,
+    });
+  });
+});
+
+function jointOf(type: JointType): Joint {
+  switch (type) {
+    case "half_blind":
+    case "secret_mitered":
+      return { type, lap: 5 };
+    case "through":
+    case "mitered":
+    case "mitered_half_blind":
+      return { type };
+  }
+}
 
 describe("evenOnly", () => {
   it("is true only for a secret mitered joint", () => {

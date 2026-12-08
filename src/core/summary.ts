@@ -2,6 +2,11 @@ import { speciesName } from "./boards/species";
 import type { SettledBoard } from "./design/design";
 import type { SettledDesign } from "./design/design";
 import type { FittedJoint } from "./joint/fitJoint";
+import type { Edge } from "./joint/joint";
+import { JOINT_END_NAMES } from "./joint/joint";
+import type { MiteredHalfBlindJoint } from "./joint/joint";
+import type { MiteredJoint } from "./joint/joint";
+import { endOf } from "./joint/joint";
 import type { Part } from "./layout/pinLayout";
 import { edgesAt } from "./layout/pinLayout";
 import type { Units } from "./units/length";
@@ -35,6 +40,30 @@ function firstPin({ layout }: FittedJoint): number {
   return Math.min(...layout.pins.map(({ low }) => low));
 }
 
+function miterList({ top, bottom }: MiteredJoint, units: Units): string {
+  const edges: ReadonlyArray<readonly [string, number | undefined]> = [
+    ["bottom", bottom],
+    ["top", top],
+  ];
+  return edges
+    .flatMap(([name, miter]) =>
+      miter === undefined ? [] : [`${name} ${formatLength(miter, units)}`],
+    )
+    .join(", ");
+}
+
+function endText(joint: MiteredHalfBlindJoint, edge: Edge, units: Units): string {
+  const end = endOf(joint, edge);
+  const width = joint[edge];
+  const size = width === undefined ? "" : ` ${formatLength(width, units)}`;
+  return `${edge}: ${JOINT_END_NAMES[end]}${size}`;
+}
+
+function halfBlindEnds(joint: MiteredHalfBlindJoint, units: Units): string {
+  if (joint.top === undefined && joint.bottom === undefined) return "butt ends";
+  return `${endText(joint, "top", units)}; ${endText(joint, "bottom", units)}`;
+}
+
 function jointLine(design: SettledDesign, fitted: FittedJoint): string {
   const { joint, units, slope, width } = design;
   let kind: string;
@@ -43,19 +72,12 @@ function jointLine(design: SettledDesign, fitted: FittedJoint): string {
       kind = `Half-blind dovetail with a ${formatLength(joint.lap, units)} lap`;
       break;
     case "mitered": {
-      const edges: ReadonlyArray<readonly [string, number | undefined]> = [
-        ["bottom", joint.bottom],
-        ["top", joint.top],
-      ];
-      const miters = edges.flatMap(([name, miter]) =>
-        miter === undefined ? [] : [`${name} ${formatLength(miter, units)}`],
-      );
       const beside = joint.miterStyle === "half_tail" ? "; half tails at the miters" : "";
-      kind = `Mitered through dovetail (miters: ${miters.join(", ")}${beside})`;
+      kind = `Mitered through dovetail (miters: ${miterList(joint, units)}${beside})`;
       break;
     }
     case "mitered_half_blind":
-      kind = "Mitered half-blind dovetail (half tails at the edges)";
+      kind = `Mitered half-blind dovetail (${halfBlindEnds(joint, units)})`;
       break;
     case "secret_mitered":
       kind =

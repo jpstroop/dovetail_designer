@@ -29,11 +29,6 @@ export const CONFIG = {
   minGap: INCH / 64,
   /** The narrowest half tail at the baseline, leaving room to saw and chop its socket: 1⁄16″. */
   halfTailMinWidth: INCH / 16,
-  /**
-   * The smallest gap between tails at the end of the tail board when the tails end in a miter, as
-   * in a mitered half-blind joint: pins may come to a point at the outer corner, but not cross.
-   */
-  endMiterMinGap: 0,
   /** About one tail for every this much dovetailed width: 1 1⁄2″. */
   tailSpacing: 1.5 * INCH,
   /** A half tail's share of the width, as a fraction of the tail beside it. */

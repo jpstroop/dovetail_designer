@@ -1,7 +1,6 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { CONFIG } from "../../../src/core/config";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { CustomLayout } from "../../../src/core/layout/layout";
 import type { RandomLayout } from "../../../src/core/layout/layout";
@@ -19,10 +18,8 @@ const DEFAULTS: LayoutDefaults = {
   pinWidth: 8,
   cutInset: 2.7,
   halfTails: NONE,
-  endMiter: false,
   miterEdges: undefined,
 };
-const MIN_GAP = CONFIG.minGap;
 
 function halved(halfTails: HalfTails): LayoutDefaults {
   return { ...DEFAULTS, halfTails };
@@ -35,14 +32,7 @@ describe("planLayout", () => {
       tailWeights: [1, 1, 1],
       halfTails: NONE,
       miterEdges: undefined,
-      minGap: MIN_GAP,
     });
-  });
-
-  it("lets pins come to a point when the tails end in a miter", () => {
-    const mitered: LayoutDefaults = { ...DEFAULTS, halfTails: BOTH, endMiter: true };
-    expect(planLayout({ type: "even", tails: 2 }, mitered).minGap).toBe(0);
-    expect(planLayout({ type: "custom", pinWidths: [4, 4] }, mitered).minGap).toBe(0);
   });
 
   it("gives a single tail only end pins", () => {
@@ -56,7 +46,6 @@ describe("planLayout", () => {
       tailWeights: [1, 1, 1, 1, 1],
       halfTails: NONE,
       miterEdges: undefined,
-      minGap: MIN_GAP,
     });
   });
 
@@ -122,7 +111,6 @@ describe("planLayout", () => {
       tailWeights: [1, 1],
       halfTails: NONE,
       miterEdges: undefined,
-      minGap: MIN_GAP,
     });
   });
 
@@ -138,7 +126,6 @@ describe("planLayout", () => {
         tailWeights: [0.5, 1, 1, 1, 0.5],
         halfTails: BOTH,
         miterEdges: undefined,
-        minGap: MIN_GAP,
       });
     });
 
@@ -149,7 +136,6 @@ describe("planLayout", () => {
         tailWeights: [0.5, 1, 1],
         halfTails: BOTTOM,
         miterEdges: undefined,
-        minGap: MIN_GAP,
       });
       const top = planLayout({ type: "even", tails: 2, endPins: "full" }, halved(TOP));
       expect(top).toEqual({
@@ -157,7 +143,6 @@ describe("planLayout", () => {
         tailWeights: [1, 1, 0.5],
         halfTails: TOP,
         miterEdges: undefined,
-        minGap: MIN_GAP,
       });
     });
 
@@ -192,7 +177,6 @@ describe("planLayout", () => {
         tailWeights: [0.5, 1, 1],
         halfTails: BOTTOM,
         miterEdges: undefined,
-        minGap: MIN_GAP,
       });
       const layout: CustomLayout = { type: "custom", pinWidths: [8, 8], tailWeights: [3, 1, 2] };
       expect(planLayout(layout, halved(BOTH)).tailWeights).toEqual([3, 1, 2]);
@@ -208,7 +192,6 @@ describe("with plain miters at the edges", () => {
       tailWeights: [0.5, 1, 1, 0.5],
       halfTails: BOTH,
       miterEdges: { width: 5 },
-      minGap: MIN_GAP,
     });
   });
 });

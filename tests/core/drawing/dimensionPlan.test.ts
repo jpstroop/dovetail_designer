@@ -229,25 +229,6 @@ describe("dimensionPlan", () => {
     expect(result.notes.some(({ text }) => text.startsWith(CHAMFER_NOTE))).toBe(false);
   });
 
-  it.each([
-    [7, 7 / 32],
-    [8, 3 / 16],
-  ])("merges a pin's sides where it comes to a point, or nearly, at 1:%i", (slope, width) => {
-    const design: Design = {
-      ...makeDesign({
-        joint: { type: "mitered_half_blind" },
-        layout: { type: "even", pinWidth: inches(width) },
-      }),
-      slope,
-    };
-    const result = plan(design);
-    const end = atU(result, 0).filter(({ start, end: to }) => start[0] === to[0]);
-    expect(end.every(({ start, end: to }) => to[1] - start[1] > 1e-6)).toBe(true);
-    const tails = fitted(design).layout.tails.length;
-    expect(end).toHaveLength(tails);
-    expect(Object.keys(texts(result))).not.toContain("~0″");
-  });
-
   it("gives a secret mitered joint its tail length and lap along the top, and notes the laps", () => {
     const design = makeDesign({ joint: secretJoint(), layout: { type: "even" } });
     const result = plan(design);

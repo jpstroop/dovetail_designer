@@ -9,9 +9,15 @@ import type { Corner } from "../../../src/core/geometry/corner";
 import type { CornerBoard } from "../../../src/core/geometry/corner";
 import { buildCorner } from "../../../src/core/geometry/corner";
 import type { Point3 } from "../../../src/core/geometry/point";
+import type { Prism } from "../../../src/core/geometry/solid";
 import type { Solid } from "../../../src/core/geometry/solid";
 import type { Wedge } from "../../../src/core/geometry/solid";
 import type { Joint } from "../../../src/core/joint/joint";
+import type { JointEnd } from "../../../src/core/joint/joint";
+import type { MiteredHalfBlindJoint } from "../../../src/core/joint/joint";
+import { JOINT_ENDS } from "../../../src/core/joint/joint";
+import { endOf } from "../../../src/core/joint/joint";
+import { withEnd } from "../../../src/core/joint/joint";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { fitted } from "../../makeDesign";
@@ -116,7 +122,90 @@ const JOINTS: ReadonlyArray<Joint> = [
   halfTailJoint(),
 ];
 
-const MITERED_HALF_BLIND: ReadonlyArray<Joint> = [{ type: "mitered_half_blind" }];
+function withEnds(top: JointEnd, bottom: JointEnd): MiteredHalfBlindJoint {
+  return withEnd(
+    withEnd({ type: "mitered_half_blind" }, "top", top, inches(0.75)),
+    "bottom",
+    bottom,
+    inches(0.5),
+  );
+}
+
+const MITERED_HALF_BLIND: ReadonlyArray<MiteredHalfBlindJoint> = JOINT_ENDS.flatMap((top) =>
+  JOINT_ENDS.map((bottom) => withEnds(top, bottom)),
+);
+
+function faces(solid: Solid): ReadonlyArray<ReadonlyArray<Point3>> {
+  switch (solid.kind) {
+    case "prism": {
+      const far = solid.outline.map((point) => plus(point, solid.extrusion));
+      return [
+        solid.outline,
+        far,
+        ...solid.outline.map((point, index) => {
+          const next = (index + 1) % solid.outline.length;
+          return [point, solid.outline[next] ?? point, far[next] ?? point, far[index] ?? point];
+        }),
+      ];
+    }
+    case "bevel":
+      return [
+        solid.end,
+        solid.base,
+        ...solid.end.map((point, index) => {
+          const next = (index + 1) % solid.end.length;
+          return [
+            point,
+            solid.end[next] ?? point,
+            solid.base[next] ?? point,
+            solid.base[index] ?? point,
+          ];
+        }),
+      ];
+    case "wedge": {
+      const [b0, b1, b2, b3] = solid.base;
+      const [r0, r1] = solid.ridge;
+      return [solid.base, [b0, b1, r0], [b1, b2, r1, r0], [b2, b3, r1], [b3, b0, r0, r1]];
+    }
+  }
+}
+
+function contains(solid: Solid, point: Point3): boolean {
+  const all = points(solid);
+  const middle = all
+    .reduce<Point3>((sum, p) => plus(sum, p), [0, 0, 0])
+    .map((value) => value / all.length);
+  const center: Point3 = [middle[0] ?? 0, middle[1] ?? 0, middle[2] ?? 0];
+  return faces(solid).every((face) => {
+    const normal = areaVector(face);
+    if (Math.hypot(...normal) < 1e-12) return true;
+    const first = face[0] ?? center;
+    const side = Math.sign(dot(normal, minus(center, first)));
+    return side * dot(normal, minus(point, first)) >= -1e-9;
+  });
+}
+
+/** How many of the corner's pieces hold each point sampled through the joint. */
+function coverage(design: Design): ReadonlyArray<number> {
+  const corner = build(design);
+  const solids = [...corner.tailBoard.solids, ...corner.pinBoard.solids];
+  const tail = settle(design).tailBoard.thickness;
+  const pin = settle(design).pinBoard.thickness;
+  const counts: Array<number> = [];
+  for (let i = 0; i < 7; i += 1) {
+    for (let j = 0; j < 9; j += 1) {
+      for (let k = 0; k < 61; k += 1) {
+        const point: Point3 = [
+          ((i + 0.37) / 7) * tail,
+          ((j + 0.37) / 9) * pin,
+          ((k + 0.29) / 61) * design.width,
+        ];
+        counts.push(solids.filter((solid) => contains(solid, point)).length);
+      }
+    }
+  }
+  return counts;
+}
 
 const SECRET_MITERED: ReadonlyArray<Joint> = [secretJoint(), secretJoint(0.25)];
 
@@ -151,6 +240,13 @@ describe("buildCorner", () => {
       const reach = CONFIG.extensionRatio * width;
       const expected = (tail * pin + tail * reach + pin * reach) * width;
       expect(boardVolume(corner.tailBoard) + boardVolume(corner.pinBoard)).toBeCloseTo(expected, 6);
+    },
+  );
+
+  it.each([...JOINTS, ...MITERED_HALF_BLIND, ...SECRET_MITERED])(
+    "puts every point of the joint in exactly one piece for a $type joint",
+    (joint) => {
+      expect(new Set(coverage(makeDesign({ joint })))).toEqual(new Set([1]));
     },
   );
 
@@ -253,47 +349,88 @@ describe("buildCorner", () => {
     expect(corner.tailBoard.solids.some((solid) => solid.kind === "bevel")).toBe(false);
   });
 
-  it("cuts a mitered half-blind joint's tails and pins back to one miter along the corner", () => {
+  it("runs a mitered half-blind joint's pins through and splits each tail's place at the miter", () => {
     const design = makeDesign({ joint: { type: "mitered_half_blind" } });
     const { layout } = fitted(design);
     const corner = build(design);
     const thickness = inches(0.75);
-    const width = inches(6);
-    expect(wedges(corner.tailBoard)).toHaveLength(layout.tails.length);
-    expect(wedges(corner.pinBoard)).toHaveLength(layout.pins.length);
-    for (const wedge of [...wedges(corner.tailBoard), ...wedges(corner.pinBoard)]) {
+    const tails = wedges(corner.tailBoard);
+    const laps = wedges(corner.pinBoard);
+    expect(tails).toHaveLength(layout.tails.length);
+    expect(laps).toHaveLength(layout.tails.length);
+    for (const wedge of tails) {
       expect(wedge.ridge.every(([x, y]) => x === 0 && y === 0)).toBe(true);
       expect(wedge.base.every(([, y]) => y === thickness)).toBe(true);
       expect(wedge.base.map(([x]) => x)).toEqual([0, thickness, thickness, 0]);
     }
-    const miters = corner.pinBoard.solids.filter((solid) => solid.kind === "prism").slice(1);
-    expect(miters).toEqual([
-      {
-        kind: "prism",
-        outline: [
-          [0, 0, 0],
-          [thickness, 0, 0],
-          [thickness, thickness, 0],
-        ],
-        extrusion: [0, 0, width],
-      },
-    ]);
+    for (const wedge of laps) {
+      expect(wedge.ridge.every(([x, y]) => x === thickness && y === thickness)).toBe(true);
+      expect(wedge.base.every(([, y]) => y === 0)).toBe(true);
+      expect(wedge.base.map(([x]) => x)).toEqual([0, thickness, thickness, 0]);
+    }
     expect(corner.tailBoard.solids.filter((solid) => solid.kind === "prism")).toHaveLength(1);
-    expect(lowest(corner.pinBoard, 0)).toBe(0);
+    expect(lowest(corner.pinBoard, 0)).toBeCloseTo(0, 9);
     expect(lowest(corner.tailBoard, 1)).toBe(0);
   });
 
-  it("brings a mitered half-blind joint's narrow pins to a point at the outer corner", () => {
-    const design = makeDesign({
-      joint: { type: "mitered_half_blind" },
-      layout: { type: "even", pinWidth: inches(3 / 16) },
-    });
-    const pins = wedges(build({ ...design, slope: 8 }).pinBoard);
-    expect(pins.length).toBeGreaterThan(0);
-    for (const { ridge } of pins) {
-      expect(ridge[0][2]).toBeCloseTo(ridge[1][2], 9);
-    }
-  });
+  it.each(MITERED_HALF_BLIND)(
+    "builds a mitered half-blind joint with ends top $top $topStyle, bottom $bottom $bottomStyle",
+    (joint) => {
+      const design = makeDesign({ joint });
+      const { frame, layout } = fitted(design);
+      const corner = build(design);
+      const thickness = inches(0.75);
+      const width = inches(6);
+      const triangles = (board: CornerBoard): ReadonlyArray<Prism> =>
+        board.solids.flatMap((solid) =>
+          solid.kind === "prism" && solid.outline.length === 3 ? [solid] : [],
+        );
+      const spans = (prisms: ReadonlyArray<Prism>): ReadonlyArray<ReadonlyArray<number>> =>
+        prisms.map(({ outline, extrusion }) => {
+          const from = outline[0]?.[2] ?? 0;
+          return [from, from + extrusion[2]];
+        });
+      const bands = [
+        ...(joint.bottom === undefined ? [] : [[0, joint.bottom]]),
+        ...(joint.top === undefined ? [] : [[width - joint.top, width]]),
+      ];
+      expect(spans(triangles(corner.tailBoard))).toEqual(bands);
+      expect(spans(triangles(corner.pinBoard))).toEqual(bands);
+      for (const band of triangles(corner.tailBoard)) {
+        expect(band.outline.map(([x, y]) => [x, y])).toEqual([
+          [0, 0],
+          [0, thickness],
+          [thickness, thickness],
+        ]);
+      }
+      expect(frame.spanStart).toBe(joint.bottom ?? 0);
+      expect(frame.spanEnd).toBe(width - (joint.top ?? 0));
+      const first = endOf(joint, "bottom") === "half_tail" ? layout.tails[0] : layout.pins[0];
+      const last = endOf(joint, "top") === "half_tail" ? layout.tails.at(-1) : layout.pins.at(-1);
+      expect(first?.low).toBeCloseTo(frame.spanStart, 9);
+      expect(last?.high).toBeCloseTo(frame.spanEnd, 9);
+      const tailWedges = wedges(corner.tailBoard);
+      const pinWedges = wedges(corner.pinBoard);
+      expect(tailWedges).toHaveLength(layout.tails.length);
+      expect(pinWedges).toHaveLength(layout.tails.length);
+      for (const wedge of tailWedges) {
+        expect(points(wedge).every(([x, y]) => x <= y + 1e-9)).toBe(true);
+      }
+      for (const wedge of pinWedges) {
+        expect(points(wedge).every(([x, y]) => x >= y - 1e-9)).toBe(true);
+      }
+      const pins = corner.pinBoard.solids.filter(
+        (solid) => solid.kind === "prism" && solid.outline.length === 4,
+      );
+      expect(pins).toHaveLength(1 + layout.pins.length);
+      for (const pin of pins.slice(1)) {
+        expect(pin.kind === "prism" && pin.extrusion).toEqual([thickness, 0, 0]);
+        expect(pin.kind === "prism" && pin.outline.every(([x]) => x === 0)).toBe(true);
+      }
+      expect(lowest(corner.pinBoard, 0)).toBeCloseTo(0, 9);
+      expect(lowest(corner.tailBoard, 1)).toBe(0);
+    },
+  );
 
   it.each([
     ["the suggested", undefined],

@@ -51,11 +51,27 @@ describe("summarize", () => {
     );
   });
 
-  it("describes a mitered half-blind joint by its half tails", () => {
-    const halfTail = summary(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    expect(halfTail.lines[0]).toBe(
-      "Mitered half-blind dovetail (half tails at the edges), 1:7 slope (8.1°), 6″ wide",
+  it("describes a mitered half-blind joint by its ends", () => {
+    const butt = summary(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    expect(butt.lines[0]).toBe(
+      "Mitered half-blind dovetail (butt ends), 1:7 slope (8.1°), 6″ wide",
     );
+    const mixed = summary(
+      makeDesign({
+        joint: {
+          type: "mitered_half_blind",
+          top: inches(0.5),
+          bottom: inches(0.75),
+          bottomStyle: "half_tail",
+        },
+      }),
+    );
+    expect(mixed.lines[0]).toBe(
+      "Mitered half-blind dovetail (top: half-pin miter 1⁄2″; bottom: half-tail miter 3⁄4″), " +
+        "1:7 slope (8.1°), 6″ wide",
+    );
+    const one = summary(makeDesign({ joint: { type: "mitered_half_blind", top: inches(0.5) } }));
+    expect(one.lines[0]).toMatch(/\(top: half-pin miter 1⁄2″; bottom: butt\)/);
   });
 
   it("describes a secret mitered joint by its lap and first pin, and lists its miters", () => {
@@ -82,19 +98,6 @@ describe("summarize", () => {
     expect(rows[1]?.baseline).toBeCloseTo(inches(0.375), 9);
     expect(rows[2]?.baseline).toBeCloseTo(inches(1.125), 9);
     expect(rows[8]?.from).toBeCloseTo(inches(5.4375), 9);
-  });
-
-  it("lists a pin that comes to a point as nothing wide at its end", () => {
-    const design: Design = {
-      ...makeDesign({
-        joint: { type: "mitered_half_blind" },
-        layout: { type: "even", pinWidth: inches(3 / 16) },
-      }),
-      slope: 8,
-    };
-    const pins = summary(design).rows.filter(({ kind }) => kind === "pin");
-    expect(pins.length).toBeGreaterThan(0);
-    for (const { end } of pins) expect(end).toBeCloseTo(0, 9);
   });
 
   it("lists only the mitered edges", () => {

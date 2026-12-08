@@ -20,8 +20,6 @@ export interface LayoutDefaults {
   readonly cutInset: number;
   /** The edges that end in a half tail instead of an end pin. */
   readonly halfTails: HalfTails;
-  /** Whether the tails end in a miter, so pins may come to a point at the outer corner. */
-  readonly endMiter: boolean;
   /** A secret mitered joint's plain miters in its half tails' places; none for other joints. */
   readonly miterEdges: MiterEdges | undefined;
 }
@@ -33,18 +31,9 @@ export interface PinRange {
 }
 
 /**
- * The smallest gap a layout leaves between tails at the end of the tail board, where each pin is
- * sawn and chopped: 1⁄64″, or none when the tails end in a miter, where pins may come to a point.
- */
-export function minGapOf(endMiter: boolean): number {
-  return endMiter ? CONFIG.endMiterMinGap : CONFIG.minGap;
-}
-
-/**
  * The defaults for a joint whose pins and tails are laid out across `span` (the width less any
  * miters) on a pin board `pinThickness` thick, ending in half tails at the edges `halfTails`
- * names, with tails ending in a miter when `endMiter` says so, and with `miterEdges` taking the
- * half tails' places as plain miters. `cutInset` is how far each sloped side moves from the
+ * names, and with `miterEdges` taking the half tails' places as plain miters. `cutInset` is how far each sloped side moves from the
  * baseline to the end of the tail board, proud included.
  */
 export function layoutDefaults(
@@ -52,7 +41,6 @@ export function layoutDefaults(
   pinThickness: number,
   cutInset: number,
   halfTails: HalfTails,
-  endMiter: boolean,
   miterEdges: MiterEdges | undefined,
 ): LayoutDefaults {
   const edges = halfTailCount(halfTails);
@@ -66,7 +54,6 @@ export function layoutDefaults(
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
     cutInset,
     halfTails,
-    endMiter,
     miterEdges,
   };
 }

@@ -95,10 +95,30 @@ describe("writeDocument", () => {
     expect(writeDocument(halfPin)["joint"]).toEqual({ type: "mitered", top: "1/2" });
   });
 
-  it("writes a mitered half-blind joint as its type alone", () => {
+  it("writes a mitered half-blind joint as its type alone, or with its ends", () => {
     const design = newDesign(152.4, "in");
     expect(writeDocument({ ...design, joint: { type: "mitered_half_blind" } })["joint"]).toEqual({
       type: "mitered_half_blind",
+    });
+    const ends = {
+      ...design,
+      joint: {
+        type: "mitered_half_blind",
+        top: 12.7,
+        topStyle: "half_pin",
+        bottom: 6.35,
+        bottomStyle: "half_tail",
+      },
+    } as const;
+    expect(writeDocument(ends)["joint"]).toEqual({
+      type: "mitered_half_blind",
+      top: "1/2",
+      bottom: "1/4",
+      bottom_style: "half_tail",
+    });
+    expect(parseDocument(serializeDocument(ends)).joint).toEqual({
+      ...ends.joint,
+      topStyle: undefined,
     });
   });
 

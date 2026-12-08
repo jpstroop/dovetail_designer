@@ -75,11 +75,14 @@ export function Help(): JSX.Element {
               custom layout gives each half tail a tail weight of its own.
             </li>
             <li>
-              A mitered half-blind joint is mitered along the whole corner: the tails and the pin
-              board in front of them meet in one miter, so the pins show only on the tail board and
-              both edges show a miter. It always ends in a half tail at each edge, and Tails counts
-              only the full tails. Pins may come to a point at the outer corner, nothing stands
-              proud, and both boards must be the same thickness, as for any joint with a miter.
+              A mitered half-blind joint’s pins run through the tail board, square-ended like a
+              through dovetail’s, so they show on the tail board. The tails’ ends and the pin
+              board’s lap between the pins meet in a 45° miter along the corner, so nothing shows on
+              the pin board. Top end and Bottom end each choose Butt, an end pin meeting the tail
+              board square and sized by End pins; Half-pin miter, a miter across the end with an end
+              pin beside it; or Half-tail miter, a miter with a half tail beside it. A mitered end
+              takes its own width. Nothing stands proud, and both boards must be the same thickness,
+              as for any joint with a miter.
             </li>
             <li>
               A secret mitered joint, also called a full-blind dovetail, shows on neither face: each

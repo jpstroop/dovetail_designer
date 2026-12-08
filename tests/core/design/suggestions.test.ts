@@ -57,6 +57,13 @@ describe("suggestions", () => {
     const bottomOnly = suggestions(makeDesign({ joint: { type: "mitered", bottom: inches(5) } }));
     expect(bottomOnly.miterBottom).toBeCloseTo(inches(0.75), 9);
     expect(bottomOnly.miterTop).toBeCloseTo(inches(0.25), 9);
+    const halfBlind = suggestions(
+      makeDesign({ joint: { type: "mitered_half_blind", top: inches(5) } }),
+    );
+    expect(halfBlind.miterBottom).toBeCloseTo(inches(0.25), 9);
+    const butt = suggestions(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    expect(butt.miterTop).toBeCloseTo(inches(0.75), 9);
+    expect(butt.miterBottom).toBeCloseTo(inches(0.75), 9);
   });
 
   it("makes a board's thickness follow the other's when the joint has a miter", () => {

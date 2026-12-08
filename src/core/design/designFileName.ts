@@ -1,5 +1,5 @@
 import type { Joint } from "../joint/joint";
-import { DEFAULT_MITER_STYLE } from "../joint/joint";
+import { keptMiterStyle } from "../joint/joint";
 import { miterStyleOf } from "../joint/joint";
 import { millimetersPer } from "../units/length";
 import { plainNumber } from "../units/length";
@@ -7,8 +7,8 @@ import type { Design } from "./design";
 
 function otherStyle(joint: Joint): ReadonlyArray<string> {
   if (joint.type !== "mitered") return [];
-  const style = miterStyleOf(joint);
-  return style === DEFAULT_MITER_STYLE ? [] : [style];
+  const style = keptMiterStyle(miterStyleOf(joint));
+  return style === undefined ? [] : [style];
 }
 
 /**

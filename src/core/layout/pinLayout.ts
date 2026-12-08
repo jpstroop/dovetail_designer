@@ -57,23 +57,16 @@ function tooNarrow(
   index: number,
   pin: Part,
   room: number,
-  minGap: number,
   cutInset: number,
   units: Units,
 ): DesignError {
   const sloped = 2 - Number(pin.straightLow) - Number(pin.straightHigh);
-  const needed = formatLength(roundedUp(minGap + sloped * cutInset, units), units);
+  const needed = formatLength(roundedUp(CONFIG.minGap + sloped * cutInset, units), units);
   const start = `pin ${index + 1} is ${formatLength(pin.high - pin.low, units)} at the baseline`;
-  if (minGap <= 0) {
-    return new DesignError(
-      `${start}, which closes up before the end of the tail board; make it at least ${needed} ` +
-        "at the baseline so it comes to a point no sooner than the outer corner",
-    );
-  }
   return new DesignError(
     `${start}, which leaves ${formatLength(Math.max(room, 0), units)} between the tails at the ` +
       `end of the tail board; make it at least ${needed} at the baseline to leave ` +
-      `${formatLength(minGap, units)} to saw and chop`,
+      `${formatLength(CONFIG.minGap, units)} to saw and chop`,
   );
 }
 
@@ -149,8 +142,8 @@ export function resolvePins(
       straightHigh: endPin,
     };
     const [cutLow, cutHigh] = edgesAt(pin, cutInset);
-    if (cutHigh - cutLow < plan.minGap - CONFIG.gapSlack) {
-      throw tooNarrow(index, pin, cutHigh - cutLow, plan.minGap, cutInset, units);
+    if (cutHigh - cutLow < CONFIG.minGap - CONFIG.gapSlack) {
+      throw tooNarrow(index, pin, cutHigh - cutLow, cutInset, units);
     }
     if (index > 0)
       tails.push({ low: edge, high: pin.low, straightLow: false, straightHigh: false });

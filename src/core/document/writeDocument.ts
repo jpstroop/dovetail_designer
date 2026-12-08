@@ -1,7 +1,7 @@
 import type { Board } from "../design/design";
 import type { Design } from "../design/design";
 import type { Joint } from "../joint/joint";
-import { DEFAULT_MITER_STYLE } from "../joint/joint";
+import { keptMiterStyle } from "../joint/joint";
 import { miterStyleOf } from "../joint/joint";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
@@ -48,7 +48,6 @@ function board({ thickness, species }: Board, write: Write): JSONObject | undefi
 function joint(value: Joint, write: Write): JSONObject {
   switch (value.type) {
     case "through":
-    case "mitered_half_blind":
       return { type: value.type };
     case "half_blind":
       return { type: value.type, lap: write.length(value.lap) };
@@ -58,15 +57,24 @@ function joint(value: Joint, write: Write): JSONObject {
         ["lap", write.length(value.lap)],
         ["edge", write.optional(value.edge)],
       ]);
-    case "mitered": {
-      const style = miterStyleOf(value);
+    case "mitered":
       return compact([
         ["type", value.type],
         ["top", write.optional(value.top)],
         ["bottom", write.optional(value.bottom)],
-        ["miter_style", style === DEFAULT_MITER_STYLE ? undefined : style],
+        ["miter_style", keptMiterStyle(miterStyleOf(value))],
       ]);
-    }
+    case "mitered_half_blind":
+      return compact([
+        ["type", value.type],
+        ["top", write.optional(value.top)],
+        ["top_style", value.topStyle === undefined ? undefined : keptMiterStyle(value.topStyle)],
+        ["bottom", write.optional(value.bottom)],
+        [
+          "bottom_style",
+          value.bottomStyle === undefined ? undefined : keptMiterStyle(value.bottomStyle),
+        ],
+      ]);
   }
 }
 

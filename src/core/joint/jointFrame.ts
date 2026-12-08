@@ -28,11 +28,11 @@ export interface JointFrame {
    */
   readonly tailLap: number;
   /**
-   * Whether the tails and the pin board in front of them end in one miter from the outer corner
-   * to the inner corner, as in a mitered half-blind joint, so pins may come to a point at the
-   * outer corner.
+   * Whether the tails' ends and the pin board's lap between the pins meet in a 45° miter from the
+   * outer corner to the inner corner, as in a mitered half-blind joint, while the pins run
+   * through the tail board.
    */
-  readonly endMiter: boolean;
+  readonly tailMiter: boolean;
 }
 
 /**
@@ -56,7 +56,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         pinProud: proud,
         lap: joint.lap,
         tailLap: 0,
-        endMiter: false,
+        tailMiter: false,
       };
     case "mitered":
       return {
@@ -67,18 +67,18 @@ export function jointFrame(design: SettledDesign): JointFrame {
         pinProud: proud,
         lap: 0,
         tailLap: 0,
-        endMiter: false,
+        tailMiter: false,
       };
     case "mitered_half_blind":
       return {
         tailStart: 0,
-        spanStart: 0,
-        spanEnd: width,
+        spanStart: joint.bottom ?? 0,
+        spanEnd: width - (joint.top ?? 0),
         tailProud: 0,
         pinProud: 0,
         lap: 0,
         tailLap: 0,
-        endMiter: true,
+        tailMiter: true,
       };
     case "secret_mitered":
       return {
@@ -89,7 +89,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         pinProud: 0,
         lap: joint.lap,
         tailLap: joint.lap,
-        endMiter: false,
+        tailMiter: false,
       };
     case "through":
       return {
@@ -100,7 +100,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         pinProud: proud,
         lap: 0,
         tailLap: 0,
-        endMiter: false,
+        tailMiter: false,
       };
   }
 }

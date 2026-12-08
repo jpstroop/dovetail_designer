@@ -261,12 +261,13 @@ function jointPieces(
     [tail, pin, from],
   ];
   const tailMiters = bandMiters(sections.miters, tailSide);
-  if (frame.endMiter) {
+  if (frame.tailMiter) {
     return {
       tail: [...sections.tails.map((section) => tailSideWedge(section, 0, tail)), ...tailMiters],
       pin: [
-        ...bandMiters([[0, width]], pinSide),
-        ...sections.pins.map((section) => tailSideWedge(section, 0, tail)),
+        ...pinPieces(fitted, sections, tail),
+        ...sections.tails.map((section) => pinSideWedge(section, 0, tail)),
+        ...bandMiters(sections.miters, pinSide),
       ],
     };
   }

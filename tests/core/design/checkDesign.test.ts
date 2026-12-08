@@ -218,6 +218,9 @@ describe("checkDesign", () => {
       expect(() => {
         checkDesign(makeDesign({ joint: { type: "mitered", ...miters } }));
       }).toThrow(/^miters leave no width for the dovetails$/);
+      expect(() => {
+        checkDesign(makeDesign({ joint: { type: "mitered_half_blind", ...miters } }));
+      }).toThrow(/^miters leave no width for the dovetails$/);
     },
   );
 

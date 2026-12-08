@@ -39,7 +39,13 @@ const JOINTS: Readonly<Record<Joint["type"], Joint>> = {
   through: { type: "through" },
   half_blind: { type: "half_blind", lap: 4.7625 },
   mitered: { type: "mitered", top: 12.7, bottom: 6.35, miterStyle: "half_tail" },
-  mitered_half_blind: { type: "mitered_half_blind" },
+  mitered_half_blind: {
+    type: "mitered_half_blind",
+    top: 12.7,
+    bottom: 6.35,
+    topStyle: "half_tail",
+    bottomStyle: "half_tail",
+  },
   secret_mitered: { type: "secret_mitered", lap: 6.35, edge: 12.7 },
 };
 
@@ -194,6 +200,26 @@ describe("dovetail-design.schema.json", () => {
     [
       "a mitered half-blind joint with a lap",
       document({ joint: { type: "mitered_half_blind", lap: "1/4" } }),
+    ],
+    [
+      "a mitered half-blind joint with a top miter of 0",
+      document({ joint: { type: "mitered_half_blind", top: 0 } }),
+    ],
+    [
+      "a mitered half-blind joint with an unknown style",
+      document({ joint: { type: "mitered_half_blind", top: "1/2", top_style: "full" } }),
+    ],
+    [
+      "a mitered half-blind joint with a joint-wide miter style",
+      document({ joint: { type: "mitered_half_blind", top: "1/2", miter_style: "half_tail" } }),
+    ],
+    [
+      "a mitered half-blind joint with a top style but no top miter",
+      document({ joint: { type: "mitered_half_blind", top_style: "half_tail" } }),
+    ],
+    [
+      "a mitered half-blind joint with a bottom style but no bottom miter",
+      document({ joint: { type: "mitered_half_blind", bottom_style: "half_pin" } }),
     ],
     ["a secret mitered joint without a lap", document({ joint: { type: "secret_mitered" } })],
     [

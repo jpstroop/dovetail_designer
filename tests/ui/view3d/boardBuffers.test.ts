@@ -356,14 +356,20 @@ describe("boardBuffers", () => {
   describe.each<[string, Design]>([
     ["default", makeDesign({ joint: { type: "mitered_half_blind" } })],
     [
-      "narrow pins at 1:8, to a point",
-      {
-        ...makeDesign({
-          joint: { type: "mitered_half_blind" },
-          layout: { type: "even", pinWidth: inches(3 / 16) },
-        }),
-        slope: 8,
-      },
+      "top half-pin miter, bottom butt",
+      makeDesign({ joint: { type: "mitered_half_blind", top: inches(0.75) } }),
+    ],
+    [
+      "half-tail miters at both ends",
+      makeDesign({
+        joint: {
+          type: "mitered_half_blind",
+          top: inches(0.75),
+          bottom: inches(0.5),
+          topStyle: "half_tail",
+          bottomStyle: "half_tail",
+        },
+      }),
     ],
     [
       "graduated",

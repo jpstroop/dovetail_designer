@@ -244,20 +244,49 @@ test("puts a half tail beside the miter", async ({ page }) => {
   await expect(page).toHaveTitle("mitered-half-tail-even-6in-layout");
 });
 
-test("makes a mitered half-blind joint with half tails at both edges", async ({ page }) => {
+test("makes a mitered half-blind joint with butt ends and the pins showing on the tail board", async ({
+  page,
+}) => {
   await page.getByRole("radio", { name: "Mitered half-blind" }).click();
   await expect(page.getByRole("radiogroup", { name: "Miter style" })).toHaveCount(0);
+  const top = page.getByRole("radiogroup", { name: "Top end" });
+  await expect(top.getByRole("radio", { name: "Butt" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "End pins" })).toBeVisible();
   await expect(
-    page.getByRole("main").getByText(/^Mitered half-blind dovetail \(half tails at the edges\)/),
+    page.getByRole("main").getByText(/^Mitered half-blind dovetail \(butt ends\)/),
   ).toBeVisible();
-  await expect(pinsTable(page).getByRole("rowheader").first()).toHaveText("Tail 1");
+  await expect(pinsTable(page).getByRole("rowheader").first()).toHaveText("Pin 1");
   const canvas = cornerCanvas(page);
   const together = await stableShot(canvas);
   await page.getByRole("button", { name: "Take apart" }).click();
   await expectChanged(canvas, together);
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await expect(page).toHaveTitle("mitered-half-blind-even-6in-layout");
+});
+
+test("chooses each end of a mitered half-blind joint on its own", async ({ page }) => {
+  await page.getByRole("radio", { name: "Mitered half-blind" }).click();
+  const top = page.getByRole("radiogroup", { name: "Top end" });
+  const bottom = page.getByRole("radiogroup", { name: "Bottom end" });
+  await top.getByRole("radio", { name: "Half-pin miter" }).click();
+  await expect(page.getByRole("textbox", { name: "Top miter" })).toHaveValue("3⁄4″");
+  await expect(page.getByRole("textbox", { name: "Bottom miter" })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("main")
+      .getByText(/^Mitered half-blind dovetail \(top: half-pin miter 3⁄4″; bottom: butt\)/),
+  ).toBeVisible();
+  await bottom.getByRole("radio", { name: "Half-tail miter" }).click();
+  await expect(page.getByRole("textbox", { name: "Bottom miter" })).toBeVisible();
+  await expect(pinsTable(page).getByRole("rowheader").first()).toHaveText("Tail 1");
+  await expect(page.getByRole("main").getByText(/bottom: half-tail miter/)).toBeVisible();
+  await top.getByRole("radio", { name: "Butt" }).click();
+  await bottom.getByRole("radio", { name: "Butt" }).click();
+  await expect(page.getByRole("textbox", { name: "Top miter" })).toHaveCount(0);
+  await expect(
+    page.getByRole("main").getByText(/^Mitered half-blind dovetail \(butt ends\)/),
+  ).toBeVisible();
 });
 
 test("makes a secret mitered joint hidden on both faces, mitered at the edges", async ({

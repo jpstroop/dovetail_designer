@@ -19,10 +19,9 @@ function plan(
   pinWidths: ReadonlyArray<number>,
   tailWeights: ReadonlyArray<number>,
   halfTails: HalfTails = NONE,
-  minGap: number = CONFIG.minGap,
   miterEdges?: MiterEdges,
 ): LayoutPlan {
-  return { pinWidths, tailWeights, halfTails, miterEdges, minGap };
+  return { pinWidths, tailWeights, halfTails, miterEdges };
 }
 
 describe("edgesAt", () => {
@@ -64,31 +63,12 @@ describe("resolvePins", () => {
     );
   });
 
-  it("states the plan's own smallest gap", () => {
-    const given = plan([5, 6, 5], [1, 1], NONE, CONFIG.inch / 16);
-    expect(() => resolvePins(given, 0, 100, 3, 3, "in")).toThrow(
-      /^pin 2 is ~15⁄64″ at the baseline, which leaves 0″ between the tails at the end of the tail board; make it at least 5⁄16″ at the baseline to leave 1⁄16″ to saw and chop$/,
-    );
-    expect(() => resolvePins(given, 0, 100, 3, 3, "mm")).toThrow(/at least 7.6 mm .* 1.6 mm to/);
-  });
-
-  it("accepts exactly the plan's own smallest gap, at end pins too", () => {
+  it("accepts exactly the smallest gap, at end pins too", () => {
     const gap = CONFIG.minGap;
-    const given = plan([gap + 3, gap + 6, gap + 3], [1, 1], NONE, gap);
+    const given = plan([gap + 3, gap + 6, gap + 3], [1, 1], NONE);
     expect(resolvePins(given, 0, 100, 3, 3, "mm").pins).toHaveLength(3);
-    const end = plan([gap + 2.9, gap + 6, gap + 3], [1, 1], NONE, gap);
+    const end = plan([gap + 2.9, gap + 6, gap + 3], [1, 1], NONE);
     expect(() => resolvePins(end, 0, 100, 3, 3, "mm")).toThrow(/^pin 1 .* 0.4 mm to saw/);
-  });
-
-  it("lets a pin come to a point, but not cross, when the plan leaves no gap", () => {
-    const point = plan([6, 6], [1, 1, 1], BOTH, 0);
-    const layout = resolvePins(point, 0, 100, 3, 3, "mm");
-    const [low, high] = edgesAt(layout.pins[0] ?? pin(0, 0), 3);
-    expect(high - low).toBe(0);
-    const crossing = plan([6, 5.9], [1, 1, 1], BOTH, 0);
-    expect(() => resolvePins(crossing, 0, 100, 3, 3, "in")).toThrow(
-      /^pin 2 is ~15⁄64″ at the baseline, which closes up before the end of the tail board; make it at least 1⁄4″ at the baseline so it comes to a point no sooner than the outer corner$/,
-    );
   });
 
   it("keeps a half tail at 1⁄16″, wider than the gap between tails", () => {
@@ -151,14 +131,7 @@ describe("resolvePins", () => {
 
   it("spaces plain miters like half tails, apart from the tails", () => {
     const miters = { width: undefined };
-    const layout = resolvePins(
-      plan([10, 10], [1, 2, 1], BOTH, CONFIG.minGap, miters),
-      0,
-      100,
-      2,
-      2,
-      "mm",
-    );
+    const layout = resolvePins(plan([10, 10], [1, 2, 1], BOTH, miters), 0, 100, 2, 2, "mm");
     expect(layout.bands).toEqual([pin(0, 20, true), pin(80, 100, false, true)]);
     expect(layout.tails).toEqual([pin(30, 70)]);
     expect(layout.pins).toEqual([pin(20, 30), pin(70, 80)]);
@@ -166,25 +139,11 @@ describe("resolvePins", () => {
 
   it("keeps plain miters of a set width, however narrow, the tails sharing what's left", () => {
     const miters = { width: 1 };
-    const layout = resolvePins(
-      plan([10, 10], [1, 2, 1], BOTH, CONFIG.minGap, miters),
-      0,
-      100,
-      2,
-      2,
-      "mm",
-    );
+    const layout = resolvePins(plan([10, 10], [1, 2, 1], BOTH, miters), 0, 100, 2, 2, "mm");
     expect(layout.bands).toEqual([pin(0, 1, true), pin(99, 100, false, true)]);
     expect(layout.tails).toEqual([pin(11, 89)]);
     expect(() =>
-      resolvePins(
-        plan([10, 10], [1, 2, 1], BOTH, CONFIG.minGap, { width: 40 }),
-        0,
-        100,
-        2,
-        2,
-        "mm",
-      ),
+      resolvePins(plan([10, 10], [1, 2, 1], BOTH, { width: 40 }), 0, 100, 2, 2, "mm"),
     ).toThrow(/^pins add up to 20 mm at the baseline, leaving no room for tails in 20 mm$/);
   });
 

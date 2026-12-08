@@ -8,7 +8,6 @@ import type { LayoutDefaults } from "../../../src/core/layout/layoutDefaults";
 import { endPinWidthOf } from "../../../src/core/layout/layoutDefaults";
 import { endPinsOf } from "../../../src/core/layout/layoutDefaults";
 import { layoutDefaults } from "../../../src/core/layout/layoutDefaults";
-import { minGapOf } from "../../../src/core/layout/layoutDefaults";
 import { pinRange } from "../../../src/core/layout/layoutDefaults";
 import { pinWidthOf } from "../../../src/core/layout/layoutDefaults";
 import { tailCount } from "../../../src/core/layout/layoutDefaults";
@@ -19,7 +18,6 @@ const DEFAULTS: LayoutDefaults = {
   pinWidth: 8,
   cutInset: 2.7,
   halfTails: NONE,
-  endMiter: false,
   miterEdges: undefined,
 };
 const INCH = CONFIG.inch;
@@ -33,16 +31,15 @@ describe("layoutDefaults", () => {
     [2.5 * SPACING, 2],
     [508, 13],
   ])("gives about one tail per 1 1⁄2″ of %f mm", (span, tails) => {
-    expect(layoutDefaults(span, 19.05, 0, NONE, false, undefined).tails).toBe(tails);
+    expect(layoutDefaults(span, 19.05, 0, NONE, undefined).tails).toBe(tails);
   });
 
   it("makes pins half the pin board's thickness", () => {
-    expect(layoutDefaults(100, 19.05, 19.05 / 7, NONE, false, undefined)).toEqual({
+    expect(layoutDefaults(100, 19.05, 19.05 / 7, NONE, undefined)).toEqual({
       tails: 3,
       pinWidth: 9.525,
       cutInset: 19.05 / 7,
       halfTails: NONE,
-      endMiter: false,
       miterEdges: undefined,
     });
   });
@@ -54,7 +51,7 @@ describe("layoutDefaults", () => {
     [{ bottom: true, top: true }, 1.5 * SPACING, 1],
     [{ bottom: true, top: true }, 0.5 * SPACING, 1],
   ])("counts each of %o as half a tail in %f mm", (halfTails, span, tails) => {
-    expect(layoutDefaults(span, 19.05, 0, halfTails, false, undefined)).toMatchObject({
+    expect(layoutDefaults(span, 19.05, 0, halfTails, undefined)).toMatchObject({
       tails,
       halfTails,
     });
@@ -62,12 +59,12 @@ describe("layoutDefaults", () => {
 
   it("counts plain miters spaced like half tails as half a tail, and set ones by their width", () => {
     const both = { bottom: true, top: true };
-    expect(layoutDefaults(6 * INCH, 19.05, 0, both, false, { width: undefined })).toMatchObject({
+    expect(layoutDefaults(6 * INCH, 19.05, 0, both, { width: undefined })).toMatchObject({
       tails: 3,
       miterEdges: { width: undefined },
     });
-    expect(layoutDefaults(6 * INCH, 19.05, 0, both, false, { width: 0.75 * INCH }).tails).toBe(3);
-    expect(layoutDefaults(6 * INCH, 19.05, 0, both, false, { width: 0.25 * INCH }).tails).toBe(4);
+    expect(layoutDefaults(6 * INCH, 19.05, 0, both, { width: 0.75 * INCH }).tails).toBe(3);
+    expect(layoutDefaults(6 * INCH, 19.05, 0, both, { width: 0.25 * INCH }).tails).toBe(4);
   });
 });
 
@@ -107,16 +104,6 @@ describe("pinWidthOf", () => {
 
   it("takes the middle of a random range", () => {
     expect(pinWidthOf({ type: "random" }, DEFAULTS)).toBe(8);
-  });
-});
-
-describe("minGapOf", () => {
-  it("leaves 1⁄64″ between the tails", () => {
-    expect(minGapOf(false)).toBe(INCH / 64);
-  });
-
-  it("leaves nothing when the tails end in a miter", () => {
-    expect(minGapOf(true)).toBe(0);
   });
 });
 

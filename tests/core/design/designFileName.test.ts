@@ -31,6 +31,10 @@ describe("designFileName", () => {
     expect(designFileName(halfTail)).toBe("mitered-half-blind-random-6in.json");
     const named = makeDesign({ joint: { type: "mitered", top: 10, miterStyle: "half_pin" } });
     expect(designFileName(named)).toBe("mitered-even-6in.json");
+    const ends = makeDesign({
+      joint: { type: "mitered_half_blind", top: 10, topStyle: "half_tail" },
+    });
+    expect(designFileName(ends)).toBe("mitered-half-blind-even-6in.json");
   });
 
   it("hyphenates a secret mitered joint", () => {

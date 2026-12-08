@@ -57,8 +57,16 @@ describe("withJoint", () => {
     expect(withJoint(even, joint).layout).toBe(even.layout);
   });
 
-  it("adds half tails at both edges of a mitered half-blind joint's custom weights", () => {
-    const result = withJoint(custom({ type: "through" }, [4, 2]), { type: "mitered_half_blind" });
+  it("adds a half tail beside each half-tail miter of a mitered half-blind joint", () => {
+    const butt = withJoint(custom({ type: "through" }, [4, 2]), { type: "mitered_half_blind" });
+    expect(butt.layout).toMatchObject({ tailWeights: [4, 2] });
+    const result = withJoint(custom({ type: "through" }, [4, 2]), {
+      type: "mitered_half_blind",
+      top: 10,
+      bottom: 10,
+      topStyle: "half_tail",
+      bottomStyle: "half_tail",
+    });
     expect(result.layout).toMatchObject({ tailWeights: [2, 4, 2, 1] });
   });
 

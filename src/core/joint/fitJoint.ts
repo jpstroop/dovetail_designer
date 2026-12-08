@@ -28,7 +28,6 @@ export function jointLayoutDefaults(design: SettledDesign, frame: JointFrame): L
     design.pinBoard.thickness,
     slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart + frame.tailProud),
     halfTails(design.joint),
-    frame.endMiter,
     miterEdgesOf(design.joint),
   );
 }

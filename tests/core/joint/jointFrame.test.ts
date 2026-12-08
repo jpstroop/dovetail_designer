@@ -18,7 +18,7 @@ describe("jointFrame", () => {
       pinProud: 0.0625 * INCH,
       lap: 0,
       tailLap: 0,
-      endMiter: false,
+      tailMiter: false,
     });
   });
 
@@ -33,7 +33,7 @@ describe("jointFrame", () => {
       pinProud: 0.0625 * INCH,
       lap,
       tailLap: 0,
-      endMiter: false,
+      tailMiter: false,
     });
   });
 
@@ -45,7 +45,7 @@ describe("jointFrame", () => {
     const frame = jointFrame(settle(makeDesign({ joint: { type: "mitered", ...miters } })));
     expect(frame.spanStart).toBeCloseTo(inches(start), 9);
     expect(frame.spanEnd).toBeCloseTo(inches(end), 9);
-    expect(frame.endMiter).toBe(false);
+    expect(frame.tailMiter).toBe(false);
   });
 
   it("runs a half-tail mitered half-blind joint's tails to both edges, with nothing proud", () => {
@@ -58,7 +58,7 @@ describe("jointFrame", () => {
       pinProud: 0,
       lap: 0,
       tailLap: 0,
-      endMiter: true,
+      tailMiter: true,
     });
   });
 
@@ -73,7 +73,7 @@ describe("jointFrame", () => {
       pinProud: 0,
       lap,
       tailLap: lap,
-      endMiter: false,
+      tailMiter: false,
     });
   });
 

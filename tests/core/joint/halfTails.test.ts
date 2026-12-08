@@ -36,11 +36,26 @@ describe("halfTails", () => {
 });
 
 describe("halfTails of a mitered half-blind joint", () => {
-  it("always runs a half tail to both edges", () => {
-    expect(halfTails({ type: "mitered_half_blind" })).toEqual({
-      bottom: true,
+  it("runs a half tail beside each half-tail miter, and an end pin at every other end", () => {
+    expect(halfTails({ type: "mitered_half_blind" })).toEqual({ bottom: false, top: false });
+    expect(halfTails({ type: "mitered_half_blind", top: 10, topStyle: "half_tail" })).toEqual({
+      bottom: false,
       top: true,
     });
+    expect(
+      halfTails({
+        type: "mitered_half_blind",
+        top: 10,
+        bottom: 10,
+        topStyle: "half_tail",
+        bottomStyle: "half_tail",
+      }),
+    ).toEqual({ bottom: true, top: true });
+    expect(halfTails({ type: "mitered_half_blind", bottom: 10 })).toEqual({
+      bottom: false,
+      top: false,
+    });
+    expect(endPinsApply({ type: "mitered_half_blind" })).toBe(true);
     expect(halfTails({ type: "half_blind", lap: 5 })).toEqual({ bottom: false, top: false });
     expect(halfTails({ type: "secret_mitered", lap: 5 })).toEqual({ bottom: true, top: true });
   });
@@ -58,7 +73,16 @@ describe("endPinsApply", () => {
   it("applies unless both edges end in half tails or a secret mitered joint's miters", () => {
     expect(endPinsApply({ type: "through" })).toBe(true);
     expect(endPinsApply({ type: "mitered", top: 10, miterStyle: "half_tail" })).toBe(true);
-    expect(endPinsApply({ type: "mitered_half_blind" })).toBe(false);
+    expect(endPinsApply({ type: "mitered_half_blind" })).toBe(true);
+    expect(
+      endPinsApply({
+        type: "mitered_half_blind",
+        top: 10,
+        bottom: 10,
+        topStyle: "half_tail",
+        bottomStyle: "half_tail",
+      }),
+    ).toBe(false);
     expect(endPinsApply({ type: "secret_mitered", lap: 5 })).toBe(false);
   });
 });

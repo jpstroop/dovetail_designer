@@ -5,6 +5,7 @@ import { checkFields } from "../design/checkDesign";
 import { DesignError } from "../designError";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
+import type { MiterStyle } from "../joint/joint";
 import { MITER_STYLES } from "../joint/joint";
 import { JOINT_TYPES } from "../joint/joint";
 import type { Layout } from "../layout/layout";
@@ -53,7 +54,7 @@ const JOINT_KEYS: Readonly<Record<JointType, ReadonlyArray<string>>> = {
   through: ["type"],
   half_blind: ["type", "lap"],
   mitered: ["type", "top", "bottom", "miter_style"],
-  mitered_half_blind: ["type"],
+  mitered_half_blind: ["type", "top", "top_style", "bottom", "bottom_style"],
   secret_mitered: ["type", "lap", "edge"],
 };
 const SPACED_KEYS = ["type", "tails", "end_pins", "end_pin_width"];
@@ -71,6 +72,14 @@ function readBoard(root: Place, key: string, length: Parse<number>): Board {
   return { thickness: read(place, "thickness", length), species: read(place, "species", text) };
 }
 
+function endStyle(place: Place, edge: "top" | "bottom"): MiterStyle | undefined {
+  const style = read(place, `${edge}_style`, choice(MITER_STYLES));
+  if (style !== undefined && place.fields[edge] === undefined) {
+    fail(pathOf(place, `${edge}_style`), `set only with ${edge}`);
+  }
+  return style;
+}
+
 function readJoint(root: Place, length: Parse<number>): Joint {
   const place = inner(root, "joint");
   if (place === undefined) return { type: "through" };
@@ -78,12 +87,19 @@ function readJoint(root: Place, length: Parse<number>): Joint {
   onlyKnown(place, JOINT_KEYS[type]);
   switch (type) {
     case "through":
-    case "mitered_half_blind":
       return { type };
     case "half_blind":
       return { type, lap: required(place, "lap", length) };
     case "secret_mitered":
       return { type, lap: required(place, "lap", length), edge: read(place, "edge", length) };
+    case "mitered_half_blind":
+      return {
+        type,
+        top: read(place, "top", length),
+        bottom: read(place, "bottom", length),
+        topStyle: endStyle(place, "top"),
+        bottomStyle: endStyle(place, "bottom"),
+      };
     case "mitered":
       return {
         type,

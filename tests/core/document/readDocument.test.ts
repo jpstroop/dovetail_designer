@@ -85,6 +85,24 @@ describe("parseDocument", () => {
     expect(read({ width: "6", joint: { type: "mitered_half_blind" } }).joint).toEqual({
       type: "mitered_half_blind",
     });
+    expect(
+      read({
+        width: "6",
+        joint: {
+          type: "mitered_half_blind",
+          top: "1/2",
+          top_style: "half_tail",
+          bottom: "1/4",
+          bottom_style: "half_pin",
+        },
+      }).joint,
+    ).toEqual({
+      type: "mitered_half_blind",
+      top: 12.7,
+      bottom: 6.35,
+      topStyle: "half_tail",
+      bottomStyle: "half_pin",
+    });
     expect(read({ width: "6", joint: { type: "secret_mitered", lap: "1/4" } }).joint).toEqual({
       type: "secret_mitered",
       lap: 6.35,
@@ -285,19 +303,34 @@ describe("parseDocument", () => {
       /^joint.lap: unknown field$/,
     ],
     [
-      "a miter style on a mitered half-blind joint",
-      { width: "6", joint: { type: "mitered_half_blind", miter_style: "half_pin" } },
+      "an unknown style on a mitered half-blind joint",
+      { width: "6", joint: { type: "mitered_half_blind", top: "1/2", top_style: "full" } },
+      /^joint.top_style: expected "half_pin" or "half_tail", got "full"$/,
+    ],
+    [
+      "a joint-wide miter style on a mitered half-blind joint",
+      { width: "6", joint: { type: "mitered_half_blind", miter_style: "half_tail" } },
       /^joint.miter_style: unknown field$/,
     ],
     [
-      "a top miter on a mitered half-blind joint",
-      { width: "6", joint: { type: "mitered_half_blind", top: "1/2" } },
-      /^joint.top: unknown field$/,
+      "a top style without a top miter",
+      { width: "6", joint: { type: "mitered_half_blind", top_style: "half_tail" } },
+      /^joint.top_style: set only with top$/,
     ],
     [
-      "a bottom miter on a mitered half-blind joint",
-      { width: "6", joint: { type: "mitered_half_blind", bottom: "1/2" } },
-      /^joint.bottom: unknown field$/,
+      "a bottom style without a bottom miter",
+      { width: "6", joint: { type: "mitered_half_blind", bottom_style: "half_tail" } },
+      /^joint.bottom_style: set only with bottom$/,
+    ],
+    [
+      "a top miter of 0 on a mitered half-blind joint",
+      { width: "6", joint: { type: "mitered_half_blind", top: "0" } },
+      /^joint.top: must be greater than zero$/,
+    ],
+    [
+      "a bottom miter of 0 on a mitered half-blind joint",
+      { width: "6", joint: { type: "mitered_half_blind", bottom: "0" } },
+      /^joint.bottom: must be greater than zero$/,
     ],
     [
       "an unknown layout type",

@@ -63,10 +63,20 @@ describe("layoutView", () => {
     ]);
   });
 
-  it("draws a mitered half-blind joint's pins and tails to the end of the board, with no lap", () => {
-    const halfTail = view(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    expect(halfTail.tails).toHaveLength(1 + 6);
-    expect(halfTail.pins).toHaveLength(5);
-    expect(halfTail.tails[1]?.map(([u]) => u)).toEqual([-0.75 * INCH, -0.75 * INCH, -0, -0]);
+  it("draws a mitered half-blind joint's pins and tails to the end of the board, with any miters", () => {
+    const design = makeDesign({
+      joint: { type: "mitered_half_blind", top: inches(0.5), topStyle: "half_tail" },
+    });
+    const { layout } = fitted(design);
+    const drawn = view(design);
+    expect(drawn.tails).toHaveLength(1 + 1 + layout.tails.length);
+    expect(drawn.pins).toHaveLength(layout.pins.length);
+    expect(drawn.tails[1]).toEqual([
+      [-0.75 * INCH, 5.5 * INCH],
+      [0, 5.5 * INCH],
+      [0, 6 * INCH],
+      [-0.75 * INCH, 6 * INCH],
+    ]);
+    expect(drawn.tails[2]?.map(([u]) => u)).toEqual([-0.75 * INCH, -0.75 * INCH, -0, -0]);
   });
 });

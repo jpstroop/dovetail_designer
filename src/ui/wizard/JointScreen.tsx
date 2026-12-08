@@ -13,8 +13,9 @@ const DETAILS: Readonly<Record<JointType, string>> = {
   half_blind: "a lap on the pin board hides the tail ends, as on a drawer front",
   mitered: "a through joint with the top or bottom corner mitered, or both",
   mitered_half_blind:
-    "the tails and the pin board meet in a miter along the corner, so the pins show only on the " +
-    "tail board and both edges show a miter",
+    "the pins show on the tail board like a through dovetail's, but the tails and the pin " +
+    "board's lap meet in a miter along the corner, so nothing shows on the pin board; either " +
+    "end can be mitered",
   secret_mitered:
     "also called a full-blind dovetail: both boards are lapped and meet in a miter, so the " +
     "corner looks like a plain miter and the dovetails are hidden",

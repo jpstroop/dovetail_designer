@@ -5,6 +5,7 @@ import { fitJoint } from "../joint/fitJoint";
 import { jointLayoutDefaults } from "../joint/fitJoint";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
+import { edgeMitered } from "../joint/joint";
 import { jointFrame } from "../joint/jointFrame";
 import { suggestedMiter } from "../joint/jointFrame";
 import type { EndPins } from "../layout/layout";
@@ -118,8 +119,8 @@ export function suggestions(design: Design): Suggestions {
     pinThickness: suggestedThickness(design, design.tailBoard),
     pinSpecies: CONFIG.pinSpecies,
     lap: suggestedLap(settled, joint.type),
-    miterTop: suggestedMiter(settled, joint.type === "mitered" ? (joint.bottom ?? 0) : 0),
-    miterBottom: suggestedMiter(settled, joint.type === "mitered" ? (joint.top ?? 0) : 0),
+    miterTop: suggestedMiter(settled, edgeMitered(joint) ? (joint.bottom ?? 0) : 0),
+    miterBottom: suggestedMiter(settled, edgeMitered(joint) ? (joint.top ?? 0) : 0),
     edge: halfTailEdge(settled, spaced),
     tails: defaults.tails,
     pinWidth: defaults.pinWidth,

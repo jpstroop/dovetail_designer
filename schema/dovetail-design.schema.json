@@ -269,7 +269,33 @@
             "properties": {
               "type": {
                 "const": "mitered_half_blind"
+              },
+              "top": {
+                "$ref": "#/$defs/positiveLength",
+                "title": "Top miter",
+                "description": "Width of the miter across the top end. A butt end when left out."
+              },
+              "top_style": {
+                "title": "Top miter style",
+                "description": "What the top end has beside its miter: a half pin or a half tail. Only with a top miter.",
+                "enum": ["half_pin", "half_tail"],
+                "default": "half_pin"
+              },
+              "bottom": {
+                "$ref": "#/$defs/positiveLength",
+                "title": "Bottom miter",
+                "description": "Width of the miter across the bottom end. A butt end when left out."
+              },
+              "bottom_style": {
+                "title": "Bottom miter style",
+                "description": "What the bottom end has beside its miter: a half pin or a half tail. Only with a bottom miter.",
+                "enum": ["half_pin", "half_tail"],
+                "default": "half_pin"
               }
+            },
+            "dependentRequired": {
+              "top_style": ["top"],
+              "bottom_style": ["bottom"]
             },
             "additionalProperties": false
           }

@@ -11,9 +11,9 @@ export interface HalfBlindJoint {
 }
 
 /**
- * What a mitered joint has at a mitered edge: an end pin beside a miter, with the miter cut from
- * what would be a wide end pin, or a half tail, with the miter cut from what would be a wide end
- * tail.
+ * What a mitered or mitered half-blind joint has at a mitered edge: an end pin beside the miter,
+ * with the miter cut from what would be a wide end pin, or a half tail, with the miter cut from
+ * what would be a wide end tail.
  */
 export type MiterStyle = "half_pin" | "half_tail";
 
@@ -32,14 +32,42 @@ export interface MiteredJoint {
 }
 
 /**
- * A dovetail whose tails, and the pin board in front of them, meet in one miter running the full
- * length of the corner from the outer corner to the inner corner: the pins show on the tail
- * board's outside face, nothing shows on the pin board's, both edges show a miter, and a half
- * tail runs to each edge.
+ * A dovetail whose pins run through the tail board like a through dovetail's, square-ended, so
+ * their ends show on the tail board's outside face, while the tails' ends and the pin board's lap
+ * between the pins meet in a 45° miter along the corner, so nothing shows on the pin board's
+ * outside face. Each end is a butt end with an end pin, or carries a plain miter across it as a
+ * mitered joint's does, with its own miter style.
  */
 export interface MiteredHalfBlindJoint {
   readonly type: "mitered_half_blind";
+  /** Width of the miter across the top end, in millimeters; a butt end when left out. */
+  readonly top?: number | undefined;
+  /** Width of the miter across the bottom end, in millimeters; a butt end when left out. */
+  readonly bottom?: number | undefined;
+  /** What the top end has beside its miter; a half pin when left out. Only with `top`. */
+  readonly topStyle?: MiterStyle | undefined;
+  /** What the bottom end has beside its miter; a half pin when left out. Only with `bottom`. */
+  readonly bottomStyle?: MiterStyle | undefined;
 }
+
+/** A joint that may carry a miter across its top or bottom end. */
+export type EdgeMiteredJoint = MiteredJoint | MiteredHalfBlindJoint;
+
+/** One end of a mitered half-blind joint: a butt end, or a miter with a half pin or half tail. */
+export type JointEnd = "butt" | MiterStyle;
+
+/** Every kind of end of a mitered half-blind joint, the default first. */
+export const JOINT_ENDS: ReadonlyArray<JointEnd> = ["butt", "half_pin", "half_tail"];
+
+/** Each kind of end, named as in a sentence: "butt", "half-pin miter" or "half-tail miter". */
+export const JOINT_END_NAMES: Readonly<Record<JointEnd, string>> = {
+  butt: "butt",
+  half_pin: "half-pin miter",
+  half_tail: "half-tail miter",
+};
+
+/** The top or bottom end of a joint. */
+export type Edge = "top" | "bottom";
 
 /**
  * A dovetail hidden on both faces, also called a full-blind dovetail: each board keeps a lap on
@@ -133,10 +161,49 @@ export function jointName(joint: Joint): string {
   return `a ${JOINT_LABELS[joint.type].toLowerCase()} joint`;
 }
 
-/** The miter style a mitered joint has when it doesn't say. */
+/** The miter style a joint has when it doesn't say. */
 export const DEFAULT_MITER_STYLE: MiterStyle = "half_pin";
 
 /** A mitered joint's miter style, a half pin when left out. */
 export function miterStyleOf(joint: MiteredJoint): MiterStyle {
   return joint.miterStyle ?? DEFAULT_MITER_STYLE;
+}
+
+/** A miter style to keep on a joint: undefined when it is the default. */
+export function keptMiterStyle(style: MiterStyle): MiterStyle | undefined {
+  return style === DEFAULT_MITER_STYLE ? undefined : style;
+}
+
+/** Whether a joint may carry a miter across either end: a mitered or mitered half-blind joint. */
+export function edgeMitered(joint: Joint): joint is EdgeMiteredJoint {
+  return joint.type === "mitered" || joint.type === "mitered_half_blind";
+}
+
+const STYLE_KEYS: Readonly<Record<Edge, "topStyle" | "bottomStyle">> = {
+  top: "topStyle",
+  bottom: "bottomStyle",
+};
+
+/** What one end of a mitered half-blind joint is. */
+export function endOf(joint: MiteredHalfBlindJoint, edge: Edge): JointEnd {
+  if (joint[edge] === undefined) return "butt";
+  return joint[STYLE_KEYS[edge]] ?? DEFAULT_MITER_STYLE;
+}
+
+/**
+ * A mitered half-blind joint with one end changed: a butt end drops that end's miter, and a
+ * mitered end keeps its width, or takes `width` when it had none.
+ */
+export function withEnd(
+  joint: MiteredHalfBlindJoint,
+  edge: Edge,
+  end: JointEnd,
+  width: number,
+): MiteredHalfBlindJoint {
+  const butt = end === "butt";
+  return {
+    ...joint,
+    [edge]: butt ? undefined : (joint[edge] ?? width),
+    [STYLE_KEYS[edge]]: butt ? undefined : keptMiterStyle(end),
+  };
 }

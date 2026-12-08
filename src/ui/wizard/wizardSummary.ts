@@ -2,7 +2,10 @@ import type { Design } from "../../core/design/design";
 import type { SettledDesign } from "../../core/design/design";
 import { settle } from "../../core/design/design";
 import { tailCount } from "../../core/design/designName";
+import { JOINT_END_NAMES } from "../../core/joint/joint";
+import type { MiteredJoint } from "../../core/joint/joint";
 import { JOINT_LABELS } from "../../core/joint/joint";
+import { endOf } from "../../core/joint/joint";
 import { LAYOUT_LABELS } from "../../core/layout/layout";
 import { boardLine } from "../../core/summary";
 import { formatLength } from "../../core/units/length";
@@ -16,6 +19,11 @@ export interface SummaryLine {
   readonly text: string;
 }
 
+function cornersOf({ top, bottom }: MiteredJoint): string {
+  if (top === undefined) return "the bottom corner";
+  return bottom === undefined ? "the top corner" : "both corners";
+}
+
 function jointKind({ joint, units }: SettledDesign): string {
   const label = JOINT_LABELS[joint.type];
   switch (joint.type) {
@@ -24,17 +32,13 @@ function jointKind({ joint, units }: SettledDesign): string {
     case "secret_mitered":
       return `${label}, ${formatLength(joint.lap, units)} lap on each board`;
     case "mitered": {
-      const corners =
-        joint.top === undefined
-          ? "the bottom corner"
-          : joint.bottom === undefined
-            ? "the top corner"
-            : "both corners";
       const beside = joint.miterStyle === "half_tail" ? ", half tails beside the miters" : "";
-      return `${label} at ${corners}${beside}`;
+      return `${label} at ${cornersOf(joint)}${beside}`;
     }
-    case "through":
     case "mitered_half_blind":
+      if (joint.top === undefined && joint.bottom === undefined) return `${label}, butt ends`;
+      return `${label}, top ${JOINT_END_NAMES[endOf(joint, "top")]}, bottom ${JOINT_END_NAMES[endOf(joint, "bottom")]}`;
+    case "through":
       return label;
   }
 }

@@ -46,7 +46,10 @@ function checkBoard(board: Board, field: string): void {
 function checkJoint(joint: Joint): void {
   switch (joint.type) {
     case "through":
+      return;
     case "mitered_half_blind":
+      positive(joint.top, "joint.top");
+      positive(joint.bottom, "joint.bottom");
       return;
     case "half_blind":
       positive(joint.lap, "joint.lap");

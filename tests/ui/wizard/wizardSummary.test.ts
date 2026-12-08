@@ -39,7 +39,15 @@ describe("wizardSummary", () => {
     expect(
       joint({ ...START, joint: { type: "mitered", top: 10, bottom: 10, miterStyle: "half_tail" } }),
     ).toBe("Mitered at both corners, half tails beside the miters");
-    expect(joint({ ...START, joint: { type: "mitered_half_blind" } })).toBe("Mitered half-blind");
+    expect(joint({ ...START, joint: { type: "mitered_half_blind" } })).toBe(
+      "Mitered half-blind, butt ends",
+    );
+    expect(
+      joint({
+        ...START,
+        joint: { type: "mitered_half_blind", bottom: 10, bottomStyle: "half_tail" },
+      }),
+    ).toBe("Mitered half-blind, top butt, bottom half-tail miter");
     expect(joint({ ...START, proud: inches(1 / 16), chamfer: inches(1 / 32) })).toBe(
       "Through, 1⁄16″ proud, ends chamfered 1⁄32″",
     );

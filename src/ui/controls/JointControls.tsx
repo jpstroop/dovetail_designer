@@ -6,8 +6,16 @@ import type { Evaluation } from "../../core/evaluate";
 import type { MiterStyle } from "../../core/joint/joint";
 import type { Joint } from "../../core/joint/joint";
 import type { JointType } from "../../core/joint/joint";
+import type { Edge } from "../../core/joint/joint";
+import type { EdgeMiteredJoint } from "../../core/joint/joint";
+import type { JointEnd } from "../../core/joint/joint";
+import type { MiteredHalfBlindJoint } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
-import { DEFAULT_MITER_STYLE } from "../../core/joint/joint";
+import { JOINT_END_NAMES } from "../../core/joint/joint";
+import { JOINT_ENDS } from "../../core/joint/joint";
+import { endOf } from "../../core/joint/joint";
+import { keptMiterStyle } from "../../core/joint/joint";
+import { withEnd } from "../../core/joint/joint";
 import { JOINT_LABELS } from "../../core/joint/joint";
 import { JOINT_TYPES } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
@@ -31,8 +39,6 @@ const BESIDE: ReadonlyArray<Segment<MiterStyle>> = [
   { value: "half_tail", label: "Half-tail" },
 ];
 
-type Edge = "top" | "bottom";
-
 type Corners = "bottom" | "top" | "both";
 
 const CORNERS: ReadonlyArray<Segment<Corners>> = [
@@ -41,9 +47,16 @@ const CORNERS: ReadonlyArray<Segment<Corners>> = [
   { value: "both", label: "Both" },
 ];
 
-function cornersOf(joint: MiteredJoint): Corners {
-  if (joint.top === undefined) return "bottom";
-  return joint.bottom === undefined ? "top" : "both";
+const EDGES: ReadonlyArray<Edge> = ["top", "bottom"];
+
+const ENDS: ReadonlyArray<Segment<JointEnd>> = JOINT_ENDS.map((value) => ({
+  value,
+  label: `${JOINT_END_NAMES[value].charAt(0).toUpperCase()}${JOINT_END_NAMES[value].slice(1)}`,
+}));
+
+function cornersOf({ top, bottom }: MiteredJoint): Corners {
+  if (top === undefined) return "bottom";
+  return bottom === undefined ? "top" : "both";
 }
 
 function MiterField({
@@ -56,7 +69,7 @@ function MiterField({
   onChange,
 }: {
   readonly edge: Edge;
-  readonly joint: MiteredJoint;
+  readonly joint: EdgeMiteredJoint;
   readonly design: Design;
   readonly suggestion: number;
   readonly evaluation: Evaluation;
@@ -109,17 +122,102 @@ function StyleField({
       options={BESIDE}
       value={miterStyleOf(joint)}
       onChange={(style) => {
-        onChange({ ...joint, miterStyle: style === DEFAULT_MITER_STYLE ? undefined : style });
+        onChange({ ...joint, miterStyle: keptMiterStyle(style) });
       }}
     />
   );
 }
 
+type EdgeProps<J> = Omit<DesignFieldsProps, "onChange"> & {
+  readonly joint: J;
+  readonly onChange: (joint: Joint) => void;
+};
+
+function MiteredEdges({
+  joint,
+  design,
+  suggestions,
+  evaluation,
+  corners,
+  onChange,
+}: EdgeProps<MiteredJoint> & { readonly corners: boolean }): JSX.Element {
+  return (
+    <>
+      {corners && (
+        <Segmented
+          label="Mitered corners"
+          options={CORNERS}
+          value={cornersOf(joint)}
+          onChange={(choice) => {
+            onChange({
+              ...joint,
+              top: choice === "bottom" ? undefined : (joint.top ?? suggestions.miterTop),
+              bottom: choice === "top" ? undefined : (joint.bottom ?? suggestions.miterBottom),
+            });
+          }}
+        />
+      )}
+      {EDGES.map((edge) => (
+        <MiterField
+          key={edge}
+          edge={edge}
+          joint={joint}
+          design={design}
+          suggestion={edge === "top" ? suggestions.miterTop : suggestions.miterBottom}
+          evaluation={evaluation}
+          check={!corners}
+          onChange={onChange}
+        />
+      ))}
+      <StyleField joint={joint} onChange={onChange} />
+    </>
+  );
+}
+
+function HalfBlindEnds({
+  joint,
+  design,
+  suggestions,
+  evaluation,
+  onChange,
+}: EdgeProps<MiteredHalfBlindJoint>): JSX.Element {
+  return (
+    <>
+      {EDGES.map((edge) => {
+        const suggestion = edge === "top" ? suggestions.miterTop : suggestions.miterBottom;
+        return (
+          <div key={edge} className="miter">
+            <Segmented
+              label={edge === "top" ? "Top end" : "Bottom end"}
+              options={ENDS}
+              value={endOf(joint, edge)}
+              onChange={(end) => {
+                onChange(withEnd(joint, edge, end, suggestion));
+              }}
+            />
+            <MiterField
+              edge={edge}
+              joint={joint}
+              design={design}
+              suggestion={suggestion}
+              evaluation={evaluation}
+              check={false}
+              onChange={onChange}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /**
  * The sizes a joint's type takes: a lap, a secret mitered joint's laps and the distance from each
- * edge to its first pin, or a mitered joint's miters and whether a half pin or a half tail sits
- * beside them. The miters are chosen with a check box for each corner, or with `corners`, one
- * choice of Bottom, Top or Both. A problem with the joint as a whole shows under them.
+ * edge to its first pin, a mitered joint's miters and whether a half pin or a half tail sits
+ * beside them, or a mitered half-blind joint's two ends, each a butt, a half-pin miter or a
+ * half-tail miter with its width. A mitered joint's miters are chosen with a check box for each
+ * corner, or with `corners`, one choice of Bottom, Top or Both. A problem with the joint as a
+ * whole shows under them.
  */
 export function JointFields({
   design,
@@ -166,41 +264,23 @@ export function JointFields({
         />
       )}
       {joint.type === "mitered" && (
-        <>
-          {corners && (
-            <Segmented
-              label="Mitered corners"
-              options={CORNERS}
-              value={cornersOf(joint)}
-              onChange={(choice) => {
-                setJoint({
-                  ...joint,
-                  top: choice === "bottom" ? undefined : (joint.top ?? suggestions.miterTop),
-                  bottom: choice === "top" ? undefined : (joint.bottom ?? suggestions.miterBottom),
-                });
-              }}
-            />
-          )}
-          <MiterField
-            edge="top"
-            joint={joint}
-            design={design}
-            suggestion={suggestions.miterTop}
-            evaluation={evaluation}
-            check={!corners}
-            onChange={setJoint}
-          />
-          <MiterField
-            edge="bottom"
-            joint={joint}
-            design={design}
-            suggestion={suggestions.miterBottom}
-            evaluation={evaluation}
-            check={!corners}
-            onChange={setJoint}
-          />
-          <StyleField joint={joint} onChange={setJoint} />
-        </>
+        <MiteredEdges
+          joint={joint}
+          design={design}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          corners={corners}
+          onChange={setJoint}
+        />
+      )}
+      {joint.type === "mitered_half_blind" && (
+        <HalfBlindEnds
+          joint={joint}
+          design={design}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={setJoint}
+        />
       )}
       {problem !== undefined && (
         <p className="problem" role="alert">
