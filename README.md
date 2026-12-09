@@ -2,7 +2,7 @@
 
 A browser tool for designing dovetail joints. Set the width, the boards, the slope, the kind of joint and how the pins and tails are spaced, and it shows the corner in 3D, draws a dimensioned layout of the tail board at full size, and lists every pin and tail for marking out.
 
-## What it does
+## Features
 
 - Designs through, half-blind, mitered, mitered half-blind and secret mitered dovetails, with pins and tails that can stand proud of the faces and chamfered ends. A mitered joint has either a half pin or a half tail beside each miter; a mitered half-blind joint ends in a butt end or a miter at each edge.
 - Spaces the joint evenly, graduated, at random from a seed, or with every pin width you give.
@@ -13,9 +13,9 @@ A browser tool for designing dovetail joints. Set the width, the boards, the slo
 
 Lengths are in inches or millimeters.
 
-## Using it
+## Use
 
-**Controls.** Every field of the design has a control on the right, and every change shows at once. Type a length as `0.75`, `3/4`, `1-1/2` or `19mm`, or drag its slider. Fields marked Suggested follow the rest of the design, the way a woodworker would size them; set one to fix it, and Use suggested lets it follow again. Pin widths are measured at the baseline, where each pin is at its widest, so you can set them to match a chisel. When a design doesn't work, the problem shows beside the field at fault, or across the top of the 3D view when no one field is to blame, such as pins too wide for the tails between them. The views keep the last design that worked, dimmed.
+**Controls.** Every field of the design has a control on the right, and every change shows at once. Type a length as `0.75`, `3/4`, `1-1/2` or `19mm`, or drag its slider. Fields marked "Suggested" follow the rest of the design, and "Use suggested" resets after you've played around. Pin widths are measured at the baseline, where each pin is at its widest, so you can set them to match the width a chisel. When a design doesn't work, an error message explains the problem and the views keep the last design that worked, dimmed.
 
 **End pins.** The pins at the top and bottom edges can be Half, half as wide as the other pins at the baseline, Full, as wide as the other pins, or Custom, a width you give in End pin width at baseline. Choosing Custom starts the width where the choice before it left the end pins; going back to Half or Full drops it. In a design file, `"end_pins"` is `"half"` (the default when left out), `"full"` or `"custom"`, and `"end_pin_width"` goes with `"custom"` only, as in `{"type": "even", "end_pins": "custom", "end_pin_width": "1/2"}`. Joints whose edges end in half tails or full pins have no end pins, so the choice isn't shown.
 
@@ -41,7 +41,7 @@ Lengths are in inches or millimeters.
 
 **Printing.** Print prints only the layout, at full size. Each page has a calibration bar: if it doesn't measure what it says, print at 100% ("Actual size"), not "Fit to page". A layout bigger than a letter page is split across pages.
 
-## Running it
+## Running locally
 
 It needs Node.js 24 or later. To start it locally:
 
@@ -58,7 +58,7 @@ Other commands:
 - `npm run build:lib`: the React component, in `lib/`.
 - `npm run e2e`: browser smoke tests in Chrome, WebKit and Firefox (run `npx playwright install webkit firefox` once first).
 
-## Using it in another site
+## Deployment in another site
 
 The package also builds a React component, `DovetailDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside. It draws its 3D view with `three`, which installs with it.
 
@@ -72,8 +72,6 @@ import { DovetailDesigner } from "dovetail-designer";
 
 <DovetailDesigner />;
 ```
-
-Its styles and its light and dark themes are scoped to its own container.
 
 ## License
 
