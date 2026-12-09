@@ -8,6 +8,7 @@ import { CONFIG } from "../../core/config";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
 import { figureLabel } from "./FigureShapes";
+import { listed } from "./FigureShapes";
 import { viewBoxOf } from "./FigureShapes";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marking } from "./layoutFigure";
@@ -21,6 +22,34 @@ import { zoomBox } from "./zoom";
 import { zoomed } from "./zoom";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function captionOf(figure: LayoutFigure): string {
+  const keys = listed(
+    [
+      "Dotted areas are the pin board",
+      ...(figure.hatched.length > 0 ? ["hatched faces are mitered"] : []),
+      ...(figure.hiddenLines === "" ? [] : ["dashed lines are hidden edges"]),
+    ],
+    true,
+  );
+  if (figure.hidden) {
+    return (
+      "The joint is hidden on both faces, so this is the tail board’s inside face, marked " +
+      "after rebating both ends. Beside it are the top and bottom ends " +
+      `of the corner and both boards’ rebated ends, drawn apart. ${keys}.`
+    );
+  }
+  if (figure.views.length === 1) {
+    return (
+      "The tail board’s outside face. The tails are the wood that stays, and the dotted areas " +
+      "are the pin board."
+    );
+  }
+  const beside = figure.views.includes("pin_end")
+    ? ", the pin board’s end to its right, and at the far right,"
+    : ", and at the right,";
+  return `The tail board’s outside face${beside} the top and bottom ends of the corner. ${keys}.`;
+}
 
 const MARKINGS: ReadonlyArray<Segment<Marking>> = [
   { value: "none", label: "None" },
@@ -194,14 +223,7 @@ export function LayoutDrawing({
       >
         <FigureShapes figure={figure} />
       </svg>
-      <p className="note">
-        {figure.hidden
-          ? "The joint is hidden on both faces. This is what you mark out after rebating both " +
-            "ends: the pins on the pin board’s end, and the tails on the tail board’s inside " +
-            "face, where they read top for bottom. The pin board’s lap is at the right, and " +
-            "each edge is mitered through up to the first pin."
-          : "The tail board’s outside face, with the pin board’s end grain beside it."}
-      </p>
+      <p className="note">{captionOf(figure)}</p>
     </section>
   );
 }

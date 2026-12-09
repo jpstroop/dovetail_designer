@@ -184,7 +184,9 @@ describe("App", () => {
     expect(drawing()?.querySelector(".dimensions")).toBeNull();
     expect(drawing()?.querySelector(".distances")).not.toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "None" }));
-    expect(drawing()?.querySelectorAll("text")).toHaveLength(0);
+    expect([...(drawing()?.querySelectorAll("text") ?? [])].map((t) => t.textContent)).toEqual([
+      "Dotted areas are the pin board",
+    ]);
     const printed = container.querySelector(".print-template");
     expect(printed?.querySelector(".distances, .dimensions")).toBeNull();
   });

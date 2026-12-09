@@ -101,9 +101,16 @@ export function Help(): JSX.Element {
               corner back to where it started.
             </li>
             <li>
-              The layout is the tail board’s outside face with the pin board’s end grain beside it,
-              as you mark it out. For a secret mitered joint, it is the joint inside the laps, as
-              you mark it on the rebated ends. Pins and tails are measured up from the bottom edge.
+              The layout is the tail board’s outside face as you mark it out. The tails are the wood
+              that stays, and the dotted areas are the pin board. For a secret mitered joint, it is
+              the tail board’s inside face, as you mark it after rebating the ends. Pins and tails
+              are measured up from the bottom edge.
+            </li>
+            <li>
+              Every joint but a through dovetail also shows the top and bottom ends of the corner,
+              with edges hidden behind an end dashed. A mitered half-blind joint, or a mitered joint
+              with a miter, shows the pin board’s end too, and a secret mitered joint shows both
+              boards’ rebated ends, drawn apart. Hatched faces are mitered.
             </li>
             <li>
               Above the layout, choose what it shows: nothing, the dimensions, or each corner’s

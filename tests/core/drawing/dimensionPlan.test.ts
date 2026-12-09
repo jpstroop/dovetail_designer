@@ -4,10 +4,10 @@ import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
 import type { Dimension } from "../../../src/core/drawing/dimensionPlan";
+import { viewPlacement } from "../../../src/core/drawing/jointViews";
 import type { DimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import type { Note } from "../../../src/core/drawing/dimensionPlan";
 import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
-import { spread } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
 import { fitted } from "../../makeDesign";
 import { halfTailJoint } from "../../makeDesign";
@@ -79,10 +79,19 @@ describe("dimensionPlan", () => {
       "6″": 1,
     });
     expect(result.notes.slice(-2).map(({ text }) => text)).toEqual([SLOPE_NOTE, ROUNDING_NOTE]);
+    const [slope, rounding] = result.notes.slice(-2);
+    expect(result.key.at).toEqual(slope?.position);
+    expect(result.key.notes).toBe(2);
+    expect(result.key.step).toBeCloseTo(
+      (slope?.position[1] ?? 0) - (rounding?.position[1] ?? 0),
+      9,
+    );
   });
 
-  it("dimensions the miters and half tails at the baseline and the end", () => {
-    const result = plan(makeDesign({ joint: halfTailJoint(), proud: 0.0625 }));
+  it("dimensions the miters and half tails at the baseline and beside the pin board's end", () => {
+    const design = makeDesign({ joint: halfTailJoint(), proud: 0.0625 });
+    const shift = viewPlacement(settle(design))?.shift ?? 0;
+    const result = plan(design);
     const from = (u: number, low: number, high: number) =>
       result.dimensions.some(
         ({ start, end }) =>
@@ -91,9 +100,9 @@ describe("dimensionPlan", () => {
           Math.abs(end[1] - high) < 1e-9,
       );
     expect(from(-inches(0.75), 0, inches(0.75))).toBe(true);
-    expect(from(0, 0, inches(0.75))).toBe(true);
+    expect(from(shift, 0, inches(0.75))).toBe(true);
     expect(from(-inches(0.75), inches(5.25), inches(6))).toBe(true);
-    expect(from(0, inches(5.25), inches(6))).toBe(true);
+    expect(from(shift, inches(5.25), inches(6))).toBe(true);
   });
 
   it("puts the chains outside the drawing", () => {
@@ -220,12 +229,22 @@ describe("dimensionPlan", () => {
     for (const { leader, note } of right) expect(leader.at(-1)?.[1]).toBe(note.position[1]);
   });
 
-  it("gives a mitered half-blind joint only the tail length along the top", () => {
-    const result = plan(makeDesign({ joint: { type: "mitered_half_blind" } }));
+  it("dimensions a mitered half-blind joint's pins beside the pin board's end", () => {
+    const design = makeDesign({ joint: { type: "mitered_half_blind" } });
+    const placement = viewPlacement(settle(design));
+    if (placement === undefined) throw new Error("No views beside the face.");
+    const { shift } = placement;
+    const result = plan(design);
     const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
-    expect(top).toHaveLength(1);
-    expect(top[0]?.start[0]).toBeCloseTo(-0.75 * INCH, 9);
-    expect(top[0]?.end[0]).toBe(-0);
+    expect(top.map(({ start, end }) => [start[0], end[0]])).toEqual([
+      [expect.closeTo(-0.75 * INCH, 9), -0],
+    ]);
+    const ends = atU(result, shift).filter(({ start, end }) => start[1] !== end[1]);
+    expect(ends.length).toBeGreaterThan(0);
+    expect(atU(result, 0).filter(({ start, end }) => start[0] === end[0])).toEqual([]);
+    const overall = result.dimensions.at(-1);
+    expect(overall?.start[0]).toBeCloseTo(shift, 9);
+    expect(result.ordinates.some(({ leader }) => leader[0]?.[0] === shift)).toBe(true);
     expect(result.notes.some(({ text }) => text.startsWith(CHAMFER_NOTE))).toBe(false);
   });
 
@@ -278,27 +297,5 @@ describe("dimensionPlan", () => {
     );
     const plain = plan(makeDesign({ proud: 0.125, chamfer: 0 })).notes;
     expect(plain.some(({ text }) => text.startsWith(CHAMFER_NOTE))).toBe(false);
-  });
-});
-
-describe("spread", () => {
-  const heights = (targets: ReadonlyArray<number>) =>
-    spread(targets, (target) => target, 1).map(([, at]) => at);
-
-  it("keeps labels that have room", () => {
-    expect(heights([0, 5])).toEqual([0, 5]);
-  });
-
-  it("centers crowded labels on where they want to be", () => {
-    const result = heights([0, 0.5, 1, 5]);
-    [-0.5, 0.5, 1.5, 5].forEach((expected, index) => {
-      expect(result[index]).toBeCloseTo(expected, 12);
-    });
-  });
-
-  it("keeps each label with its item", () => {
-    expect(spread(["a", "b"], (item) => (item === "a" ? 0 : 0.2), 1).map(([item]) => item)).toEqual(
-      ["a", "b"],
-    );
   });
 });

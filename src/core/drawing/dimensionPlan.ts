@@ -8,6 +8,10 @@ import { formatLength } from "../units/length";
 import { roundedNearest } from "../units/length";
 import { formatSlope } from "../units/slope";
 import { slopeDegrees } from "../units/slope";
+import type { Ordinate } from "./ordinates";
+import type { Run } from "./ordinates";
+import { ordinates } from "./ordinates";
+import { viewPlacement } from "./jointViews";
 
 /**
  * A labeled measurement between two points of the layout drawing. The drawing's u axis runs
@@ -33,37 +37,19 @@ export interface Note {
   readonly anchor: Anchor;
 }
 
-/** A running distance from the board's top edge to the top edge itself or a corner of a tail. */
-export interface Ordinate {
-  /**
-   * The extension line from the corner it measures straight out to the label; it bends beside the
-   * board when crowded labels spread apart.
-   */
-  readonly leader: ReadonlyArray<Point2>;
-  /** The label, at the leader's far end. */
-  readonly note: Note;
-}
-
-/**
- * The line that leads down a column of running distances, from the top edge's label to the last,
- * with an arrowhead pointing down at each distance after the first.
- */
-export interface Run {
-  readonly line: readonly [Point2, Point2];
-  /** The arrowheads' tips, each on its distance's extension line. */
-  readonly arrows: ReadonlyArray<Point2>;
-}
-
 /**
  * Every dimension and note of a joint's layout drawing. Chains run along the baseline and along
  * the end (the pins' narrow faces and the tails' wide ends), giving every pin, tail and miter
  * width, with edges closer than the smallest size shown (1⁄64″ or 0.1 mm) taken as one, so a pin
- * that comes to a point or nearly does has no width at its end; a label too long for its segment moves out to a second column, beside an unlabeled
- * dimension. The overall width runs beyond the end chain; the tail length, any lap and any proud
- * run along the top, and notes give the slope, any laps on both boards and any chamfer. Drawn instead of the dimensions,
- * running distances give every inner edge's distance from the top edge, at the baseline on the
- * left and at the end on the right, each with an extension line from its corner, spread apart
- * with bent lines when crowded. Each column starts at 0 on the top edge, and a run of arrows leads
+ * that comes to a point or nearly does has no width at its end; a label too long for its segment
+ * moves out to a second column, beside an unlabeled dimension. The overall width runs beyond the
+ * end chain; the tail length, any lap and any proud run along the top, and notes give the slope,
+ * any laps on both boards and any chamfer. When the drawing shows the pin board's end beside the
+ * face, the end chain and the overall width go beside the pin board's end, where the pins are
+ * marked. The end views repeat no size the face gives, so they have no dimensions. Drawn instead
+ * of the dimensions, running distances give every inner edge's distance from the top edge, at the
+ * baseline on the left and at the end on the right, each with an extension line from its corner,
+ * spread apart with bent lines when crowded. Each column starts at 0 on the top edge, and a run of arrows leads
  * down it from one distance to the next.
  */
 export interface DimensionPlan {
@@ -71,8 +57,20 @@ export interface DimensionPlan {
   readonly fontSize: number;
   readonly dimensions: ReadonlyArray<Dimension>;
   readonly notes: ReadonlyArray<Note>;
+  /** Where the lines of the key to the drawing's fills go, shown with any marking. */
+  readonly key: KeyPlace;
   readonly ordinates: ReadonlyArray<Ordinate>;
   readonly runs: ReadonlyArray<Run>;
+}
+
+/**
+ * Where the key's lines go: the first at `at`, or `notes` lines lower when the notes show, so the
+ * key sits right under whatever notes are shown, and each next line `step` lower.
+ */
+export interface KeyPlace {
+  readonly at: Point2;
+  readonly notes: number;
+  readonly step: number;
 }
 
 const SIZES = CONFIG.dimensions;
@@ -143,79 +141,6 @@ function depth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): 
   return 2 * spacing + fontSize * SIZES.outsideGap + widest;
 }
 
-/**
- * Places labels wanted at the given heights, in order, at least `gap` apart: each crowded group is
- * centered on where its labels want to be. Returns each item with its height.
- */
-export function spread<T>(
-  items: ReadonlyArray<T>,
-  wanted: (item: T) => number,
-  gap: number,
-): ReadonlyArray<readonly [T, number]> {
-  const clusters: Array<{ readonly items: ReadonlyArray<T>; readonly total: number }> = [];
-  for (const item of items) {
-    let group: ReadonlyArray<T> = [item];
-    let total = wanted(item);
-    for (let before = clusters.at(-1); before !== undefined; before = clusters.at(-1)) {
-      const beforeLast = before.total / before.items.length + ((before.items.length - 1) * gap) / 2;
-      const first = total / group.length - ((group.length - 1) * gap) / 2;
-      if (first - beforeLast >= gap - CONFIG.sameLength) break;
-      clusters.pop();
-      group = [...before.items, ...group];
-      total += before.total;
-    }
-    clusters.push({ items: group, total });
-  }
-  return clusters.flatMap(({ items: group, total }) =>
-    group.map((item, index): readonly [T, number] => [
-      item,
-      total / group.length + (index - (group.length - 1) / 2) * gap,
-    ]),
-  );
-}
-
-function ordinates(
-  allEdges: ReadonlyArray<number>,
-  corner: number,
-  beyond: number,
-  side: number,
-  spacing: number,
-  fontSize: number,
-  top: number,
-  units: Units,
-): { readonly ordinates: ReadonlyArray<Ordinate>; readonly run: Run } {
-  const stub = beyond + side * spacing * SIZES.run;
-  const jog = stub + side * spacing * SIZES.jog;
-  const end = jog + side * spacing * SIZES.stub;
-  const text = end + side * fontSize * SIZES.textGap;
-  const anchor: Anchor = side > 0 ? "start" : "end";
-  const rail = jog + side * spacing * SIZES.stub * SIZES.runAt;
-  const lift = fontSize * SIZES.topLift;
-  const placed = spread(
-    allEdges.slice(1),
-    (edge) => (edge === top ? edge + lift : edge),
-    fontSize * SIZES.ordinateGap,
-  );
-  const ordinates = placed.map(([edge, at]): Ordinate => ({
-    leader: [
-      [corner, edge],
-      [stub, edge],
-      [jog, at],
-      [end, at],
-    ],
-    note: { position: [text, at], text: formatLength(top - edge, units), anchor },
-  }));
-  const heights = placed.map(([, at]) => at).reverse();
-  const run: Run = {
-    line: [
-      [rail, Math.max(...heights)],
-      [rail, Math.min(...heights)],
-    ],
-    arrows: heights.slice(1).map((at): Point2 => [rail, at]),
-  };
-  return { ordinates, run };
-}
-
 /** Plans the dimensions and notes of a fitted joint's layout drawing. */
 export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): DimensionPlan {
   const { units, width, slope } = design;
@@ -225,6 +150,10 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   const baseline = -design.pinBoard.thickness;
   const end = -frame.tailStart;
   const right = frame.tailProud;
+  const placement = viewPlacement(design);
+  const shift = placement?.shift ?? 0;
+  const endAt = end + shift;
+  const rightAt = right + shift;
   const outer = [0, frame.spanStart, frame.spanEnd, width];
   const baselineEdges = edgesOf(
     [...outer, ...layout.pins.flatMap((pin) => [pin.low, pin.high])],
@@ -245,7 +174,7 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   );
   const endChain = chain(
     endEdges,
-    (v) => [end, v],
+    (v) => [endAt, v],
     right - end + spacing,
     spacing,
     fontSize,
@@ -253,10 +182,10 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   );
   const topChain = chain(topEdges, (u) => [u, width], -spacing, -spacing, fontSize, units);
   const left = ordinates(baselineEdges, baseline, baseline, -1, spacing, fontSize, width, units);
-  const rightSide = ordinates(endEdges, end, right, 1, spacing, fontSize, width, units);
+  const rightSide = ordinates(endEdges, endAt, rightAt, 1, spacing, fontSize, width, units);
   const overall: Dimension = {
-    start: [right, 0],
-    end: [right, width],
+    start: [rightAt, 0],
+    end: [rightAt, width],
     offset: depth(endChain.labels, spacing, fontSize) + spacing,
     label: formatLength(width, units),
   };
@@ -266,16 +195,22 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   }
   if (chamfer > 0) lines.push(`proud ends chamfered ${formatLength(chamfer, units)}`);
   if (units === "in") lines.push("~ marks sizes rounded to the nearest 1⁄64″");
-  const notes = lines.map((text, index): Note => ({
-    position: [baseline, -spacing - index * fontSize * SIZES.noteSpacing],
+  const key: KeyPlace = {
+    at: [baseline, -spacing],
+    notes: lines.length,
+    step: fontSize * SIZES.noteSpacing,
+  };
+  const noteAt = (text: string, line: number): Note => ({
+    position: [baseline, key.at[1] - line * key.step],
     text,
     anchor: "middle",
-  }));
+  });
   const chains = [baselineChain, endChain, topChain];
   return {
     fontSize,
     dimensions: [...chains.flatMap((item) => item.dimensions), overall],
-    notes: [...chains.flatMap((item) => item.labels), ...notes],
+    notes: [...chains.flatMap((item) => item.labels), ...lines.map(noteAt)],
+    key,
     ordinates: [...left.ordinates, ...rightSide.ordinates],
     runs: [left.run, rightSide.run],
   };

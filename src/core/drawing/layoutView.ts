@@ -1,64 +1,134 @@
 import { CONFIG } from "../config";
 import { speciesColor } from "../boards/species";
 import type { SettledDesign } from "../design/design";
-import type { Point2 } from "../geometry/point";
 import type { JointFrame } from "../joint/jointFrame";
 import type { JointSections } from "../joint/jointSections";
 import type { Section } from "../joint/jointSections";
-
-/** A filled outline of the layout drawing. */
-export type Face = ReadonlyArray<Point2>;
+import type { Note } from "./dimensionPlan";
+import type { Face } from "./jointViews";
+import type { ViewName } from "./jointViews";
+import { extraViews } from "./jointViews";
+import { faceOf } from "./jointViews";
+import { jointViewNames } from "./jointViews";
+import { rectangle } from "./jointViews";
+import { viewPlacement } from "./jointViews";
 
 /**
- * The true-scale view of the pattern marked out, in the drawing's coordinates: u runs across the
+ * The true-scale views of the pattern marked out, in the drawing's coordinates: u runs across the
  * pin board's thickness with its outside face at u = 0 and the tail board to the left, and v runs
- * up the width. For most joints it is the tail board's outside face. A secret mitered joint shows
- * on neither face, so its view is the joint inside the laps, as marked on the rebated ends: the
- * pins on the pin board's end, and the tails on the tail board's inside face, turned top for
- * bottom.
+ * up the width. The main view is the tail board's outside face for most joints. A secret mitered
+ * joint shows on neither face, so its main view is the tail board's inside face, as marked after
+ * rebating the ends, turned top for bottom. A joint that needs them has more views beside the
+ * main one, each titled.
  */
 export interface LayoutView {
-  /** The tail board's faces: the board beyond the joint, any mitered joint's miters and the tails. */
-  readonly tails: ReadonlyArray<Face>;
   /**
-   * The pin board's faces: the pins, any lap and a secret mitered joint's plain miters at the
-   * edges, as the pin board's end shows them.
+   * The tail board's faces in every view: first its outline in the main view, running out around
+   * each tail and back along the baseline between them, then any miters, and a secret mitered
+   * joint's plain miters at the edges.
    */
+  readonly tails: ReadonlyArray<Face>;
+  /** The pin board's faces in the wood's color, in the views beside the main one. */
   readonly pins: ReadonlyArray<Face>;
-  /** Whether the joint shows on neither face, so this is the view inside the laps. */
+  /**
+   * The pin board as the main view shows it, to dot so that the tail board is the only wood: each
+   * socket between the tails, or with a lap, one outline of the lap and the sockets interlocking
+   * with the tails.
+   */
+  readonly dotted: ReadonlyArray<Face>;
+  /** The lap's name, set along it across from the tail end nearest the middle of the width. */
+  readonly lapNotes: ReadonlyArray<Note>;
+  /** Edges hidden behind an end view's end, as open lines, to dash. */
+  readonly hiddenLines: ReadonlyArray<Face>;
+  /** Faces that slope, as the views show them, to hatch over their fill. */
+  readonly hatched: ReadonlyArray<Face>;
+  /** The views shown, the main one first. */
+  readonly views: ReadonlyArray<ViewName>;
+  /** Each view's title, when there is more than one view. */
+  readonly titles: ReadonlyArray<Note>;
+  /** The key to the fills and lines shown: the dots, the hatching and dashes, each when drawn. */
+  readonly keys: ReadonlyArray<string>;
+  /** Whether the joint shows on neither face, so the main view is the tail board's inside face. */
   readonly hidden: boolean;
   readonly tailColor: string;
   readonly pinColor: string;
 }
 
-function rectangle(u: readonly [number, number], v: readonly [number, number]): Face {
+function outline(design: SettledDesign, tails: ReadonlyArray<Section>): Face {
+  const baseline = design.pinBoard.thickness;
+  const width = design.width;
+  const left = -baseline - CONFIG.reachRatio * width;
   return [
-    [u[0], v[0]],
-    [u[1], v[0]],
-    [u[1], v[1]],
-    [u[0], v[1]],
+    [left, 0],
+    [-baseline, 0],
+    ...tails.flatMap(([low, high, end, start]) => faceOf([low, start, end, high])),
+    [-baseline, width],
+    [left, width],
   ];
 }
 
-function face(section: Section): Face {
-  return section.map(([y, z]) => [-y, z]);
+function pinArea(
+  [outsideLow, low, high, outsideHigh]: Section,
+  pins: ReadonlyArray<Section>,
+): Face {
+  return faceOf([
+    outsideLow,
+    outsideHigh,
+    high,
+    ...[...pins]
+      .reverse()
+      .flatMap(([base, top, narrowTop, narrow]) => [narrowTop, top, base, narrow]),
+    low,
+  ]);
 }
 
-/** The layout view of a fitted joint's outlines. */
+function lapNote(design: SettledDesign, lap: Section, tails: ReadonlyArray<Section>): Note {
+  const middle = design.width / 2;
+  const v = tails
+    .map(([, , end, start]) => (end[1] + start[1]) / 2)
+    .reduce(
+      (best, at) => (Math.abs(at - middle) < Math.abs(best - middle) ? at : best),
+      Number.POSITIVE_INFINITY,
+    );
+  return { position: [-lap[1][0] / 2, v], text: "Lap", anchor: "middle" };
+}
+
+/** The layout views of a fitted joint's outlines. */
 export function layoutView(
   design: SettledDesign,
   frame: JointFrame,
   sections: JointSections,
 ): LayoutView {
   const baseline = design.pinBoard.thickness;
-  const width = design.width;
-  const body = rectangle([-baseline - CONFIG.reachRatio * width, -baseline], [0, width]);
+  const hidden = frame.tailLap > 0;
   const miters = sections.miters.map((band) => rectangle([-baseline, 0], band));
-  const lap = sections.lap === undefined ? [] : [face(sections.lap)];
+  const { lap } = sections;
+  const placement = viewPlacement(design);
+  const extra =
+    placement === undefined
+      ? { tails: [], pins: [], hidden: [], hatched: [], titles: [] }
+      : extraViews(design, frame, sections, placement);
+  const dotted = lap === undefined ? sections.pins.map(faceOf) : [pinArea(lap, sections.pins)];
   return {
-    tails: [body, ...miters, ...sections.tails.map(face)],
-    pins: [...sections.pins.map(face), ...sections.bands.map(face), ...lap],
-    hidden: frame.tailLap > 0,
+    tails: [
+      outline(design, sections.tails),
+      ...miters,
+      ...sections.bands.map(faceOf),
+      ...extra.tails,
+    ],
+    pins: extra.pins,
+    dotted,
+    lapNotes: lap === undefined ? [] : [lapNote(design, lap, sections.tails)],
+    hiddenLines: extra.hidden,
+    hatched: extra.hatched,
+    views: jointViewNames(design.joint),
+    titles: extra.titles,
+    keys: [
+      "Dotted areas are the pin board",
+      ...(extra.hatched.length > 0 ? ["Hatched faces are mitered"] : []),
+      ...(extra.hidden.length > 0 ? ["Dashed lines are hidden edges"] : []),
+    ],
+    hidden,
     tailColor: speciesColor(design.tailBoard.species),
     pinColor: speciesColor(design.pinBoard.species),
   };
