@@ -314,7 +314,7 @@ test("makes a secret mitered joint hidden on both faces, mitered at the edges", 
   await page.getByRole("textbox", { name: "Edge to first pin" }).fill("3/4");
   await expect(pinsTable(page).getByRole("row", { name: /Bottom miter/ })).toContainText("3⁄4″");
   await expect(
-    page.getByRole("img", { name: "Layout of the joint inside the laps" }),
+    page.getByRole("img", { name: /^Layout of the tail board’s inside face/ }),
   ).toBeVisible();
   const canvas = cornerCanvas(page);
   const together = await stableShot(canvas);
@@ -411,7 +411,8 @@ test("marks the drawing with the dimensions, the distances or nothing", async ({
   await expect(drawing.locator(".dimensions")).toHaveCount(0);
   await expect(drawing.locator(".distances text").first()).toBeVisible();
   await page.getByRole("radio", { name: "None" }).click();
-  await expect(drawing.locator("text")).toHaveCount(0);
+  await expect(drawing.locator(".dimensions, .distances")).toHaveCount(0);
+  await expect(drawing.locator("text")).toHaveText(["Dotted areas are the pin board"]);
 });
 
 test("zooms the drawing in, pans it and fits it again", async ({ page }) => {

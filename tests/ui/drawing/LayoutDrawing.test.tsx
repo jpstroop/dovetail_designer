@@ -9,6 +9,7 @@ import { CONFIG } from "../../../src/core/config";
 import { LayoutDrawing } from "../../../src/ui/drawing/LayoutDrawing";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import type { Marking } from "../../../src/ui/drawing/layoutFigure";
+import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
 import { secretJoint } from "../../makeDesign";
 import { fittedOf } from "../fitted";
@@ -56,14 +57,57 @@ describe("LayoutDrawing", () => {
     expect(onMarking).toHaveBeenLastCalledWith("distances");
   });
 
-  it("says a secret mitered joint's layout is inside the laps, marked after rebating", () => {
+  it("says a secret mitered joint's layout is the tail board's inside face", () => {
     const fitted = fittedOf(makeDesign({ joint: secretJoint() }));
     const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
-    expect(screen.getByRole("img", { name: "Layout of the joint inside the laps" })).toBeTruthy();
+    expect(
+      screen.getByRole("img", {
+        name: "Layout of the tail board’s inside face, both ends and the rebated ends",
+      }),
+    ).toBeTruthy();
     expect(
       screen.getByText(
-        /^The joint is hidden on both faces\. This is what you mark out after rebating/,
+        /^The joint is hidden on both faces, so this is the tail board’s inside face.+drawn apart\. Dotted areas are the pin board, and hatched faces are mitered\.$/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says where a half-blind joint's ends are, and what the dots and dashes mean", () => {
+    const fitted = fittedOf(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
+    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
+    expect(
+      screen.getByText(
+        "The tail board’s outside face, and at the right, the top and bottom ends of the " +
+          "corner. Dotted areas are the pin board, and dashed lines are hidden edges.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("lists every key of a mitered joint's views", () => {
+    const fitted = fittedOf(makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } }));
+    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
+    expect(
+      screen.getByText(
+        /Dotted areas are the pin board, hatched faces are mitered, and dashed lines are hidden edges\.$/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says where a mitered half-blind joint's views are, and what hatching means", () => {
+    const fitted = fittedOf(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
+    expect(
+      screen.getByRole("img", {
+        name: "Layout of the tail board’s outside face, the pin board’s end and both ends",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /the pin board’s end to its right.+Dotted areas are the pin board, and hatched faces/,
       ),
     ).toBeTruthy();
   });

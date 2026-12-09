@@ -2,9 +2,13 @@ import { CONFIG } from "../../core/config";
 import type { Anchor } from "../../core/drawing/dimensionPlan";
 import type { Dimension } from "../../core/drawing/dimensionPlan";
 import type { DimensionPlan } from "../../core/drawing/dimensionPlan";
+import type { KeyPlace } from "../../core/drawing/dimensionPlan";
 import type { Note } from "../../core/drawing/dimensionPlan";
+import type { ViewName } from "../../core/drawing/jointViews";
 import type { LayoutView } from "../../core/drawing/layoutView";
 import type { Point2 } from "../../core/geometry/point";
+import { hatchLines } from "./hatching";
+import { stippleDots } from "./hatching";
 
 /** A rectangle of the figure, in millimeters, y down. */
 export interface Box {
@@ -44,9 +48,25 @@ export interface LayoutFigure {
   readonly lineWidth: number;
   readonly tails: ReadonlyArray<string>;
   readonly pins: ReadonlyArray<string>;
+  /** The faces that slope, lightened under their hatching. */
+  readonly hatched: ReadonlyArray<string>;
+  /** Path data of the lines hatching the faces that slope. */
+  readonly hatching: string;
+  /** Path data of the edges hidden behind an end view's end, to dash. */
+  readonly hiddenLines: string;
+  /** The outlines of the pin board in the tail board's outside face, drawn unfilled. */
+  readonly dotted: ReadonlyArray<string>;
+  /** Path data of the dots filling the pin board's outlines, clear of the lap's label. */
+  readonly dots: string;
+  /** The lap's label, along it, shown whatever the marking. */
+  readonly lapLabels: ReadonlyArray<Label>;
+  /** The views' titles and the key to the fills, shown whatever the marking. */
+  readonly titles: ReadonlyArray<Label>;
   readonly tailColor: string;
   readonly pinColor: string;
-  /** Whether the joint shows on neither face, so this is the view inside the laps. */
+  /** The views drawn, the main one first. */
+  readonly views: ReadonlyArray<ViewName>;
+  /** Whether the joint shows on neither face, so the main view is the view inside the laps. */
   readonly hidden: boolean;
   readonly marking: Marking;
   /** The dimensions or the running distances; nothing for no marking. */
@@ -59,6 +79,7 @@ const ARROW_WIDTH = 0.2;
 const LINE_RATIO = 0.06;
 const PAD_RATIO = 0.3;
 const GAP_RATIO = 0.4;
+const DOT_RADIUS = 0.18;
 
 type Vector = readonly [number, number];
 
@@ -176,17 +197,18 @@ function pathPoints(path: string): ReadonlyArray<Vector> {
   ]);
 }
 
-function bounds(points: ReadonlyArray<Vector>): Box {
+function extent(points: ReadonlyArray<Vector>, pad: number): readonly [Vector, Vector] {
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
-  const x = Math.min(...xs) - MARGIN;
-  const y = Math.min(...ys) - MARGIN;
-  return {
-    x: n(x),
-    y: n(y),
-    width: n(Math.max(...xs) + MARGIN - x),
-    height: n(Math.max(...ys) + MARGIN - y),
-  };
+  return [
+    [Math.min(...xs) - pad, Math.min(...ys) - pad],
+    [Math.max(...xs) + pad, Math.max(...ys) + pad],
+  ];
+}
+
+function bounds(points: ReadonlyArray<Vector>): Box {
+  const [[x, y], [right, bottom]] = extent(points, MARGIN);
+  return { x: n(x), y: n(y), width: n(right - x), height: n(bottom - y) };
 }
 
 function marksOf(plan: DimensionPlan, marking: Marking): Marks {
@@ -212,6 +234,48 @@ function marksOf(plan: DimensionPlan, marking: Marking): Marks {
   }
 }
 
+function hatchingOf(faces: ReadonlyArray<ReadonlyArray<Point2>>): string {
+  return faces
+    .flatMap(hatchLines)
+    .map((line) => pathOf(line, false))
+    .join(" ");
+}
+
+function dotPath([x, y]: Vector): string {
+  const r = DOT_RADIUS;
+  return `M ${n(x - r)},${y} a ${r},${r} 0 1,0 ${2 * r},0 a ${r},${r} 0 1,0 ${-2 * r},0`;
+}
+
+function stippleOf(
+  faces: ReadonlyArray<ReadonlyArray<Point2>>,
+  labels: ReadonlyArray<Label>,
+  fontSize: number,
+): string {
+  const clear = labels.map((label) => extent(labelCorners(label, fontSize), fontSize * PAD_RATIO));
+  return faces
+    .flatMap(stippleDots)
+    .map(svgPoint)
+    .filter(
+      ([x, y]) =>
+        !clear.some(([low, high]) => x >= low[0] && x <= high[0] && y >= low[1] && y <= high[1]),
+    )
+    .map(dotPath)
+    .join(" ");
+}
+
+function keyNotes(
+  texts: ReadonlyArray<string>,
+  { at, notes, step }: KeyPlace,
+  marking: Marking,
+): ReadonlyArray<Note> {
+  const skip = marking === "dimensions" ? notes : 0;
+  return texts.map((text, index) => ({
+    position: [at[0], at[1] - (skip + index) * step],
+    text,
+    anchor: "middle",
+  }));
+}
+
 /** The layout drawing of a fitted joint, with the marks of the marking asked for. */
 export function layoutFigure(
   view: LayoutView,
@@ -222,9 +286,12 @@ export function layoutFigure(
   const marks = marksOf(plan, marking);
   const tails = view.tails.map((face) => pathOf(face, true));
   const pins = view.pins.map((face) => pathOf(face, true));
+  const dotted = view.dotted.map((face) => pathOf(face, true));
+  const lapLabels = view.lapNotes.map((note): Label => ({ ...noteLabel(note), angle: 90 }));
+  const titles = [...view.titles, ...keyNotes(view.keys, plan.key, marking)].map(noteLabel);
   const points = [
-    ...[...tails, ...pins, ...marks.lines, ...marks.arrows].flatMap(pathPoints),
-    ...marks.labels.flatMap((label) => labelCorners(label, fontSize)),
+    ...[...tails, ...pins, ...dotted, ...marks.lines, ...marks.arrows].flatMap(pathPoints),
+    ...[...marks.labels, ...titles, ...lapLabels].flatMap((label) => labelCorners(label, fontSize)),
   ];
   return {
     box: bounds(points),
@@ -232,8 +299,16 @@ export function layoutFigure(
     lineWidth: n(fontSize * LINE_RATIO),
     tails,
     pins,
+    hatched: view.hatched.map((face) => pathOf(face, true)),
+    hatching: hatchingOf(view.hatched),
+    hiddenLines: view.hiddenLines.map((line) => pathOf(line, false)).join(" "),
+    dotted,
+    dots: stippleOf(view.dotted, lapLabels, fontSize),
+    lapLabels,
+    titles,
     tailColor: view.tailColor,
     pinColor: view.pinColor,
+    views: view.views,
     hidden: view.hidden,
     marking,
     marks,

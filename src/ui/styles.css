@@ -549,6 +549,9 @@
   .mark-text {
     fill: var(--paper-ink);
   }
+  .view-titles .mark-text {
+    font-weight: 600;
+  }
 
   .pin-table {
     display: flex;

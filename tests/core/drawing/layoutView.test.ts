@@ -20,37 +20,81 @@ function view(design: Design): LayoutView {
 }
 
 describe("layoutView", () => {
-  it("draws the tail board, its tails and the pins in their colors", () => {
-    const result = view(makeDesign());
-    expect(result.tails).toHaveLength(1 + 4);
-    expect(result.pins).toHaveLength(5);
-    expect(result.tails[0]).toEqual([
-      [-0.75 * INCH - 0.35 * 6 * INCH, 0],
+  it("outlines the tail board around its tails, and dots each socket as the pin board", () => {
+    const design = makeDesign();
+    const { frame, layout } = fitted(design);
+    const sections = jointSections(settle(design), frame, layout);
+    const result = view(design);
+    const left = -0.75 * INCH - 0.35 * 6 * INCH;
+    const [first] = sections.tails;
+    expect(result.tails).toHaveLength(1);
+    expect(result.pins).toEqual([]);
+    expect(result.dotted).toHaveLength(5);
+    expect(result.dotted[0]?.[0]).toEqual([-0.75 * INCH, 0]);
+    expect(result.lapNotes).toEqual([]);
+    expect(result.tails[0]).toHaveLength(4 + 4 * 4);
+    expect(result.tails[0]?.slice(0, 2)).toEqual([
+      [left, 0],
       [-0.75 * INCH, 0],
-      [-0.75 * INCH, 6 * INCH],
-      [-0.75 * INCH - 0.35 * 6 * INCH, 6 * INCH],
     ]);
-    expect(result.pins[0]?.[0]).toEqual([-0.75 * INCH, 0]);
+    expect(result.tails[0]?.slice(2, 6)).toEqual(
+      [first?.[0], first?.[3], first?.[2], first?.[1]].map((point) => [
+        -(point?.[0] ?? 0),
+        point?.[1],
+      ]),
+    );
+    expect(result.tails[0]?.slice(-2)).toEqual([
+      [-0.75 * INCH, 6 * INCH],
+      [left, 6 * INCH],
+    ]);
     expect(result.tailColor).toBe(SPECIES["ash"]?.color);
     expect(result.pinColor).toBe(SPECIES["walnut"]?.color);
   });
 
-  it("draws a secret mitered joint inside the laps, its miters with the pin board", () => {
-    const result = view(makeDesign({ joint: secretJoint() }));
+  it("draws a secret mitered joint's inside face with its miters on the tail board", () => {
+    const design = makeDesign({ joint: secretJoint() });
+    const { layout } = fitted(design);
+    const result = view(design);
     expect(result.hidden).toBe(true);
-    expect(result.tails).toHaveLength(1 + 4);
-    expect(result.pins).toHaveLength(5 + 2 + 1);
-    expect(result.pins[5]?.[0]).toEqual([-0.75 * INCH, 0]);
-    expect(result.pins[5]?.[1]?.[1]).toBeCloseTo(0.35 * INCH, 9);
-    expect(result.pins[5]?.[3]).toEqual([-0.1875 * INCH, 0]);
-    expect(result.pins.at(-1)?.[1]).toEqual([-0.1875 * INCH, 0]);
+    expect(result.tails).toHaveLength(1 + 2 + 3);
+    expect(result.tails[1]?.[0]).toEqual([-0.75 * INCH, 0]);
+    expect(result.tails[1]?.[1]?.[1]).toBeCloseTo(0.35 * INCH, 9);
+    expect(result.tails[1]?.[3]).toEqual([-0.1875 * INCH, 0]);
+    expect(result.pins).toHaveLength(3);
+    expect(result.dotted).toHaveLength(1);
+    expect(result.dotted[0]).toHaveLength(4 + 4 * layout.pins.length);
+    expect(result.lapNotes.map(({ text }) => text)).toEqual(["Lap"]);
+    expect(result.hatched).toHaveLength(2);
+    expect(result.keys).toEqual(["Dotted areas are the pin board", "Hatched faces are mitered"]);
     expect(view(makeDesign()).hidden).toBe(false);
   });
 
-  it("adds the lap to the pin board", () => {
-    const result = view(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    expect(result.pins).toHaveLength(6);
-    expect(result.pins.at(-1)?.[1]).toEqual([-0.25 * INCH, 0]);
+  it("dots the lap and the sockets as one pin board interlocking with the tails", () => {
+    const design = makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } });
+    const { layout } = fitted(design);
+    const result = view(design);
+    const lap = -0.25 * INCH;
+    expect(result.pins).toHaveLength(2);
+    expect(result.hiddenLines).toHaveLength(2);
+    expect(result.keys).toEqual([
+      "Dotted areas are the pin board",
+      "Dashed lines are hidden edges",
+    ]);
+    expect(result.dotted).toHaveLength(1);
+    const area = result.dotted[0] ?? [];
+    expect(area).toHaveLength(4 + 4 * layout.pins.length);
+    expect(area.slice(0, 3)).toEqual([
+      [-0, 0],
+      [-0, 6 * INCH],
+      [lap, 6 * INCH],
+    ]);
+    expect(area.at(-1)).toEqual([lap, 0]);
+    expect(area.slice(3, 7).map(([u]) => u)).toEqual([lap, -0.75 * INCH, -0.75 * INCH, lap]);
+    expect(area[4]?.[1]).toBe(6 * INCH);
+    const [note] = result.lapNotes;
+    expect(note?.text).toBe("Lap");
+    expect(note?.position[0]).toBeCloseTo(lap / 2, 9);
+    expect(note?.position[1]).not.toBeCloseTo(3 * INCH, 3);
   });
 
   it("adds the miter bands to the tail board", () => {
@@ -63,20 +107,43 @@ describe("layoutView", () => {
     ]);
   });
 
-  it("draws a mitered half-blind joint's pins and tails to the end of the board, with any miters", () => {
+  it("draws a mitered half-blind joint's face beside its other views, with any miters", () => {
     const design = makeDesign({
       joint: { type: "mitered_half_blind", top: inches(0.5), topStyle: "half_tail" },
     });
     const { layout } = fitted(design);
     const drawn = view(design);
-    expect(drawn.tails).toHaveLength(1 + 1 + layout.tails.length);
-    expect(drawn.pins).toHaveLength(layout.pins.length);
+    expect(drawn.views).toEqual(["face", "pin_end", "top_end", "bottom_end"]);
+    expect(drawn.tails).toHaveLength(1 + 1 + 2);
+    expect(drawn.tails[0]).toHaveLength(4 + 4 * layout.tails.length);
     expect(drawn.tails[1]).toEqual([
       [-0.75 * INCH, 5.5 * INCH],
       [0, 5.5 * INCH],
       [0, 6 * INCH],
       [-0.75 * INCH, 6 * INCH],
     ]);
-    expect(drawn.tails[2]?.map(([u]) => u)).toEqual([-0.75 * INCH, -0.75 * INCH, -0, -0]);
+    expect(drawn.tails[0]?.slice(2, 6).map(([u]) => u)).toEqual([
+      -0.75 * INCH,
+      -0,
+      -0,
+      -0.75 * INCH,
+    ]);
+    expect(drawn.pins).toHaveLength(layout.pins.length + layout.tails.length + 1 + 2);
+    expect(drawn.hatched.length).toBeGreaterThan(0);
+    expect(drawn.titles.map(({ text }) => text)).toEqual([
+      "Tail board, outside face",
+      "Pin board, end",
+      "Top end",
+      "Bottom end",
+    ]);
+  });
+
+  it("draws a through joint in one view, with nothing hatched, dashed or titled", () => {
+    const drawn = view(makeDesign());
+    expect(drawn.views).toEqual(["face"]);
+    expect(drawn.hatched).toEqual([]);
+    expect(drawn.hiddenLines).toEqual([]);
+    expect(drawn.titles).toEqual([]);
+    expect(drawn.keys).toEqual(["Dotted areas are the pin board"]);
   });
 });
