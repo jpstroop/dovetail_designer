@@ -25,7 +25,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/ui/view3d/cornerScene.ts"],
-      reporter: ["text", "html"],
+      reporter: ["text", "html", "lcov"],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
     },
   },
