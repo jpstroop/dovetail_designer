@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/jpstroop/dovetail_designer/actions/workflows/ci.yml/badge.svg)](https://github.com/jpstroop/dovetail_designer/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/jpstroop/dovetail_designer/graph/badge.svg)](https://codecov.io/gh/jpstroop/dovetail_designer) [![License](https://img.shields.io/github/license/jpstroop/dovetail_designer)](LICENSE) [![Latest release](https://img.shields.io/github/v/tag/jpstroop/dovetail_designer?sort=semver&label=release)](https://github.com/jpstroop/dovetail_designer/tags)
 
+Try it at [jopast.io/dtaw/dovetails](https://jopast.io/dtaw/dovetails/).
+
 A browser tool for designing dovetail joints. Set the width, the boards, the slope, the kind of joint and how the pins and tails are spaced, and it shows the corner in 3D, draws a dimensioned layout of the tail board at full size, and lists every pin and tail for marking out.
 
 ## Features
