@@ -3,8 +3,7 @@ import { useRef } from "react";
 
 /**
  * A Help button that opens a dialog explaining the controls, the views, saved designs and the
- * files. Escape, the
- * Close button or a press outside the panel closes it.
+ * files. Escape, the Close button or a press outside the panel closes it.
  */
 export function Help(): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -43,9 +42,10 @@ export function Help(): JSX.Element {
           <h3>Designing</h3>
           <ul>
             <li>
-              New design takes four steps: the joint, the size and boards, the layout, with a
-              drawing of it as it stands, and a name. Every field starts with a suggestion, so you
-              can go straight through and refine the design in the controls later.
+              New takes four steps: the joint, the size and boards, the layout, with a drawing of it
+              as it stands, and a name, suggested from the joint. Every field starts with a
+              suggestion, so you can go straight through and refine the design in the controls
+              later.
             </li>
             <li>
               Every control applies as you change it. Type a length as 0.75, 3/4, 1-1/2 or 19mm, or
@@ -124,17 +124,24 @@ export function Help(): JSX.Element {
           </ul>
           <h3>Your designs</h3>
           <ul>
-            <li>Your designs save in this browser as you work. There’s no Save button.</li>
             <li>
-              Click the design’s name to rename it. Use My designs to open, download or delete one.
+              Save saves your changes to the open design. A dot beside the name means there are
+              changes not yet saved, and New, Open and Delete ask before losing them.
+            </li>
+            <li>Turn on Autosave to save changes as you work, with no need to press Save.</li>
+            <li>
+              Save as saves a copy of the design under a new name and opens it. The original keeps
+              what it had when you last saved it.
+            </li>
+            <li>Click the design’s name, or use Rename, to rename it.</li>
+            <li>
+              Open lists your saved designs, to open, download or delete one. Delete in the header
+              deletes the open design and goes back to the sample, untitled.
             </li>
             <li>
-              Save as new saves a copy of the design under a new name and opens it, ready to rename.
-              The original keeps every change up to then, and later changes save to the copy.
-            </li>
-            <li>
-              Designs stay on this device and browser. Use Back up all to keep a copy or move them
-              to another computer, and Open file… to bring them back.
+              Designs stay on this device and browser. In Open, use Back up to keep a copy of them
+              all in one file or move them to another computer, Restore… to bring them back, and
+              Open file… to open a design file.
             </li>
           </ul>
           <h3>Printing</h3>

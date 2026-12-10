@@ -23,14 +23,3 @@ export function designFileName(design: Design): string {
     .join("-");
   return `${name}-${design.layout.type}-${width}${design.units}.json`;
 }
-
-/** The file name a design is downloaded under: its name in lowercase letters, digits and hyphens. */
-export function nameFileName(name: string): string {
-  const slug = name
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${slug === "" ? "dovetail-design" : slug}.json`;
-}

@@ -20,12 +20,12 @@ import { text } from "./fields";
 import { readDesign } from "./readDocument";
 import { writeDocument } from "./writeDocument";
 
-/** One design in a file of several: its name, when it last changed and the design itself. */
+/** One design in a file of several: its name, when it was last saved and the design itself. */
 export interface CollectionEntry {
   readonly name: string;
-  /** When the design last changed, as an ISO 8601 time. */
-  readonly updated: string;
-  readonly design: Design;
+  /** When the design was last saved, as an ISO 8601 time; `updated` in the file. */
+  readonly saved: string;
+  readonly document: Design;
 }
 
 const ROOT_KEYS = ["$schema", "format", "version", "designs"];
@@ -41,9 +41,9 @@ function readEntry(fields: Fields, path: string): CollectionEntry {
   const place: Place = { fields, path };
   onlyKnown(place, ENTRY_KEYS);
   const name = required(place, "name", text);
-  const updated = required(place, "updated", time);
+  const saved = required(place, "updated", time);
   const document = inner(place, "document") ?? fail(pathOf(place, "document"), "required");
-  return { name, updated, design: readDesign(document) };
+  return { name, saved, document: readDesign(document) };
 }
 
 /**
@@ -56,10 +56,10 @@ export function serializeCollection(entries: ReadonlyArray<CollectionEntry>): st
     $schema: COLLECTION_SCHEMA,
     format: COLLECTION_FORMAT,
     version: COLLECTION_VERSION,
-    designs: entries.map(({ name, updated, design }) => ({
+    designs: entries.map(({ name, saved, document }) => ({
       name,
-      updated,
-      document: writeDocument(design),
+      updated: saved,
+      document: writeDocument(document),
     })),
   };
   return `${JSON.stringify(file, null, 2)}\n`;

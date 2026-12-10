@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { designFileName } from "../../../src/core/design/designFileName";
-import { nameFileName } from "../../../src/core/design/designFileName";
 import type { Joint } from "../../../src/core/joint/joint";
 import { halfTailJoint } from "../../makeDesign";
 import { inches } from "../../makeDesign";
@@ -48,17 +47,5 @@ describe("designFileName", () => {
     expect(designFileName(makeDesign({ joint: halfTailJoint(true, false) }))).toBe(
       "mitered-half-tail-even-6in.json",
     );
-  });
-});
-
-describe("nameFileName", () => {
-  it("makes a file name of lowercase letters, digits and hyphens", () => {
-    expect(nameFileName("Blanket chest corners")).toBe("blanket-chest-corners.json");
-    expect(nameFileName("Through, 5 tails")).toBe("through-5-tails.json");
-    expect(nameFileName("  Crème brûlée (2)! ")).toBe("creme-brulee-2.json");
-  });
-
-  it("falls back to a plain name when nothing is left", () => {
-    expect(nameFileName("“…”")).toBe("dovetail-design.json");
   });
 });

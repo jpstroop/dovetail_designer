@@ -12,14 +12,17 @@ export interface StatusMessage {
 /** Everything the designer remembers; the rest is derived through the core. */
 export interface DesignerState {
   readonly design: Design;
+  /** How many designs have been opened, so the views never show one design's joint for another. */
+  readonly shown: number;
   readonly message: StatusMessage | undefined;
   /** What the layout drawing marks on the boards. */
   readonly marking: Marking;
 }
 
-/** A change to the designer's state. */
+/** A change to the designer's state: the design changed, or another design opened. */
 export type DesignerAction =
   | { readonly type: "design"; readonly design: Design }
+  | { readonly type: "open"; readonly design: Design }
   | { readonly type: "message"; readonly message: StatusMessage | undefined }
   | { readonly type: "marking"; readonly marking: Marking };
 
@@ -29,6 +32,7 @@ export const START: Design = newDesign(6 * CONFIG.inch, "in");
 /** The starting state: the starting design, until a saved one opens. */
 export const INITIAL_STATE: DesignerState = {
   design: START,
+  shown: 0,
   message: undefined,
   marking: "dimensions",
 };
@@ -38,6 +42,8 @@ export function designerReducer(state: DesignerState, action: DesignerAction): D
   switch (action.type) {
     case "design":
       return { ...state, design: action.design };
+    case "open":
+      return { ...state, design: action.design, shown: state.shown + 1 };
     case "message":
       return { ...state, message: action.message };
     case "marking":

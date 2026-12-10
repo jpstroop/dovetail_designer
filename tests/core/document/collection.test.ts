@@ -7,7 +7,8 @@ import { serializeCollection } from "../../../src/core/document/collection";
 import { writeDocument } from "../../../src/core/document/writeDocument";
 
 const design = newDesign(150, "mm");
-const entry = { name: "Box", updated: "2026-12-01T10:00:00.000Z", design };
+const UPDATED = "2026-12-01T10:00:00.000Z";
+const entry = { name: "Box", saved: UPDATED, document: design };
 
 function file(designs: unknown): string {
   return JSON.stringify({ format: "dovetail-designs", version: 1, designs });
@@ -26,7 +27,7 @@ describe("serializeCollection", () => {
       $schema: "https://jopast.io/dtaw/schemas/dovetail-designs.schema.json",
       format: "dovetail-designs",
       version: 1,
-      designs: [{ name: "Box", updated: entry.updated, document: writeDocument(design) }],
+      designs: [{ name: "Box", updated: UPDATED, document: writeDocument(design) }],
     });
   });
 });
@@ -57,7 +58,7 @@ describe("parseCollection", () => {
     const [read] = parseCollection(
       file([{ name: "A", updated: "2026-12-01T05:00:00-05:00", document: writeDocument(design) }]),
     );
-    expect(read?.updated).toBe("2026-12-01T10:00:00.000Z");
+    expect(read?.saved).toBe(UPDATED);
   });
 
   it("rejects a malformed file, naming the field at fault", () => {
@@ -77,21 +78,21 @@ describe("parseCollection", () => {
       /^extra: unknown field$/,
     );
     expect(() => parseCollection(file([3]))).toThrow(/^designs\.0: expected an object, got 3$/);
-    expect(() => parseCollection(file([{ name: "A", updated: entry.updated }]))).toThrow(
+    expect(() => parseCollection(file([{ name: "A", updated: UPDATED }]))).toThrow(
       /^designs\.0\.document: required$/,
     );
-    expect(() => parseCollection(file([{ updated: entry.updated, document }]))).toThrow(
+    expect(() => parseCollection(file([{ updated: UPDATED, document }]))).toThrow(
       /^designs\.0\.name: required$/,
     );
     expect(() => parseCollection(file([{ name: "A", updated: "soon", document }]))).toThrow(
       /^designs\.0\.updated: expected a date and time, got "soon"$/,
     );
     expect(() =>
-      parseCollection(file([{ name: "A", updated: entry.updated, document, color: "red" }])),
+      parseCollection(file([{ name: "A", updated: UPDATED, document, color: "red" }])),
     ).toThrow(/^designs\.0\.color: unknown field$/);
     expect(() =>
       parseCollection(
-        file([{ name: "A", updated: entry.updated, document: { ...document, width: "x" } }]),
+        file([{ name: "A", updated: UPDATED, document: { ...document, width: "x" } }]),
       ),
     ).toThrow(/^designs\.0\.document\.width: /);
   });

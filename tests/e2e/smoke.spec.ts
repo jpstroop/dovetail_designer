@@ -99,6 +99,11 @@ test.beforeEach(async ({ page }) => {
 test("opens straight to the saved design, without the start dialog", async ({ page }) => {
   await page.getByRole("textbox", { name: "Width", exact: true }).fill("8");
   await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
+  await page.locator("header.header").getByRole("button", { name: "Save", exact: true }).click();
+  const naming = page.getByRole("dialog", { name: "Save design as" });
+  await naming.getByRole("textbox", { name: "Name" }).fill("Drawer");
+  await naming.getByRole("button", { name: "Save" }).click();
+  await expect(naming).toBeHidden();
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Width", exact: true })).toHaveValue("8″");
   await expect(page.getByRole("dialog", { name: "Start a design" })).toBeHidden();
@@ -192,11 +197,7 @@ test("changes the table with a slider", async ({ page }) => {
 });
 
 test("makes a half-blind design with the wizard", async ({ page }) => {
-  await page.getByRole("button", { name: "My designs" }).click();
-  await page
-    .getByRole("dialog", { name: "My designs" })
-    .getByRole("button", { name: "New design" })
-    .click();
+  await page.locator("header.header").getByRole("button", { name: "New", exact: true }).click();
   const wizard = page.getByRole("dialog", { name: "New design" });
   const next = wizard.getByRole("button", { name: "Next" });
   await expect(wizard.getByRole("heading", { name: "Step 1 of 4: Joint" })).toBeVisible();
@@ -218,6 +219,9 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   await expect(wizard.getByRole("textbox", { name: "Name" })).toHaveValue("Half-blind, 3 tails");
   await wizard.getByRole("button", { name: "Create design" }).click();
   await expect(wizard).toBeHidden();
+  await expect(
+    page.locator("header.header").getByRole("button", { name: "Rename Half-blind, 3 tails" }),
+  ).toBeVisible();
   await expect(page.getByRole("radio", { name: "Half-blind", exact: true })).toHaveAttribute(
     "aria-checked",
     "true",
