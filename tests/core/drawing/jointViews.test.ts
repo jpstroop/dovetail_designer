@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { settle } from "../../../src/core/design/design";
 import { extraViews } from "../../../src/core/drawing/jointViews";
+import type { ExtraViews } from "../../../src/core/drawing/jointViews";
 import { faceOf } from "../../../src/core/drawing/jointViews";
 import { jointViewNames } from "../../../src/core/drawing/jointViews";
 import { rectangle } from "../../../src/core/drawing/jointViews";
@@ -19,11 +20,13 @@ import { jointSections } from "../../../src/core/joint/jointSections";
 
 function placed(design: Design): ViewPlacement {
   const placement = viewPlacement(settle(design));
-  if (placement === undefined) throw new Error("No views beside the face.");
+  if (placement === undefined) {
+    throw new Error("No views beside the face.");
+  }
   return placement;
 }
 
-function views(design: Design) {
+function views(design: Design): ExtraViews {
   const settled = settle(design);
   const { frame, layout } = fitted(design);
   return extraViews(settled, frame, jointSections(settled, frame, layout), placed(design));

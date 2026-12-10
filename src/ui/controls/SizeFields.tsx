@@ -78,7 +78,9 @@ export function ProudFields({
   onChange,
   chamferNeedsProud = false,
 }: DesignFieldsProps & { readonly chamferNeedsProud?: boolean }): JSX.Element | null {
-  if (nothingProud(design.joint)) return null;
+  if (nothingProud(design.joint)) {
+    return null;
+  }
   const { units } = design;
   const proud = design.proud ?? suggestions.proud;
   const chamfered = !chamferNeedsProud && design.chamfer !== undefined;

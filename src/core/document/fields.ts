@@ -37,15 +37,21 @@ export function isFields(value: unknown): value is Fields {
 /** The text of a whole document as an object, or a {@link DocumentError} for anything else. */
 export function parseObject(source: string, what: string): Place {
   const parsed = attempt((): unknown => JSON.parse(source), SyntaxError);
-  if (parsed instanceof SyntaxError) throw new DocumentError(`not valid JSON: ${parsed.message}`);
-  if (!isFields(parsed)) throw new DocumentError(`${what} must be a JSON object`);
+  if (parsed instanceof SyntaxError) {
+    throw new DocumentError(`not valid JSON: ${parsed.message}`);
+  }
+  if (!isFields(parsed)) {
+    throw new DocumentError(`${what} must be a JSON object`);
+  }
   return { fields: parsed, path: "" };
 }
 
 /** Rejects any field of a place not among the known ones. */
 export function onlyKnown(place: Place, known: ReadonlyArray<string>): void {
   for (const key of Object.keys(place.fields)) {
-    if (!known.includes(key)) fail(pathOf(place, key), "unknown field");
+    if (!known.includes(key)) {
+      fail(pathOf(place, key), "unknown field");
+    }
   }
 }
 
@@ -69,8 +75,12 @@ export function readHeader(place: Place, format: string, version: number): void 
 /** An object inside a place, or undefined when it is left out. */
 export function inner(place: Place, key: string): Place | undefined {
   const value = place.fields[key];
-  if (value === undefined) return undefined;
-  if (!isFields(value)) return fail(pathOf(place, key), `expected an object, got ${shown(value)}`);
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!isFields(value)) {
+    return fail(pathOf(place, key), `expected an object, got ${shown(value)}`);
+  }
   return { fields: value, path: pathOf(place, key) };
 }
 
@@ -97,9 +107,13 @@ export function readList<T>(
   parse: Parse<T>,
 ): ReadonlyArray<T> | undefined {
   const value = place.fields[key];
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
   const path = pathOf(place, key);
-  if (!Array.isArray(value)) return fail(path, `expected a list, got ${shown(value)}`);
+  if (!Array.isArray(value)) {
+    return fail(path, `expected a list, got ${shown(value)}`);
+  }
   return value.map((entry: unknown, index) => convert(entry, parse, `${path}.${index}`));
 }
 
@@ -109,14 +123,18 @@ export function choice<T extends string>(choices: ReadonlyArray<T>): Parse<T> {
   const listed = `${names.slice(0, -1).join(", ")} or ${names.slice(-1).join("")}`;
   return (value) => {
     const found = choices.find((item) => item === value);
-    if (found === undefined) throw new DesignError(`expected ${listed}, got ${shown(value)}`);
+    if (found === undefined) {
+      throw new DesignError(`expected ${listed}, got ${shown(value)}`);
+    }
     return found;
   };
 }
 
 /** Reads a number. */
 export function number(value: unknown): number {
-  if (typeof value !== "number") throw new DesignError(`expected a number, got ${shown(value)}`);
+  if (typeof value !== "number") {
+    throw new DesignError(`expected a number, got ${shown(value)}`);
+  }
   return value;
 }
 
@@ -130,12 +148,16 @@ export function wholeNumber(value: unknown): number {
 
 /** Reads text. */
 export function text(value: unknown): string {
-  if (typeof value !== "string") throw new DesignError(`expected text, got ${shown(value)}`);
+  if (typeof value !== "string") {
+    throw new DesignError(`expected text, got ${shown(value)}`);
+  }
   return value;
 }
 
 /** Reads an object, leaving its fields to be read in turn. */
 export function object(value: unknown): Fields {
-  if (!isFields(value)) throw new DesignError(`expected an object, got ${shown(value)}`);
+  if (!isFields(value)) {
+    throw new DesignError(`expected an object, got ${shown(value)}`);
+  }
   return value;
 }

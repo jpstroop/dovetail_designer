@@ -130,7 +130,9 @@ export function resolvePins(
     tails.push(part);
   };
   let position = start + (bottom ? (set ?? share(0)) : 0);
-  if (bottom) halfTail(start, position, true);
+  if (bottom) {
+    halfTail(start, position, true);
+  }
   let edge = start;
   plan.pinWidths.forEach((width, index) => {
     const endPin = index === last && !top;
@@ -145,12 +147,15 @@ export function resolvePins(
     if (cutHigh - cutLow < CONFIG.minGap - CONFIG.gapSlack) {
       throw tooNarrow(index, pin, cutHigh - cutLow, cutInset, units);
     }
-    if (index > 0)
+    if (index > 0) {
       tails.push({ low: edge, high: pin.low, straightLow: false, straightHigh: false });
+    }
     pins.push(pin);
     edge = pin.high;
     position = pin.high + share(index + first);
   });
-  if (top) halfTail(edge, end, false);
+  if (top) {
+    halfTail(edge, end, false);
+  }
   return { pins, tails, bands, inset };
 }

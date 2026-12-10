@@ -8,6 +8,7 @@ import { vi } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import { LayoutDrawing } from "../../../src/ui/drawing/LayoutDrawing";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
+import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import type { Marking } from "../../../src/ui/drawing/layoutFigure";
 import { inches } from "../../makeDesign";
 import { makeDesign } from "../../makeDesign";
@@ -21,7 +22,8 @@ function viewBox(): ReadonlyArray<number> {
 
 function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
   const fitted = fittedOf(makeDesign());
-  const figure = (marking: Marking) => layoutFigure(fitted.view, fitted.dimensions, marking);
+  const figure = (marking: Marking): LayoutFigure =>
+    layoutFigure(fitted.view, fitted.dimensions, marking);
   const { rerender } = render(
     <LayoutDrawing figure={figure("dimensions")} printable onMarking={vi.fn()} />,
   );
@@ -32,7 +34,7 @@ function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
   });
   return {
     svg,
-    rerender: (marking) => {
+    rerender: (marking): void => {
       rerender(<LayoutDrawing figure={figure(marking)} printable onMarking={vi.fn()} />);
     },
   };
@@ -156,7 +158,9 @@ describe("LayoutDrawing", () => {
     fireEvent.click(zoomIn);
     fireEvent.click(zoomOut);
     expect(viewBox()[2]).toBeCloseTo(once[2] ?? 0);
-    for (let step = 0; step < 10; step += 1) fireEvent.click(zoomIn);
+    for (let step = 0; step < 10; step += 1) {
+      fireEvent.click(zoomIn);
+    }
     expect(zoomIn).toHaveProperty("disabled", true);
     expect(viewBox()[2]).toBeCloseTo((fit[2] ?? 0) / CONFIG.layoutZoom.max);
     fireEvent.click(fitButton);

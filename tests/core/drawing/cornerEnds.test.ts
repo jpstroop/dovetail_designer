@@ -18,7 +18,9 @@ const TAIL = 0.5 * INCH;
 
 function placed(design: Design): ViewPlacement {
   const placement = viewPlacement(settle(design));
-  if (placement === undefined) throw new Error("No views beside the main one.");
+  if (placement === undefined) {
+    throw new Error("No views beside the main one.");
+  }
   return placement;
 }
 

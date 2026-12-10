@@ -35,8 +35,11 @@ export function SpeciesField({
         value={named ? shown : CUSTOM}
         onChange={(ev) => {
           const choice = ev.target.value;
-          if (choice === CUSTOM) onChange(speciesColor(shown));
-          else onChange(choice === suggestion ? undefined : choice);
+          if (choice === CUSTOM) {
+            onChange(speciesColor(shown));
+          } else {
+            onChange(choice === suggestion ? undefined : choice);
+          }
         }}
       >
         {NAMES.map((name) => (

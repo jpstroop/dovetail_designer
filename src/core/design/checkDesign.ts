@@ -38,9 +38,13 @@ function whole(value: number | undefined, least: number, field: string): void {
 function checkBoard(board: Board, field: string): void {
   positive(board.thickness, `${field}.thickness`);
   const species = board.species;
-  if (species === undefined) return;
+  if (species === undefined) {
+    return;
+  }
   const problem = attempt(() => speciesColor(species), DesignError);
-  if (problem instanceof DesignError) throw new DesignError(problem.message, `${field}.species`);
+  if (problem instanceof DesignError) {
+    throw new DesignError(problem.message, `${field}.species`);
+  }
 }
 
 function checkJoint(joint: Joint): void {
@@ -69,7 +73,9 @@ function checkJoint(joint: Joint): void {
 
 function weightsWanted(pins: number, ends: HalfTails): string {
   const halves = halfTailCount(ends);
-  if (halves === 0) return "needs exactly one fewer entry than pin_widths";
+  if (halves === 0) {
+    return "needs exactly one fewer entry than pin_widths";
+  }
   const extra = halves === 1 ? "one for the half tail" : "two for the half tails";
   return `needs ${pins - 1 + halves} entries, one for each tail: one fewer than pin_widths, plus ${extra}`;
 }
@@ -83,7 +89,9 @@ function checkLayout(layout: Layout, ends: HalfTails): void {
       positive(width, `layout.pin_widths.${index}`);
     });
     const weights = layout.tailWeights;
-    if (weights === undefined) return;
+    if (weights === undefined) {
+      return;
+    }
     if (weights.length !== layout.pinWidths.length - 1 + halfTailCount(ends)) {
       throw new DesignError(weightsWanted(layout.pinWidths.length, ends), "layout.tail_weights");
     }

@@ -55,7 +55,9 @@ const ENDS: ReadonlyArray<Segment<JointEnd>> = JOINT_ENDS.map((value) => ({
 }));
 
 function cornersOf({ top, bottom }: MiteredJoint): Corners {
-  if (top === undefined) return "bottom";
+  if (top === undefined) {
+    return "bottom";
+  }
   return bottom === undefined ? "top" : "both";
 }
 

@@ -37,7 +37,9 @@ export function DesignName({
       cancelled.current = false;
       return;
     }
-    if (trimmed !== name) onRename(trimmed);
+    if (trimmed !== name) {
+      onRename(trimmed);
+    }
   };
   if (draft === undefined) {
     return (
@@ -69,7 +71,9 @@ export function DesignName({
         setDraft(ev.currentTarget.value);
       }}
       onKeyDown={(ev) => {
-        if (ev.key === "Enter" && draft.trim() !== "") ev.currentTarget.blur();
+        if (ev.key === "Enter" && draft.trim() !== "") {
+          ev.currentTarget.blur();
+        }
         if (ev.key === "Escape") {
           ev.preventDefault();
           cancelled.current = true;

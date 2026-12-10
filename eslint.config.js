@@ -1,37 +1,154 @@
 import eslint from "@eslint/js";
 import { configs } from "typescript-eslint";
 import { defineConfig } from "eslint/config";
+import { configs as reactHooks } from "eslint-plugin-react-hooks";
+import { jsdoc } from "eslint-plugin-jsdoc";
+import tsdoc from "eslint-plugin-tsdoc";
+
+const importRules = [
+  {
+    selector: "ImportDeclaration[specifiers.length>1]",
+    message: "One name per import statement.",
+  },
+  {
+    selector: "ImportNamespaceSpecifier",
+    message: "Use named imports, not import * as.",
+  },
+];
+
+const noDefaultImport = {
+  selector: "ImportDeclaration:not([source.value=/\\.json$/]) > ImportDefaultSpecifier",
+  message: "Use named imports, not default imports.",
+};
+
+const errorClassesOnly = {
+  selector: ":matches(ClassDeclaration, ClassExpression):not([superClass.name=/Error$/])",
+  message: "Use plain objects and functions; classes are for errors.",
+};
 
 export default defineConfig(
-  { ignores: ["dist", "lib", "coverage", "node_modules", ".*/"] },
+  {
+    ignores: [
+      "dist",
+      "lib",
+      "coverage",
+      "node_modules",
+      "test-results",
+      "playwright-report",
+      ".*/",
+    ],
+  },
   eslint.configs.recommended,
   configs.strictTypeChecked,
+  reactHooks.flat["recommended-latest"],
   {
+    linterOptions: { noInlineConfig: true },
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ["eslint.config.js"] },
+        project: ["./tsconfig.json", "./tsconfig.test.json"],
         tsconfigRootDir: import.meta.dirname,
       },
     },
     rules: {
+      curly: ["error", "multi-line"],
+      "no-inline-comments": "error",
+      "no-warning-comments": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "react-hooks/incompatible-library": "error",
+      "react-hooks/unsupported-syntax": "error",
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": [
         "error",
         { "ts-expect-error": true, "ts-ignore": true },
       ],
+      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
+      "@typescript-eslint/explicit-function-return-type": "error",
+      "@typescript-eslint/explicit-module-boundary-types": "error",
+      "@typescript-eslint/no-shadow": "error",
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
-      "@typescript-eslint/switch-exhaustiveness-check": "error",
-      "no-restricted-syntax": [
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true },
+      ],
+      "no-restricted-syntax": ["error", ...importRules, noDefaultImport],
+    },
+  },
+  {
+    name: "config files importing packages that only have a default export",
+    files: ["*.config.{js,ts}"],
+    rules: { "no-restricted-syntax": ["error", ...importRules] },
+  },
+  jsdoc({
+    name: "TSDoc on exported names",
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+    plugins: { tsdoc },
+    rules: {
+      "jsdoc/require-jsdoc": [
         "error",
         {
-          selector: "ImportDeclaration[specifiers.length>1]",
-          message: "One name per import statement.",
+          publicOnly: true,
+          enableFixer: false,
+          require: { ClassDeclaration: true, FunctionDeclaration: true },
+          contexts: [
+            "ExportNamedDeclaration > VariableDeclaration",
+            "TSEnumDeclaration",
+            "TSInterfaceDeclaration",
+            "TSTypeAliasDeclaration",
+          ],
         },
+      ],
+      "tsdoc/syntax": "error",
+    },
+  }),
+  {
+    name: "source modules",
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
+      "no-restricted-syntax": ["error", ...importRules, noDefaultImport, errorClassesOnly],
+    },
+  },
+  {
+    name: "pure core",
+    files: ["src/core/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
         {
-          selector: "ImportNamespaceSpecifier",
-          message: "Use named imports, not import * as.",
+          patterns: [
+            {
+              group: [
+                "react",
+                "react/*",
+                "react-*",
+                "react-dom/*",
+                "three",
+                "three/*",
+                "dtaw-storage",
+                "**/ui/**",
+              ],
+              message: "The core stays free of the UI, React, three.js and storage.",
+            },
+          ],
         },
       ],
     },
+  },
+  {
+    name: "state set in effects, until the components move to reducers",
+    files: ["src/ui/view3d/CornerView.tsx"],
+    rules: { "react-hooks/set-state-in-effect": "off" },
+  },
+  {
+    name: "long functions, until they are split",
+    files: [
+      "src/ui/App.tsx",
+      "src/ui/controls/LayoutControls.tsx",
+      "src/ui/drawing/LayoutDrawing.tsx",
+      "src/ui/view3d/CornerView.tsx",
+      "src/ui/view3d/cornerScene.ts",
+    ],
+    rules: { "max-lines-per-function": "off" },
   },
 );

@@ -45,8 +45,10 @@ export function countScale(range: SliderRange): Scale {
     toSlider: same,
     fromSlider: same,
     format: String,
-    parse: (text) => {
-      if (!WHOLE.test(text)) throw new DesignError("enter a whole number");
+    parse: (text): number => {
+      if (!WHOLE.test(text)) {
+        throw new DesignError("enter a whole number");
+      }
       return Number(text);
     },
   };
@@ -59,8 +61,10 @@ export function numberScale(range: SliderRange): Scale {
     toSlider: same,
     fromSlider: same,
     format: plainNumber,
-    parse: (text) => {
-      if (!DECIMAL.test(text)) throw new DesignError("enter a number such as 1.25");
+    parse: (text): number => {
+      if (!DECIMAL.test(text)) {
+        throw new DesignError("enter a number such as 1.25");
+      }
       return Number(text);
     },
   };

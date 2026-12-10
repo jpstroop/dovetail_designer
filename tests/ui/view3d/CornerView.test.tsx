@@ -6,6 +6,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import type { CornerScene } from "../../../src/ui/view3d/cornerScene";
 import { CornerView } from "../../../src/ui/view3d/CornerView";
 import { makeDesign } from "../../makeDesign";
@@ -13,14 +14,16 @@ import { fittedOf } from "../fitted";
 
 const corner = fittedOf(makeDesign()).corner;
 
-function fakeScene() {
+type FakeScene = { readonly [K in keyof CornerScene]: Mock<CornerScene[K]> };
+
+function fakeScene(): FakeScene {
   return {
-    show: vi.fn(),
-    setApart: vi.fn(),
-    setHidden: vi.fn(),
-    resetView: vi.fn(),
-    dispose: vi.fn(),
-  } satisfies CornerScene;
+    show: vi.fn<CornerScene["show"]>(),
+    setApart: vi.fn<CornerScene["setApart"]>(),
+    setHidden: vi.fn<CornerScene["setHidden"]>(),
+    resetView: vi.fn<CornerScene["resetView"]>(),
+    dispose: vi.fn<CornerScene["dispose"]>(),
+  };
 }
 
 describe("CornerView", () => {

@@ -31,7 +31,9 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
  * `#rrggbb` color. Throws a {@link DesignError} for anything else.
  */
 export function speciesColor(name: string): string {
-  if (HEX.test(name)) return name.toLowerCase();
+  if (HEX.test(name)) {
+    return name.toLowerCase();
+  }
   const color = SPECIES[name.toLowerCase()]?.color;
   if (color === undefined) {
     const known = Object.keys(SPECIES).join(", ");

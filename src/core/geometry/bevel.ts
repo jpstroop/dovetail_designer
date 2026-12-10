@@ -23,7 +23,14 @@ function around<T>(items: readonly [T, ...ReadonlyArray<T>]): ReadonlyArray<Arou
   });
 }
 
-function offsetLine(from: Point2, to: Point2, inset: number, turn: number) {
+interface OffsetLine {
+  readonly x: number;
+  readonly y: number;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+function offsetLine(from: Point2, to: Point2, inset: number, turn: number): OffsetLine {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const dx = (to[0] - from[0]) / length;
   const dy = (to[1] - from[1]) / length;

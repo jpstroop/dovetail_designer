@@ -33,7 +33,9 @@ const ENTRY_KEYS = ["name", "updated", "document"];
 
 function time(value: unknown): string {
   const ms = Date.parse(text(value));
-  if (Number.isNaN(ms)) throw new DesignError(`expected a date and time, got ${shown(value)}`);
+  if (Number.isNaN(ms)) {
+    throw new DesignError(`expected a date and time, got ${shown(value)}`);
+  }
   return new Date(ms).toISOString();
 }
 

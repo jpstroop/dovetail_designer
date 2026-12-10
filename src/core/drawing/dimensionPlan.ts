@@ -84,7 +84,9 @@ function edgesOf(values: ReadonlyArray<number>, units: Units): ReadonlyArray<num
   const edges: Array<number> = [];
   for (const value of [...values].sort((a, b) => a - b)) {
     const last = edges.at(-1);
-    if (last === undefined || roundedNearest(value - last, units) > 0) edges.push(value);
+    if (last === undefined || roundedNearest(value - last, units) > 0) {
+      edges.push(value);
+    }
   }
   return edges;
 }
@@ -93,7 +95,13 @@ function textWidth(text: string, fontSize: number): number {
   return fontSize * text.length * SIZES.glyphWidth;
 }
 
-function outsideLabel(start: Point2, end: Point2, offset: number, label: string, fontSize: number) {
+function outsideLabel(
+  start: Point2,
+  end: Point2,
+  offset: number,
+  label: string,
+  fontSize: number,
+): Note {
   const alongU = end[0] - start[0];
   const alongV = end[1] - start[1];
   const length = Math.hypot(alongU, alongV);
@@ -120,7 +128,9 @@ function chain(
   const dimensions: Array<Dimension> = [];
   const labels: Array<Note> = [];
   edges.reduce<number | undefined>((low, high) => {
-    if (low === undefined) return high;
+    if (low === undefined) {
+      return high;
+    }
     const label = formatLength(high - low, units);
     const start = place(low);
     const end = place(high);
@@ -136,7 +146,9 @@ function chain(
 }
 
 function depth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): number {
-  if (beside.length === 0) return spacing;
+  if (beside.length === 0) {
+    return spacing;
+  }
   const widest = Math.max(...beside.map((note) => textWidth(note.text, fontSize)));
   return 2 * spacing + fontSize * SIZES.outsideGap + widest;
 }
@@ -193,8 +205,12 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   if (frame.tailLap > 0) {
     lines.push(`both boards lapped ${formatLength(frame.tailLap, units)} and mitered 45°`);
   }
-  if (chamfer > 0) lines.push(`proud ends chamfered ${formatLength(chamfer, units)}`);
-  if (units === "in") lines.push("~ marks sizes rounded to the nearest 1⁄64″");
+  if (chamfer > 0) {
+    lines.push(`proud ends chamfered ${formatLength(chamfer, units)}`);
+  }
+  if (units === "in") {
+    lines.push("~ marks sizes rounded to the nearest 1⁄64″");
+  }
   const key: KeyPlace = {
     at: [baseline, -spacing],
     notes: lines.length,

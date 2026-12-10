@@ -84,7 +84,7 @@ describe("proudChamfer", () => {
     expect(() => chamfer(design)).toThrow(/proud end of the tail board/);
   });
 
-  const thin = (proud: number, given: number) =>
+  const thin = (proud: number, given: number): Design =>
     makeDesign({
       layout: { type: "custom", pinWidths: [inches(1), inches(1)] },
       tailThickness: 0.25,

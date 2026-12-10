@@ -15,13 +15,17 @@ export function plainMessage({ message, field }: Problem): string {
 
 /** The message to show beside a field when an evaluation failed because of it. */
 export function problemAt(evaluation: Evaluation, field: string): string | undefined {
-  if (evaluation.kind === "fitted" || evaluation.field !== field) return undefined;
+  if (evaluation.kind === "fitted" || evaluation.field !== field) {
+    return undefined;
+  }
   return plainMessage(evaluation);
 }
 
 /** The message of a problem that names no field, to show over the views. */
 export function generalProblem(evaluation: Evaluation): string | undefined {
-  if (evaluation.kind === "fitted" || evaluation.field !== undefined) return undefined;
+  if (evaluation.kind === "fitted" || evaluation.field !== undefined) {
+    return undefined;
+  }
   return plainMessage(evaluation);
 }
 
@@ -30,7 +34,9 @@ export function generalProblem(evaluation: Evaluation): string | undefined {
  * or a field inside it.
  */
 export function failsWithin(evaluation: Evaluation, paths: ReadonlyArray<string>): boolean {
-  if (evaluation.kind === "fitted") return false;
+  if (evaluation.kind === "fitted") {
+    return false;
+  }
   const { field } = evaluation;
   return (
     field !== undefined && paths.some((path) => field === path || field.startsWith(`${path}.`))

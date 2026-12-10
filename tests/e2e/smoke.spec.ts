@@ -12,11 +12,11 @@ const SAME_SHARE = 0.005;
 /** The 3D view shows a different picture when over this share of its pixels changed. */
 const CHANGED_SHARE = 0.03;
 
-function pinsTable(page: Page) {
+function pinsTable(page: Page): Locator {
   return page.getByRole("table", { name: "Pins and tails" });
 }
 
-function cornerCanvas(page: Page) {
+function cornerCanvas(page: Page): Locator {
   return page.getByLabel(/^The corner in 3D/);
 }
 
@@ -32,13 +32,19 @@ async function changedShare(canvas: Locator, before: Buffer, after: Buffer): Pro
           board.width = image.naturalWidth;
           board.height = image.naturalHeight;
           const context = board.getContext("2d");
-          if (context === null) throw new Error("No 2D canvas to decode a screenshot in");
+          if (context === null) {
+            throw new Error("No 2D canvas to decode a screenshot in");
+          }
           context.drawImage(image, 0, 0);
           return context.getImageData(0, 0, board.width, board.height);
         }),
       );
-      if (a === undefined || b === undefined) throw new Error("Two screenshots are needed");
-      if (a.width !== b.width || a.height !== b.height) return 1;
+      if (a === undefined || b === undefined) {
+        throw new Error("Two screenshots are needed");
+      }
+      if (a.width !== b.width || a.height !== b.height) {
+        return 1;
+      }
       let changed = 0;
       for (let pixel = 0; pixel < a.data.length; pixel += 4) {
         for (let channel = pixel; channel < pixel + 4; channel += 1) {
@@ -83,7 +89,9 @@ test.beforeEach(async ({ page }) => {
   const errors: Array<string> = [];
   page.on("pageerror", (err) => errors.push(err.message));
   page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(msg.text());
+    if (msg.type() === "error") {
+      errors.push(msg.text());
+    }
   });
   await page.goto("/");
   const start = page.getByRole("dialog", { name: "Start a design" });
@@ -390,7 +398,9 @@ test("keeps the 3D view's buttons on one row beside its heading", async ({ page 
       return (box?.y ?? 0) + (box?.height ?? 0) / 2;
     }),
   );
-  for (const top of tops) expect(Math.abs(top - (tops[0] ?? 0))).toBeLessThan(2);
+  for (const top of tops) {
+    expect(Math.abs(top - (tops[0] ?? 0))).toBeLessThan(2);
+  }
 });
 
 test("keeps a problem that names no field in sight over the 3D view", async ({ page }) => {
@@ -421,7 +431,7 @@ test("marks the drawing with the dimensions, the distances or nothing", async ({
 
 test("zooms the drawing in, pans it and fits it again", async ({ page }) => {
   const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
-  const viewBox = async () =>
+  const viewBox = async (): Promise<ReadonlyArray<number>> =>
     ((await drawing.getAttribute("viewBox")) ?? "").split(" ").map(Number);
   const fit = await viewBox();
   await page.getByRole("button", { name: "Zoom in" }).click();

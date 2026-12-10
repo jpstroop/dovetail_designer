@@ -20,7 +20,9 @@ export interface SummaryLine {
 }
 
 function cornersOf({ top, bottom }: MiteredJoint): string {
-  if (top === undefined) return "the bottom corner";
+  if (top === undefined) {
+    return "the bottom corner";
+  }
   return bottom === undefined ? "the top corner" : "both corners";
 }
 
@@ -36,7 +38,9 @@ function jointKind({ joint, units }: SettledDesign): string {
       return `${label} at ${cornersOf(joint)}${beside}`;
     }
     case "mitered_half_blind":
-      if (joint.top === undefined && joint.bottom === undefined) return `${label}, butt ends`;
+      if (joint.top === undefined && joint.bottom === undefined) {
+        return `${label}, butt ends`;
+      }
       return `${label}, top ${JOINT_END_NAMES[endOf(joint, "top")]}, bottom ${JOINT_END_NAMES[endOf(joint, "bottom")]}`;
     case "through":
       return label;

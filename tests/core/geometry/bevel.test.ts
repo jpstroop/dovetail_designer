@@ -70,7 +70,7 @@ describe("insetPolygon", () => {
     const [a, b, c, d] = insetPolygon(trapezoid);
     expect(a?.[1]).toBeCloseTo(1, 9);
     expect(c?.[1]).toBeCloseTo(9, 9);
-    const slope = (p: Point2 | undefined, q: Point2 | undefined) =>
+    const slope = (p: Point2 | undefined, q: Point2 | undefined): number =>
       ((q?.[0] ?? 0) - (p?.[0] ?? 0)) / ((q?.[1] ?? 0) - (p?.[1] ?? 0));
     expect(slope(b, c)).toBeCloseTo(-0.2, 9);
     expect(slope(a, d)).toBeCloseTo(0.2, 9);

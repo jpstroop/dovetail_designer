@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { spread } from "../../../src/core/drawing/ordinates";
 
 describe("spread", () => {
-  const heights = (targets: ReadonlyArray<number>) =>
+  const heights = (targets: ReadonlyArray<number>): ReadonlyArray<number> =>
     spread(targets, (target) => target, 1).map(([, at]) => at);
 
   it("keeps labels that have room", () => {

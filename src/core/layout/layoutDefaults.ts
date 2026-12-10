@@ -70,7 +70,9 @@ export function tailCount(layout: SpacedLayout, defaults: LayoutDefaults): numbe
 export function pinRange(layout: RandomLayout, defaults: LayoutDefaults): PinRange {
   const low = layout.pinWidthMin ?? defaults.pinWidth * CONFIG.randomLowRatio;
   const high = layout.pinWidthMax ?? defaults.pinWidth * CONFIG.randomHighRatio;
-  if (layout.pinWidthMin === undefined) return { low: Math.min(low, high), high };
+  if (layout.pinWidthMin === undefined) {
+    return { low: Math.min(low, high), high };
+  }
   return { low, high: layout.pinWidthMax === undefined ? Math.max(low, high) : high };
 }
 
@@ -100,7 +102,9 @@ export function endPinsOf(layout: SpacedLayout): EndPins {
  * for custom end pins.
  */
 export function endPinWidthOf(layout: SpacedLayout, defaults: LayoutDefaults): number {
-  if (layout.endPins === "custom") return layout.endPinWidth;
+  if (layout.endPins === "custom") {
+    return layout.endPinWidth;
+  }
   const full = pinWidthOf(layout, defaults);
   return endPinsOf(layout) === "half" ? full / 2 : full;
 }

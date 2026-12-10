@@ -44,7 +44,9 @@ export function spread<T>(
     for (let before = clusters.at(-1); before !== undefined; before = clusters.at(-1)) {
       const beforeLast = before.total / before.items.length + ((before.items.length - 1) * gap) / 2;
       const first = total / group.length - ((group.length - 1) * gap) / 2;
-      if (first - beforeLast >= gap - CONFIG.sameLength) break;
+      if (first - beforeLast >= gap - CONFIG.sameLength) {
+        break;
+      }
       clusters.pop();
       group = [...before.items, ...group];
       total += before.total;
@@ -86,7 +88,7 @@ export function ordinates(
     (edge) => (edge === top ? edge + lift : edge),
     fontSize * SIZES.ordinateGap,
   );
-  const ordinates = placed.map(([edge, at]): Ordinate => ({
+  const marks = placed.map(([edge, at]): Ordinate => ({
     leader: [
       [corner, edge],
       [stub, edge],
@@ -103,5 +105,5 @@ export function ordinates(
     ],
     arrows: heights.slice(1).map((at): Point2 => [rail, at]),
   };
-  return { ordinates, run };
+  return { ordinates: marks, run };
 }

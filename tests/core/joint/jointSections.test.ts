@@ -43,7 +43,9 @@ describe("jointSections", () => {
       [lap, 6 * INCH],
       [0, 6 * INCH],
     ]);
-    for (const tail of result.tails) expect(nearestY(tail)).toBeCloseTo(lap, 9);
+    for (const tail of result.tails) {
+      expect(nearestY(tail)).toBeCloseTo(lap, 9);
+    }
   });
 
   it("reaches proud tails past the pin board", () => {
@@ -64,9 +66,12 @@ describe("jointSections", () => {
     expect(result.bands[0]?.[3]).toEqual([lap, 0]);
     expect(result.bands[1]?.[0]?.[1]).toBeCloseTo(5.65 * INCH, 9);
     expect(result.bands[1]?.[2]).toEqual([lap, 6 * INCH]);
-    for (const tail of [...result.tails, ...result.bands])
+    for (const tail of [...result.tails, ...result.bands]) {
       expect(nearestY(tail)).toBeCloseTo(lap, 9);
-    for (const pin of result.pins) expect(nearestY(pin)).toBeCloseTo(lap, 9);
+    }
+    for (const pin of result.pins) {
+      expect(nearestY(pin)).toBeCloseTo(lap, 9);
+    }
     expect(result.miters).toEqual([]);
   });
 

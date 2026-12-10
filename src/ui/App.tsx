@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { useCallback } from "react";
 import { useEffect } from "react";
 import { useMemo } from "react";
 import { useReducer } from "react";
@@ -53,12 +54,17 @@ export function App(): JSX.Element {
       dispatch({ type: "open", design: next });
     },
   });
-  if (storage.ready && welcome === undefined) setWelcome(storage.id === undefined);
+  if (storage.ready && welcome === undefined) {
+    setWelcome(storage.id === undefined);
+  }
   const evaluation = useMemo(() => evaluate(design), [design]);
   const offered = useMemo(() => suggestions(design), [design]);
   const report = (next: StatusMessage): void => {
     dispatch({ type: "message", message: next });
   };
+  const dismiss = useCallback((): void => {
+    dispatch({ type: "message", message: undefined });
+  }, []);
   const fitted = useLastFitted(evaluation, shown);
   const figure = useMemo(
     () =>
@@ -82,7 +88,7 @@ export function App(): JSX.Element {
     };
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
-    return () => {
+    return (): void => {
       window.removeEventListener("beforeprint", before);
       window.removeEventListener("afterprint", after);
     };
@@ -172,12 +178,7 @@ export function App(): JSX.Element {
         }}
       />
       {welcome === true && <StartDialog storage={storage} onNew={startNew} onMessage={report} />}
-      <MessageBar
-        message={message}
-        onDismiss={() => {
-          dispatch({ type: "message", message: undefined });
-        }}
-      />
+      <MessageBar message={message} onDismiss={dismiss} />
     </div>
   );
 }

@@ -64,7 +64,9 @@ export interface ViewPlacement {
 /** Where a design's extra views sit, or undefined when its drawing has only the main view. */
 export function viewPlacement(design: SettledDesign): ViewPlacement | undefined {
   const names = jointViewNames(design.joint);
-  if (names.length === 1) return undefined;
+  if (names.length === 1) {
+    return undefined;
+  }
   const sizes = CONFIG.dimensions;
   const spacing = design.width * sizes.fontRatio * sizes.columnSpacing;
   const pin = design.pinBoard.thickness;

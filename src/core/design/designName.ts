@@ -5,7 +5,9 @@ import { suggestions } from "./suggestions";
 /** How many full tails a design has: those set, a custom layout's, or the suggested count. */
 export function tailCount(design: Design): number {
   const { layout } = design;
-  if (layout.type === "custom") return layout.pinWidths.length - 1;
+  if (layout.type === "custom") {
+    return layout.pinWidths.length - 1;
+  }
   return layout.tails ?? suggestions(design).tails;
 }
 

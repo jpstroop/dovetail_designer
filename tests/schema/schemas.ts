@@ -14,7 +14,9 @@ function isSchema(value: unknown): value is SchemaObject {
 /** A JSON Schema file in `schema/`, by its file name. */
 export function schemaFile(name: string): SchemaObject {
   const parsed: unknown = JSON.parse(readFileSync(join(SCHEMA, name), "utf8"));
-  if (!isSchema(parsed)) throw new Error(`${name} is not a JSON Schema object`);
+  if (!isSchema(parsed)) {
+    throw new Error(`${name} is not a JSON Schema object`);
+  }
   return parsed;
 }
 

@@ -65,7 +65,9 @@ function proudPiece(
   to: number,
   chamfer: number,
 ): ReadonlyArray<Solid> {
-  if (chamfer <= 0) return [acrossTailBoard(section, from, to)];
+  if (chamfer <= 0) {
+    return [acrossTailBoard(section, from, to)];
+  }
   return [
     bevel(face, section, alongX, from, from + chamfer),
     acrossTailBoard(section, from + chamfer, to),
@@ -95,7 +97,9 @@ function lapPieces(
   const narrow = layout.pins.map((pin) => edgesAt(pin, layout.inset));
   narrow.forEach(([low, high], index) => {
     const below = narrow[index - 1];
-    if (below !== undefined) bands.push({ low: below[1], high: low, under: false });
+    if (below !== undefined) {
+      bands.push({ low: below[1], high: low, under: false });
+    }
     bands.push({ low, high, under: true });
   });
   const last = bands.length - 1;
@@ -249,7 +253,9 @@ function jointPieces(
   const tail = design.tailBoard.thickness;
   const pin = design.pinBoard.thickness;
   const width = design.width;
-  if (frame.tailLap > 0) return hiddenPieces(sections, frame.tailLap, tail, pin, width);
+  if (frame.tailLap > 0) {
+    return hiddenPieces(sections, frame.tailLap, tail, pin, width);
+  }
   const pinSide = (from: number): ReadonlyArray<Point3> => [
     [0, 0, from],
     [tail, 0, from],

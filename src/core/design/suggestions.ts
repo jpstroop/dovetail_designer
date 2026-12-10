@@ -174,6 +174,8 @@ export function customPinWidths(design: Design, tails: number): ReadonlyArray<nu
 
 /** A layout of the given kind for a design, a custom layout's pins set to their suggestions. */
 export function layoutOfType(design: Design, type: LayoutType): Layout {
-  if (type !== "custom") return { type, endPins: undefined };
+  if (type !== "custom") {
+    return { type, endPins: undefined };
+  }
   return { type, pinWidths: customPinWidths(design, defaultsOf(settle(design)).tails) };
 }

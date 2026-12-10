@@ -34,14 +34,16 @@ export function CornerView({
   const [hidden, setHidden] = useState(SHOWN);
 
   useEffect(() => {
-    if (canvas === null) return;
+    if (canvas === null) {
+      return;
+    }
     const made = createScene(canvas);
     if (made === undefined) {
       setUnsupported(true);
       return;
     }
     setScene(made);
-    return () => {
+    return (): void => {
       made.dispose();
       setScene(undefined);
     };
@@ -56,7 +58,9 @@ export function CornerView({
   }, [scene, apart]);
 
   useEffect(() => {
-    for (const board of BOARDS) scene?.setHidden(board, hidden[board]);
+    for (const board of BOARDS) {
+      scene?.setHidden(board, hidden[board]);
+    }
   }, [scene, hidden]);
 
   return (

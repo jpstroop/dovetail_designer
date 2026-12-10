@@ -11,6 +11,28 @@ import type { StatusMessage } from "../state/designer";
 /** The message for a file that holds neither a design nor a backup. */
 export const WRONG_FILE = "That file isn’t a dovetail design or backup.";
 
+function openFile(
+  storage: DesignStorage<Design>,
+  onMessage: (message: StatusMessage) => void,
+  text: string,
+  fileName: string,
+): void {
+  switch (documentKind(text)) {
+    case "design":
+      void storage.openFile(text, fileName);
+      return;
+    case "collection":
+      void storage.restore(text, fileName).then((message) => {
+        if (message !== undefined) {
+          onMessage({ text: message, error: false });
+        }
+      });
+      return;
+    case undefined:
+      onMessage({ text: WRONG_FILE, error: true });
+  }
+}
+
 /**
  * A dialog shown when no design opens at the start: start a new design in the wizard, or open a
  * design file or restore a backup into `storage`, with `onMessage` saying how a backup went or why
@@ -30,26 +52,14 @@ export function StartDialog({
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const shown = dialog.current;
-    if (shown === null || shown.open) return;
+    if (shown === null || shown.open) {
+      return;
+    }
     shown.showModal();
     first.current?.focus();
   }, []);
   const close = (): void => {
     dialog.current?.close();
-  };
-  const open = (text: string, fileName: string): void => {
-    switch (documentKind(text)) {
-      case "design":
-        void storage.openFile(text, fileName);
-        return;
-      case "collection":
-        void storage.restore(text, fileName).then((message) => {
-          if (message !== undefined) onMessage({ text: message, error: false });
-        });
-        return;
-      case undefined:
-        onMessage({ text: WRONG_FILE, error: true });
-    }
   };
   return (
     <dialog
@@ -58,7 +68,9 @@ export function StartDialog({
       aria-labelledby="start-title"
       aria-describedby="start-hint"
       onClick={(ev) => {
-        if (ev.target === ev.currentTarget) ev.currentTarget.close();
+        if (ev.target === ev.currentTarget) {
+          ev.currentTarget.close();
+        }
       }}
     >
       <div className="dialog-body">
@@ -88,7 +100,7 @@ export function StartDialog({
             label="Open file…"
             onText={(text, fileName) => {
               close();
-              open(text, fileName);
+              openFile(storage, onMessage, text, fileName);
             }}
             onUnreadable={(fileName) => {
               close();

@@ -56,7 +56,9 @@ describe("difference", () => {
   it("cuts a hole's area out of a polygon, leaving convex parts", () => {
     const parts = difference(square(0, 0, 4), square(1, 1, 2), UP);
     expect(area(parts)).toBeCloseTo(12);
-    for (const part of parts) expect(newell(part)[2]).toBeGreaterThan(0);
+    for (const part of parts) {
+      expect(newell(part)[2]).toBeGreaterThan(0);
+    }
   });
 
   it("keeps what a partly overlapping hole leaves", () => {
