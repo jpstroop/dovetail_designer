@@ -114,20 +114,6 @@ describe("autoSave", () => {
     expect(created).toEqual([]);
   });
 
-  it("drops a waiting change, leaving the open design as last saved", async () => {
-    const { store, saver, statuses } = setUp();
-    const first = await store.save({ name: "First", text: "1" });
-    saver.follow(first.id, "First", "1");
-    saver.change("1b", design);
-    const writing = saver.flush();
-    saver.change("1c", design);
-    await saver.drop();
-    await writing;
-    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
-    await expect(store.load(first.id)).resolves.toBe("1b");
-    expect(statuses).toEqual(["saving", "saving", "saved"]);
-  });
-
   it("reports a save that fails and saves again on the next change", async () => {
     const { storage, store, saver, settled, statuses } = setUp();
     saver.follow(undefined, "", "start");

@@ -130,7 +130,7 @@ export function Help(): JSX.Element {
             </li>
             <li>
               Save as new saves a copy of the design under a new name and opens it, ready to rename.
-              The original stays as it was last saved, and changes save to the copy.
+              The original keeps every change up to then, and later changes save to the copy.
             </li>
             <li>
               Designs stay on this device and browser. Use Back up all to keep a copy or move them

@@ -50,8 +50,8 @@ export interface SavedDesigns extends Library {
   /** Saves a design as a new saved design under this name, numbered if it is taken, and opens it. */
   readonly create: (design: Design, name: string) => Promise<void>;
   /**
-   * Saves the design shown as a new saved design and opens it, leaving the open one as last
-   * saved. The copy takes the open design's name, or the sample's default name, numbered as
+   * Saves any waiting change to the open design, then saves the design shown as a new saved
+   * design and opens it, so both start the same and later changes go to the copy. The copy takes the open design's name, or the sample's default name, numbered as
    * {@link SavedDesigns.create} does. Resolves to the copy's name, or undefined when it couldn't
    * be saved.
    */
@@ -169,13 +169,9 @@ export function useSavedDesigns({
     return newest !== undefined && showText(await store.load(newest.id), newest);
   };
 
-  const saveNew = async (
-    next: Design,
-    name: string,
-    settle: () => Promise<void>,
-  ): Promise<string | undefined> => {
+  const saveNew = async (next: Design, name: string): Promise<string | undefined> => {
     const saved = await run(async () => {
-      await settle();
+      await saver.flush();
       const unique = uniqueName(name, await takenNames());
       return store.save({ name: unique, text: serializeDocument(next) });
     }, true);
@@ -184,7 +180,7 @@ export function useSavedDesigns({
   };
 
   const create = async (next: Design, name: string): Promise<void> => {
-    await saveNew(next, name, saver.flush);
+    await saveNew(next, name);
   };
 
   const open = (summary: DesignSummary): Promise<void> =>
@@ -264,7 +260,7 @@ export function useSavedDesigns({
     store,
     run,
     create,
-    saveAsNew: () => saveNew(design, library.name ?? designName(design), saver.drop),
+    saveAsNew: () => saveNew(design, library.name ?? designName(design)),
     open,
     openFile: (text, fileName) => {
       switch (documentKind(text)) {

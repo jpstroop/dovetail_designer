@@ -346,7 +346,9 @@ describe("App", () => {
     const store = localDesignStore(window.localStorage);
     const [copy, kept] = await store.list();
     expect([copy?.name, kept?.name]).toEqual(["Kept (2)", "Kept"]);
-    await expect(store.load(kept?.id ?? "")).resolves.toBe(serializeDocument(START));
+    const original = await store.load(kept?.id ?? "");
+    expect(original).not.toBe(serializeDocument(START));
+    await expect(store.load(copy?.id ?? "")).resolves.toBe(original);
     fireEvent.change(field, { target: { value: "Wide" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(await screen.findByRole("button", { name: "Rename Wide" })).toBeTruthy();

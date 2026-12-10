@@ -95,7 +95,7 @@ test("saves the sample on its first change and keeps it through a reload", async
   expect((await download).suggestedFilename()).toBe("blanket-chest-corners.json");
 });
 
-test("saves a copy as new, keeping the original as it was", async ({ page }) => {
+test("saves the original, then a copy as new that takes later changes", async ({ page }) => {
   await start(page);
   const header = page.locator(".header-title");
   const width = page.getByRole("textbox", { name: "Width", exact: true });
@@ -132,7 +132,11 @@ test("saves a copy as new, keeping the original as it was", async ({ page }) => 
   await expect(row(page, "Wide drawer")).toHaveAttribute("aria-current", "true");
   await row(page, "Drawer").getByRole("button", { name: "Open" }).click();
   await expect(designsDialog(page)).toBeHidden();
-  await expect(width).not.toHaveValue(/^[89]″$/);
+  await expect(width).toHaveValue("8″");
+  await myDesigns(page);
+  await row(page, "Drawer \\(2\\)").getByRole("button", { name: "Open" }).click();
+  await expect(designsDialog(page)).toBeHidden();
+  await expect(width).toHaveValue("8″");
   await myDesigns(page);
   await row(page, "Wide drawer").getByRole("button", { name: "Open" }).click();
   await expect(width).toHaveValue("9″");

@@ -138,7 +138,7 @@ describe("useSavedDesigns", () => {
     expect(result.current.saved.problem).toBeUndefined();
   });
 
-  it("saves what is shown as a new design, leaving the open one as last saved", async () => {
+  it("saves the open design's waiting change, then saves what is shown as a new design", async () => {
     const { store, opens } = setUp();
     const box = await store.save({ name: "Box", text: serializeDocument(small) });
     const { result } = await ready(store, opens);
@@ -150,10 +150,9 @@ describe("useSavedDesigns", () => {
     expect(result.current.saved.openId).not.toBe(box.id);
     expect(result.current.design).toEqual(large);
     expect(opens.items.get(OPEN_DESIGN_KEY)).toBe(result.current.saved.openId);
-    await expect(store.load(box.id)).resolves.toBe(serializeDocument(small));
-    await expect(store.load(result.current.saved.openId ?? "")).resolves.toBe(
-      serializeDocument(large),
-    );
+    await expect(store.load(box.id)).resolves.toBe(serializeDocument(large));
+    const copy = result.current.saved.openId ?? "";
+    await expect(store.load(copy)).resolves.toBe(serializeDocument(large));
     expect(await act(() => result.current.saved.saveAsNew())).toBe("Box (3)");
     act(() => {
       result.current.setDesign(small);
@@ -165,6 +164,8 @@ describe("useSavedDesigns", () => {
     await expect(store.load(result.current.saved.openId ?? "")).resolves.toBe(
       serializeDocument(small),
     );
+    await expect(store.load(copy)).resolves.toBe(serializeDocument(large));
+    await expect(store.load(box.id)).resolves.toBe(serializeDocument(large));
   });
 
   it("saves the sample as new under its default name, or shows why it can't", async () => {
