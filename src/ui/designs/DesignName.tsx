@@ -1,4 +1,6 @@
 import type { JSX } from "react";
+import type { Ref } from "react";
+import { useImperativeHandle } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { SaveStatus } from "../state/autoSave";
@@ -23,21 +25,30 @@ function Pencil(): JSX.Element {
   );
 }
 
+/** Opens the name field holding this name, selected to type over, as clicking the name does. */
+export interface DesignNameHandle {
+  readonly rename: (name: string) => void;
+}
+
 /**
  * The open design's name beside the title, and whether its latest change is saved. Clicking the
  * name turns it into a field: Enter or leaving the field renames the design, Escape cancels, and
- * an empty name is refused. A design not yet saved shows as the sample, not saved.
+ * an empty name is refused. A design not yet saved shows as the sample, not saved. Its handle
+ * opens the field too.
  */
 export function DesignName({
   name,
   saving,
   onRename,
+  ref,
 }: {
   readonly name: string | undefined;
   readonly saving: SaveStatus;
   readonly onRename: (name: string) => void;
+  readonly ref?: Ref<DesignNameHandle>;
 }): JSX.Element {
   const [draft, setDraft] = useState<string | undefined>(undefined);
+  useImperativeHandle(ref, () => ({ rename: setDraft }));
   const cancelled = useRef(false);
   const finish = (value: string): void => {
     const trimmed = value.trim();

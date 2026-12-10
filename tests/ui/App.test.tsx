@@ -332,6 +332,43 @@ describe("App", () => {
     expect((await localDesignStore(window.localStorage).list())[0]?.name).toBe("Drawer");
   });
 
+  it("saves a copy as new from the header and opens its name to type over", async () => {
+    await keep(START, "Kept");
+    await renderApp();
+    type("Width", "8");
+    fireEvent.click(
+      within(screen.getByRole("banner")).getByRole("button", { name: "Save as new" }),
+    );
+    const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Design name" });
+    expect(field.value).toBe("Kept (2)");
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 8]);
+    const store = localDesignStore(window.localStorage);
+    const [copy, kept] = await store.list();
+    expect([copy?.name, kept?.name]).toEqual(["Kept (2)", "Kept"]);
+    const original = await store.load(kept?.id ?? "");
+    expect(original).not.toBe(serializeDocument(START));
+    await expect(store.load(copy?.id ?? "")).resolves.toBe(original);
+    fireEvent.change(field, { target: { value: "Wide" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(await screen.findByRole("button", { name: "Rename Wide" })).toBeTruthy();
+  });
+
+  it("leaves the name closed when a copy can't be saved", async () => {
+    await renderApp();
+    fireEvent.click(within(startDialog()).getByRole("button", { name: "Close" }));
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    const view = screen.getByRole("region", { name: "3D view" });
+    await waitFor(() => {
+      expect(within(view).getByRole("alert").textContent).toMatch(/storage is full/);
+    });
+    expect(screen.getByText("Sample")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Design name" })).toBeNull();
+  });
+
   it("shows the sample as not saved until it changes, then says what it was saved as", async () => {
     await renderApp();
     fireEvent.click(within(startDialog()).getByRole("button", { name: "Close" }));
