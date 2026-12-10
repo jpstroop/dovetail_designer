@@ -4,27 +4,27 @@ import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
+import { DesignStatus } from "dtaw-storage";
+import { Toolbar } from "dtaw-storage";
+import { useDesignStorage } from "dtaw-storage";
+import type { Design } from "../core/design/design";
 import { suggestions } from "../core/design/suggestions";
-import { serializeDocument } from "../core/document/writeDocument";
 import { evaluate } from "../core/evaluate";
 import { ControlsPanel } from "./controls/ControlsPanel";
+import { DesignName } from "./designs/DesignName";
+import { DESIGN_APP } from "./designs/designApp";
 import { LayoutDrawing } from "./drawing/LayoutDrawing";
 import { layoutFigure } from "./drawing/layoutFigure";
-import { printTitle } from "./export/download";
 import { PrintTemplate } from "./export/PrintTemplate";
+import { printTitle } from "./export/printTitle";
 import { Help } from "./help/Help";
 import { generalProblem } from "./problem";
-import { DesignName } from "./designs/DesignName";
-import type { DesignNameHandle } from "./designs/DesignName";
-import { MyDesigns } from "./designs/MyDesigns";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
+import { useLastFitted } from "./state/lastFitted";
 import { StartDialog } from "./start/StartDialog";
 import { MessageBar } from "./status/MessageBar";
-import { useLastFitted } from "./state/lastFitted";
-import { localDesignStore } from "./state/localDesignStore";
-import { useSavedDesigns } from "./state/savedDesigns";
 import { PinTable } from "./summary/PinTable";
 import type { Theme } from "./theme/theme";
 import { loadTheme } from "./theme/theme";
@@ -37,45 +37,36 @@ import type { NewDesignHandle } from "./wizard/NewDesign";
 /**
  * The dovetail designer: a 3D view, the dimensioned layout and the pin and tail table beside live
  * controls, every view derived from the design through the core. Designs are saved in this
- * browser as they change; it opens the one last worked on, or with none saved, offers a new
- * design or a file, and shows the sample until it changes.
+ * browser with the file actions in the header; it opens the design open on the last visit, or
+ * with none, offers a new design or a file, and shows the sample, untitled.
  */
 export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
-  const [store] = useState(() => localDesignStore(window.localStorage));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
+  const [welcome, setWelcome] = useState<boolean | undefined>(undefined);
   const wizard = useRef<NewDesignHandle>(null);
-  const nameField = useRef<DesignNameHandle>(null);
-  const { design, message, marking } = state;
+  const { design, shown, message, marking } = state;
+  const storage = useDesignStorage({
+    app: DESIGN_APP,
+    document: design,
+    setDocument: (next: Design) => {
+      dispatch({ type: "open", design: next });
+    },
+  });
+  if (storage.ready && welcome === undefined) setWelcome(storage.id === undefined);
   const evaluation = useMemo(() => evaluate(design), [design]);
   const offered = useMemo(() => suggestions(design), [design]);
-  const json = useMemo(() => serializeDocument(design), [design]);
   const report = (next: StatusMessage): void => {
     dispatch({ type: "message", message: next });
   };
-  const designs = useSavedDesigns({
-    store,
-    storage: window.localStorage,
-    design,
-    json,
-    setDesign: (next) => {
-      dispatch({ type: "design", design: next });
-    },
-    report,
-  });
-  const fitted = useLastFitted(evaluation, designs.shown);
+  const fitted = useLastFitted(evaluation, shown);
   const figure = useMemo(
     () =>
       fitted === undefined ? undefined : layoutFigure(fitted.view, fitted.dimensions, marking),
     [fitted, marking],
   );
   const works = evaluation.kind === "fitted";
-  const problem = designs.problem ?? generalProblem(evaluation);
-  const openFile = (text: string, fileName: string): void => {
-    void designs.openFile(text, fileName).then(({ message: outcome }) => {
-      if (outcome !== undefined) report(outcome);
-    });
-  };
+  const problem = generalProblem(evaluation);
   const startNew = (): void => {
     wizard.current?.open();
   };
@@ -102,33 +93,23 @@ export function App(): JSX.Element {
       <header className="header">
         <div className="header-title">
           <h1>Dovetail Designer</h1>
-          {designs.ready && (
-            <DesignName
-              ref={nameField}
-              name={designs.name}
-              saving={designs.saving}
-              onRename={(name) => {
-                void designs.renameOpen(name);
-              }}
+          {storage.ready && (
+            <DesignStatus
+              storage={storage}
+              name={
+                <DesignName
+                  key={storage.id}
+                  name={storage.name}
+                  onRename={(name) => {
+                    void storage.rename(name);
+                  }}
+                />
+              }
             />
           )}
         </div>
         <div className="header-actions">
-          <button type="button" className="button" onClick={startNew}>
-            New design
-          </button>
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              void designs.saveAsNew().then((name) => {
-                if (name !== undefined) nameField.current?.rename(name);
-              });
-            }}
-          >
-            Save as new
-          </button>
-          <MyDesigns designs={designs} onNew={startNew} />
+          <Toolbar storage={storage} onNew={startNew} />
           <Help />
           <ThemeToggle
             theme={theme}
@@ -139,7 +120,7 @@ export function App(): JSX.Element {
           />
         </div>
       </header>
-      {designs.ready && (
+      {storage.ready && (
         <div className="workspace">
           <main className={works ? "views" : "views stale"}>
             {fitted === undefined || figure === undefined ? (
@@ -180,21 +161,17 @@ export function App(): JSX.Element {
           />
         </div>
       )}
-      {designs.ready && fitted !== undefined && figure !== undefined && (
+      {storage.ready && fitted !== undefined && figure !== undefined && (
         <PrintTemplate figure={figure} lines={fitted.summary.lines} units={fitted.design.units} />
       )}
       <NewDesign
         ref={wizard}
         design={design}
         onFinish={(next, name) => {
-          void designs.create(next, name).then(() => {
-            report({ text: "New design ready.", error: false });
-          });
+          void storage.create(name, next);
         }}
       />
-      {designs.starts > 0 && (
-        <StartDialog key={designs.starts} onNew={startNew} onOpen={openFile} onMessage={report} />
-      )}
+      {welcome === true && <StartDialog storage={storage} onNew={startNew} onMessage={report} />}
       <MessageBar
         message={message}
         onDismiss={() => {

@@ -9,6 +9,7 @@ import { START } from "../../../src/ui/state/designer";
 describe("INITIAL_STATE", () => {
   it("starts from a 6″ through joint", () => {
     expect(INITIAL_STATE.design).toBe(START);
+    expect(INITIAL_STATE.shown).toBe(0);
     expect(START.width).toBeCloseTo(152.4);
     expect(INITIAL_STATE.marking).toBe("dimensions");
     expect(INITIAL_STATE.message).toBeUndefined();
@@ -20,7 +21,16 @@ describe("designerReducer", () => {
 
   it("replaces the design", () => {
     const design = newDesign(100, "mm");
-    expect(designerReducer(state, { type: "design", design }).design).toBe(design);
+    const changed = designerReducer(state, { type: "design", design });
+    expect(changed.design).toBe(design);
+    expect(changed.shown).toBe(0);
+  });
+
+  it("opens another design, counting it", () => {
+    const design = newDesign(100, "mm");
+    const opened = designerReducer(state, { type: "open", design });
+    expect(opened.design).toBe(design);
+    expect(designerReducer(opened, { type: "open", design }).shown).toBe(2);
   });
 
   it("sets and clears the message", () => {

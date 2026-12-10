@@ -14,7 +14,7 @@ export default defineConfig({
       cssFileName: "dovetail-designer",
     },
     rolldownOptions: {
-      external: ["react", "react-dom", "react/jsx-runtime", "three", /^three\//],
+      external: ["react", "react-dom", "react/jsx-runtime", "three", /^three\//, "dtaw-storage"],
     },
   },
 });
