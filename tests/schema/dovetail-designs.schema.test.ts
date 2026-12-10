@@ -28,11 +28,11 @@ describe("dovetail-designs.schema.json", () => {
 
   it("takes a backup as the designer writes it", () => {
     const text = serializeCollection([
-      { name: "Box", updated: UPDATED, design: newDesign(150, "mm") },
+      { name: "Box", saved: UPDATED, document: newDesign(150, "mm") },
       {
         name: "Chest",
-        updated: UPDATED,
-        design: {
+        saved: UPDATED,
+        document: {
           ...newDesign(609.6, "in"),
           joint: { type: "half_blind", lap: 4.7625 },
           layout: { type: "random", seed: 4, endPins: "custom", endPinWidth: 6.35 },

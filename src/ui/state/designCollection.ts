@@ -47,7 +47,7 @@ export async function exportDesigns(store: DesignStore): Promise<string> {
     if (design instanceof DocumentError) {
       throw new DocumentError(`“${name}” can’t be read: ${design.message}`);
     }
-    return { name, updated, design };
+    return { name, saved: updated, document: design };
   });
   return serializeCollection(entries);
 }
@@ -74,8 +74,8 @@ export async function importDesigns(store: DesignStore, source: string): Promise
   const taken = everything.map(({ name }) => name);
   const added: Array<string> = [];
   const skipped: Array<string> = [];
-  for (const { name, updated, design } of entries) {
-    const text = serializeDocument(design);
+  for (const { name, saved: updated, document } of entries) {
+    const text = serializeDocument(document);
     const key = sameKey(name, text);
     if (saved.has(key)) {
       skipped.push(name);

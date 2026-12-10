@@ -27,8 +27,8 @@ describe("exportDesigns", () => {
     const one = await store.save({ name: "Small", text: serializeDocument(small) });
     const two = await store.save({ name: "Large", text: serializeDocument(large) });
     expect(parseCollection(await exportDesigns(store))).toEqual([
-      { name: "Large", updated: two.updated, design: large },
-      { name: "Small", updated: one.updated, design: small },
+      { name: "Large", saved: two.updated, document: large },
+      { name: "Small", saved: one.updated, document: small },
     ]);
   });
 
@@ -45,10 +45,10 @@ describe("importDesigns", () => {
     const store = emptyStore();
     await store.save({ name: "Small", text: serializeDocument(small) });
     const file = serializeCollection([
-      { name: "Small", updated: "2020-01-01T00:00:00.000Z", design: small },
-      { name: "Small", updated: "2020-01-01T00:00:00.000Z", design: large },
-      { name: "Other", updated: "2020-01-02T00:00:00.000Z", design: small },
-      { name: "Other", updated: "2020-01-02T00:00:00.000Z", design: small },
+      { name: "Small", saved: "2020-01-01T00:00:00.000Z", document: small },
+      { name: "Small", saved: "2020-01-01T00:00:00.000Z", document: large },
+      { name: "Other", saved: "2020-01-02T00:00:00.000Z", document: small },
+      { name: "Other", saved: "2020-01-02T00:00:00.000Z", document: small },
     ]);
     expect(await importDesigns(store, file)).toEqual({
       added: ["Small (2)", "Other"],

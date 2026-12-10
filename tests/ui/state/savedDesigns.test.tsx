@@ -256,8 +256,8 @@ describe("useSavedDesigns", () => {
     const { store, opens } = setUp();
     const { result } = await ready(store, opens);
     const backup = serializeCollection([
-      { name: "Old", updated: "2020-01-01T00:00:00.000Z", design: small },
-      { name: "New", updated: "2021-01-01T00:00:00.000Z", design: large },
+      { name: "Old", saved: "2020-01-01T00:00:00.000Z", document: small },
+      { name: "New", saved: "2021-01-01T00:00:00.000Z", document: large },
     ]);
     const outcome = await act(() => result.current.saved.openFile(backup, "backup.json"));
     expect(outcome).toEqual({

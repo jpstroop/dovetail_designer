@@ -225,8 +225,8 @@ describe("MyDesigns", () => {
     const file = new File(
       [
         serializeCollection([
-          { name: "Small", updated: "2020-01-01T00:00:00.000Z", design: small },
-          { name: "New", updated: "2020-01-01T00:00:00.000Z", design: small },
+          { name: "Small", saved: "2020-01-01T00:00:00.000Z", document: small },
+          { name: "New", saved: "2020-01-01T00:00:00.000Z", document: small },
         ]),
       ],
       "backup.json",
