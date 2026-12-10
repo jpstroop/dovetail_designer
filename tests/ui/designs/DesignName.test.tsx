@@ -4,8 +4,11 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { createRef } from "react";
+import { act } from "@testing-library/react";
 import { vi } from "vitest";
 import { DesignName } from "../../../src/ui/designs/DesignName";
+import type { DesignNameHandle } from "../../../src/ui/designs/DesignName";
 
 function field(): HTMLInputElement {
   return screen.getByRole<HTMLInputElement>("textbox", { name: "Design name" });
@@ -64,5 +67,19 @@ describe("DesignName", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rename Box" }));
     fireEvent.blur(field());
     expect(onRename).not.toHaveBeenCalled();
+  });
+
+  it("opens the field through its handle, with the name selected", () => {
+    const onRename = vi.fn();
+    const handle = createRef<DesignNameHandle>();
+    render(<DesignName ref={handle} name="Box (2)" saving="saved" onRename={onRename} />);
+    act(() => {
+      handle.current?.rename("Box (2)");
+    });
+    expect(document.activeElement).toBe(field());
+    expect([field().selectionStart, field().selectionEnd]).toEqual([0, 7]);
+    fireEvent.change(field(), { target: { value: "Lid" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(onRename).toHaveBeenCalledWith("Lid");
   });
 });

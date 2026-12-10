@@ -129,6 +129,10 @@ export function Help(): JSX.Element {
               Click the design’s name to rename it. Use My designs to open, download or delete one.
             </li>
             <li>
+              Save as new saves a copy of the design under a new name and opens it, ready to rename.
+              The original stays as it was last saved, and changes save to the copy.
+            </li>
+            <li>
               Designs stay on this device and browser. Use Back up all to keep a copy or move them
               to another computer, and Open file… to bring them back.
             </li>

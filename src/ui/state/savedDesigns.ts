@@ -5,6 +5,7 @@ import { useState } from "react";
 import { attempt } from "../../core/attempt";
 import { attemptAsync } from "../../core/attempt";
 import type { Design } from "../../core/design/design";
+import { designName } from "../../core/design/designName";
 import { DocumentError } from "../../core/document/documentError";
 import { documentKind } from "../../core/document/documentKind";
 import { parseDocument } from "../../core/document/readDocument";
@@ -48,6 +49,13 @@ export interface SavedDesigns extends Library {
   readonly run: <T>(work: () => Promise<T>, writes: boolean) => Promise<T | undefined>;
   /** Saves a design as a new saved design under this name, numbered if it is taken, and opens it. */
   readonly create: (design: Design, name: string) => Promise<void>;
+  /**
+   * Saves the design shown as a new saved design and opens it, leaving the open one as last
+   * saved. The copy takes the open design's name, or the sample's default name, numbered as
+   * {@link SavedDesigns.create} does. Resolves to the copy's name, or undefined when it couldn't
+   * be saved.
+   */
+  readonly saveAsNew: () => Promise<string | undefined>;
   /**
    * Opens a file of one design or a backup of several. A design is saved under the file's name,
    * or opened when the same design is saved under that name; a backup is imported, and with no
@@ -161,13 +169,22 @@ export function useSavedDesigns({
     return newest !== undefined && showText(await store.load(newest.id), newest);
   };
 
-  const create = async (next: Design, name: string): Promise<void> => {
+  const saveNew = async (
+    next: Design,
+    name: string,
+    settle: () => Promise<void>,
+  ): Promise<string | undefined> => {
     const saved = await run(async () => {
-      await saver.flush();
+      await settle();
       const unique = uniqueName(name, await takenNames());
       return store.save({ name: unique, text: serializeDocument(next) });
     }, true);
     show(next, saved?.id, saved?.name ?? name);
+    return saved?.name;
+  };
+
+  const create = async (next: Design, name: string): Promise<void> => {
+    await saveNew(next, name, saver.flush);
   };
 
   const open = (summary: DesignSummary): Promise<void> =>
@@ -247,6 +264,7 @@ export function useSavedDesigns({
     store,
     run,
     create,
+    saveAsNew: () => saveNew(design, library.name ?? designName(design), saver.drop),
     open,
     openFile: (text, fileName) => {
       switch (documentKind(text)) {

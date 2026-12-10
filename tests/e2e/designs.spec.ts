@@ -95,6 +95,49 @@ test("saves the sample on its first change and keeps it through a reload", async
   expect((await download).suggestedFilename()).toBe("blanket-chest-corners.json");
 });
 
+test("saves a copy as new, keeping the original as it was", async ({ page }) => {
+  await start(page);
+  const header = page.locator(".header-title");
+  const width = page.getByRole("textbox", { name: "Width", exact: true });
+  await page.getByRole("button", { name: "Save as new" }).click();
+  const field = header.getByRole("textbox", { name: "Design name" });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(/^Through, \d+ tails$/);
+  await field.fill("Drawer");
+  await field.press("Enter");
+  await expect(header.getByRole("button", { name: "Rename Drawer" })).toBeVisible();
+
+  await width.fill("8");
+  await width.press("Enter");
+  await page.getByRole("button", { name: "Save as new" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Drawer (2)");
+  expect(
+    await field.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]),
+  ).toEqual([0, 10]);
+  await field.press("Escape");
+  await expect(header.getByRole("button", { name: "Rename Drawer (2)" })).toBeVisible();
+  await page.getByRole("button", { name: "Save as new" }).click();
+  await expect(field).toHaveValue("Drawer (3)");
+  await page.keyboard.type("Wide drawer");
+  await field.press("Enter");
+  await expect(header.getByRole("button", { name: "Rename Wide drawer" })).toBeVisible();
+  await width.fill("9");
+  await width.press("Enter");
+  await expect(header.getByRole("status")).toHaveText("Saved");
+
+  await myDesigns(page);
+  await expect(designsDialog(page).getByRole("listitem")).toHaveCount(3);
+  await expect(row(page, "Drawer \\(2\\)")).toBeVisible();
+  await expect(row(page, "Wide drawer")).toHaveAttribute("aria-current", "true");
+  await row(page, "Drawer").getByRole("button", { name: "Open" }).click();
+  await expect(designsDialog(page)).toBeHidden();
+  await expect(width).not.toHaveValue(/^[89]″$/);
+  await myDesigns(page);
+  await row(page, "Wide drawer").getByRole("button", { name: "Open" }).click();
+  await expect(width).toHaveValue("9″");
+});
+
 test("opens, renames and deletes saved designs", async ({ page }) => {
   await start(page);
   await openFile(page, "drawer.json");

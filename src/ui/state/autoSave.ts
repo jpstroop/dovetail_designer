@@ -40,6 +40,11 @@ export interface AutoSave {
   readonly rename: (id: string, name: string) => void;
   /** Saves any waiting change now, resolving once every save so far has finished. */
   readonly flush: () => Promise<void>;
+  /**
+   * Drops any waiting change, so the open design keeps what was last saved, resolving once every
+   * save so far has finished.
+   */
+  readonly drop: () => Promise<void>;
 }
 
 interface Open {
@@ -125,6 +130,11 @@ export function autoSave(store: DesignStore, events: AutoSaveEvents): AutoSave {
     },
     flush: () => {
       write();
+      return queue;
+    },
+    drop: () => {
+      stopTimer();
+      waiting = undefined;
       return queue;
     },
   };

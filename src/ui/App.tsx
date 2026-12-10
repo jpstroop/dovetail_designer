@@ -15,6 +15,7 @@ import { PrintTemplate } from "./export/PrintTemplate";
 import { Help } from "./help/Help";
 import { generalProblem } from "./problem";
 import { DesignName } from "./designs/DesignName";
+import type { DesignNameHandle } from "./designs/DesignName";
 import { MyDesigns } from "./designs/MyDesigns";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
@@ -44,6 +45,7 @@ export function App(): JSX.Element {
   const [store] = useState(() => localDesignStore(window.localStorage));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
   const wizard = useRef<NewDesignHandle>(null);
+  const nameField = useRef<DesignNameHandle>(null);
   const { design, message, marking } = state;
   const evaluation = useMemo(() => evaluate(design), [design]);
   const offered = useMemo(() => suggestions(design), [design]);
@@ -102,6 +104,7 @@ export function App(): JSX.Element {
           <h1>Dovetail Designer</h1>
           {designs.ready && (
             <DesignName
+              ref={nameField}
               name={designs.name}
               saving={designs.saving}
               onRename={(name) => {
@@ -113,6 +116,17 @@ export function App(): JSX.Element {
         <div className="header-actions">
           <button type="button" className="button" onClick={startNew}>
             New design
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              void designs.saveAsNew().then((name) => {
+                if (name !== undefined) nameField.current?.rename(name);
+              });
+            }}
+          >
+            Save as new
           </button>
           <MyDesigns designs={designs} onNew={startNew} />
           <Help />

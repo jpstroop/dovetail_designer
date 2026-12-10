@@ -138,6 +138,49 @@ describe("useSavedDesigns", () => {
     expect(result.current.saved.problem).toBeUndefined();
   });
 
+  it("saves what is shown as a new design, leaving the open one as last saved", async () => {
+    const { store, opens } = setUp();
+    const box = await store.save({ name: "Box", text: serializeDocument(small) });
+    const { result } = await ready(store, opens);
+    act(() => {
+      result.current.setDesign(large);
+    });
+    expect(await act(() => result.current.saved.saveAsNew())).toBe("Box (2)");
+    expect(result.current.saved.name).toBe("Box (2)");
+    expect(result.current.saved.openId).not.toBe(box.id);
+    expect(result.current.design).toEqual(large);
+    expect(opens.items.get(OPEN_DESIGN_KEY)).toBe(result.current.saved.openId);
+    await expect(store.load(box.id)).resolves.toBe(serializeDocument(small));
+    await expect(store.load(result.current.saved.openId ?? "")).resolves.toBe(
+      serializeDocument(large),
+    );
+    expect(await act(() => result.current.saved.saveAsNew())).toBe("Box (3)");
+    act(() => {
+      result.current.setDesign(small);
+    });
+    flush();
+    await waitFor(async () => {
+      expect((await store.list())[0]?.name).toBe("Box (3)");
+    });
+    await expect(store.load(result.current.saved.openId ?? "")).resolves.toBe(
+      serializeDocument(small),
+    );
+  });
+
+  it("saves the sample as new under its default name, or shows why it can't", async () => {
+    const { storage, store, opens } = setUp();
+    const { result } = await ready(store, opens);
+    storage.refuse("QuotaExceededError");
+    expect(await act(() => result.current.saved.saveAsNew())).toBeUndefined();
+    expect(result.current.saved.openId).toBeUndefined();
+    expect(result.current.saved.problem).toMatch(/storage is full/);
+    storage.refuse(undefined);
+    expect(await act(() => result.current.saved.saveAsNew())).toBe(designName(START));
+    expect(result.current.saved.name).toBe(designName(START));
+    expect(result.current.saved.problem).toBeUndefined();
+    expect((await store.list()).map(({ name }) => name)).toEqual([designName(START)]);
+  });
+
   it("shows a problem remembering the open design", async () => {
     const { store, opens } = setUp();
     const { result } = await ready(store, opens);
