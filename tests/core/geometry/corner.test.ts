@@ -81,8 +81,12 @@ function wedgeVolume(solid: Wedge): number {
 }
 
 function volume(solid: Solid): number {
-  if (solid.kind === "prism") return Math.abs(dot(areaVector(solid.outline), solid.extrusion));
-  if (solid.kind === "wedge") return wedgeVolume(solid);
+  if (solid.kind === "prism") {
+    return Math.abs(dot(areaVector(solid.outline), solid.extrusion));
+  }
+  if (solid.kind === "wedge") {
+    return wedgeVolume(solid);
+  }
   const normal = areaVector(solid.base);
   const length = Math.hypot(...normal);
   const unit: Point3 = [normal[0] / length, normal[1] / length, normal[2] / length];
@@ -135,7 +139,7 @@ const MITERED_HALF_BLIND: ReadonlyArray<MiteredHalfBlindJoint> = JOINT_ENDS.flat
   JOINT_ENDS.map((bottom) => withEnds(top, bottom)),
 );
 
-function faces(solid: Solid): ReadonlyArray<ReadonlyArray<Point3>> {
+function solidFaces(solid: Solid): ReadonlyArray<ReadonlyArray<Point3>> {
   switch (solid.kind) {
     case "prism": {
       const far = solid.outline.map((point) => plus(point, solid.extrusion));
@@ -171,14 +175,16 @@ function faces(solid: Solid): ReadonlyArray<ReadonlyArray<Point3>> {
 }
 
 function contains(solid: Solid, point: Point3): boolean {
-  const all = points(solid);
+  const all = solidPoints(solid);
   const middle = all
     .reduce<Point3>((sum, p) => plus(sum, p), [0, 0, 0])
     .map((value) => value / all.length);
   const center: Point3 = [middle[0] ?? 0, middle[1] ?? 0, middle[2] ?? 0];
-  return faces(solid).every((face) => {
+  return solidFaces(solid).every((face) => {
     const normal = areaVector(face);
-    if (Math.hypot(...normal) < 1e-12) return true;
+    if (Math.hypot(...normal) < 1e-12) {
+      return true;
+    }
     const first = face[0] ?? center;
     const side = Math.sign(dot(normal, minus(center, first)));
     return side * dot(normal, minus(point, first)) >= -1e-9;
@@ -209,7 +215,7 @@ function coverage(design: Design): ReadonlyArray<number> {
 
 const SECRET_MITERED: ReadonlyArray<Joint> = [secretJoint(), secretJoint(0.25)];
 
-function points(solid: Solid): ReadonlyArray<Point3> {
+function solidPoints(solid: Solid): ReadonlyArray<Point3> {
   switch (solid.kind) {
     case "prism":
       return [...solid.outline, ...solid.outline.map((point) => plus(point, solid.extrusion))];
@@ -253,7 +259,7 @@ describe("buildCorner", () => {
   it("splits a mitered band diagonally between the boards", () => {
     const corner = build(makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } }));
     const half = (inches(0.75) * inches(0.75) * inches(0.5)) / 2;
-    const triangles = (board: CornerBoard) =>
+    const triangles = (board: CornerBoard): ReadonlyArray<Solid> =>
       board.solids.filter((solid) => solid.kind === "prism" && solid.outline.length === 3);
     expect(triangles(corner.pinBoard).map(volume)).toEqual([expect.closeTo(half, 6)]);
     expect(triangles(corner.tailBoard).map(volume)).toEqual([expect.closeTo(half, 6)]);
@@ -294,7 +300,7 @@ describe("buildCorner", () => {
     const chamfer = inches(1 / 16);
     const bottom = bevels[0];
     const top = bevels.at(-1);
-    const zs = (points: ReadonlyArray<Point3>) => points.map(([, , z]) => z);
+    const zs = (points: ReadonlyArray<Point3>): ReadonlyArray<number> => points.map(([, , z]) => z);
     expect(bottom?.kind === "bevel" && Math.min(...zs(bottom.base))).toBeCloseTo(inches(0.75), 9);
     expect(bottom?.kind === "bevel" && Math.min(...zs(bottom.end))).toBeCloseTo(
       inches(0.75) + chamfer,
@@ -414,10 +420,10 @@ describe("buildCorner", () => {
       expect(tailWedges).toHaveLength(layout.tails.length);
       expect(pinWedges).toHaveLength(layout.tails.length);
       for (const wedge of tailWedges) {
-        expect(points(wedge).every(([x, y]) => x <= y + 1e-9)).toBe(true);
+        expect(solidPoints(wedge).every(([x, y]) => x <= y + 1e-9)).toBe(true);
       }
       for (const wedge of pinWedges) {
-        expect(points(wedge).every(([x, y]) => x >= y - 1e-9)).toBe(true);
+        expect(solidPoints(wedge).every(([x, y]) => x >= y - 1e-9)).toBe(true);
       }
       const pins = corner.pinBoard.solids.filter(
         (solid) => solid.kind === "prism" && solid.outline.length === 4,
@@ -471,16 +477,16 @@ describe("buildCorner", () => {
       expect(tailJoint).toHaveLength(layout.tails.length + 2);
       expect(pinJoint).toHaveLength(layout.pins.length + 2);
       for (const solid of [...tailJoint, ...pinJoint]) {
-        for (const [x, y] of points(solid)) {
+        for (const [x, y] of solidPoints(solid)) {
           expect(x).toBeGreaterThanOrEqual(lap - 1e-9);
           expect(y).toBeGreaterThanOrEqual(lap - 1e-9);
         }
       }
       for (const wedge of wedges(corner.tailBoard)) {
-        expect(points(wedge).every(([x, y]) => x <= y + 1e-9)).toBe(true);
+        expect(solidPoints(wedge).every(([x, y]) => x <= y + 1e-9)).toBe(true);
       }
       for (const wedge of wedges(corner.pinBoard)) {
-        expect(points(wedge).every(([x, y]) => x >= y - 1e-9)).toBe(true);
+        expect(solidPoints(wedge).every(([x, y]) => x >= y - 1e-9)).toBe(true);
       }
       expect(lowest(corner.tailBoard, 1)).toBe(0);
       expect(lowest(corner.pinBoard, 0)).toBe(0);

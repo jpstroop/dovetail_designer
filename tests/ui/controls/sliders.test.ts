@@ -14,7 +14,7 @@ describe("SLIDERS", () => {
       seed,
       variation,
       tailWeight,
-      ...Object.values(lengths).flatMap((ranges) => [ranges.in, ranges.mm]),
+      ...Object.values(lengths).flatMap((length) => [length.in, length.mm]),
     ];
     for (const { min, max, step } of ranges) {
       expect(max).toBeGreaterThan(min);

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -6,7 +7,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { ControlSection } from "../../../src/ui/controls/ControlSection";
 
-function section(failing: boolean) {
+function section(failing: boolean): JSX.Element {
   return (
     <ControlSection id="size" title="Size" failing={failing}>
       <label>

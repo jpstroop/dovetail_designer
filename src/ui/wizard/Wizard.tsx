@@ -54,6 +54,49 @@ function ScreenFields({
   }
 }
 
+function WizardActions({
+  screen,
+  ready,
+  dispatch,
+  onCreate,
+}: {
+  readonly screen: Screen;
+  readonly ready: boolean;
+  readonly dispatch: (action: WizardAction) => void;
+  readonly onCreate: () => void;
+}): JSX.Element {
+  return (
+    <div className="wizard-actions">
+      <button
+        type="button"
+        className="button"
+        disabled={screen === "joint"}
+        onClick={() => {
+          dispatch({ type: "go", screen: PREVIOUS_SCREEN[screen] });
+        }}
+      >
+        Back
+      </button>
+      {screen === "name" ? (
+        <button type="button" className="button primary" disabled={!ready} onClick={onCreate}>
+          Create design
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="button primary"
+          disabled={!ready}
+          onClick={() => {
+            dispatch({ type: "go", screen: NEXT_SCREEN[screen] });
+          }}
+        >
+          Next
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * The New design wizard: four screens, for the joint, the size and boards, the layout and the
  * name. Every field starts with its suggestion and shows only while it applies. Next waits for a
@@ -76,9 +119,13 @@ export function Wizard({
   const heading = useRef<HTMLHeadingElement>(null);
   const shownScreen = useRef(screen);
   useEffect(() => {
-    if (shownScreen.current === screen) return;
+    if (shownScreen.current === screen) {
+      return;
+    }
     shownScreen.current = screen;
-    if (screen !== "name") heading.current?.focus();
+    if (screen !== "name") {
+      heading.current?.focus();
+    }
   }, [screen]);
   const props: DesignFieldsProps = {
     design,
@@ -105,41 +152,14 @@ export function Wizard({
         <div className="wizard-step group">
           <ScreenFields screen={screen} props={props} name={name} dispatch={dispatch} />
         </div>
-        <div className="wizard-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={screen === "joint"}
-            onClick={() => {
-              dispatch({ type: "go", screen: PREVIOUS_SCREEN[screen] });
-            }}
-          >
-            Back
-          </button>
-          {screen === "name" ? (
-            <button
-              type="button"
-              className="button primary"
-              disabled={name.trim() === ""}
-              onClick={() => {
-                onFinish(design, name.trim());
-              }}
-            >
-              Create design
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="button primary"
-              disabled={blocked}
-              onClick={() => {
-                dispatch({ type: "go", screen: NEXT_SCREEN[screen] });
-              }}
-            >
-              Next
-            </button>
-          )}
-        </div>
+        <WizardActions
+          screen={screen}
+          ready={screen === "name" ? name.trim() !== "" : !blocked}
+          dispatch={dispatch}
+          onCreate={() => {
+            onFinish(design, name.trim());
+          }}
+        />
       </div>
     </FieldScope>
   );

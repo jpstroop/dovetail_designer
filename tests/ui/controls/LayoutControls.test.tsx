@@ -100,7 +100,9 @@ describe("LayoutControls", () => {
       screen.getByRole<HTMLInputElement>("textbox", { name }).value;
     const fit = (): string => {
       const design = last();
-      if (design === undefined) return "unchanged";
+      if (design === undefined) {
+        return "unchanged";
+      }
       const result = evaluate(design);
       return result.kind === "failed" ? result.message : result.kind;
     };

@@ -16,7 +16,9 @@ const BOX = { x: -10, y: -40, width: 200, height: 100 };
 
 function stepsIn(count: number): Zoom {
   let zoom = FIT;
-  for (let index = 0; index < count; index += 1) zoom = zoomed(zoom, { type: "in" });
+  for (let index = 0; index < count; index += 1) {
+    zoom = zoomed(zoom, { type: "in" });
+  }
   return zoom;
 }
 

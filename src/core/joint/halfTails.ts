@@ -24,7 +24,9 @@ export function halfTails(joint: Joint): HalfTails {
     case "half_blind":
       return NONE;
     case "mitered":
-      if (miterStyleOf(joint) !== "half_tail") return NONE;
+      if (miterStyleOf(joint) !== "half_tail") {
+        return NONE;
+      }
       return { bottom: joint.bottom !== undefined, top: joint.top !== undefined };
     case "mitered_half_blind":
       return {

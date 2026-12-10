@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import type { Design } from "../../../src/core/design/design";
 import { rounded } from "../../rounded";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { parseDocument } from "../../../src/core/document/readDocument";
@@ -8,7 +9,7 @@ import { readDesign } from "../../../src/core/document/readDocument";
 
 const HEADER = { format: "dovetail-design", version: 1 };
 
-function read(fields: Readonly<Record<string, unknown>>) {
+function read(fields: Readonly<Record<string, unknown>>): Design {
   return parseDocument(JSON.stringify({ ...HEADER, ...fields }));
 }
 

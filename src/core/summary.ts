@@ -60,7 +60,9 @@ function endText(joint: MiteredHalfBlindJoint, edge: Edge, units: Units): string
 }
 
 function halfBlindEnds(joint: MiteredHalfBlindJoint, units: Units): string {
-  if (joint.top === undefined && joint.bottom === undefined) return "butt ends";
+  if (joint.top === undefined && joint.bottom === undefined) {
+    return "butt ends";
+  }
   return `${endText(joint, "top", units)}; ${endText(joint, "bottom", units)}`;
 }
 

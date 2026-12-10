@@ -19,7 +19,9 @@ export function millimetersPer(units: Units): number {
 }
 
 function unitOf(suffix: string | undefined, units: Units): Units {
-  if (suffix === undefined) return units;
+  if (suffix === undefined) {
+    return units;
+  }
   return suffix === "mm" ? "mm" : "in";
 }
 
@@ -32,8 +34,9 @@ function readText(text: string, units: Units): number {
   }
   const [, whole, num, den, number, suffix] = match;
   let amount: number;
-  if (number !== undefined) amount = Number(number);
-  else {
+  if (number !== undefined) {
+    amount = Number(number);
+  } else {
     const denominator = Number(den);
     if (denominator === 0) {
       throw new DesignError(`cannot read ${JSON.stringify(text)} as a length: zero denominator`);
@@ -50,9 +53,11 @@ function readText(text: string, units: Units): number {
  */
 export function parseLength(value: unknown, units: Units): number {
   let millimeters: number;
-  if (typeof value === "number") millimeters = value * millimetersPer(units);
-  else if (typeof value === "string") millimeters = readText(value, units);
-  else {
+  if (typeof value === "number") {
+    millimeters = value * millimetersPer(units);
+  } else if (typeof value === "string") {
+    millimeters = readText(value, units);
+  } else {
     throw new DesignError(`expected a length such as 0.75 or "3/4", got ${JSON.stringify(value)}`);
   }
   if (!Number.isFinite(millimeters) || millimeters < 0) {
@@ -118,10 +123,14 @@ export function plainNumber(value: number): string {
  * `0″`); millimeters to 0.1 (`12.7 mm`, `18 mm`).
  */
 export function formatLength(millimeters: number, units: Units): string {
-  if (units === "mm") return `${roundHalfEven(millimeters * TENTHS) / TENTHS} mm`;
+  if (units === "mm") {
+    return `${roundHalfEven(millimeters * TENTHS) / TENTHS} mm`;
+  }
   const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);
   const prefix = exact ? "" : "~";
-  if (numerator === 0) return `${prefix}${whole}″`;
+  if (numerator === 0) {
+    return `${prefix}${whole}″`;
+  }
   const fraction = `${numerator}⁄${denominator}″`;
   return whole === 0 ? `${prefix}${fraction}` : `${prefix}${whole} ${fraction}`;
 }
@@ -132,10 +141,16 @@ export function formatLength(millimeters: number, units: Units): string {
  * millimeters.
  */
 export function lengthText(millimeters: number, units: Units): string {
-  if (units === "mm") return plainNumber(millimeters);
+  if (units === "mm") {
+    return plainNumber(millimeters);
+  }
   const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);
-  if (!exact) return `${plainNumber(millimeters)}mm`;
-  if (numerator === 0) return String(whole);
+  if (!exact) {
+    return `${plainNumber(millimeters)}mm`;
+  }
+  if (numerator === 0) {
+    return String(whole);
+  }
   const fraction = `${numerator}/${denominator}`;
   return whole === 0 ? fraction : `${whole}-${fraction}`;
 }

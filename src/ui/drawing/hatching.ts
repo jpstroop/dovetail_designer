@@ -13,7 +13,9 @@ type Edge = readonly [Point2, Point2];
 
 function edgesOf(face: ReadonlyArray<Point2>): ReadonlyArray<Edge> {
   const [head, ...rest] = face;
-  if (head === undefined) return [];
+  if (head === undefined) {
+    return [];
+  }
   const edges: Array<Edge> = [];
   let from = head;
   for (const to of [...rest, head]) {
@@ -26,7 +28,9 @@ function edgesOf(face: ReadonlyArray<Point2>): ReadonlyArray<Edge> {
 function crossing([from, to]: Edge, level: number): ReadonlyArray<number> {
   const a = from[0] - from[1] - level;
   const b = to[0] - to[1] - level;
-  if (a * b > 0 || a === b) return [];
+  if (a * b > 0 || a === b) {
+    return [];
+  }
   const t = a / (a - b);
   return [from[0] + from[1] + (to[0] + to[1] - from[0] - from[1]) * t];
 }
@@ -46,7 +50,9 @@ export function hatchLines(face: ReadonlyArray<Point2>): ReadonlyArray<readonly 
     const along = edges.flatMap((edge) => crossing(edge, level));
     const start = Math.min(...along);
     const end = Math.max(...along);
-    if (end - start <= 0) continue;
+    if (end - start <= 0) {
+      continue;
+    }
     lines.push([
       [(start + level) / 2, (start - level) / 2],
       [(end + level) / 2, (end - level) / 2],
@@ -69,10 +75,14 @@ function inside(edges: ReadonlyArray<Edge>, point: Point2): boolean {
   let crossings = 0;
   for (const edge of edges) {
     const [from, to] = edge;
-    if (distance(point, edge) < DOT_CLEARANCE) return false;
+    if (distance(point, edge) < DOT_CLEARANCE) {
+      return false;
+    }
     if (from[1] > v !== to[1] > v) {
       const at = from[0] + ((v - from[1]) * (to[0] - from[0])) / (to[1] - from[1]);
-      if (u < at) crossings += 1;
+      if (u < at) {
+        crossings += 1;
+      }
     }
   }
   return crossings % 2 === 1;
@@ -97,7 +107,9 @@ export function stippleDots(face: ReadonlyArray<Point2>): ReadonlyArray<Point2> 
     const first = Math.ceil((left - shift) / DOT_SPACING);
     for (let column = first; column * DOT_SPACING + shift <= right; column += 1) {
       const dot: Point2 = [column * DOT_SPACING + shift, row * DOT_SPACING];
-      if (inside(edges, dot)) dots.push(dot);
+      if (inside(edges, dot)) {
+        dots.push(dot);
+      }
     }
   }
   return dots;

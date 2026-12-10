@@ -5,7 +5,9 @@ import "./ui/styles.css";
 import "./page.css";
 
 const root = document.getElementById("root");
-if (root === null) throw new Error("The page has no #root element.");
+if (root === null) {
+  throw new Error("The page has no #root element.");
+}
 createRoot(root).render(
   <StrictMode>
     <App />

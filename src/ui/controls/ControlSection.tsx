@@ -21,7 +21,9 @@ export function ControlSection({
   const [failed, setFailed] = useState(failing);
   if (failing !== failed) {
     setFailed(failing);
-    if (failing) setOpen(true);
+    if (failing) {
+      setOpen(true);
+    }
   }
   const headingId = `${id}-heading`;
   const bodyId = `${id}-body`;

@@ -49,7 +49,9 @@ function dot(a: Point3, b: Point3): number {
 }
 
 function onTriangle(point: Point3, a: Point3, b: Point3, c: Point3, normal: Point3): boolean {
-  if (Math.abs(dot(minus(point, a), normal)) > NEAR) return false;
+  if (Math.abs(dot(minus(point, a), normal)) > NEAR) {
+    return false;
+  }
   const v0 = minus(b, a);
   const v1 = minus(c, a);
   const v2 = minus(point, a);
@@ -141,7 +143,9 @@ function strayEdges(buffers: BoardBuffers): ReadonlyArray<Point3> {
       shown.length === 0 ||
       (shown.length === 2 &&
         shown.every(({ normal }) => direction(normal) === direction(shown[0]?.normal ?? normal)));
-    if (flat) stray.push(middle);
+    if (flat) {
+      stray.push(middle);
+    }
   }
   return stray;
 }
@@ -150,8 +154,8 @@ function tJunctions(buffers: BoardBuffers): ReadonlyArray<Point3> {
   const all = triangles(buffers);
   const corners = [
     ...new Map(
-      all.flatMap(({ corners }) =>
-        corners.map((point) => [direction(scaled(point, 10)), point] as const),
+      all.flatMap((triangle) =>
+        triangle.corners.map((point) => [direction(scaled(point, 10)), point] as const),
       ),
     ).values(),
   ];
@@ -169,9 +173,13 @@ function tJunctions(buffers: BoardBuffers): ReadonlyArray<Point3> {
       for (const point of corners) {
         const offset = minus(point, from);
         const at = dot(offset, along) / squared;
-        if (at * Math.sqrt(squared) < NEAR || (1 - at) * Math.sqrt(squared) < NEAR) continue;
+        if (at * Math.sqrt(squared) < NEAR || (1 - at) * Math.sqrt(squared) < NEAR) {
+          continue;
+        }
         const off = minus(offset, scaled(along, at));
-        if (Math.hypot(...off) < NEAR) found.push(point);
+        if (Math.hypot(...off) < NEAR) {
+          found.push(point);
+        }
       }
     }
   }
@@ -210,9 +218,9 @@ describe("boardBuffers", () => {
       const vx = cx - ax;
       const vy = cy - ay;
       const vz = cz - az;
-      const cross = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-      const dot = cross.reduce((sum, value, index) => sum + value * (n[index] ?? 0), 0);
-      expect(dot).toBeGreaterThan(0);
+      const normal = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      const facing = normal.reduce((sum, value, index) => sum + value * (n[index] ?? 0), 0);
+      expect(facing).toBeGreaterThan(0);
       const center = [(ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3];
       const out = center.reduce((sum, value, index) => sum + (value - 0.5) * (n[index] ?? 0), 0);
       expect(out).toBeGreaterThan(0);
@@ -224,7 +232,9 @@ describe("boardBuffers", () => {
     expect(edgeCount(buffers)).toBe(16);
     const seam = [];
     for (let at = 0; at < buffers.edges.length; at += 6) {
-      if (buffers.edges[at] === 1 && buffers.edges[at + 3] === 1) seam.push(at);
+      if (buffers.edges[at] === 1 && buffers.edges[at + 3] === 1) {
+        seam.push(at);
+      }
     }
     expect(seam).toEqual([]);
   });
@@ -341,15 +351,21 @@ describe("boardBuffers", () => {
     const boards = proudBoards(options).map(boardBuffers);
 
     it("draws no edge across a flat face", () => {
-      for (const buffers of boards) expect(strayEdges(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(strayEdges(buffers)).toEqual([]);
+      }
     });
 
     it("leaves out the faces pressed together inside a board", () => {
-      for (const buffers of boards) expect(backToBack(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(backToBack(buffers)).toEqual([]);
+      }
     });
 
     it("meets every triangle corner to corner, with no corner on another triangle's side", () => {
-      for (const buffers of boards) expect(tJunctions(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(tJunctions(buffers)).toEqual([]);
+      }
     });
   });
 
@@ -383,15 +399,21 @@ describe("boardBuffers", () => {
     const boards = [corner.tailBoard, corner.pinBoard].map(boardBuffers);
 
     it("draws no edge across a flat face", () => {
-      for (const buffers of boards) expect(strayEdges(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(strayEdges(buffers)).toEqual([]);
+      }
     });
 
     it("leaves out the faces pressed together inside a board", () => {
-      for (const buffers of boards) expect(backToBack(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(backToBack(buffers)).toEqual([]);
+      }
     });
 
     it("meets every triangle corner to corner, with no corner on another triangle's side", () => {
-      for (const buffers of boards) expect(tJunctions(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(tJunctions(buffers)).toEqual([]);
+      }
     });
   });
 
@@ -420,15 +442,21 @@ describe("boardBuffers", () => {
     const boards = [corner.tailBoard, corner.pinBoard].map(boardBuffers);
 
     it("draws no edge across a flat face", () => {
-      for (const buffers of boards) expect(strayEdges(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(strayEdges(buffers)).toEqual([]);
+      }
     });
 
     it("leaves out the faces pressed together inside a board", () => {
-      for (const buffers of boards) expect(backToBack(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(backToBack(buffers)).toEqual([]);
+      }
     });
 
     it("meets every triangle corner to corner, with no corner on another triangle's side", () => {
-      for (const buffers of boards) expect(tJunctions(buffers)).toEqual([]);
+      for (const buffers of boards) {
+        expect(tJunctions(buffers)).toEqual([]);
+      }
     });
   });
 });

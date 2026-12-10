@@ -5,10 +5,11 @@ import { CONFIG } from "../../../src/core/config";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { MiterEdges } from "../../../src/core/joint/halfTails";
 import type { LayoutPlan } from "../../../src/core/layout/layoutPlan";
+import type { Part } from "../../../src/core/layout/pinLayout";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { resolvePins } from "../../../src/core/layout/pinLayout";
 
-function pin(low: number, high: number, straightLow = false, straightHigh = false) {
+function pin(low: number, high: number, straightLow = false, straightHigh = false): Part {
   return { low, high, straightLow, straightHigh };
 }
 

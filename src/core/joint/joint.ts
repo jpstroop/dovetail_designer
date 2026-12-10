@@ -186,7 +186,9 @@ const STYLE_KEYS: Readonly<Record<Edge, "topStyle" | "bottomStyle">> = {
 
 /** What one end of a mitered half-blind joint is. */
 export function endOf(joint: MiteredHalfBlindJoint, edge: Edge): JointEnd {
-  if (joint[edge] === undefined) return "butt";
+  if (joint[edge] === undefined) {
+    return "butt";
+  }
   return joint[STYLE_KEYS[edge]] ?? DEFAULT_MITER_STYLE;
 }
 

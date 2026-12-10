@@ -43,7 +43,9 @@ function cut(points: Polygon, from: Point3, across: Point3): Polygon {
       across[0] * (a[0] - from[0]) + across[1] * (a[1] - from[1]) + across[2] * (a[2] - from[2]);
     const db =
       across[0] * (b[0] - from[0]) + across[1] * (b[1] - from[1]) + across[2] * (b[2] - from[2]);
-    if (da >= -TOLERANCE) kept.push(a);
+    if (da >= -TOLERANCE) {
+      kept.push(a);
+    }
     if ((da > TOLERANCE && db < -TOLERANCE) || (da < -TOLERANCE && db > TOLERANCE)) {
       const t = da / (da - db);
       kept.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])]);
@@ -77,7 +79,9 @@ function apart(points: Polygon, hole: Polygon): boolean {
  * whole.
  */
 export function difference(points: Polygon, hole: Polygon, normal: Point3): ReadonlyArray<Polygon> {
-  if (apart(points, hole)) return [points];
+  if (apart(points, hole)) {
+    return [points];
+  }
   const parts: Array<Polygon> = [];
   let rest = points;
   for (const [a, b] of ring(hole)) {
@@ -85,11 +89,17 @@ export function difference(points: Polygon, hole: Polygon, normal: Point3): Read
     const y = normal[2] * (b[0] - a[0]) - normal[0] * (b[2] - a[2]);
     const z = normal[0] * (b[1] - a[1]) - normal[1] * (b[0] - a[0]);
     const length = Math.hypot(x, y, z);
-    if (length < FLAT) continue;
+    if (length < FLAT) {
+      continue;
+    }
     const outside = cut(rest, a, [-x / length, -y / length, -z / length]);
-    if (solid(outside)) parts.push(outside);
+    if (solid(outside)) {
+      parts.push(outside);
+    }
     rest = cut(rest, a, [x / length, y / length, z / length]);
-    if (!solid(rest)) return [points];
+    if (!solid(rest)) {
+      return [points];
+    }
   }
   return parts;
 }

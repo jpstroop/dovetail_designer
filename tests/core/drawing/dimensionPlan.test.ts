@@ -30,8 +30,8 @@ function beside(result: DimensionPlan): ReadonlyArray<Note> {
   );
 }
 
-function counts(texts: ReadonlyArray<string>): Readonly<Record<string, number>> {
-  return texts.reduce<Record<string, number>>(
+function counts(labels: ReadonlyArray<string>): Readonly<Record<string, number>> {
+  return labels.reduce<Record<string, number>>(
     (tally, text) => ({ ...tally, [text]: (tally[text] ?? 0) + 1 }),
     {},
   );
@@ -92,7 +92,7 @@ describe("dimensionPlan", () => {
     const design = makeDesign({ joint: halfTailJoint(), proud: 0.0625 });
     const shift = viewPlacement(settle(design))?.shift ?? 0;
     const result = plan(design);
-    const from = (u: number, low: number, high: number) =>
+    const from = (u: number, low: number, high: number): boolean =>
       result.dimensions.some(
         ({ start, end }) =>
           Math.abs(start[0] - u) < 1e-9 &&
@@ -114,10 +114,14 @@ describe("dimensionPlan", () => {
     }
     const end = atU(result, -0.25 * INCH).filter(({ start, end: to }) => start[0] === to[0]);
     expect(end).toHaveLength(9);
-    for (const item of end) expect(item.offset).toBeGreaterThan(0.25 * INCH);
+    for (const item of end) {
+      expect(item.offset).toBeGreaterThan(0.25 * INCH);
+    }
     const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
     expect(top).toHaveLength(2);
-    for (const item of top) expect(item.offset).toBeLessThan(0);
+    for (const item of top) {
+      expect(item.offset).toBeLessThan(0);
+    }
   });
 
   it("moves cramped labels beside a second column", () => {
@@ -177,7 +181,9 @@ describe("dimensionPlan", () => {
         expect(arrows.map(([, v]) => v)).toEqual(heights.slice(1));
         const [u] = line[0];
         expect(line[1][0]).toBe(u);
-        for (const [at] of arrows) expect(at).toBe(u);
+        for (const [at] of arrows) {
+          expect(at).toBe(u);
+        }
         for (const { leader } of column) {
           expect(u).toBeCloseTo(((leader[2]?.[0] ?? 0) + (leader[3]?.[0] ?? 0)) / 2, 12);
         }
@@ -226,13 +232,17 @@ describe("dimensionPlan", () => {
       ({ leader }) => Math.abs((leader[0]?.[1] ?? 0) - (leader.at(-1)?.[1] ?? 0)) > 1e-9,
     );
     expect(bent.length).toBeGreaterThan(0);
-    for (const { leader, note } of right) expect(leader.at(-1)?.[1]).toBe(note.position[1]);
+    for (const { leader, note } of right) {
+      expect(leader.at(-1)?.[1]).toBe(note.position[1]);
+    }
   });
 
   it("dimensions a mitered half-blind joint's pins beside the pin board's end", () => {
     const design = makeDesign({ joint: { type: "mitered_half_blind" } });
     const placement = viewPlacement(settle(design));
-    if (placement === undefined) throw new Error("No views beside the face.");
+    if (placement === undefined) {
+      throw new Error("No views beside the face.");
+    }
     const { shift } = placement;
     const result = plan(design);
     const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);

@@ -94,7 +94,9 @@ function outwardFaces(solid: Solid): ReadonlyArray<Face> {
   return all.flatMap((points): ReadonlyArray<Face> => {
     const [x, y, z] = newell(points);
     const length = Math.hypot(x, y, z);
-    if (length < FLAT) return [];
+    if (length < FLAT) {
+      return [];
+    }
     const center = centroid(points);
     const outward =
       x * (center[0] - middle[0]) + y * (center[1] - middle[1]) + z * (center[2] - middle[2]) >= 0;
@@ -147,14 +149,19 @@ type Corners = ReadonlyMap<number, ReadonlyArray<Point3>>;
 function corners(faces: ReadonlyArray<Face>): Corners {
   const unique = new Map<string, Point3>();
   for (const { points } of faces) {
-    for (const point of points) unique.set(key(point, SNAP), point);
+    for (const point of points) {
+      unique.set(key(point, SNAP), point);
+    }
   }
   const cells = new Map<number, Array<Point3>>();
   for (const point of unique.values()) {
     const cell = Math.floor(point[0] / CELL);
     const members = cells.get(cell);
-    if (members === undefined) cells.set(cell, [point]);
-    else members.push(point);
+    if (members === undefined) {
+      cells.set(cell, [point]);
+    } else {
+      members.push(point);
+    }
   }
   return cells;
 }
@@ -173,12 +180,16 @@ function stops(from: Point3, to: Point3, vertices: Corners): ReadonlyArray<Point
       const px = point[0] - from[0];
       const py = point[1] - from[1];
       const pz = point[2] - from[2];
-      const at = (px * dx + py * dy + pz * dz) / squared;
-      if (at <= margin || at >= 1 - margin) continue;
-      const ox = px - at * dx;
-      const oy = py - at * dy;
-      const oz = pz - at * dz;
-      if (ox * ox + oy * oy + oz * oz < TOLERANCE * TOLERANCE) splits.push({ at, point });
+      const along = (px * dx + py * dy + pz * dz) / squared;
+      if (along <= margin || along >= 1 - margin) {
+        continue;
+      }
+      const ox = px - along * dx;
+      const oy = py - along * dy;
+      const oz = pz - along * dz;
+      if (ox * ox + oy * oy + oz * oz < TOLERANCE * TOLERANCE) {
+        splits.push({ at: along, point });
+      }
     }
   }
   splits.sort((a, b) => a.at - b.at);
@@ -209,7 +220,9 @@ function exposed(faces: ReadonlyArray<Face>): ReadonlyArray<Face> {
 
 function triangles(points: Polygon, vertices: Corners): ReadonlyArray<Point3> {
   const outline = ring(points).flatMap(([from, to]) => [from, ...stops(from, to, vertices)]);
-  if (outline.length === points.length) return fan(points);
+  if (outline.length === points.length) {
+    return fan(points);
+  }
   const middle = centroid(outline);
   return ring(outline).flatMap(([from, to]) => [middle, from, to]);
 }

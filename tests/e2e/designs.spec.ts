@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
@@ -26,23 +27,23 @@ async function start(page: Page): Promise<void> {
   await expect(dialog).toBeHidden();
 }
 
-function header(page: Page) {
+function header(page: Page): Locator {
   return page.locator("header.header");
 }
 
-function tool(page: Page, name: string) {
+function tool(page: Page, name: string): Locator {
   return header(page).getByRole("button", { name, exact: true });
 }
 
-function nameButton(page: Page, name: string) {
+function nameButton(page: Page, name: string): Locator {
   return header(page).getByRole("button", { name: `Rename ${name}`, exact: true });
 }
 
-function saveStatus(page: Page) {
+function saveStatus(page: Page): Locator {
   return header(page).locator(".dtaw-status");
 }
 
-function width(page: Page) {
+function width(page: Page): Locator {
   return page.getByRole("textbox", { name: "Width", exact: true });
 }
 
@@ -51,7 +52,7 @@ async function setWidth(page: Page, value: string): Promise<void> {
   await width(page).press("Enter");
 }
 
-function openDialog(page: Page) {
+function openDialog(page: Page): Locator {
   return page.getByRole("dialog", { name: "Open design" });
 }
 
@@ -60,7 +61,7 @@ async function showOpen(page: Page): Promise<void> {
   await expect(openDialog(page)).toBeVisible();
 }
 
-async function name(page: Page, dialog: string, value: string): Promise<void> {
+async function enterName(page: Page, dialog: string, value: string): Promise<void> {
   const shown = page.getByRole("dialog", { name: dialog });
   await expect(shown).toBeVisible();
   const field = shown.getByRole("textbox", { name: "Name" });
@@ -83,7 +84,7 @@ async function openFile(page: Page, file: keyof typeof DOCUMENTS): Promise<void>
   await expect(nameButton(page, file.replace(".json", ""))).toBeVisible();
 }
 
-function row(page: Page, design: string) {
+function row(page: Page, design: string): Locator {
   return openDialog(page)
     .getByRole("listitem")
     .filter({ has: page.locator(".dtaw-saved-name", { hasText: new RegExp(`^${design}$`) }) });
@@ -109,7 +110,7 @@ test("saves the sample with Save and keeps it through a reload", async ({ page }
   await tool(page, "Save").click();
   const field = page.getByRole("dialog", { name: "Save design as" }).getByRole("textbox");
   await expect(field).toHaveValue("Untitled");
-  await name(page, "Save design as", "Blanket chest corners");
+  await enterName(page, "Save design as", "Blanket chest corners");
   await expect(nameButton(page, "Blanket chest corners")).toBeVisible();
   await expect(saveStatus(page)).toHaveText("Saved");
   await expect(tool(page, "Save")).toBeDisabled();
@@ -143,14 +144,14 @@ test("saves the sample with Save and keeps it through a reload", async ({ page }
 test("saves a copy with Save as, leaving the original as last saved", async ({ page }) => {
   await start(page);
   await tool(page, "Save as").click();
-  await name(page, "Save design as", "Drawer");
+  await enterName(page, "Save design as", "Drawer");
   await expect(nameButton(page, "Drawer")).toBeVisible();
 
   await setWidth(page, "8");
   await tool(page, "Save as").click();
   const field = page.getByRole("dialog", { name: "Save design as" }).getByRole("textbox");
   await expect(field).toHaveValue("Drawer");
-  await name(page, "Save design as", "Wide drawer");
+  await enterName(page, "Save design as", "Wide drawer");
   await expect(nameButton(page, "Wide drawer")).toBeVisible();
   await expect(saveStatus(page)).toHaveText("Saved");
 
@@ -168,7 +169,7 @@ test("saves a copy with Save as, leaving the original as last saved", async ({ p
 test("asks before losing changes, and deletes the open design", async ({ page }) => {
   await start(page);
   await tool(page, "Save as").click();
-  await name(page, "Save design as", "Drawer");
+  await enterName(page, "Save design as", "Drawer");
   await setWidth(page, "8");
 
   await tool(page, "New").click();

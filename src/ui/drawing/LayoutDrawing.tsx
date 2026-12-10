@@ -92,9 +92,13 @@ export function LayoutDrawing({
   const fit = isFit(zoom);
 
   useEffect(() => {
-    if (svg === null) return;
+    if (svg === null) {
+      return;
+    }
     const onWheel = (event: WheelEvent): void => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!event.ctrlKey && !event.metaKey) {
+        return;
+      }
       event.preventDefault();
       dispatch({
         type: "zoom",
@@ -103,7 +107,7 @@ export function LayoutDrawing({
       });
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
+    return (): void => {
       svg.removeEventListener("wheel", onWheel);
     };
   }, [svg, aspect]);
@@ -189,7 +193,9 @@ export function LayoutDrawing({
         tabIndex={0}
         onKeyDown={(event) => {
           const step = ZOOM_KEYS[event.key];
-          if (step === undefined) return;
+          if (step === undefined) {
+            return;
+          }
           event.preventDefault();
           dispatch({ type: step });
         }}
@@ -201,12 +207,16 @@ export function LayoutDrawing({
           });
         }}
         onPointerDown={(event) => {
-          if (fit || event.button !== 0) return;
+          if (fit || event.button !== 0) {
+            return;
+          }
           event.currentTarget.setPointerCapture(event.pointerId);
           setGrab({ clientX: event.clientX, clientY: event.clientY });
         }}
         onPointerMove={(event) => {
-          if (grab === undefined) return;
+          if (grab === undefined) {
+            return;
+          }
           const from = fractionOf(grab, event.currentTarget);
           const to = fractionOf(event, event.currentTarget);
           dispatch({ type: "pan", by: [to[0] - from[0], to[1] - from[1]] });

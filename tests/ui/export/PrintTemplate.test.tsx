@@ -4,11 +4,12 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
+import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { makeDesign } from "../../makeDesign";
 import { fittedOf } from "../fitted";
 
-function figureOf(width: number) {
+function figureOf(width: number): LayoutFigure {
   const fitted = fittedOf(makeDesign({ width }));
   return layoutFigure(fitted.view, fitted.dimensions, "dimensions");
 }

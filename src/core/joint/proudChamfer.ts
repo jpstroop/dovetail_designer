@@ -41,7 +41,9 @@ function narrowest(design: SettledDesign, frame: JointFrame, layout: PinLayout):
  */
 export function proudChamfer(design: SettledDesign, frame: JointFrame, layout: PinLayout): number {
   const { units, proud, chamfer } = design;
-  if (proud <= 0) return 0;
+  if (proud <= 0) {
+    return 0;
+  }
   const end = narrowest(design, frame, layout);
   const fit: ProudEnd = {
     width: roundedDown(end.width * CONFIG.chamferFitRatio, units),

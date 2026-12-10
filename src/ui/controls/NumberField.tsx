@@ -37,6 +37,49 @@ export interface NumberFieldProps {
   readonly problem?: string | undefined;
 }
 
+interface DraftField {
+  readonly text: string;
+  readonly shownProblem: string | undefined;
+  readonly type: (typed: string) => void;
+  readonly finish: () => void;
+  readonly clear: () => void;
+}
+
+function useDraft(
+  scale: Scale,
+  shown: number | undefined,
+  problem: string | undefined,
+  onChange: (value: number) => void,
+): DraftField {
+  const [draft, setDraft] = useState<Draft | undefined>(undefined);
+  return {
+    text: draft?.text ?? (shown === undefined ? "" : scale.format(shown)),
+    shownProblem: (draft?.settled === true ? draft.error : undefined) ?? problem,
+    type: (typed): void => {
+      const read = attempt(() => scale.parse(typed), DesignError);
+      if (read instanceof DesignError) {
+        setDraft({
+          text: typed,
+          error: plainMessage({ message: read.message, field: undefined }),
+          settled: draft?.settled === true,
+        });
+        return;
+      }
+      setDraft({ text: typed, error: undefined, settled: false });
+      onChange(read);
+    },
+    finish: (): void => {
+      if (draft === undefined) {
+        return;
+      }
+      setDraft(draft.error === undefined ? undefined : { ...draft, settled: true });
+    },
+    clear: (): void => {
+      setDraft(undefined);
+    },
+  };
+}
+
 /**
  * A slider and a text field for one number. The text field takes anything the scale reads, such
  * as fractions with units for a length, and applies it whenever it reads as it is typed. Text it
@@ -53,16 +96,10 @@ export function NumberField({
   problem,
 }: NumberFieldProps): JSX.Element {
   const id = useFieldId(local);
-  const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const shown = value ?? optional?.suggestion;
   const following = optional !== undefined && value === undefined;
-  const text = draft?.text ?? (shown === undefined ? "" : scale.format(shown));
   const { min, max, step } = scale.range;
-  const shownProblem = (draft?.settled === true ? draft.error : undefined) ?? problem;
-  const finish = (): void => {
-    if (draft === undefined) return;
-    setDraft(draft.error === undefined ? undefined : { ...draft, settled: true });
-  };
+  const { text, shownProblem, type, finish, clear } = useDraft(scale, shown, problem, onChange);
   return (
     <div className={following ? "field following" : "field"}>
       <label id={`${id}-label`} htmlFor={id}>
@@ -77,7 +114,7 @@ export function NumberField({
         step={step}
         value={shown === undefined ? min : scale.toSlider(shown)}
         onChange={(ev) => {
-          setDraft(undefined);
+          clear();
           onChange(scale.fromSlider(Number(ev.target.value)));
         }}
       />
@@ -92,21 +129,12 @@ export function NumberField({
         aria-describedby={shownProblem === undefined ? undefined : `${id}-problem`}
         value={text}
         onChange={(ev) => {
-          const typed = ev.target.value;
-          const read = attempt(() => scale.parse(typed), DesignError);
-          if (read instanceof DesignError) {
-            setDraft({
-              text: typed,
-              error: plainMessage({ message: read.message, field: undefined }),
-              settled: draft?.settled === true,
-            });
-            return;
-          }
-          setDraft({ text: typed, error: undefined, settled: false });
-          onChange(read);
+          type(ev.target.value);
         }}
         onKeyDown={(ev) => {
-          if (ev.key === "Enter") finish();
+          if (ev.key === "Enter") {
+            finish();
+          }
         }}
         onBlur={finish}
       />
@@ -119,7 +147,7 @@ export function NumberField({
             className="reset"
             aria-label={`Use the suggested ${label.toLowerCase()}`}
             onClick={() => {
-              setDraft(undefined);
+              clear();
               optional.onReset();
             }}
           >

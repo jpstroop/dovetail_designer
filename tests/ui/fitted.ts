@@ -5,6 +5,8 @@ import { evaluate } from "../../src/core/evaluate";
 /** A design's evaluation, which must fit. */
 export function fittedOf(design: Design): Fitted {
   const evaluation = evaluate(design);
-  if (evaluation.kind === "failed") throw new Error(evaluation.message);
+  if (evaluation.kind === "failed") {
+    throw new Error(evaluation.message);
+  }
   return evaluation;
 }

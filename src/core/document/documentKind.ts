@@ -9,7 +9,9 @@ export type DocumentKind = "design" | "collection";
 /** What a file's text holds, by the format it names, or undefined for anything else. */
 export function documentKind(source: string): DocumentKind | undefined {
   const parsed = attempt((): unknown => JSON.parse(source), SyntaxError);
-  if (parsed instanceof SyntaxError || !isFields(parsed)) return undefined;
+  if (parsed instanceof SyntaxError || !isFields(parsed)) {
+    return undefined;
+  }
   switch (parsed["format"]) {
     case DOCUMENT_FORMAT:
       return "design";

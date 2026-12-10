@@ -1,10 +1,12 @@
 import { act } from "@testing-library/react";
+import type { BoundFunctions } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
+import type { queries } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -13,6 +15,7 @@ import { vi } from "vitest";
 import { browserPreferences } from "dtaw-storage";
 import { browserStore } from "dtaw-storage";
 import { localStorageArea } from "dtaw-storage";
+import type { DesignRecord } from "dtaw-storage";
 import type { Design } from "../../src/core/design/design";
 import { newDesign } from "../../src/core/design/design";
 import { serializeCollection } from "../../src/core/document/collection";
@@ -35,7 +38,9 @@ const store = browserStore(localStorageArea, DESIGN_APP);
 
 function startDialog(): HTMLDialogElement {
   const found = document.querySelector("dialog.start");
-  if (!(found instanceof HTMLDialogElement)) throw new Error("No start dialog.");
+  if (!(found instanceof HTMLDialogElement)) {
+    throw new Error("No start dialog.");
+  }
   return found;
 }
 
@@ -45,15 +50,21 @@ async function renderApp(): Promise<ReturnType<typeof render>> {
   return rendered;
 }
 
-async function keep(design: Design, name = "Kept", text = serializeDocument(design)) {
+async function keep(
+  design: Design,
+  name = "Kept",
+  text = serializeDocument(design),
+): Promise<DesignRecord> {
   const record = await store.save({ name, text });
   browserPreferences(localStorageArea, DESIGN_APP).setOpenId(record.id);
   return record;
 }
 
-function header() {
+function header(): BoundFunctions<typeof queries> {
   const found = document.querySelector("header.header");
-  if (!(found instanceof HTMLElement)) throw new Error("No header.");
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("No header.");
+  }
   return within(found);
 }
 
@@ -63,13 +74,17 @@ function click(name: string): void {
 
 function saveStatus(): HTMLElement {
   const found = document.querySelector(".header-title [role=status]");
-  if (!(found instanceof HTMLElement)) throw new Error("No save status.");
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("No save status.");
+  }
   return found;
 }
 
 function messageLine(): HTMLElement {
   const found = document.querySelector("p.status");
-  if (!(found instanceof HTMLElement)) throw new Error("No message line.");
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("No message line.");
+  }
   return found;
 }
 
@@ -318,7 +333,9 @@ describe("App", () => {
     click("New");
     await choose("Unsaved changes", "Cancel");
     const wizard = document.querySelector("dialog.wizard-dialog");
-    if (!(wizard instanceof HTMLDialogElement)) throw new Error("No wizard.");
+    if (!(wizard instanceof HTMLDialogElement)) {
+      throw new Error("No wizard.");
+    }
     expect(wizard.open).toBe(false);
     click("New");
     await choose("Unsaved changes", "Don’t save");

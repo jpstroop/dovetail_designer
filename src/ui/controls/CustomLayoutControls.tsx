@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
 import type { Evaluation } from "../../core/evaluate";
+import type { HalfTails } from "../../core/joint/halfTails";
 import { halfTails } from "../../core/joint/halfTails";
 import type { CustomLayout } from "../../core/layout/layout";
 import { problemAt } from "../problem";
@@ -14,9 +15,53 @@ import { lengthScale } from "./scales";
 import { numberScale } from "./scales";
 import { SLIDERS } from "./sliders";
 
-function label(name: string, index: number, last: number, atBottom: boolean, atTop: boolean) {
-  if (index === 0 && atBottom) return `${name} 1, bottom edge`;
+function label(
+  name: string,
+  index: number,
+  last: number,
+  atBottom: boolean,
+  atTop: boolean,
+): string {
+  if (index === 0 && atBottom) {
+    return `${name} 1, bottom edge`;
+  }
   return index === last && atTop ? `${name} ${index + 1}, top edge` : `${name} ${index + 1}`;
+}
+
+function TailActions({
+  layout,
+  ends,
+  suggestions,
+  onLayout,
+}: {
+  readonly layout: CustomLayout;
+  readonly ends: HalfTails;
+  readonly suggestions: Suggestions;
+  readonly onLayout: (next: CustomLayout) => void;
+}): JSX.Element {
+  return (
+    <div className="actions">
+      <button
+        type="button"
+        className="button"
+        onClick={() => {
+          onLayout(withTailAdded(layout, suggestions.pinWidth, suggestions.tailWeight, ends));
+        }}
+      >
+        Add a tail
+      </button>
+      <button
+        type="button"
+        className="button"
+        disabled={layout.pinWidths.length <= 2}
+        onClick={() => {
+          onLayout(withTailRemoved(layout, ends));
+        }}
+      >
+        Remove a tail
+      </button>
+    </div>
+  );
 }
 
 /**
@@ -93,27 +138,7 @@ export function CustomLayoutControls({
           {weightsProblem}
         </p>
       )}
-      <div className="actions">
-        <button
-          type="button"
-          className="button"
-          onClick={() => {
-            put(withTailAdded(layout, suggestions.pinWidth, suggestions.tailWeight, ends));
-          }}
-        >
-          Add a tail
-        </button>
-        <button
-          type="button"
-          className="button"
-          disabled={last <= 1}
-          onClick={() => {
-            put(withTailRemoved(layout, ends));
-          }}
-        >
-          Remove a tail
-        </button>
-      </div>
+      <TailActions layout={layout} ends={ends} suggestions={suggestions} onLayout={put} />
     </div>
   );
 }

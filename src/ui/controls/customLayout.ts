@@ -53,7 +53,9 @@ export function withTailAdded(
  */
 export function withTailRemoved(layout: CustomLayout, ends: HalfTails): CustomLayout {
   const { pinWidths, tailWeights } = layout;
-  if (pinWidths.length <= 2) return layout;
+  if (pinWidths.length <= 2) {
+    return layout;
+  }
   return {
     ...layout,
     pinWidths: [...pinWidths.slice(0, -2), ...pinWidths.slice(-1)],

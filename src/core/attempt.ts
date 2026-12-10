@@ -9,7 +9,9 @@ export function attempt<T, E extends Error>(
   try {
     return run();
   } catch (err) {
-    if (err instanceof kind) return err;
+    if (err instanceof kind) {
+      return err;
+    }
     throw err;
   }
 }

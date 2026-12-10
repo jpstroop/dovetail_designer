@@ -72,7 +72,9 @@ describe("stippleDots", () => {
     expect(dots[0]).toEqual([-2 * DOT_SPACING, -2 * DOT_SPACING]);
     expect(dots[1]?.[0]).toBeCloseTo(-2.5 * DOT_SPACING, 9);
     expect(dots[1]?.[1]).toBe(-DOT_SPACING);
-    for (const [u, v] of dots) expect(u + v).toBeLessThan(-side - 0.1);
+    for (const [u, v] of dots) {
+      expect(u + v).toBeLessThan(-side - 0.1);
+    }
   });
 
   it("dots a face that is not convex, clear of its outline, past a repeated corner", () => {

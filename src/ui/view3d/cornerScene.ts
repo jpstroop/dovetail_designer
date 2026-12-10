@@ -61,14 +61,16 @@ function animation(render: () => void): Animation {
     cancelAnimationFrame(frame);
   };
   return {
-    run: (apply) => {
+    run: (apply): void => {
       cancel();
       const start = performance.now();
       const step = (now: number): void => {
         const t = Math.min((now - start) / ANIMATION_MS, 1);
         apply(t);
         render();
-        if (t < 1) frame = requestAnimationFrame(step);
+        if (t < 1) {
+          frame = requestAnimationFrame(step);
+        }
       };
       frame = requestAnimationFrame(step);
     },
@@ -86,7 +88,9 @@ interface Board {
 }
 
 function clear({ group, owned }: Board): void {
-  for (const item of owned.splice(0)) item.dispose();
+  for (const item of owned.splice(0)) {
+    item.dispose();
+  }
   group.clear();
 }
 
@@ -116,7 +120,9 @@ function fill(target: Board, board: CornerBoard): void {
 /** The real corner scene: three.js with orbit controls. */
 export const createCornerScene: SceneFactory = (canvas) => {
   const context = canvas.getContext("webgl2", { antialias: true, alpha: true });
-  if (context === null) return undefined;
+  if (context === null) {
+    return undefined;
+  }
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setClearColor(0x000000, 0);
@@ -200,7 +206,7 @@ export const createCornerScene: SceneFactory = (canvas) => {
   };
 
   return {
-    show: (corner) => {
+    show: (corner): void => {
       fill(tailBoard, corner.tailBoard);
       fill(pinBoard, corner.pinBoard);
       explode.set(...corner.explode);
@@ -208,7 +214,7 @@ export const createCornerScene: SceneFactory = (canvas) => {
       frameCorner();
       render();
     },
-    setApart: (apart) => {
+    setApart: (apart): void => {
       const target = apart ? 1 : 0;
       const from = progress;
       apartMotion.run((t) => {
@@ -216,11 +222,11 @@ export const createCornerScene: SceneFactory = (canvas) => {
         place();
       });
     },
-    setHidden: (board, hidden) => {
+    setHidden: (board, hidden): void => {
       (board === "pin" ? pin : tail).visible = !hidden;
       render();
     },
-    resetView: () => {
+    resetView: (): void => {
       const sphere = bounds();
       const target = sphere.center;
       const position = home(sphere);
@@ -251,7 +257,7 @@ export const createCornerScene: SceneFactory = (canvas) => {
         look(center, toward.add(center));
       });
     },
-    dispose: () => {
+    dispose: (): void => {
       apartMotion.cancel();
       stopCamera();
       observer.disconnect();

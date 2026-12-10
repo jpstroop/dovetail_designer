@@ -67,7 +67,9 @@ const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
 
 function readBoard(root: Place, key: string, length: Parse<number>): Board {
   const place = inner(root, key);
-  if (place === undefined) return {};
+  if (place === undefined) {
+    return {};
+  }
   onlyKnown(place, BOARD_KEYS);
   return { thickness: read(place, "thickness", length), species: read(place, "species", text) };
 }
@@ -82,7 +84,9 @@ function endStyle(place: Place, edge: "top" | "bottom"): MiterStyle | undefined 
 
 function readJoint(root: Place, length: Parse<number>): Joint {
   const place = inner(root, "joint");
-  if (place === undefined) return { type: "through" };
+  if (place === undefined) {
+    return { type: "through" };
+  }
   const type = required(place, "type", choice(JOINT_TYPES));
   onlyKnown(place, JOINT_KEYS[type]);
   switch (type) {
@@ -130,7 +134,9 @@ function readSpaced(place: Place, length: Parse<number>): SpacedFields {
 
 function readLayout(root: Place, length: Parse<number>): Layout {
   const place = inner(root, "layout");
-  if (place === undefined) return { type: "even" };
+  if (place === undefined) {
+    return { type: "even" };
+  }
   const type = required(place, "type", choice(LAYOUT_TYPES));
   onlyKnown(place, LAYOUT_KEYS[type]);
   switch (type) {

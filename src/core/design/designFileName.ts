@@ -6,7 +6,9 @@ import { plainNumber } from "../units/length";
 import type { Design } from "./design";
 
 function otherStyle(joint: Joint): ReadonlyArray<string> {
-  if (joint.type !== "mitered") return [];
+  if (joint.type !== "mitered") {
+    return [];
+  }
   const style = keptMiterStyle(miterStyleOf(joint));
   return style === undefined ? [] : [style];
 }

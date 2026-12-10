@@ -10,7 +10,9 @@ import { newDesign } from "../../../src/core/design/design";
 import { inches } from "../../makeDesign";
 import { Harness } from "./harness";
 
-function setUp(start: Design = newDesign(inches(6), "in")) {
+function setUp(start: Design = newDesign(inches(6), "in")): {
+  readonly last: () => Design | undefined;
+} {
   const onDesign = vi.fn<(design: Design) => void>();
   render(<Harness start={start} onDesign={onDesign} />);
   const last = (): Design | undefined => onDesign.mock.lastCall?.[0];
