@@ -1,4 +1,4 @@
-import { attempt } from "../attempt";
+import { attempt } from "dtaw-common/core";
 import { COLLECTION_FORMAT } from "./documentFormat";
 import { DOCUMENT_FORMAT } from "./documentFormat";
 import { isFields } from "./fields";

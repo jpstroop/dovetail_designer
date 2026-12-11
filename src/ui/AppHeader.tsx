@@ -1,7 +1,7 @@
 import type { JSX } from "react";
-import type { DesignStorage } from "dtaw-storage";
-import { DesignStatus } from "dtaw-storage";
-import { Toolbar } from "dtaw-storage";
+import type { DesignStorage } from "dtaw-common";
+import { DesignStatus } from "dtaw-common";
+import { Toolbar } from "dtaw-common";
 import type { Design } from "../core/design/design";
 import { DesignName } from "./designs/DesignName";
 import { Help } from "./help/Help";

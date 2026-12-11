@@ -1,4 +1,4 @@
-import { attempt } from "../../core/attempt";
+import { attempt } from "dtaw-common/core";
 import { UI } from "../uiConfig";
 
 /** The color scheme: dark by default, light on request. */

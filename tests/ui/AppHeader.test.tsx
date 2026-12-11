@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import type { JSX } from "react";
-import { useDesignStorage } from "dtaw-storage";
+import { useDesignStorage } from "dtaw-common";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";

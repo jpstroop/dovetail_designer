@@ -1,6 +1,6 @@
-import type { DesignApp } from "dtaw-storage";
-import { DocumentError as UnreadableDocument } from "dtaw-storage";
-import { attempt } from "../../core/attempt";
+import type { DesignApp } from "dtaw-common";
+import { DocumentError as UnreadableDocument } from "dtaw-common";
+import { attempt } from "dtaw-common/core";
 import { problemText } from "../../core/fieldProblem";
 import type { Design } from "../../core/design/design";
 import { parseCollection } from "../../core/document/collection";

@@ -1,4 +1,4 @@
-import { DocumentError as UnreadableDocument } from "dtaw-storage";
+import { DocumentError as UnreadableDocument } from "dtaw-common";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";

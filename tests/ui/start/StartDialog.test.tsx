@@ -8,7 +8,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { JSX } from "react";
 import { useState } from "react";
-import { useDesignStorage } from "dtaw-storage";
+import { useDesignStorage } from "dtaw-common";
 import type { StatusMessage } from "../../../src/ui/state/designer";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";

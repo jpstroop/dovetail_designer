@@ -36,10 +36,10 @@
     "prepare": "npm run build:lib"
   },
   "dependencies": {
-    "dtaw-storage": "github:jpstroop/dtaw-storage#v0.4.0",
     "three": "^0.187.0"
   },
   "peerDependencies": {
+    "dtaw-common": "github:jpstroop/dtaw-common#v0.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -55,6 +55,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^4.1.12",
     "ajv": "^8.20.0",
+    "dtaw-common": "github:jpstroop/dtaw-common#v0.5.0",
     "eslint": "^10.16.0",
     "eslint-plugin-jsdoc": "^65.7.5",
     "eslint-plugin-react-hooks": "^7.1.1",

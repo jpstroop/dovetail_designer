@@ -1,4 +1,4 @@
-import { attempt } from "../attempt";
+import { attempt } from "dtaw-common/core";
 import { CONFIG } from "../config";
 import { DesignError } from "./designError";
 import type { Evaluation } from "../evaluate";

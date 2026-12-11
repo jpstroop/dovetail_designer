@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SchemaObject } from "ajv/dist/2020";
 import { Ajv2020 } from "ajv/dist/2020";
-import { attempt } from "../../src/core/attempt";
+import { attempt } from "dtaw-common/core";
 import { DocumentError } from "../../src/core/document/documentError";
 import { parseDocument } from "../../src/core/document/readDocument";
 

@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { useId } from "react";
 import { useState } from "react";
-import { attempt } from "../../core/attempt";
+import { attempt } from "dtaw-common/core";
 import { ParseError } from "../../core/parseError";
 import { capitalize } from "../capitalize";
 import type { Scale } from "./scales";

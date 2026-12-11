@@ -1,9 +1,9 @@
 import type { JSX } from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
-import type { DesignStorage } from "dtaw-storage";
-import { FilePicker } from "dtaw-storage";
-import { unreadable } from "dtaw-storage";
+import type { DesignStorage } from "dtaw-common";
+import { FilePicker } from "dtaw-common";
+import { unreadable } from "dtaw-common";
 import type { Design } from "../../core/design/design";
 import { documentKind } from "../../core/document/documentKind";
 import type { DialogHint } from "../dialog/Dialog";
