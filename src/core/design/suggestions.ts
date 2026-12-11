@@ -3,6 +3,7 @@ import { CONFIG } from "../config";
 import { DesignError } from "../designError";
 import { fitJoint } from "../joint/fitJoint";
 import { jointLayoutDefaults } from "../joint/fitJoint";
+import type { Edge } from "../joint/joint";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
 import { edgeMitered } from "../joint/joint";
@@ -19,6 +20,7 @@ import { pinWidthOf } from "../layout/layoutDefaults";
 import { spacedTailCount } from "../layout/layoutDefaults";
 import { customTailWeights } from "../layout/layoutPlan";
 import { checkDesign } from "./checkDesign";
+import type { BoardRole } from "./design";
 import type { Design } from "./design";
 import type { SettledDesign } from "./design";
 import { settle } from "./design";
@@ -34,21 +36,20 @@ export interface Suggestions {
   readonly proud: number;
   /** The chamfer that fits the proud ends; undefined when the design doesn't fit. */
   readonly chamfer: number | undefined;
-  /** 3⁄4″, or the pin board's thickness when the joint has a miter and that is set. */
-  readonly tailThickness: number;
-  readonly tailSpecies: string;
-  /** 3⁄4″, or the tail board's thickness when the joint has a miter and that is set. */
-  readonly pinThickness: number;
-  readonly pinSpecies: string;
+  /** Each board's thickness: 3⁄4″, or the other board's when the joint has a miter and that is set. */
+  readonly thickness: Readonly<Record<BoardRole, number>>;
+  /** Each board's species. */
+  readonly species: Readonly<Record<BoardRole, string>>;
   /**
    * The lap for the design's joint: a third of the pin board's thickness for each of a secret
    * mitered joint's laps, a quarter for a half-blind lap.
    */
   readonly lap: number;
-  /** A quarter of the width the bottom miter leaves, at most the pin board's thickness. */
-  readonly miterTop: number;
-  /** A quarter of the width the top miter leaves, at most the pin board's thickness. */
-  readonly miterBottom: number;
+  /**
+   * Each edge's miter: a quarter of the width the other edge's miter leaves, at most the pin
+   * board's thickness.
+   */
+  readonly miter: Readonly<Record<Edge, number>>;
   /**
    * The distance from each edge to the first pin of a secret mitered joint, at the baseline: half
    * the width of a tail of its even layout, the tails and full pins sharing the whole width.
@@ -114,13 +115,16 @@ export function suggestions(design: Design): Suggestions {
     slope: CONFIG.slope,
     proud: CONFIG.proud,
     chamfer: settled.proud > 0 ? fittedChamfer(design) : 0,
-    tailThickness: suggestedThickness(design, design.pinBoard),
-    tailSpecies: CONFIG.tailSpecies,
-    pinThickness: suggestedThickness(design, design.tailBoard),
-    pinSpecies: CONFIG.pinSpecies,
+    thickness: {
+      tail: suggestedThickness(design, design.pinBoard),
+      pin: suggestedThickness(design, design.tailBoard),
+    },
+    species: { tail: CONFIG.tailSpecies, pin: CONFIG.pinSpecies },
     lap: suggestedLap(settled, joint.type),
-    miterTop: suggestedMiter(settled, edgeMitered(joint) ? (joint.bottom ?? 0) : 0),
-    miterBottom: suggestedMiter(settled, edgeMitered(joint) ? (joint.top ?? 0) : 0),
+    miter: {
+      top: suggestedMiter(settled, edgeMitered(joint) ? (joint.bottom ?? 0) : 0),
+      bottom: suggestedMiter(settled, edgeMitered(joint) ? (joint.top ?? 0) : 0),
+    },
     edge: halfTailEdge(settled, spaced),
     tails: defaults.tails,
     pinWidth: defaults.pinWidth,

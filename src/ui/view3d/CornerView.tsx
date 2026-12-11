@@ -2,14 +2,14 @@ import type { JSX } from "react";
 import { useEffect } from "react";
 import { useState } from "react";
 import type { Corner } from "../../core/geometry/corner";
-import type { BoardName } from "./cornerScene";
+import type { BoardRole } from "../../core/design/design";
 import type { CornerScene } from "./cornerScene";
 import type { SceneFactory } from "./cornerScene";
 import { createCornerScene } from "./cornerScene";
 
-const BOARDS: ReadonlyArray<BoardName> = ["pin", "tail"];
+const BOARDS: ReadonlyArray<BoardRole> = ["pin", "tail"];
 
-const SHOWN: Readonly<Record<BoardName, boolean>> = { pin: false, tail: false };
+const SHOWN: Readonly<Record<BoardRole, boolean>> = { pin: false, tail: false };
 
 /**
  * The corner in 3D, in the woods' colors with its edges drawn. Drag to orbit, right-drag to pan

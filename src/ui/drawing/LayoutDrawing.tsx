@@ -22,8 +22,6 @@ import { wheelFactor } from "./zoom";
 import { zoomBox } from "./zoom";
 import { zoomed } from "./zoom";
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
 function captionOf(figure: LayoutFigure): string {
   const keys = listed(
     figure.keys.map((key, index) => (index === 0 ? key : uncapitalize(key))),
@@ -121,7 +119,7 @@ export function LayoutDrawing({
             className="heading-button"
             title="Scroll to the layout"
             onClick={() => {
-              const still = window.matchMedia(REDUCED_MOTION).matches;
+              const still = window.matchMedia(UI.reducedMotion).matches;
               section.current?.scrollIntoView({
                 behavior: still ? "auto" : "smooth",
                 block: "start",

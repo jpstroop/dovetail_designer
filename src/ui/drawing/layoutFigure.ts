@@ -12,6 +12,7 @@ import { rectangle } from "../../core/geometry/point";
 import { along } from "../../core/geometry/vector";
 import { hatchLines } from "./hatching";
 import { stippleDots } from "./hatching";
+import { shortNumber } from "./shortNumber";
 
 /** A rectangle of the figure, in millimeters, y down. */
 export interface Box {
@@ -90,12 +91,8 @@ const {
 } = UI.figure;
 const DOT_RADIUS = UI.hatching.dotRadius;
 
-function n(value: number): number {
-  return Math.round(value * 10000) / 10000;
-}
-
 function svgPoint([u, v]: Point2): Point2 {
-  return [n(u), n(-v)];
+  return [shortNumber(u), shortNumber(-v)];
 }
 
 function pathOf(points: ReadonlyArray<Point2>, closed: boolean): string {
@@ -147,7 +144,7 @@ function dimensionMarks(dimension: Dimension, fontSize: number): Marks {
             y,
             text: dimension.label,
             anchor: "middle",
-            angle: n((Math.atan2(-t[1], t[0]) * 180) / Math.PI),
+            angle: shortNumber((Math.atan2(-t[1], t[0]) * 180) / Math.PI),
           },
         ];
   return {
@@ -201,7 +198,12 @@ function extent(points: ReadonlyArray<Point2>, pad: number): readonly [Point2, P
 
 function bounds(points: ReadonlyArray<Point2>): Box {
   const [[x, y], [right, bottom]] = extent(points, MARGIN);
-  return { x: n(x), y: n(y), width: n(right - x), height: n(bottom - y) };
+  return {
+    x: shortNumber(x),
+    y: shortNumber(y),
+    width: shortNumber(right - x),
+    height: shortNumber(bottom - y),
+  };
 }
 
 function marksOf(plan: DimensionPlan, marking: Marking): Marks {
@@ -236,7 +238,7 @@ function hatchingOf(faces: ReadonlyArray<ReadonlyArray<Point2>>): string {
 
 function dotPath([x, y]: Point2): string {
   const r = DOT_RADIUS;
-  return `M ${n(x - r)},${y} a ${r},${r} 0 1,0 ${2 * r},0 a ${r},${r} 0 1,0 ${-2 * r},0`;
+  return `M ${shortNumber(x - r)},${y} a ${r},${r} 0 1,0 ${2 * r},0 a ${r},${r} 0 1,0 ${-2 * r},0`;
 }
 
 function stippleOf(
@@ -288,8 +290,8 @@ export function layoutFigure(
   ];
   return {
     box: bounds(points),
-    fontSize: n(fontSize),
-    lineWidth: n(fontSize * LINE_RATIO),
+    fontSize: shortNumber(fontSize),
+    lineWidth: shortNumber(fontSize * LINE_RATIO),
     tails,
     pins,
     hatched: view.hatched.map((face) => pathOf(face, true)),

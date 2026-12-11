@@ -140,8 +140,8 @@ export function MiteredEdges({
           onChange={(choice) => {
             onChange({
               ...joint,
-              top: choice === "bottom" ? undefined : (joint.top ?? suggestions.miterTop),
-              bottom: choice === "top" ? undefined : (joint.bottom ?? suggestions.miterBottom),
+              top: choice === "bottom" ? undefined : (joint.top ?? suggestions.miter.top),
+              bottom: choice === "top" ? undefined : (joint.bottom ?? suggestions.miter.bottom),
             });
           }}
         />
@@ -152,7 +152,7 @@ export function MiteredEdges({
           edge={edge}
           joint={joint}
           design={design}
-          suggestion={edge === "top" ? suggestions.miterTop : suggestions.miterBottom}
+          suggestion={suggestions.miter[edge]}
           evaluation={evaluation}
           check={!corners}
           onChange={onChange}
@@ -177,7 +177,7 @@ export function HalfBlindEnds({
   return (
     <>
       {EDGES.map((edge) => {
-        const suggestion = edge === "top" ? suggestions.miterTop : suggestions.miterBottom;
+        const suggestion = suggestions.miter[edge];
         return (
           <div key={edge} className="miter">
             <Segmented

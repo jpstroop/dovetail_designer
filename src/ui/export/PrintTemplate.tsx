@@ -5,6 +5,7 @@ import type { Units } from "../../core/units/length";
 import { FigureShapes } from "../drawing/FigureShapes";
 import { viewBoxOf } from "../drawing/FigureShapes";
 import type { LayoutFigure } from "../drawing/layoutFigure";
+import { shortNumber } from "../drawing/shortNumber";
 import { UI } from "../uiConfig";
 import { Calibration } from "./Calibration";
 import { calibrationLength } from "./Calibration";
@@ -14,7 +15,7 @@ import { printTiles } from "./printTiles";
 const CROSS = UI.print.crossArm;
 
 function inches(millimeters: number): string {
-  return `${Math.round((millimeters / CONFIG.inch) * 10000) / 10000}in`;
+  return `${shortNumber(millimeters / CONFIG.inch)}in`;
 }
 
 const SIZES: CSSProperties & Readonly<Record<`--${string}`, string>> = {

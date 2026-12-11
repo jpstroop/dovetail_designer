@@ -22,13 +22,10 @@ describe("suggestions", () => {
         slope: 7,
         proud: 0,
         chamfer: 0,
-        tailThickness: inches(0.75),
-        tailSpecies: "ash",
-        pinThickness: inches(0.75),
-        pinSpecies: "walnut",
+        thickness: { tail: inches(0.75), pin: inches(0.75) },
+        species: { tail: "ash", pin: "walnut" },
         lap: inches(0.1875),
-        miterTop: inches(0.75),
-        miterBottom: inches(0.75),
+        miter: { top: inches(0.75), bottom: inches(0.75) },
         edge: inches(0.35),
         tails: 4,
         pinWidth: inches(0.375),
@@ -48,21 +45,21 @@ describe("suggestions", () => {
   it("suggests a miter from the width the other one leaves", () => {
     const joint: Joint = { type: "mitered", bottom: inches(4), top: inches(1) };
     const result = suggestions(makeDesign({ joint }));
-    expect(result.miterTop).toBeCloseTo(inches(0.5), 9);
-    expect(result.miterBottom).toBeCloseTo(inches(0.75), 9);
+    expect(result.miter.top).toBeCloseTo(inches(0.5), 9);
+    expect(result.miter.bottom).toBeCloseTo(inches(0.75), 9);
     const topOnly = suggestions(makeDesign({ joint: { type: "mitered", top: inches(5) } }));
-    expect(topOnly.miterTop).toBeCloseTo(inches(0.75), 9);
-    expect(topOnly.miterBottom).toBeCloseTo(inches(0.25), 9);
+    expect(topOnly.miter.top).toBeCloseTo(inches(0.75), 9);
+    expect(topOnly.miter.bottom).toBeCloseTo(inches(0.25), 9);
     const bottomOnly = suggestions(makeDesign({ joint: { type: "mitered", bottom: inches(5) } }));
-    expect(bottomOnly.miterBottom).toBeCloseTo(inches(0.75), 9);
-    expect(bottomOnly.miterTop).toBeCloseTo(inches(0.25), 9);
+    expect(bottomOnly.miter.bottom).toBeCloseTo(inches(0.75), 9);
+    expect(bottomOnly.miter.top).toBeCloseTo(inches(0.25), 9);
     const halfBlind = suggestions(
       makeDesign({ joint: { type: "mitered_half_blind", top: inches(5) } }),
     );
-    expect(halfBlind.miterBottom).toBeCloseTo(inches(0.25), 9);
+    expect(halfBlind.miter.bottom).toBeCloseTo(inches(0.25), 9);
     const butt = suggestions(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    expect(butt.miterTop).toBeCloseTo(inches(0.75), 9);
-    expect(butt.miterBottom).toBeCloseTo(inches(0.75), 9);
+    expect(butt.miter.top).toBeCloseTo(inches(0.75), 9);
+    expect(butt.miter.bottom).toBeCloseTo(inches(0.75), 9);
   });
 
   it("makes a board's thickness follow the other's when the joint has a miter", () => {
@@ -70,12 +67,12 @@ describe("suggestions", () => {
       ...makeDesign({ joint: { type: "mitered_half_blind" }, tailThickness: 0.5 }),
       pinBoard: {},
     };
-    expect(suggestions(tailSet).pinThickness).toBe(inches(0.5));
-    expect(suggestions(tailSet).tailThickness).toBe(inches(0.75));
+    expect(suggestions(tailSet).thickness.pin).toBe(inches(0.5));
+    expect(suggestions(tailSet).thickness.tail).toBe(inches(0.75));
     const pinSet: Design = { ...tailSet, tailBoard: {}, pinBoard: { thickness: inches(0.625) } };
-    expect(suggestions(pinSet).tailThickness).toBe(inches(0.625));
+    expect(suggestions(pinSet).thickness.tail).toBe(inches(0.625));
     const through: Design = { ...tailSet, joint: { type: "through" } };
-    expect(suggestions(through).pinThickness).toBe(inches(0.75));
+    expect(suggestions(through).thickness.pin).toBe(inches(0.75));
   });
 
   it("suggests nothing proud when the tails end in a miter", () => {
