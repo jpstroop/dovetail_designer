@@ -19,8 +19,10 @@ import { formatLength } from "../units/length";
 import { formatSlope } from "../units/slope";
 import type { Board } from "./design";
 import type { Design } from "./design";
-import type { SettledDesign } from "./design";
 import { settle } from "./design";
+import { edgeProblem } from "./jointRules";
+import { jointLengths } from "./jointRules";
+import { lapProblem } from "./jointRules";
 
 interface Bounds {
   readonly units: Units;
@@ -78,35 +80,6 @@ function checkBoard(board: Board, field: string, bounds: Bounds): void {
   const problem = attempt(() => speciesColor(species), DesignError);
   if (problem instanceof DesignError) {
     throw new DesignError(problem.message, `${field}.species`);
-  }
-}
-
-type Lengths = ReadonlyArray<readonly [number | undefined, string]>;
-
-function jointLengths(joint: Joint): Lengths {
-  switch (joint.type) {
-    case "through":
-      return [];
-    case "half_blind":
-      return [[joint.lap, "joint.lap"]];
-    case "mitered":
-      if (joint.top === undefined && joint.bottom === undefined) {
-        throw new DesignError("a mitered joint needs a top miter, a bottom miter or both", "joint");
-      }
-      return [
-        [joint.top, "joint.top"],
-        [joint.bottom, "joint.bottom"],
-      ];
-    case "mitered_half_blind":
-      return [
-        [joint.top, "joint.top"],
-        [joint.bottom, "joint.bottom"],
-      ];
-    case "secret_mitered":
-      return [
-        [joint.lap, "joint.lap"],
-        [joint.edge, "joint.edge"],
-      ];
   }
 }
 
@@ -204,46 +177,6 @@ function checkWithin(design: Design, bounds: Bounds): void {
 function raise(problem: DesignError | undefined): void {
   if (problem !== undefined) {
     throw problem;
-  }
-}
-
-function lapProblem({ joint, units, tailBoard, pinBoard }: SettledDesign): DesignError | undefined {
-  switch (joint.type) {
-    case "through":
-    case "mitered":
-    case "mitered_half_blind":
-      return undefined;
-    case "half_blind":
-      return joint.lap >= pinBoard.thickness
-        ? new DesignError(
-            `lap (${formatLength(joint.lap, units)}) must be thinner than the pin board ` +
-              `(${formatLength(pinBoard.thickness, units)})`,
-          )
-        : undefined;
-    case "secret_mitered": {
-      const thinner = Math.min(tailBoard.thickness, pinBoard.thickness);
-      return joint.lap >= thinner
-        ? new DesignError(
-            `lap (${formatLength(joint.lap, units)}) must be thinner than the boards ` +
-              `(${formatLength(thinner, units)})`,
-            "joint.lap",
-          )
-        : undefined;
-    }
-  }
-}
-
-function edgeProblem({ joint, width }: SettledDesign): DesignError | undefined {
-  switch (joint.type) {
-    case "through":
-    case "half_blind":
-    case "mitered":
-    case "mitered_half_blind":
-      return undefined;
-    case "secret_mitered":
-      return 2 * (joint.edge ?? 0) >= width
-        ? new DesignError("miters leave no width for the dovetails", "joint.edge")
-        : undefined;
   }
 }
 
