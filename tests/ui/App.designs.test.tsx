@@ -106,6 +106,36 @@ describe("App with saved designs", () => {
     expect(header().getByRole("alert").textContent).toMatch(/^Could not open “Broken”: /);
   });
 
+  it.each([
+    ["Open file…", "box.json", "{ nope", /^Could not open .*box\.json.*: not valid JSON/],
+    [
+      "Open file…",
+      "box.json",
+      '{"format": "dovetail-design", "version": 1, "width": true}',
+      /^Could not open .*box\.json.*: width: /,
+    ],
+    [
+      "Restore…",
+      "backup.json",
+      "[]",
+      /^Could not restore .*backup\.json.*: .*must be a JSON object/,
+    ],
+  ])("says why a file given to %s can't be read: %s %s", async (picker, name, text, problem) => {
+    await renderApp();
+    fireEvent.click(within(startDialog()).getByRole("button", { name: "Close" }));
+    click("Open");
+    const dialog = within(await screen.findByRole("dialog", { name: "Open design" }));
+    fireEvent.change(dialog.getByLabelText(picker), {
+      target: { files: [new File([text], name)] },
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toContainEqual(
+        expect.stringMatching(problem),
+      );
+    });
+    expect(width()).toBe("6″");
+  });
+
   it("starts a new design in the wizard from the header, under the name given", async () => {
     await keep(START);
     await renderApp();
