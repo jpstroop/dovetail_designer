@@ -27,7 +27,7 @@ import type { NewDesignHandle } from "./wizard/NewDesign";
  * with none, offers a new design or a file, and shows the sample, untitled. A design whose views
  * fail to render says so instead of blanking the page, leaving the header to open another.
  */
-export function App(): JSX.Element {
+export function DovetailDesigner(): JSX.Element {
   const [state, dispatch] = useReducer(designerReducer, localStorageArea, (area) =>
     designerStart(loadTheme(area)),
   );

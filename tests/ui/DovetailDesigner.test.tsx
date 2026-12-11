@@ -22,7 +22,7 @@ import { width } from "../support/app";
 
 afterEach(cleanUpApp);
 
-describe("App", () => {
+describe("DovetailDesigner", () => {
   it("shows every view of the starting design inside the scoped root", async () => {
     const { container } = await renderApp();
     screen.getByRole("heading", { name: "Dovetail Designer" });

@@ -1,3 +1,3 @@
 import "./ui/styles.css";
 
-export { App as DovetailDesigner } from "./ui/App";
+export { DovetailDesigner } from "./ui/DovetailDesigner";
