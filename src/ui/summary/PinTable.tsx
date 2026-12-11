@@ -10,7 +10,7 @@ function rowName(row: SummaryRow): string {
       return `Pin ${row.number}`;
     case "tail":
       return `Tail ${row.number}`;
-    case "miter":
+    case "plainMiter":
       return row.edge === "bottom" ? "Bottom miter" : "Top miter";
   }
 }
@@ -20,8 +20,8 @@ function rowKey(row: SummaryRow): string {
     case "pin":
     case "tail":
       return `${row.kind}-${row.number}`;
-    case "miter":
-      return `miter-${row.edge}`;
+    case "plainMiter":
+      return `plainMiter-${row.edge}`;
   }
 }
 

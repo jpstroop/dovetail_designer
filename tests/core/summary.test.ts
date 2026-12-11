@@ -23,8 +23,8 @@ function named(row: SummaryRow): string {
     case "pin":
     case "tail":
       return `${row.kind} ${row.number}`;
-    case "miter":
-      return `miter ${row.edge}`;
+    case "plainMiter":
+      return `plain miter ${row.edge}`;
   }
 }
 
@@ -93,7 +93,7 @@ describe("summarize", () => {
         "1:7 slope (8.1°), 6″ wide",
     );
     expect(rows.map(named)).toEqual([
-      "miter bottom",
+      "plain miter bottom",
       "pin 1",
       "tail 1",
       "pin 2",
@@ -101,7 +101,7 @@ describe("summarize", () => {
       "pin 3",
       "tail 3",
       "pin 4",
-      "miter top",
+      "plain miter top",
     ]);
     expect(rows[0]?.from).toBe(0);
     expect(rows[0]?.baseline).toBeCloseTo(inches(0.5625), 9);
