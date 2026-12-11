@@ -156,30 +156,34 @@ function checkSpaced(layout: SpacedLayout, bounds: Bounds): void {
   positiveLength(layout.endPinWidth, "layout.end_pin_width", bounds);
 }
 
-function checkLayout(layout: Layout, ends: HalfTails, bounds: Bounds): void {
+function layoutCheck(layout: Layout, ends: HalfTails, bounds: Bounds): () => void {
   switch (layout.type) {
     case "custom":
-      checkCustom(layout, ends, bounds);
-      return;
+      return () => {
+        checkCustom(layout, ends, bounds);
+      };
     case "even":
-      checkSpaced(layout, bounds);
-      positiveLength(layout.pinWidth, "layout.pin_width", bounds);
-      return;
+      return () => {
+        checkSpaced(layout, bounds);
+        positiveLength(layout.pinWidth, "layout.pin_width", bounds);
+      };
     case "graduated":
-      checkSpaced(layout, bounds);
-      positiveLength(layout.pinWidth, "layout.pin_width", bounds);
-      positive(layout.ratio, "layout.ratio");
-      return;
-    case "random": {
-      checkSpaced(layout, bounds);
-      whole(layout.seed, 0, Number.POSITIVE_INFINITY, "layout.seed");
-      positiveLength(layout.pinWidthMin, "layout.pin_width_min", bounds);
-      positiveLength(layout.pinWidthMax, "layout.pin_width_max", bounds);
-      const variation = layout.variation;
-      if (variation !== undefined && !(variation >= 0 && variation < 1)) {
-        throw new DesignError("must be at least 0 and less than 1", "layout.variation");
-      }
-    }
+      return () => {
+        checkSpaced(layout, bounds);
+        positiveLength(layout.pinWidth, "layout.pin_width", bounds);
+        positive(layout.ratio, "layout.ratio");
+      };
+    case "random":
+      return () => {
+        checkSpaced(layout, bounds);
+        whole(layout.seed, 0, Number.POSITIVE_INFINITY, "layout.seed");
+        positiveLength(layout.pinWidthMin, "layout.pin_width_min", bounds);
+        positiveLength(layout.pinWidthMax, "layout.pin_width_max", bounds);
+        const variation = layout.variation;
+        if (variation !== undefined && !(variation >= 0 && variation < 1)) {
+          throw new DesignError("must be at least 0 and less than 1", "layout.variation");
+        }
+      };
   }
 }
 
@@ -194,7 +198,7 @@ function checkWithin(design: Design, bounds: Bounds): void {
   if (evenOnly(design.joint) && design.layout.type !== "even") {
     throw new DesignError(`${jointName(design.joint)} uses the even layout`, "layout.type");
   }
-  checkLayout(design.layout, halfTails(design.joint), bounds);
+  layoutCheck(design.layout, halfTails(design.joint), bounds)();
 }
 
 function raise(problem: DesignError | undefined): void {

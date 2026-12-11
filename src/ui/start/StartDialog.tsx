@@ -10,7 +10,7 @@ import type { StatusMessage } from "../state/designer";
 
 const WRONG_FILE = "That file isn’t a dovetail design or backup.";
 
-async function openFile(
+function openFile(
   storage: DesignStorage<Design>,
   onMessage: (message: StatusMessage) => void,
   text: string,
@@ -19,16 +19,15 @@ async function openFile(
   switch (documentKind(text)) {
     case "design":
       return storage.openFile(text, fileName);
-    case "collection": {
-      const message = await storage.restore(text, fileName);
-      if (message !== undefined) {
-        onMessage({ text: message, error: false });
-      }
-      return;
-    }
+    case "collection":
+      return storage.restore(text, fileName).then((message) => {
+        if (message !== undefined) {
+          onMessage({ text: message, error: false });
+        }
+      });
     case undefined:
       onMessage({ text: WRONG_FILE, error: true });
-      return;
+      return Promise.resolve();
   }
 }
 
