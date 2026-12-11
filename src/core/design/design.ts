@@ -85,7 +85,10 @@ function settleBoard(design: Design, board: Board, other: Board, species: string
   };
 }
 
-/** Fills in a design's defaults. */
+/**
+ * A design with every default filled in: the slope, the proud, and each board's thickness and
+ * species.
+ */
 export function settle(design: Design): SettledDesign {
   return {
     units: design.units,

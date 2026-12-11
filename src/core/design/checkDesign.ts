@@ -109,7 +109,10 @@ function weightsWanted(pins: number, ends: HalfTails): string {
     return "needs exactly one fewer entry than pin_widths";
   }
   const extra = halves === 1 ? "one for the half tail" : "two for the half tails";
-  return `needs ${pins - 1 + halves} entries, one for each tail: one fewer than pin_widths, plus ${extra}`;
+  return (
+    `needs ${pins - 1 + halves} entries, one for each tail: ` +
+    `one fewer than pin_widths, plus ${extra}`
+  );
 }
 
 function checkCustom(layout: CustomLayout, ends: HalfTails, bounds: Bounds): void {

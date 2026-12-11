@@ -117,7 +117,7 @@ export function readList<T>(
   return value.map((entry: unknown, index) => convert(entry, parse, `${path}.${index}`));
 }
 
-/** Reads one of the given choices. */
+/** A parser for one of `choices`, rejecting anything else with the choices listed. */
 export function choice<T extends string>(choices: ReadonlyArray<T>): Parse<T> {
   const names = choices.map(shown);
   const listed = `${names.slice(0, -1).join(", ")} or ${names.slice(-1).join("")}`;
@@ -130,7 +130,7 @@ export function choice<T extends string>(choices: ReadonlyArray<T>): Parse<T> {
   };
 }
 
-/** Reads a number. */
+/** A number field's value, rejecting anything that isn't a number. */
 export function number(value: unknown): number {
   if (typeof value !== "number") {
     throw new DesignError(`expected a number, got ${shown(value)}`);

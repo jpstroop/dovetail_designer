@@ -73,19 +73,20 @@ function tooNarrow(
 function halfTailTooNarrow(index: number, width: number, units: Units): DesignError {
   return new DesignError(
     `tail ${index + 1}, a half tail, is ${formatLength(width, units)} at the baseline; make it ` +
-      `at least ${formatLength(CONFIG.halfTailMinWidth, units)} to leave room to saw and chop its socket`,
+      `at least ${formatLength(CONFIG.halfTailMinWidth, units)} ` +
+      "to leave room to saw and chop its socket",
   );
 }
 
 /**
  * Fits a plan to the span from `start` to `end`. Tails share whatever width the pins leave, in
  * proportion to their weights; a half tail runs square to the end of the span. Plain miters take
- * the half tails' places, at their set width or else spaced like them. `inset` is how far each sloped side moves across the joint's depth;
- * `cutInset` is how far it moves from the baseline to the end of the tail board, proud included.
- * Throws a {@link DesignError} when the pins leave no room for tails, a pin leaves less than the
- * plan's smallest gap between the tails at the end of the tail board, where it is sawn and chopped
- * (with no gap, a pin may come to a point but not cross), or a half tail is less than 1⁄16″ at the
- * baseline.
+ * the half tails' places, at their set width or else spaced like them. `inset` is how far each
+ * sloped side moves across the joint's depth; `cutInset` is how far it moves from the baseline to
+ * the end of the tail board, proud included. Throws a {@link DesignError} when the pins leave no
+ * room for tails, a pin leaves less than the plan's smallest gap between the tails at the end of
+ * the tail board, where it is sawn and chopped (with no gap, a pin may come to a point but not
+ * cross), or a half tail is less than 1⁄16″ at the baseline.
  */
 export function resolvePins(
   plan: LayoutPlan,

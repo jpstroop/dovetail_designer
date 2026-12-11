@@ -32,8 +32,8 @@ export interface PinRange {
 /**
  * The defaults for a joint whose pins and tails are laid out across `span` (the width less any
  * miters) on a pin board `pinThickness` thick, ending in half tails at the edges `halfTails`
- * names, and with `miterEdges` taking the half tails' places as plain miters. `cutInset` is how far each sloped side moves from the
- * baseline to the end of the tail board, proud included.
+ * names, and with `miterEdges` taking the half tails' places as plain miters. `cutInset` is how
+ * far each sloped side moves from the baseline to the end of the tail board, proud included.
  */
 export function layoutDefaults(
   span: number,

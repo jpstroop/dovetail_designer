@@ -21,7 +21,10 @@ import { viewPlacement } from "./jointViews";
 export interface Dimension {
   readonly start: Point2;
   readonly end: Point2;
-  /** Distance from the measured points to the dimension line; positive is to the right looking from start to end. */
+  /**
+   * Distance from the measured points to the dimension line; positive is to the right looking
+   * from start to end.
+   */
   readonly offset: number;
   /** Text on the dimension line; empty when the label sits beside it as a note. */
   readonly label: string;
@@ -37,29 +40,19 @@ export interface Note {
   readonly anchor: Anchor;
 }
 
-/**
- * Every dimension and note of a joint's layout drawing. Chains run along the baseline and along
- * the end (the pins' narrow faces and the tails' wide ends), giving every pin, tail and miter
- * width, with edges closer than the smallest size shown (1⁄64″ or 0.1 mm) taken as one, so a pin
- * that comes to a point or nearly does has no width at its end; a label too long for its segment
- * moves out to a second column, beside an unlabeled dimension. The overall width runs beyond the
- * end chain; the tail length, any lap and any proud run along the top, and notes give the slope,
- * any laps on both boards and any chamfer. When the drawing shows the pin board's end beside the
- * face, the end chain and the overall width go beside the pin board's end, where the pins are
- * marked. The end views repeat no size the face gives, so they have no dimensions. Drawn instead
- * of the dimensions, running distances give every inner edge's distance from the top edge, at the
- * baseline on the left and at the end on the right, each with an extension line from its corner,
- * spread apart with bent lines when crowded. Each column starts at 0 on the top edge, and a run of arrows leads
- * down it from one distance to the next.
- */
+/** Every dimension, note and running distance of a joint's layout drawing. */
 export interface DimensionPlan {
   /** Text height, in millimeters. */
   readonly fontSize: number;
+  /** The dimensions, drawn when the drawing is marked with them. */
   readonly dimensions: ReadonlyArray<Dimension>;
+  /** Notes giving what the dimensions don't, such as the slope, laps and chamfer. */
   readonly notes: ReadonlyArray<Note>;
   /** Where the lines of the key to the drawing's fills go, shown with any marking. */
   readonly key: KeyPlace;
+  /** The running distances, drawn instead of the dimensions. */
   readonly ordinates: ReadonlyArray<Ordinate>;
+  /** The runs of arrows leading down each column of running distances. */
   readonly runs: ReadonlyArray<Run>;
 }
 
@@ -153,7 +146,22 @@ function depth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): 
   return 2 * spacing + fontSize * SIZES.outsideGap + widest;
 }
 
-/** Plans the dimensions and notes of a fitted joint's layout drawing. */
+/**
+ * Plans the dimensions and notes of a fitted joint's layout drawing. Chains run along the baseline
+ * and along the end (the pins' narrow faces and the tails' wide ends), giving every pin, tail and
+ * miter width, with edges closer than the smallest size shown (1⁄64″ or 0.1 mm) taken as one, so
+ * a pin that comes to a point or nearly does has no width at its end; a label too long for its
+ * segment moves out to a second column, beside an unlabeled dimension. The overall width runs
+ * beyond the end chain; the tail length, any lap and any proud run along the top, and notes give
+ * the slope, any laps on both boards and any chamfer. When the drawing shows the pin board's end
+ * beside the face, the end chain and the overall width go beside the pin board's end, where the
+ * pins are marked. The end views repeat no size the face gives, so they have no dimensions.
+ *
+ * Drawn instead of the dimensions, running distances give every inner edge's distance from the
+ * top edge, at the baseline on the left and at the end on the right, each with an extension line
+ * from its corner, spread apart with bent lines when crowded. Each column starts at 0 on the top
+ * edge, and a run of arrows leads down it from one distance to the next.
+ */
 export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): DimensionPlan {
   const { units, width, slope } = design;
   const { frame, layout, chamfer } = fitted;

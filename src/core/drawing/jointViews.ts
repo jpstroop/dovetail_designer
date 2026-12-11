@@ -42,26 +42,28 @@ export function jointViewNames(joint: Joint): ReadonlyArray<ViewName> {
   }
 }
 
-/**
- * Where the views beside the main one sit, in the drawing's millimeters: any pin board's end to
- * the right of the main view, its outside face at u = `shift` (0 without it); to the right of
- * that, clear of its dimensions, a column with the top end at the top and the bottom end at the
- * bottom, each with the pin board's outside face at u = `edge` and each board running `stub` past
- * the corner; and any rebated ends, the pin board's outside face at u = `rebated[0]` and the tail
- * board's outside face at v = `rebated[1]`, with the tail board drawn `apart` from the pin board
- * along both axes: in the middle of the column when there is room, or right of it.
- */
+/** Where the views beside the main one sit, in the drawing's millimeters. */
 export interface ViewPlacement {
+  /** Where the pin board's end view has its outside face, along u; 0 without that view. */
   readonly shift: number;
+  /** Where the end views have the pin board's outside face, along u. */
   readonly edge: number;
+  /** Where the rebated ends put the pin board's outside face (u) and the tail board's (v). */
   readonly rebated: Point2;
+  /** How far the rebated ends draw the tail board from the pin board, along both axes. */
   readonly apart: number;
+  /** How far each board runs past the corner in the end views. */
   readonly stub: number;
   /** The spacing of the dimension columns, which sets the room left for titles. */
   readonly spacing: number;
 }
 
-/** Where a design's extra views sit, or undefined when its drawing has only the main view. */
+/**
+ * Where a design's extra views sit, or undefined when its drawing has only the main view: any pin
+ * board's end to the right of the main view; to the right of that, clear of its dimensions, a
+ * column with the top end at the top and the bottom end at the bottom; and any rebated ends, in
+ * the middle of the column when there is room, or right of it.
+ */
 export function viewPlacement(design: SettledDesign): ViewPlacement | undefined {
   const names = jointViewNames(design.joint);
   if (names.length === 1) {

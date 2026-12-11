@@ -96,10 +96,14 @@ function jointLine(design: SettledDesign, fitted: FittedJoint): string {
 
 /** A board described in one line, as in "Tail board: 3⁄4″ thick, ash". */
 export function boardLine(name: string, board: SettledBoard, units: Units): string {
-  return `${name}: ${formatLength(board.thickness, units)} thick, ${speciesName(board.species).toLowerCase()}`;
+  const species = speciesName(board.species).toLowerCase();
+  return `${name}: ${formatLength(board.thickness, units)} thick, ${species}`;
 }
 
-/** Summarizes a fitted joint. */
+/**
+ * A fitted joint's summary: a line each for the joint, the boards and any
+ * proud, and a row for every pin and tail.
+ */
 export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const { units, tailBoard, pinBoard, proud } = design;
   const { layout, chamfer } = fitted;

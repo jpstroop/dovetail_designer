@@ -52,9 +52,14 @@ export type RandomLayout = SpacedFields & {
   readonly type: "random";
   /** The seed; 1 when left out. */
   readonly seed?: number | undefined;
-  /** Narrowest interior pin at the baseline; a quarter of the pin board's thickness when left out. */
+  /**
+   * Narrowest interior pin at the baseline; a quarter of the pin board's thickness when left out.
+   */
   readonly pinWidthMin?: number | undefined;
-  /** Widest interior pin at the baseline; three quarters of the pin board's thickness when left out. */
+  /**
+   * Widest interior pin at the baseline; three quarters of the pin board's thickness when left
+   * out.
+   */
   readonly pinWidthMax?: number | undefined;
   /** How much tail widths vary, from 0 up to but not including 1; 0.5 when left out. */
   readonly variation?: number | undefined;

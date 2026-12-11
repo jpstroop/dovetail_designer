@@ -1,4 +1,6 @@
-/** Rounds to the nearest whole number, halves to the even one, so 2.5 becomes 2 and 3.5 becomes 4. */
+/**
+ * Rounds to the nearest whole number, halves to the even one, so 2.5 becomes 2 and 3.5 becomes 4.
+ */
 export function roundHalfEven(value: number): number {
   const down = Math.floor(value);
   const rest = value - down;

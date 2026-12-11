@@ -12,11 +12,11 @@ const BOARDS: ReadonlyArray<BoardName> = ["pin", "tail"];
 const SHOWN: Readonly<Record<BoardName, boolean>> = { pin: false, tail: false };
 
 /**
- * The corner in 3D, in the woods' colors with its edges drawn. Drag to orbit and scroll to zoom;
- * Take apart moves the tail board out and Put together brings it back, and either board can be
- * hidden to see the other alone. Reset view brings the camera back to where it starts, leaving the
- * boards as they are. A problem with the design shows across the top of the view,
- * staying in sight while any of the view is.
+ * The corner in 3D, in the woods' colors with its edges drawn. Drag to orbit, right-drag to pan
+ * and scroll to zoom; Take apart moves the tail board out and Put together brings it back, and
+ * either board can be hidden to see the other alone. Reset view brings the camera back to where it
+ * starts, leaving the boards as they are. A problem with the design shows across the top of the
+ * view, staying in sight while any of the view is.
  */
 export function CornerView({
   corner,

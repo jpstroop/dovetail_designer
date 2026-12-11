@@ -34,7 +34,9 @@ export interface Marks {
   readonly labels: ReadonlyArray<Label>;
 }
 
-/** What the layout drawing marks on the boards: nothing, the dimensions or the running distances. */
+/**
+ * What the layout drawing marks on the boards: nothing, the dimensions or the running distances.
+ */
 export type Marking = "none" | "dimensions" | "distances";
 
 /**
