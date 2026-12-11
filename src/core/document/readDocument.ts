@@ -37,7 +37,7 @@ import { required } from "./fields";
 import { text } from "./fields";
 import { wholeNumber } from "./fields";
 
-const ROOT_KEYS = [
+const ROOT_KEYS: ReadonlyArray<string> = [
   "$schema",
   "format",
   "version",
@@ -51,7 +51,7 @@ const ROOT_KEYS = [
   "joint",
   "layout",
 ];
-const BOARD_KEYS = ["thickness", "species"];
+const BOARD_KEYS: ReadonlyArray<string> = ["thickness", "species"];
 const JOINT_KEYS: Readonly<Record<JointType, ReadonlyArray<string>>> = {
   through: ["type"],
   half_blind: ["type", "lap"],
@@ -59,7 +59,7 @@ const JOINT_KEYS: Readonly<Record<JointType, ReadonlyArray<string>>> = {
   mitered_half_blind: ["type", "top", "top_style", "bottom", "bottom_style"],
   secret_mitered: ["type", "lap", "edge"],
 };
-const SPACED_KEYS = ["type", "tails", "end_pins", "end_pin_width"];
+const SPACED_KEYS: ReadonlyArray<string> = ["type", "tails", "end_pins", "end_pin_width"];
 const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
   even: [...SPACED_KEYS, "pin_width"],
   graduated: [...SPACED_KEYS, "pin_width", "ratio"],

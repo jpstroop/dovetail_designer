@@ -28,8 +28,8 @@ export interface CollectionEntry {
   readonly document: Design;
 }
 
-const ROOT_KEYS = ["$schema", "format", "version", "designs"];
-const ENTRY_KEYS = ["name", "updated", "document"];
+const ROOT_KEYS: ReadonlyArray<string> = ["$schema", "format", "version", "designs"];
+const ENTRY_KEYS: ReadonlyArray<string> = ["name", "updated", "document"];
 
 function time(value: unknown): string {
   const ms = Date.parse(text(value));

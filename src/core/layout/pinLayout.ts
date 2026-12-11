@@ -125,27 +125,20 @@ export function resolvePins(
   const weightTotal = shared.reduce((sum, weight) => sum + weight / largest, 0);
   const share = (index: number): number =>
     (tailTotal * ((plan.tailWeights[index] ?? 0) / largest)) / weightTotal;
+  const mitered = plan.miterEdges !== undefined;
+  const halfTail = (low: number, high: number, atBottom: boolean, index: number): Part => {
+    if (!mitered && high - low < CONFIG.halfTailMinWidth - CONFIG.gapSlack) {
+      throw halfTailTooNarrow(index, high - low, units);
+    }
+    return { low, high, straightLow: atBottom, straightHigh: !atBottom };
+  };
+  let position = start + (bottom ? (set ?? share(0)) : 0);
+  const below = bottom ? [halfTail(start, position, true, 0)] : [];
   const last = plan.pinWidths.length - 1;
   const pins: Array<Part> = [];
   const tails: Array<Part> = [];
-  const bands: Array<Part> = [];
-  const halfTail = (low: number, high: number, atBottom: boolean): void => {
-    const part: Part = { low, high, straightLow: atBottom, straightHigh: !atBottom };
-    if (plan.miterEdges !== undefined) {
-      bands.push(part);
-      return;
-    }
-    if (high - low < CONFIG.halfTailMinWidth - CONFIG.gapSlack) {
-      throw halfTailTooNarrow(tails.length, high - low, units);
-    }
-    tails.push(part);
-  };
-  let position = start + (bottom ? (set ?? share(0)) : 0);
-  if (bottom) {
-    halfTail(start, position, true);
-  }
   let edge = start;
-  plan.pinWidths.forEach((width, index) => {
+  for (const [index, width] of plan.pinWidths.entries()) {
     const endPin = index === last && !top;
     const low = endPin ? end - width : position;
     const pin: Part = {
@@ -164,9 +157,9 @@ export function resolvePins(
     pins.push(pin);
     edge = pin.high;
     position = pin.high + share(index + first);
-  });
-  if (top) {
-    halfTail(edge, end, false);
   }
-  return { pins, tails, bands, inset };
+  const above = top ? [halfTail(edge, end, false, below.length + tails.length)] : [];
+  return mitered
+    ? { pins, tails, bands: [...below, ...above], inset }
+    : { pins, tails: [...below, ...tails, ...above], bands: [], inset };
 }

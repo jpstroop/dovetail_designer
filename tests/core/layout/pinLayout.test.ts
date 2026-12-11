@@ -191,6 +191,14 @@ describe("resolvePins", () => {
     ).toThrow(/^tail 3, a half tail, is/);
   });
 
+  it("checks the bottom half tail, then the pins, then the top half tail", () => {
+    const span = { start: 0, end: 100, inset: 6, cutInset: 6 };
+    expect(() => resolvePins(plan([10, 10], [0.01, 1, 0.01], BOTH), span, "mm")).toThrow(
+      /^tail 1, a half tail, is/,
+    );
+    expect(() => resolvePins(plan([10, 10], [1, 1, 0.01], BOTH), span, "mm")).toThrow(/^pin 1 is/);
+  });
+
   it("accepts a half tail of exactly 1⁄16″", () => {
     const share = (2 * CONFIG.halfTailMinWidth) / (80 - CONFIG.halfTailMinWidth);
     const layout = resolvePins(

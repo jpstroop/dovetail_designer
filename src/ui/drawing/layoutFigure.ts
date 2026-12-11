@@ -1,13 +1,15 @@
-import { CONFIG } from "../../core/config";
 import { UI } from "../uiConfig";
 import type { Anchor } from "../../core/drawing/dimensionPlan";
 import type { Dimension } from "../../core/drawing/dimensionPlan";
 import type { DimensionPlan } from "../../core/drawing/dimensionPlan";
 import type { KeyPlace } from "../../core/drawing/dimensionPlan";
 import type { Note } from "../../core/drawing/dimensionPlan";
+import { textWidth } from "../../core/drawing/dimensionPlan";
 import type { ViewName } from "../../core/drawing/jointViews";
 import type { LayoutView } from "../../core/drawing/layoutView";
 import type { Point2 } from "../../core/geometry/point";
+import { rectangle } from "../../core/geometry/point";
+import { along } from "../../core/geometry/vector";
 import { hatchLines } from "./hatching";
 import { stippleDots } from "./hatching";
 
@@ -99,14 +101,6 @@ function pathOf(points: ReadonlyArray<Point2>, closed: boolean): string {
   return `M ${text}${closed ? " Z" : ""}`;
 }
 
-function along(point: Point2, direction: Point2, distance: number): Point2 {
-  return [point[0] + direction[0] * distance, point[1] + direction[1] * distance];
-}
-
-function textWidth(text: string, fontSize: number): number {
-  return fontSize * text.length * CONFIG.dimensions.glyphWidth;
-}
-
 function arrowHead(tip: Point2, back: Point2, fontSize: number): string {
   const arrow = fontSize * ARROW_RATIO;
   const half = arrow * ARROW_WIDTH;
@@ -181,13 +175,7 @@ function labelCorners(label: Label, fontSize: number): ReadonlyArray<Point2> {
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   const half = fontSize / 2;
-  const corners: ReadonlyArray<Point2> = [
-    [start, -half],
-    [start + width, -half],
-    [start + width, half],
-    [start, half],
-  ];
-  return corners.map(([a, b]): Point2 => [
+  return rectangle([start, start + width], [-half, half]).map(([a, b]): Point2 => [
     label.x + a * cos - b * sin,
     label.y + a * sin + b * cos,
   ]);

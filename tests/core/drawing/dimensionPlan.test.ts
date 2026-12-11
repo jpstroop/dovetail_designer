@@ -8,6 +8,7 @@ import { viewPlacement } from "../../../src/core/drawing/jointViews";
 import type { DimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import type { Note } from "../../../src/core/drawing/dimensionPlan";
 import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
+import { textWidth } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
 import { fittedOf } from "../../support/makeDesign";
 import { halfTailJoint } from "../../support/makeDesign";
@@ -317,5 +318,12 @@ describe("dimensionPlan", () => {
     );
     const plain = plan(makeDesign({ proud: 0.125, chamfer: 0 })).notes;
     expect(plain.some(({ text }) => text.startsWith(CHAMFER_NOTE))).toBe(false);
+  });
+});
+
+describe("textWidth", () => {
+  it("allows each character a share of the font size", () => {
+    expect(textWidth("1⁄2″", 10)).toBeCloseTo(4 * 10 * CONFIG.dimensions.glyphWidth, 9);
+    expect(textWidth("", 10)).toBe(0);
   });
 });
