@@ -5,7 +5,7 @@ import { UI } from "../uiConfig";
 
 interface Bar {
   /** The bar's units as an SVG unit. */
-  readonly unit: "in" | "mm";
+  readonly unit: Units;
   /** Its units in an inch, to size the rest of the drawing. */
   readonly perInch: number;
   readonly mark: string;

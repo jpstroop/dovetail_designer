@@ -19,13 +19,25 @@ import { slopeDegrees } from "./units/slope";
  * up from the bottom edge along the baseline, and its width at the baseline and at the end. A
  * pin's end is its narrow face; a tail's or a miter's is its wide end.
  */
-export interface SummaryRow {
-  readonly kind: "pin" | "tail" | "miter";
-  /** Its number among its kind, counting from 1 at the bottom edge. */
-  readonly number: number;
+export type SummaryRow = SummaryPart & (CountedPart | PlainMiter);
+
+/** Where a row's part starts, and its width at the baseline and at the end. */
+export interface SummaryPart {
   readonly from: number;
   readonly baseline: number;
   readonly end: number;
+}
+
+/** A pin or tail, by its number among its kind, counting from 1 at the bottom edge. */
+export interface CountedPart {
+  readonly kind: "pin" | "tail";
+  readonly number: number;
+}
+
+/** A plain miter, by the edge it is at. */
+export interface PlainMiter {
+  readonly kind: "miter";
+  readonly edge: Edge;
 }
 
 /** A fitted joint described for people: a few lines about it and every pin and tail. */
@@ -115,22 +127,25 @@ export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
     const ends = chamfer > 0 ? `, ends chamfered ${formatLength(chamfer, units)}` : "";
     lines.push(`Proud: ${formatLength(proud, units)}${ends}`);
   }
-  const row =
-    (kind: SummaryRow["kind"], inset: number) =>
-    (part: Part, index: number): SummaryRow => {
-      const [low, high] = edgesAt(part, inset);
-      return {
-        kind,
-        number: index + 1,
-        from: part.low,
-        baseline: part.high - part.low,
-        end: high - low,
-      };
-    };
+  const measured = (part: Part, inset: number): SummaryPart => {
+    const [low, high] = edgesAt(part, inset);
+    return { from: part.low, baseline: part.high - part.low, end: high - low };
+  };
+  const counted =
+    (kind: CountedPart["kind"], inset: number) =>
+    (part: Part, index: number): SummaryRow => ({
+      kind,
+      number: index + 1,
+      ...measured(part, inset),
+    });
   const rows = [
-    ...layout.pins.map(row("pin", layout.inset)),
-    ...layout.tails.map(row("tail", -layout.inset)),
-    ...layout.bands.map(row("miter", -layout.inset)),
+    ...layout.pins.map(counted("pin", layout.inset)),
+    ...layout.tails.map(counted("tail", -layout.inset)),
+    ...layout.bands.map((part): SummaryRow => ({
+      kind: "miter",
+      edge: part.straightLow ? "bottom" : "top",
+      ...measured(part, -layout.inset),
+    })),
   ].sort((a, b) => a.from - b.from);
   return { lines, rows };
 }

@@ -4,14 +4,24 @@ import type { SummaryRow } from "../../core/summary";
 import type { Units } from "../../core/units/length";
 import { formatLength } from "../../core/units/length";
 
-function rowName({ kind, number }: SummaryRow): string {
-  switch (kind) {
+function rowName(row: SummaryRow): string {
+  switch (row.kind) {
     case "pin":
-      return `Pin ${number}`;
+      return `Pin ${row.number}`;
     case "tail":
-      return `Tail ${number}`;
+      return `Tail ${row.number}`;
     case "miter":
-      return number === 1 ? "Bottom miter" : "Top miter";
+      return row.edge === "bottom" ? "Bottom miter" : "Top miter";
+  }
+}
+
+function rowKey(row: SummaryRow): string {
+  switch (row.kind) {
+    case "pin":
+    case "tail":
+      return `${row.kind}-${row.number}`;
+    case "miter":
+      return `miter-${row.edge}`;
   }
 }
 
@@ -45,7 +55,7 @@ export function PinTable({
         </thead>
         <tbody>
           {summary.rows.map((row) => (
-            <tr key={`${row.kind}-${row.number}`} className={row.kind}>
+            <tr key={rowKey(row)} className={row.kind}>
               <th scope="row">{rowName(row)}</th>
               <td>{formatLength(row.from, units)}</td>
               <td>{formatLength(row.baseline, units)}</td>

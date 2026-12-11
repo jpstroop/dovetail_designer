@@ -86,13 +86,11 @@ const {
 } = UI.figure;
 const DOT_RADIUS = UI.hatching.dotRadius;
 
-type Vector = readonly [number, number];
-
 function n(value: number): number {
   return Math.round(value * 10000) / 10000;
 }
 
-function svgPoint([u, v]: Point2): Vector {
+function svgPoint([u, v]: Point2): Point2 {
   return [n(u), n(-v)];
 }
 
@@ -101,7 +99,7 @@ function pathOf(points: ReadonlyArray<Point2>, closed: boolean): string {
   return `M ${text}${closed ? " Z" : ""}`;
 }
 
-function along(point: Point2, direction: Vector, distance: number): Point2 {
+function along(point: Point2, direction: Point2, distance: number): Point2 {
   return [point[0] + direction[0] * distance, point[1] + direction[1] * distance];
 }
 
@@ -109,15 +107,15 @@ function textWidth(text: string, fontSize: number): number {
   return fontSize * text.length * CONFIG.dimensions.glyphWidth;
 }
 
-function arrowHead(tip: Point2, back: Vector, fontSize: number): string {
+function arrowHead(tip: Point2, back: Point2, fontSize: number): string {
   const arrow = fontSize * ARROW_RATIO;
   const half = arrow * ARROW_WIDTH;
-  const normal: Vector = [back[1], -back[0]];
+  const normal: Point2 = [back[1], -back[0]];
   const base = along(tip, back, arrow);
   return pathOf([tip, along(base, normal, half), along(base, normal, -half)], true);
 }
 
-const DOWN_BACK: Vector = [0, 1];
+const DOWN_BACK: Point2 = [0, 1];
 
 function readingDown({ start, end, offset }: Dimension): readonly [Point2, Point2, number] {
   return end[1] > start[1] ? [end, start, -offset] : [start, end, offset];
@@ -126,9 +124,9 @@ function readingDown({ start, end, offset }: Dimension): readonly [Point2, Point
 function dimensionMarks(dimension: Dimension, fontSize: number): Marks {
   const [start, end, offset] = readingDown(dimension);
   const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
-  const t: Vector = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
-  const normal: Vector = [t[1], -t[0]];
-  const out: Vector = [normal[0] * Math.sign(offset), normal[1] * Math.sign(offset)];
+  const t: Point2 = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
+  const normal: Point2 = [t[1], -t[0]];
+  const out: Point2 = [normal[0] * Math.sign(offset), normal[1] * Math.sign(offset)];
   const from = along(start, normal, offset);
   const to = along(end, normal, offset);
   const gap = fontSize * GAP_RATIO;
@@ -176,33 +174,33 @@ function merged(parts: ReadonlyArray<Marks>): Marks {
   };
 }
 
-function labelCorners(label: Label, fontSize: number): ReadonlyArray<Vector> {
+function labelCorners(label: Label, fontSize: number): ReadonlyArray<Point2> {
   const width = textWidth(label.text, fontSize);
   const start = label.anchor === "start" ? 0 : label.anchor === "end" ? -width : -width / 2;
   const radians = (label.angle * Math.PI) / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   const half = fontSize / 2;
-  const corners: ReadonlyArray<Vector> = [
+  const corners: ReadonlyArray<Point2> = [
     [start, -half],
     [start + width, -half],
     [start + width, half],
     [start, half],
   ];
-  return corners.map(([a, b]): Vector => [
+  return corners.map(([a, b]): Point2 => [
     label.x + a * cos - b * sin,
     label.y + a * sin + b * cos,
   ]);
 }
 
-function pathPoints(path: string): ReadonlyArray<Vector> {
-  return [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((match): Vector => [
+function pathPoints(path: string): ReadonlyArray<Point2> {
+  return [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((match): Point2 => [
     Number(match[1]),
     Number(match[2]),
   ]);
 }
 
-function extent(points: ReadonlyArray<Vector>, pad: number): readonly [Vector, Vector] {
+function extent(points: ReadonlyArray<Point2>, pad: number): readonly [Point2, Point2] {
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
   return [
@@ -211,7 +209,7 @@ function extent(points: ReadonlyArray<Vector>, pad: number): readonly [Vector, V
   ];
 }
 
-function bounds(points: ReadonlyArray<Vector>): Box {
+function bounds(points: ReadonlyArray<Point2>): Box {
   const [[x, y], [right, bottom]] = extent(points, MARGIN);
   return { x: n(x), y: n(y), width: n(right - x), height: n(bottom - y) };
 }
@@ -246,7 +244,7 @@ function hatchingOf(faces: ReadonlyArray<ReadonlyArray<Point2>>): string {
     .join(" ");
 }
 
-function dotPath([x, y]: Vector): string {
+function dotPath([x, y]: Point2): string {
   const r = DOT_RADIUS;
   return `M ${n(x - r)},${y} a ${r},${r} 0 1,0 ${2 * r},0 a ${r},${r} 0 1,0 ${-2 * r},0`;
 }

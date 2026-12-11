@@ -61,6 +61,15 @@ export function spread<T>(
   );
 }
 
+/** Which way a column of running distances reaches from the board: left (-1) or right (1). */
+export type Side = -1 | 1;
+
+/** One column of running distances and the run of arrows down it. */
+export interface OrdinateColumn {
+  readonly ordinates: ReadonlyArray<Ordinate>;
+  readonly run: Run;
+}
+
 /**
  * The running distances of one column: each edge's distance from the top edge `top`, measured
  * from `corner`, with labels beyond `beyond` on the side `side` points to, spread apart when
@@ -70,12 +79,12 @@ export function ordinates(
   allEdges: ReadonlyArray<number>,
   corner: number,
   beyond: number,
-  side: number,
+  side: Side,
   spacing: number,
   fontSize: number,
   top: number,
   units: Units,
-): { readonly ordinates: ReadonlyArray<Ordinate>; readonly run: Run } {
+): OrdinateColumn {
   const stub = beyond + side * spacing * SIZES.run;
   const jog = stub + side * spacing * SIZES.jog;
   const end = jog + side * spacing * SIZES.stub;
