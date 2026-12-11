@@ -75,6 +75,9 @@ export function newDesign(width: number, units: Units): Design {
   };
 }
 
+/** The tail board or the pin board. */
+export type BoardRole = "tail" | "pin";
+
 /**
  * The thickness a board gets when its own is left out: the other board's when the joint has a
  * miter and the other's is set, so the miter is a true 45°, and 3⁄4″ otherwise.

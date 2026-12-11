@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import { nothingProud } from "../../core/joint/joint";
 import type { Units } from "../../core/units/length";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./fieldContext";
+import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
 import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
@@ -33,7 +33,6 @@ export function UnitsField({ design, onChange }: DesignFieldsProps): JSX.Element
 export function WidthField({ design, evaluation, onChange }: DesignFieldsProps): JSX.Element {
   return (
     <NumberField
-      id="width"
       label="Width"
       scale={lengthScale(design.units, SLIDERS.width)}
       value={design.width}
@@ -54,7 +53,6 @@ export function SlopeField({
 }: DesignFieldsProps): JSX.Element {
   return (
     <NumberField
-      id="slope"
       label="Slope"
       scale={slopeScale(SLIDERS.slope)}
       value={design.slope ?? suggestions.slope}
@@ -87,7 +85,6 @@ export function ProudFields({
   return (
     <>
       <NumberField
-        id="proud"
         label="Proud"
         scale={lengthScale(units, SLIDERS.proud)}
         value={proud}
@@ -99,7 +96,6 @@ export function ProudFields({
       />
       {(proud > 0 || chamfered) && (
         <NumberField
-          id="chamfer"
           label="Chamfer"
           scale={lengthScale(units, SLIDERS.chamfer)}
           value={design.chamfer}

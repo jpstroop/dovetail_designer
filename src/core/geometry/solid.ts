@@ -1,4 +1,5 @@
 import type { Point3 } from "./point";
+import { ring } from "./vector";
 
 /** A convex polygon swept along a straight line. */
 export interface Prism {
@@ -42,3 +43,17 @@ export interface Wedge {
 
 /** A convex piece of a board. */
 export type Solid = Prism | Bevel | Wedge;
+
+/**
+ * The four-sided faces joining two outlines matched corner to corner, one for each side of `near`,
+ * each running from `near` to `far`.
+ */
+export function sides(
+  near: ReadonlyArray<Point3>,
+  far: ReadonlyArray<Point3>,
+): ReadonlyArray<ReadonlyArray<Point3>> {
+  const across = near.flatMap((a, index) =>
+    far.slice(index, index + 1).map((d) => [a, d] as const),
+  );
+  return ring(across).map(([[a, d], [b, c]]) => [a, b, c, d]);
+}

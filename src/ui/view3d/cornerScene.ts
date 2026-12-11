@@ -17,11 +17,9 @@ import { WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Corner } from "../../core/geometry/corner";
 import type { CornerBoard } from "../../core/geometry/corner";
+import type { BoardRole } from "../../core/design/design";
 import { UI } from "../uiConfig";
 import { boardBuffers } from "./boardBuffers";
-
-/** One of the corner's two boards. */
-export type BoardName = "pin" | "tail";
 
 /** A live 3D view of a corner, drawn into a canvas. */
 export interface CornerScene {
@@ -30,7 +28,7 @@ export interface CornerScene {
   /** Moves the tail board out by the corner's exploded offset, or back, animated. */
   readonly setApart: (apart: boolean) => void;
   /** Hides a board, or shows it again; a hidden board stays hidden when a new corner is shown. */
-  readonly setHidden: (board: BoardName, hidden: boolean) => void;
+  readonly setHidden: (board: BoardRole, hidden: boolean) => void;
   /** Turns, moves and zooms the camera back to where it starts for the corner shown. */
   readonly resetView: () => void;
   /** Frees the renderer and everything it drew. */
@@ -42,7 +40,6 @@ export type SceneFactory = (canvas: HTMLCanvasElement) => CornerScene | undefine
 
 const VIEW = UI.view3d;
 const EYE = new Vector3(...VIEW.eye).normalize();
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function ease(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -229,7 +226,7 @@ export const createCornerScene: SceneFactory = (canvas) => {
       const target = sphere.center;
       const position = home(sphere);
       radius = sphere.radius;
-      if (window.matchMedia(REDUCED_MOTION).matches) {
+      if (window.matchMedia(UI.reducedMotion).matches) {
         stopCamera();
         look(target, position);
         render();

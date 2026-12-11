@@ -4,6 +4,7 @@ import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { Segment } from "../controls/Segmented";
+import { uncapitalize } from "../capitalize";
 import { UI } from "../uiConfig";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
@@ -13,6 +14,7 @@ import { viewBoxOf } from "./FigureShapes";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marking } from "./layoutFigure";
 import type { Fraction } from "./zoom";
+import type { ZoomStep } from "./zoom";
 import { FIT } from "./zoom";
 import { isClosest } from "./zoom";
 import { isFit } from "./zoom";
@@ -21,15 +23,9 @@ import { wheelFactor } from "./zoom";
 import { zoomBox } from "./zoom";
 import { zoomed } from "./zoom";
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
 function captionOf(figure: LayoutFigure): string {
   const keys = listed(
-    [
-      "Dotted areas are the pin board",
-      ...(figure.hatched.length > 0 ? ["hatched faces are mitered"] : []),
-      ...(figure.hiddenLines === "" ? [] : ["dashed lines are hidden edges"]),
-    ],
+    figure.keys.map((key, index) => (index === 0 ? key : uncapitalize(key))),
     true,
   );
   if (figure.hidden) {
@@ -55,6 +51,26 @@ const MARKINGS: ReadonlyArray<Segment<Marking>> = [
   { value: "none", label: "None" },
   { value: "dimensions", label: "Dimensions" },
   { value: "distances", label: "Distances from the top edge" },
+];
+
+interface ZoomButton {
+  readonly type: ZoomStep;
+  readonly text: string;
+  readonly label: string | undefined;
+  readonly title: string;
+  readonly className: string;
+}
+
+const ZOOM_BUTTONS: ReadonlyArray<ZoomButton> = [
+  { type: "in", text: "+", label: "Zoom in", title: "Zoom in", className: "button zoom-button" },
+  { type: "out", text: "−", label: "Zoom out", title: "Zoom out", className: "button zoom-button" },
+  {
+    type: "fit",
+    text: "Fit",
+    label: undefined,
+    title: "Fit the whole layout",
+    className: "button",
+  },
 ];
 
 const ZOOM_KEYS: Readonly<Record<string, "in" | "out">> = { "+": "in", "=": "in", "-": "out" };
@@ -124,7 +140,7 @@ export function LayoutDrawing({
             className="heading-button"
             title="Scroll to the layout"
             onClick={() => {
-              const still = window.matchMedia(REDUCED_MOTION).matches;
+              const still = window.matchMedia(UI.reducedMotion).matches;
               section.current?.scrollIntoView({
                 behavior: still ? "auto" : "smooth",
                 block: "start",
@@ -137,41 +153,21 @@ export function LayoutDrawing({
         <div className="actions">
           <Segmented label="Show" options={MARKINGS} value={figure.marking} onChange={onMarking} />
           <div className="actions" role="group" aria-label="Zoom">
-            <button
-              type="button"
-              className="button zoom-button"
-              aria-label="Zoom in"
-              title="Zoom in"
-              disabled={isClosest(zoom)}
-              onClick={() => {
-                dispatch({ type: "in" });
-              }}
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="button zoom-button"
-              aria-label="Zoom out"
-              title="Zoom out"
-              disabled={fit}
-              onClick={() => {
-                dispatch({ type: "out" });
-              }}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="button"
-              title="Fit the whole layout"
-              disabled={fit}
-              onClick={() => {
-                dispatch({ type: "fit" });
-              }}
-            >
-              Fit
-            </button>
+            {ZOOM_BUTTONS.map(({ type, text, label, title, className }) => (
+              <button
+                key={type}
+                type="button"
+                className={className}
+                aria-label={label}
+                title={title}
+                disabled={type === "in" ? isClosest(zoom) : fit}
+                onClick={() => {
+                  dispatch({ type });
+                }}
+              >
+                {text}
+              </button>
+            ))}
           </div>
           <button
             type="button"

@@ -9,7 +9,7 @@ import { ControlSection } from "../../../src/ui/controls/ControlSection";
 
 function section(failing: boolean): JSX.Element {
   return (
-    <ControlSection id="size" title="Size" failing={failing}>
+    <ControlSection title="Size" failing={failing}>
       <label>
         Width
         <input type="text" />
@@ -23,7 +23,7 @@ function toggle(): HTMLElement {
 }
 
 function body(): HTMLElement | null {
-  return document.getElementById("size-body");
+  return document.getElementById(toggle().getAttribute("aria-controls") ?? "");
 }
 
 describe("ControlSection", () => {
@@ -32,8 +32,8 @@ describe("ControlSection", () => {
     screen.getByRole("region", { name: "Size" });
     expect(screen.getByRole("heading", { name: "Size" }).contains(toggle())).toBe(true);
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
-    expect(toggle().getAttribute("aria-controls")).toBe("size-body");
     expect(body()?.hidden).toBe(false);
+    expect(body()?.contains(screen.getByRole("textbox", { name: "Width" }))).toBe(true);
     screen.getByRole("textbox", { name: "Width" });
   });
 

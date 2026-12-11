@@ -96,6 +96,17 @@ export type Joint =
 /** The kind of joint. */
 export type JointType = Joint["type"];
 
+/** Which corners of a mitered joint are mitered. */
+export type MiteredCorners = "bottom" | "top" | "both";
+
+/** Which corners of a mitered joint carry a miter. */
+export function miteredCorners({ top, bottom }: MiteredJoint): MiteredCorners {
+  if (top === undefined) {
+    return "bottom";
+  }
+  return bottom === undefined ? "top" : "both";
+}
+
 /** A joint with a miter. */
 export type MiteredJointKind = MiteredJoint | MiteredHalfBlindJoint | SecretMiteredJoint;
 

@@ -133,6 +133,13 @@ describe("LayoutDrawing", () => {
     const zoomOut = screen.getByRole("button", { name: "Zoom out" });
     const fitButton = screen.getByRole("button", { name: "Fit" });
     expect(screen.getByRole("group", { name: "Zoom" }).contains(zoomIn)).toBe(true);
+    expect(
+      [zoomIn, zoomOut, fitButton].map(({ textContent, title }) => [textContent, title]),
+    ).toEqual([
+      ["+", "Zoom in"],
+      ["−", "Zoom out"],
+      ["Fit", "Fit the whole layout"],
+    ]);
     expect(zoomOut).toHaveProperty("disabled", true);
     expect(fitButton).toHaveProperty("disabled", true);
     fireEvent.click(zoomIn);

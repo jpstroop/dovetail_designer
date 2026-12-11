@@ -1,6 +1,7 @@
 import type { CornerBoard } from "../../core/geometry/corner";
 import type { Point3 } from "../../core/geometry/point";
 import type { Solid } from "../../core/geometry/solid";
+import { sides } from "../../core/geometry/solid";
 import { UI } from "../uiConfig";
 import { centroid } from "../../core/geometry/vector";
 import { dot } from "../../core/geometry/vector";
@@ -35,13 +36,6 @@ const {
   gridShift: GRID_SHIFT,
 } = UI.mesh;
 const SNAP = 1 / TOLERANCE;
-
-function sides(near: Polygon, far: Polygon): ReadonlyArray<Polygon> {
-  const across = near.flatMap((a, index) =>
-    far.slice(index, index + 1).map((d) => [a, d] as const),
-  );
-  return ring(across).map(([[a, d], [b, c]]): Polygon => [a, b, c, d]);
-}
 
 function fan(points: Polygon): ReadonlyArray<Point3> {
   return points.slice(0, 1).flatMap((first) =>

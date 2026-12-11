@@ -3,6 +3,7 @@ import type { ViewName } from "../../core/drawing/jointViews";
 import type { Box } from "./layoutFigure";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marks } from "./layoutFigure";
+import { EMPTY_MARKS } from "./layoutFigure";
 import { UI } from "../uiConfig";
 
 const {
@@ -74,7 +75,7 @@ export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX
           {figure.lapLabels.length > 0 && (
             <MarksGroup
               className="lap-labels"
-              marks={{ lines: [], arrows: [], labels: figure.lapLabels }}
+              marks={{ ...EMPTY_MARKS, labels: figure.lapLabels }}
               figure={figure}
             />
           )}
@@ -97,7 +98,7 @@ export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX
       {figure.titles.length > 0 && (
         <MarksGroup
           className="view-titles"
-          marks={{ lines: [], arrows: [], labels: figure.titles }}
+          marks={{ ...EMPTY_MARKS, labels: figure.titles }}
           figure={figure}
         />
       )}

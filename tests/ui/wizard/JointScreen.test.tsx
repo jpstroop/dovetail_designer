@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -24,7 +25,9 @@ function setUp() {
 }
 
 function texts(): ReadonlyArray<string> {
-  return screen.queryAllByRole("textbox").map((box) => box.getAttribute("id") ?? "");
+  return screen
+    .queryAllByRole("textbox")
+    .map((box) => document.querySelector(`label[for="${box.id}"]`)?.textContent ?? "");
 }
 
 describe("JointScreen", () => {
@@ -32,16 +35,16 @@ describe("JointScreen", () => {
     setUp();
     expect(screen.getAllByRole("radio")).toHaveLength(5);
     screen.getByRole("radio", { name: /^Half-blind\s*a lap on the pin board/ });
-    expect(texts()).toEqual(["proud"]);
+    expect(texts()).toEqual(["Proud"]);
   });
 
   it("shows only the chosen type's sizes, in place", () => {
     const last = setUp();
     fireEvent.click(screen.getByRole("radio", { name: /^Half-blind/ }));
     expect(last()?.joint.type).toBe("half_blind");
-    expect(texts()).toEqual(["lap", "proud"]);
+    expect(texts()).toEqual(["Lap", "Proud"]);
     fireEvent.click(screen.getByRole("radio", { name: /^Secret mitered/ }));
-    expect(texts()).toEqual(["lap", "secret-edge"]);
+    expect(texts()).toEqual(["Lap", "Edge to first pin"]);
     fireEvent.click(screen.getByRole("radio", { name: /^Mitered half-blind/ }));
     expect(texts()).toEqual([]);
     fireEvent.click(screen.getByRole("radio", { name: /^Mitered\s*a through/ }));
@@ -50,17 +53,47 @@ describe("JointScreen", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("keeps each screen's choice when two share a page", () => {
+    const start = newDesign(inches(6), "in");
+    render(
+      <>
+        <FieldsHost
+          start={start}
+          onDesign={vi.fn()}
+          fields={(props) => <JointScreen {...props} />}
+        />
+        <FieldsHost
+          start={start}
+          onDesign={vi.fn()}
+          fields={(props) => <JointScreen {...props} />}
+        />
+      </>,
+    );
+    const [first, second] = screen.getAllByRole("group", { name: "Joint type" });
+    if (first === undefined || second === undefined) {
+      throw new Error("two joint type groups expected");
+    }
+    fireEvent.click(within(first).getByRole("radio", { name: /^Half-blind/ }));
+    fireEvent.click(within(second).getByRole("radio", { name: /^Secret mitered/ }));
+    expect(
+      within(first).getByRole<HTMLInputElement>("radio", { name: /^Half-blind/ }).checked,
+    ).toBe(true);
+    expect(
+      within(second).getByRole<HTMLInputElement>("radio", { name: /^Secret mitered/ }).checked,
+    ).toBe(true);
+  });
+
   it("shows the chamfer only while something stands proud", () => {
     const last = setUp();
     fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), {
       target: { value: "1/16" },
     });
-    expect(texts()).toEqual(["proud", "chamfer"]);
+    expect(texts()).toEqual(["Proud", "Chamfer"]);
     fireEvent.change(screen.getByRole("textbox", { name: "Chamfer" }), {
       target: { value: "1/64" },
     });
     fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), { target: { value: "0" } });
-    expect(texts()).toEqual(["proud"]);
+    expect(texts()).toEqual(["Proud"]);
     expect(last()?.chamfer).toBeUndefined();
   });
 });

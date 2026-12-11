@@ -17,7 +17,7 @@ import { problemAt } from "../problem";
 import { CustomLayoutControls } from "./CustomLayoutControls";
 import { EndPinsFields } from "./EndPinsFields";
 import { ControlSection } from "./ControlSection";
-import type { DesignFieldsProps } from "./fieldContext";
+import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
 import type { Scale } from "./scales";
 import { nextSeed } from "./seed";
@@ -27,6 +27,7 @@ import { numberScale } from "./scales";
 import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
 import { SLIDERS } from "./sliders";
+import { ProblemText } from "../ProblemText";
 
 const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = LAYOUT_TYPES.map((value) => ({
   value,
@@ -55,7 +56,6 @@ function LayoutField({
 }: FieldProps): JSX.Element {
   return (
     <NumberField
-      id={field.replaceAll("_", "-")}
       label={label}
       scale={scale}
       value={value}
@@ -266,11 +266,7 @@ export function LayoutFields({
           onChange={onChange}
         />
       )}
-      {problem !== undefined && (
-        <p className="problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <ProblemText text={problem} />
     </>
   );
 }
@@ -278,7 +274,7 @@ export function LayoutFields({
 /** The layout's fields in the controls' Layout section. */
 export function LayoutControls(props: DesignFieldsProps): JSX.Element {
   return (
-    <ControlSection id="layout" title="Layout" failing={failsWithin(props.evaluation, ["layout"])}>
+    <ControlSection title="Layout" failing={failsWithin(props.evaluation, ["layout"])}>
       <LayoutFields {...props} />
     </ControlSection>
   );

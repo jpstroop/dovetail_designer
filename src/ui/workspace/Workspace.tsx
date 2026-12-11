@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { useId } from "react";
 import { useMemo } from "react";
 import type { Design } from "../../core/design/design";
 import { suggestions } from "../../core/design/suggestions";
@@ -12,6 +13,7 @@ import { generalProblem } from "../problem";
 import { useLastFitted } from "../state/lastFitted";
 import { PinTable } from "../summary/PinTable";
 import { CornerView } from "../view3d/CornerView";
+import { ProblemText } from "../ProblemText";
 
 /**
  * A design's views and controls: the 3D view, the dimensioned layout and the pin and tail table
@@ -32,6 +34,7 @@ export function Workspace({
   readonly onChange: (design: Design) => void;
   readonly onMarking: (marking: Marking) => void;
 }): JSX.Element {
+  const pinsHeading = useId();
   const evaluation = useMemo(() => evaluate(design), [design]);
   const offered = useMemo(() => suggestions(design), [design]);
   const fitted = useLastFitted(evaluation, shown);
@@ -49,18 +52,14 @@ export function Workspace({
           {fitted === undefined || figure === undefined ? (
             <div className="panel empty">
               <p>Nothing to show until the design works.</p>
-              {problem !== undefined && (
-                <p className="problem" role="alert">
-                  {problem}
-                </p>
-              )}
+              <ProblemText text={problem} />
             </div>
           ) : (
             <>
               <CornerView corner={fitted.corner} problem={problem} />
               <LayoutDrawing figure={figure} printable={works} onMarking={onMarking} />
-              <section className="panel" aria-labelledby="pins-heading">
-                <h2 id="pins-heading" className="heading">
+              <section className="panel" aria-labelledby={pinsHeading}>
+                <h2 id={pinsHeading} className="heading">
                   Pins and tails
                 </h2>
                 <PinTable summary={fitted.summary} units={fitted.design.units} />

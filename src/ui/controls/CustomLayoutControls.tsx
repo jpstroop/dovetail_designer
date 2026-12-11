@@ -14,6 +14,7 @@ import { NumberField } from "./NumberField";
 import { lengthScale } from "./scales";
 import { numberScale } from "./scales";
 import { SLIDERS } from "./sliders";
+import { ProblemText } from "../ProblemText";
 
 function label(
   name: string,
@@ -98,7 +99,6 @@ export function CustomLayoutControls({
       {layout.pinWidths.map((width, index) => (
         <NumberField
           key={`pin-${index}`}
-          id={`pin-${index}`}
           label={label("Pin", index, last, !ends.bottom, !ends.top)}
           scale={length}
           value={width}
@@ -108,16 +108,11 @@ export function CustomLayoutControls({
           problem={problemAt(evaluation, `layout.pin_widths.${index}`)}
         />
       ))}
-      {pinsProblem !== undefined && (
-        <p className="problem" role="alert">
-          {pinsProblem}
-        </p>
-      )}
+      <ProblemText text={pinsProblem} />
       <h3 className="subheading">Tail weights, bottom to top</h3>
       {suggested.map((suggestion, index) => (
         <NumberField
           key={`weight-${index}`}
-          id={`weight-${index}`}
           label={label("Tail", index, lastTail, ends.bottom, ends.top)}
           scale={weight}
           value={layout.tailWeights?.[index]}
@@ -133,11 +128,7 @@ export function CustomLayoutControls({
           problem={problemAt(evaluation, `layout.tail_weights.${index}`)}
         />
       ))}
-      {weightsProblem !== undefined && (
-        <p className="problem" role="alert">
-          {weightsProblem}
-        </p>
-      )}
+      <ProblemText text={weightsProblem} />
       <TailActions layout={layout} ends={ends} suggestions={suggestions} onLayout={put} />
     </div>
   );

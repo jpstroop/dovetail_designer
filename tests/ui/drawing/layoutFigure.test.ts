@@ -104,6 +104,7 @@ describe("layoutFigure", () => {
       "Dotted areas are the pin board",
       "Dashed lines are hidden edges",
     ]);
+    expect(figure.keys).toEqual(lapped.view.keys);
     expect(figure.hiddenLines).toMatch(/^M .* M .*$/);
     expect(all.hiddenLines).toBe("");
   });

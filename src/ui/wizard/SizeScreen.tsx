@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import { hasMiter } from "../../core/joint/joint";
 import { BoardFields } from "../controls/BoardFields";
 import { SharedThicknessField } from "../controls/BoardFields";
-import type { DesignFieldsProps } from "../controls/fieldContext";
+import type { DesignFieldsProps } from "../controls/designFields";
 import { SlopeField } from "../controls/SizeFields";
 import { UnitsField } from "../controls/SizeFields";
 import { WidthField } from "../controls/SizeFields";

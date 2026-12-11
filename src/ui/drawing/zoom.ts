@@ -23,14 +23,15 @@ export interface ScreenRect {
   readonly height: number;
 }
 
+/** A zoom that needs nothing more: a step in or out, or back to fit. */
+export type ZoomStep = "in" | "out" | "fit";
+
 /**
  * A change to the zoom: a step in or out, back to fit, zooming by a factor about a point, or
  * panning.
  */
 export type ZoomAction =
-  | { readonly type: "in" }
-  | { readonly type: "out" }
-  | { readonly type: "fit" }
+  | { readonly type: ZoomStep }
   | { readonly type: "zoom"; readonly factor: number; readonly at: Fraction }
   | { readonly type: "pan"; readonly by: Fraction };
 

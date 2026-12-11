@@ -22,6 +22,7 @@ import { formatSlope } from "../units/slope";
 import type { Board } from "./design";
 import type { Design } from "./design";
 import { settle } from "./design";
+import { NO_DOVETAIL_WIDTH } from "./jointRules";
 import { edgeProblem } from "./jointRules";
 import { jointLengths } from "./jointRules";
 import { lapProblem } from "./jointRules";
@@ -228,18 +229,16 @@ export function checkDesign(design: Design): void {
   }
   const frame = jointFrame(settled);
   if (frame.spanEnd <= frame.spanStart) {
-    throw new DesignError("miters leave no width for the dovetails");
+    throw new DesignError(NO_DOVETAIL_WIDTH);
   }
   raise(edgeProblem(settled));
   if (nothingProud(joint)) {
+    const none = `nothing stands proud on ${jointName(joint)}`;
     if ((design.proud ?? 0) > 0) {
-      throw new DesignError(`nothing stands proud on ${jointName(joint)}; use 0`, "proud");
+      throw new DesignError(`${none}; use 0`, "proud");
     }
     if ((design.chamfer ?? 0) > 0) {
-      throw new DesignError(
-        `nothing stands proud on ${jointName(joint)}, so there is nothing to chamfer`,
-        "chamfer",
-      );
+      throw new DesignError(`${none}, so there is nothing to chamfer`, "chamfer");
     }
   }
   if (chamfer !== undefined && proud > 0 && proud <= chamfer) {

@@ -1,24 +1,22 @@
 import type { JSX } from "react";
 import type { Board } from "../../core/design/design";
+import type { BoardRole } from "../../core/design/design";
 import type { Design } from "../../core/design/design";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./fieldContext";
+import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
 import { SpeciesField } from "./SpeciesField";
 import { lengthScale } from "./scales";
 import { SLIDERS } from "./sliders";
 
-/** The tail board or the pin board. */
-export type Role = "tail" | "pin";
-
-const KEYS: Readonly<Record<Role, "tailBoard" | "pinBoard">> = {
+const KEYS: Readonly<Record<BoardRole, "tailBoard" | "pinBoard">> = {
   tail: "tailBoard",
   pin: "pinBoard",
 };
 
-const NAMES: Readonly<Record<Role, string>> = { tail: "Tail board", pin: "Pin board" };
+const NAMES: Readonly<Record<BoardRole, string>> = { tail: "Tail board", pin: "Pin board" };
 
-function withBoard(design: Design, role: Role, board: Board): Design {
+function withBoard(design: Design, role: BoardRole, board: Board): Design {
   return { ...design, [KEYS[role]]: board };
 }
 
@@ -34,7 +32,7 @@ export function BoardFields({
   onChange,
   thickness = true,
 }: DesignFieldsProps & {
-  readonly role: Role;
+  readonly role: BoardRole;
   readonly thickness?: boolean | undefined;
 }): JSX.Element {
   const board = design[KEYS[role]];
@@ -46,12 +44,11 @@ export function BoardFields({
     <>
       {thickness && (
         <NumberField
-          id={`${role}-thickness`}
           label={`${name} thickness`}
           scale={lengthScale(design.units, SLIDERS.thickness)}
           value={board.thickness}
           optional={{
-            suggestion: role === "tail" ? suggestions.tailThickness : suggestions.pinThickness,
+            suggestion: suggestions.thickness[role],
             onReset: () => {
               set({ ...board, thickness: undefined });
             },
@@ -63,10 +60,9 @@ export function BoardFields({
         />
       )}
       <SpeciesField
-        id={`${role}-species`}
         label={`${name} wood`}
         value={board.species}
-        suggestion={role === "tail" ? suggestions.tailSpecies : suggestions.pinSpecies}
+        suggestion={suggestions.species[role]}
         onChange={(value) => {
           set({ ...board, species: value });
         }}
@@ -89,12 +85,11 @@ export function SharedThicknessField({
   });
   return (
     <NumberField
-      id="board-thickness"
       label="Board thickness (both boards)"
       scale={lengthScale(design.units, SLIDERS.thickness)}
       value={design.tailBoard.thickness ?? design.pinBoard.thickness}
       optional={{
-        suggestion: suggestions.tailThickness,
+        suggestion: suggestions.thickness.tail,
         onReset: () => {
           onChange(both(undefined));
         },

@@ -6,8 +6,7 @@ import type { Design } from "../../core/design/design";
 import { designName } from "../../core/design/designName";
 import { suggestions } from "../../core/design/suggestions";
 import { evaluate } from "../../core/evaluate";
-import { FieldScope } from "../controls/fieldContext";
-import type { DesignFieldsProps } from "../controls/fieldContext";
+import type { DesignFieldsProps } from "../controls/designFields";
 import { JointScreen } from "./JointScreen";
 import { LayoutScreen } from "./LayoutScreen";
 import { NameScreen } from "./NameScreen";
@@ -137,30 +136,28 @@ export function Wizard({
   };
   const blocked = screen === "layout" && evaluation.kind === "failed";
   return (
-    <FieldScope value="wizard-">
-      <div className="wizard">
-        <ol className="wizard-steps" aria-label="Steps">
-          {SCREENS.map((item) => (
-            <li key={item} aria-current={item === screen ? "step" : undefined}>
-              {SCREEN_TITLES[item]}
-            </li>
-          ))}
-        </ol>
-        <h3 ref={heading} className="wizard-title" tabIndex={-1}>
-          Step {number} of {SCREENS.length}: {SCREEN_TITLES[screen]}
-        </h3>
-        <div className="wizard-step group">
-          <ScreenFields screen={screen} props={props} name={name} dispatch={dispatch} />
-        </div>
-        <WizardActions
-          screen={screen}
-          ready={screen === "name" ? name.trim() !== "" : !blocked}
-          dispatch={dispatch}
-          onCreate={() => {
-            onFinish(design, name.trim());
-          }}
-        />
+    <div className="wizard">
+      <ol className="wizard-steps" aria-label="Steps">
+        {SCREENS.map((item) => (
+          <li key={item} aria-current={item === screen ? "step" : undefined}>
+            {SCREEN_TITLES[item]}
+          </li>
+        ))}
+      </ol>
+      <h3 ref={heading} className="wizard-title" tabIndex={-1}>
+        Step {number} of {SCREENS.length}: {SCREEN_TITLES[screen]}
+      </h3>
+      <div className="wizard-step group">
+        <ScreenFields screen={screen} props={props} name={name} dispatch={dispatch} />
       </div>
-    </FieldScope>
+      <WizardActions
+        screen={screen}
+        ready={screen === "name" ? name.trim() !== "" : !blocked}
+        dispatch={dispatch}
+        onCreate={() => {
+          onFinish(design, name.trim());
+        }}
+      />
+    </div>
   );
 }

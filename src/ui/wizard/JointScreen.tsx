@@ -1,10 +1,11 @@
 import type { JSX } from "react";
+import { useId } from "react";
 import { jointOfType } from "../../core/design/suggestions";
 import { withJoint } from "../../core/design/withJoint";
 import type { JointType } from "../../core/joint/joint";
 import { JOINT_LABELS } from "../../core/joint/joint";
 import { JOINT_TYPES } from "../../core/joint/joint";
-import type { DesignFieldsProps } from "../controls/fieldContext";
+import type { DesignFieldsProps } from "../controls/designFields";
 import { JointFields } from "../controls/JointControls";
 import { ProudFields } from "../controls/SizeFields";
 
@@ -27,6 +28,7 @@ const DETAILS: Readonly<Record<JointType, string>> = {
  */
 export function JointScreen(props: DesignFieldsProps): JSX.Element {
   const { design, onChange } = props;
+  const name = useId();
   return (
     <>
       <fieldset className="options">
@@ -35,7 +37,7 @@ export function JointScreen(props: DesignFieldsProps): JSX.Element {
           <label key={type} className="option">
             <input
               type="radio"
-              name="wizard-joint"
+              name={name}
               value={type}
               checked={design.joint.type === type}
               onChange={() => {

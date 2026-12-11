@@ -9,7 +9,7 @@ import { endPinWidthOf } from "../../../src/core/layout/layoutDefaults";
 import { layoutDefaults } from "../../../src/core/layout/layoutDefaults";
 import { pinRange } from "../../../src/core/layout/layoutDefaults";
 import { pinWidthOf } from "../../../src/core/layout/layoutDefaults";
-import { tailCount } from "../../../src/core/layout/layoutDefaults";
+import { spacedTailCount } from "../../../src/core/layout/layoutDefaults";
 
 const NONE: HalfTails = { bottom: false, top: false };
 const DEFAULTS: LayoutDefaults = {
@@ -121,10 +121,10 @@ describe("layoutDefaults", () => {
   });
 });
 
-describe("tailCount", () => {
+describe("spacedTailCount", () => {
   it("takes the layout's own count, or the default", () => {
-    expect(tailCount({ type: "even", tails: 2 }, DEFAULTS)).toBe(2);
-    expect(tailCount({ type: "even" }, DEFAULTS)).toBe(5);
+    expect(spacedTailCount({ type: "even", tails: 2 }, DEFAULTS)).toBe(2);
+    expect(spacedTailCount({ type: "even" }, DEFAULTS)).toBe(5);
   });
 });
 

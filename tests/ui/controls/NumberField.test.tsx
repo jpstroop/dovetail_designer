@@ -20,11 +20,22 @@ function slider(): HTMLInputElement {
 }
 
 describe("NumberField", () => {
+  it("labels its own fields when the same field shows twice on the page", () => {
+    render(
+      <>
+        <NumberField label="Proud" scale={scale} value={1.5875} onChange={vi.fn()} />
+        <NumberField label="Proud" scale={scale} value={3.175} onChange={vi.fn()} />
+      </>,
+    );
+    const boxes = screen.getAllByRole<HTMLInputElement>("textbox", { name: "Proud" });
+    expect(boxes.map((box) => box.value)).toEqual(["1⁄16″", "1⁄8″"]);
+    expect(new Set(boxes.map((box) => box.id)).size).toBe(2);
+    expect(screen.getAllByRole("slider", { name: "Proud" })).toHaveLength(2);
+  });
+
   it("shows a set value in the text field and on the slider", () => {
     const onChange = vi.fn();
-    render(
-      <NumberField id="proud" label="Proud" scale={scale} value={1.5875} onChange={onChange} />,
-    );
+    render(<NumberField label="Proud" scale={scale} value={1.5875} onChange={onChange} />);
     expect(text().value).toBe("1⁄16″");
     expect(Number(slider().value)).toBeCloseTo(1 / 16);
     expect(screen.queryByText("Suggested")).toBeNull();
@@ -34,9 +45,7 @@ describe("NumberField", () => {
 
   it("applies typed text whenever it reads, with no error while typing", () => {
     const onChange = vi.fn();
-    render(
-      <NumberField id="proud" label="Proud" scale={scale} value={1.5875} onChange={onChange} />,
-    );
+    render(<NumberField label="Proud" scale={scale} value={1.5875} onChange={onChange} />);
     for (const typed of ["3", "3/"]) {
       fireEvent.change(text(), { target: { value: typed } });
       expect(text().value).toBe(typed);
@@ -52,9 +61,7 @@ describe("NumberField", () => {
   });
 
   it("tidies text that reads on leaving the field or pressing Enter", () => {
-    render(
-      <NumberField id="proud" label="Proud" scale={scale} value={1.5875} onChange={vi.fn()} />,
-    );
+    render(<NumberField label="Proud" scale={scale} value={1.5875} onChange={vi.fn()} />);
     fireEvent.blur(text());
     expect(text().value).toBe("1⁄16″");
     fireEvent.change(text(), { target: { value: "1/16" } });
@@ -70,9 +77,7 @@ describe("NumberField", () => {
     ["pressing Enter", (): void => void fireEvent.keyDown(text(), { key: "Enter" })],
   ])("says what it can't read on %s, keeps the text, and clears once fixed", (_, done) => {
     const onChange = vi.fn();
-    render(
-      <NumberField id="proud" label="Proud" scale={scale} value={1.5875} onChange={onChange} />,
-    );
+    render(<NumberField label="Proud" scale={scale} value={1.5875} onChange={onChange} />);
     fireEvent.change(text(), { target: { value: "1/" } });
     done();
     expect(text().value).toBe("1/");
@@ -91,7 +96,6 @@ describe("NumberField", () => {
     const onReset = vi.fn();
     const { rerender } = render(
       <NumberField
-        id="proud"
         label="Proud"
         scale={scale}
         value={undefined}
@@ -103,7 +107,6 @@ describe("NumberField", () => {
     screen.getByText("Suggested");
     rerender(
       <NumberField
-        id="proud"
         label="Proud"
         scale={scale}
         value={1}
@@ -118,7 +121,6 @@ describe("NumberField", () => {
   it("shows nothing when there is no suggestion to offer, and a problem from outside", () => {
     render(
       <NumberField
-        id="proud"
         label="Proud"
         scale={scale}
         value={undefined}

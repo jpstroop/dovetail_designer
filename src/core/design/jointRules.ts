@@ -4,6 +4,9 @@ import type { Joint } from "../joint/joint";
 import { formatLength } from "../units/length";
 import type { SettledDesign } from "./design";
 
+/** The problem with miters so wide that no width is left between them for the dovetails. */
+export const NO_DOVETAIL_WIDTH = "miters leave no width for the dovetails";
+
 /** Lengths a joint's fields give, each with the field it comes from, to check. */
 export type JointLengths = ReadonlyArray<readonly [number | undefined, FieldPath]>;
 
@@ -86,7 +89,7 @@ export function edgeProblem({ joint, width }: SettledDesign): DesignError | unde
       return undefined;
     case "secret_mitered":
       return 2 * (joint.edge ?? 0) >= width
-        ? new DesignError("miters leave no width for the dovetails", "joint.edge")
+        ? new DesignError(NO_DOVETAIL_WIDTH, "joint.edge")
         : undefined;
   }
 }
