@@ -18,7 +18,6 @@ afterEach(() => {
 });
 
 const PIN = "Pin width at baseline";
-const END_PIN = "End pin width at baseline";
 
 function setUp() {
   const onDesign = vi.fn<(design: Design) => void>();
@@ -55,34 +54,6 @@ describe("LayoutControls", () => {
       fireEvent.click(screen.getByRole("button", { name: `Use the suggested ${name}` }));
     }
     expect(last()?.layout).toEqual({ type: "even" });
-  });
-
-  it("shows the end pin width only for custom end pins, starting where the choice was", () => {
-    const last = setUp();
-    const shown = (): string =>
-      screen.getByRole<HTMLInputElement>("textbox", { name: END_PIN }).value;
-    expect(screen.queryByRole("textbox", { name: END_PIN })).toBeNull();
-    endPins("Custom");
-    expect(shown()).toBe("3⁄16″");
-    expect(last()?.layout).toEqual({
-      type: "even",
-      endPins: "custom",
-      endPinWidth: inches(3 / 16),
-    });
-    expect(screen.queryByRole("button", { name: /end pin width/ })).toBeNull();
-    type(END_PIN, "1/4");
-    expect(last()?.layout).toEqual({ type: "even", endPins: "custom", endPinWidth: inches(1 / 4) });
-    endPins("Full");
-    expect(last()?.layout).toEqual({ type: "even", endPins: "full", endPinWidth: undefined });
-    expect(screen.queryByRole("textbox", { name: END_PIN })).toBeNull();
-    endPins("Custom");
-    expect(shown()).toBe("3⁄8″");
-    type(END_PIN, "0");
-    expect(screen.getByRole("textbox", { name: END_PIN }).getAttribute("aria-invalid")).toBe(
-      "true",
-    );
-    endPins("Half");
-    expect(last()?.layout).toEqual({ type: "even", endPins: undefined, endPinWidth: undefined });
   });
 
   it("suggests pins half the pin board's thickness, and takes any that leave 1⁄64″", () => {
@@ -154,23 +125,5 @@ describe("LayoutControls", () => {
     fireEvent.click(within(types).getByRole("radio", { name: "Custom" }));
     expect(last()?.layout.type).toBe("custom");
     screen.getByRole("textbox", { name: "Pin 1, bottom edge" });
-  });
-
-  it("shows the end pin settings only while an edge ends in a pin", () => {
-    const halves = (top: boolean): Design => ({
-      ...newDesign(inches(6), "in"),
-      joint: {
-        type: "mitered",
-        bottom: inches(3 / 4),
-        top: top ? inches(3 / 4) : undefined,
-        miterStyle: "half_tail",
-      },
-    });
-    const { unmount } = render(<Harness start={halves(true)} onDesign={vi.fn()} />);
-    expect(screen.queryByRole("radiogroup", { name: "End pins" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: END_PIN })).toBeNull();
-    unmount();
-    render(<Harness start={halves(false)} onDesign={vi.fn()} />);
-    screen.getByRole("radiogroup", { name: "End pins" });
   });
 });

@@ -5,14 +5,16 @@ import { layoutOfType } from "../../core/design/suggestions";
 import type { Evaluation } from "../../core/evaluate";
 import { endPinsApply } from "../../core/joint/halfTails";
 import { evenOnly } from "../../core/joint/joint";
-import type { EndPins } from "../../core/layout/layout";
 import type { LayoutType } from "../../core/layout/layout";
+import type { EvenLayout } from "../../core/layout/layout";
+import type { GraduatedLayout } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
 import { LAYOUT_LABELS } from "../../core/layout/layout";
 import { LAYOUT_TYPES } from "../../core/layout/layout";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { CustomLayoutControls } from "./CustomLayoutControls";
+import { EndPinsFields } from "./EndPinsFields";
 import { ControlSection } from "./ControlSection";
 import type { DesignFieldsProps } from "./fieldContext";
 import { NumberField } from "./NumberField";
@@ -29,12 +31,6 @@ const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = LAYOUT_TYPES.map((value) => 
   value,
   label: LAYOUT_LABELS[value],
 }));
-
-const END_PIN_CHOICES: ReadonlyArray<Segment<EndPins>> = [
-  { value: "half", label: "Half" },
-  { value: "full", label: "Full" },
-  { value: "custom", label: "Custom" },
-];
 
 interface FieldProps {
   readonly id: string;
@@ -75,66 +71,56 @@ function LayoutField({
   );
 }
 
-function SpacedControls({
-  design,
+function typeFields({
   layout,
+  length,
   suggestions,
   evaluation,
-  onChange,
+  put,
 }: {
-  readonly design: Design;
   readonly layout: SpacedLayout;
+  readonly length: Scale;
   readonly suggestions: Suggestions;
   readonly evaluation: Evaluation;
-  readonly onChange: (design: Design) => void;
+  readonly put: (layout: SpacedLayout) => void;
 }): JSX.Element {
-  const length = lengthScale(design.units, SLIDERS.pinWidth);
-  const put = (next: SpacedLayout): void => {
-    onChange({ ...design, layout: next });
-  };
-  return (
-    <>
-      <LayoutField
-        evaluation={evaluation}
-        id="tails"
-        label="Tails"
-        scale={countScale(SLIDERS.tails)}
-        value={layout.tails}
-        suggestion={suggestions.tails}
-        field="tails"
-        set={(tails) => {
-          put({ ...layout, tails });
-        }}
-      />
-      {layout.type !== "random" && (
-        <LayoutField
-          evaluation={evaluation}
-          id="pin-width"
-          label="Pin width at baseline"
-          scale={length}
-          value={layout.pinWidth}
-          suggestion={suggestions.pinWidth}
-          field="pin_width"
-          set={(pinWidth) => {
-            put({ ...layout, pinWidth });
-          }}
-        />
-      )}
-      {layout.type === "graduated" && (
-        <LayoutField
-          evaluation={evaluation}
-          id="ratio"
-          label="Ratio"
-          scale={numberScale(SLIDERS.ratio)}
-          value={layout.ratio}
-          suggestion={suggestions.ratio}
-          field="ratio"
-          set={(ratio) => {
-            put({ ...layout, ratio });
-          }}
-        />
-      )}
-      {layout.type === "random" && (
+  const pinWidthField = (pinned: EvenLayout | GraduatedLayout): JSX.Element => (
+    <LayoutField
+      evaluation={evaluation}
+      id="pin-width"
+      label="Pin width at baseline"
+      scale={length}
+      value={pinned.pinWidth}
+      suggestion={suggestions.pinWidth}
+      field="pin_width"
+      set={(pinWidth) => {
+        put({ ...pinned, pinWidth });
+      }}
+    />
+  );
+  switch (layout.type) {
+    case "even":
+      return <>{pinWidthField(layout)}</>;
+    case "graduated":
+      return (
+        <>
+          {pinWidthField(layout)}
+          <LayoutField
+            evaluation={evaluation}
+            id="ratio"
+            label="Ratio"
+            scale={numberScale(SLIDERS.ratio)}
+            value={layout.ratio}
+            suggestion={suggestions.ratio}
+            field="ratio"
+            set={(ratio) => {
+              put({ ...layout, ratio });
+            }}
+          />
+        </>
+      );
+    case "random":
+      return (
         <>
           <div className="with-action">
             <LayoutField
@@ -196,38 +182,50 @@ function SpacedControls({
             }}
           />
         </>
-      )}
+      );
+  }
+}
+
+function SpacedControls({
+  design,
+  layout,
+  suggestions,
+  evaluation,
+  onChange,
+}: {
+  readonly design: Design;
+  readonly layout: SpacedLayout;
+  readonly suggestions: Suggestions;
+  readonly evaluation: Evaluation;
+  readonly onChange: (design: Design) => void;
+}): JSX.Element {
+  const length = lengthScale(design.units, SLIDERS.pinWidth);
+  const put = (next: SpacedLayout): void => {
+    onChange({ ...design, layout: next });
+  };
+  return (
+    <>
+      <LayoutField
+        evaluation={evaluation}
+        id="tails"
+        label="Tails"
+        scale={countScale(SLIDERS.tails)}
+        value={layout.tails}
+        suggestion={suggestions.tails}
+        field="tails"
+        set={(tails) => {
+          put({ ...layout, tails });
+        }}
+      />
+      {typeFields({ layout, length, suggestions, evaluation, put })}
       {endPinsApply(design.joint) && (
-        <>
-          <Segmented
-            label="End pins"
-            options={END_PIN_CHOICES}
-            value={layout.endPins ?? suggestions.endPins}
-            onChange={(endPins) => {
-              put(
-                endPins === "custom"
-                  ? { ...layout, endPins, endPinWidth: suggestions.endPinWidth }
-                  : {
-                      ...layout,
-                      endPins: endPins === suggestions.endPins ? undefined : endPins,
-                      endPinWidth: undefined,
-                    },
-              );
-            }}
-          />
-          {layout.endPins === "custom" && (
-            <NumberField
-              id="end-pin-width"
-              label="End pin width at baseline"
-              scale={length}
-              value={layout.endPinWidth}
-              onChange={(endPinWidth) => {
-                put({ ...layout, endPinWidth });
-              }}
-              problem={problemAt(evaluation, "layout.end_pin_width")}
-            />
-          )}
-        </>
+        <EndPinsFields
+          layout={layout}
+          length={length}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          put={put}
+        />
       )}
     </>
   );

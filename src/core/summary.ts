@@ -66,30 +66,29 @@ function halfBlindEnds(joint: MiteredHalfBlindJoint, units: Units): string {
   return `${endText(joint, "top", units)}; ${endText(joint, "bottom", units)}`;
 }
 
-function jointLine(design: SettledDesign, fitted: FittedJoint): string {
-  const { joint, units, slope, width } = design;
-  let kind: string;
+function jointKind({ joint, units }: SettledDesign, fitted: FittedJoint): string {
   switch (joint.type) {
     case "half_blind":
-      kind = `Half-blind dovetail with a ${formatLength(joint.lap, units)} lap`;
-      break;
+      return `Half-blind dovetail with a ${formatLength(joint.lap, units)} lap`;
     case "mitered": {
       const beside = joint.miterStyle === "half_tail" ? "; half tails at the miters" : "";
-      kind = `Mitered through dovetail (miters: ${miterList(joint, units)}${beside})`;
-      break;
+      return `Mitered through dovetail (miters: ${miterList(joint, units)}${beside})`;
     }
     case "mitered_half_blind":
-      kind = `Mitered half-blind dovetail (${halfBlindEnds(joint, units)})`;
-      break;
+      return `Mitered half-blind dovetail (${halfBlindEnds(joint, units)})`;
     case "secret_mitered":
-      kind =
+      return (
         `Secret mitered dovetail with a ${formatLength(joint.lap, units)} lap on each board, ` +
-        `first pin ${formatLength(firstPin(fitted), units)} from each edge`;
-      break;
+        `first pin ${formatLength(firstPin(fitted), units)} from each edge`
+      );
     case "through":
-      kind = "Through dovetail";
-      break;
+      return "Through dovetail";
   }
+}
+
+function jointLine(design: SettledDesign, fitted: FittedJoint): string {
+  const { units, slope, width } = design;
+  const kind = jointKind(design, fitted);
   const angle = slopeDegrees(slope).toFixed(1);
   return `${kind}, ${formatSlope(slope)} slope (${angle}°), ${formatLength(width, units)} wide`;
 }

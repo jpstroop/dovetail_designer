@@ -10,25 +10,25 @@ import type { StatusMessage } from "../state/designer";
 
 const WRONG_FILE = "That file isn’t a dovetail design or backup.";
 
-function openFile(
+async function openFile(
   storage: DesignStorage<Design>,
   onMessage: (message: StatusMessage) => void,
   text: string,
   fileName: string,
-): void {
+): Promise<void> {
   switch (documentKind(text)) {
     case "design":
-      void storage.openFile(text, fileName);
+      return storage.openFile(text, fileName);
+    case "collection": {
+      const message = await storage.restore(text, fileName);
+      if (message !== undefined) {
+        onMessage({ text: message, error: false });
+      }
       return;
-    case "collection":
-      void storage.restore(text, fileName).then((message) => {
-        if (message !== undefined) {
-          onMessage({ text: message, error: false });
-        }
-      });
-      return;
+    }
     case undefined:
       onMessage({ text: WRONG_FILE, error: true });
+      return;
   }
 }
 
@@ -99,7 +99,7 @@ export function StartDialog({
             label="Open file…"
             onText={(text, fileName) => {
               close();
-              openFile(storage, onMessage, text, fileName);
+              void openFile(storage, onMessage, text, fileName);
             }}
             onUnreadable={(fileName) => {
               close();

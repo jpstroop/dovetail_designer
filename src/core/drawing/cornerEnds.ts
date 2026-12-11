@@ -1,6 +1,7 @@
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
 import type { Joint } from "../joint/joint";
+import { edgeMitered } from "../joint/joint";
 import type { JointFrame } from "../joint/jointFrame";
 import type { Face } from "./jointViews";
 import type { ViewPlacement } from "./jointViews";
@@ -134,10 +135,9 @@ export function cornerEnds(
   const { joint, width } = design;
   const { edge, stub } = placement;
   const depth = design.tailBoard.thickness + stub;
-  const [topMiter, bottomMiter] =
-    joint.type === "mitered" || joint.type === "mitered_half_blind"
-      ? [joint.top, joint.bottom]
-      : [undefined, undefined];
+  const [topMiter, bottomMiter] = edgeMitered(joint)
+    ? [joint.top, joint.bottom]
+    : [undefined, undefined];
   return {
     above: endView(
       design,
