@@ -5,7 +5,7 @@ import { Icon } from "../Icon";
 
 function Pencil(): JSX.Element {
   return (
-    <Icon className="icon" box={16} size={14}>
+    <Icon className="dtaw-icon" box={16} size={14}>
       <path
         d="M11.5 1.5l3 3L5 14H2v-3z M9.5 3.5l3 3"
         fill="none"
@@ -46,7 +46,7 @@ export function DesignName({
     return (
       <button
         type="button"
-        className="open-design"
+        className="dtaw-open-name"
         aria-label={`Rename ${name}`}
         title="Rename this design"
         onClick={() => {
@@ -61,7 +61,7 @@ export function DesignName({
   return (
     <input
       type="text"
-      className="design-name-field header-name-field"
+      className="dtaw-input"
       aria-label="Design name"
       value={draft}
       autoFocus

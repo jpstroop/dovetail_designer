@@ -44,7 +44,7 @@ export function NewDesign({
   return (
     <Dialog
       ref={dialog}
-      className="wizard-dialog"
+      className="dtaw-dialog-wide wizard-dialog"
       title="New design"
       closeLabel="Cancel"
       hint={HINT}

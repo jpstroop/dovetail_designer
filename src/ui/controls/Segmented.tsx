@@ -20,15 +20,15 @@ export function Segmented<T extends string>({
 }): JSX.Element {
   return (
     <div className="choice">
-      <span className="choice-label">{label}</span>
-      <div className="segmented" role="radiogroup" aria-label={label}>
+      <span className="dtaw-label">{label}</span>
+      <div className="dtaw-segmented" role="radiogroup" aria-label={label}>
         {options.map((option) => (
           <button
             key={option.value}
             type="button"
             role="radio"
             aria-checked={option.value === value}
-            className={option.value === value ? "segment on" : "segment"}
+            className="dtaw-segment"
             onClick={() => {
               onChange(option.value);
             }}

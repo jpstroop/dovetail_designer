@@ -7,5 +7,4 @@
   --print-paper: #ffffff;
   --paper: light-dark(var(--panel), #f4f1ea);
   --paper-ink: #1a1a1a;
-  --err-tint: light-dark(#fdecea, #3a1f1d);
 }

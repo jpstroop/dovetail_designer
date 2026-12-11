@@ -33,9 +33,9 @@ describe("AppHeader", () => {
   it("titles the designer and names the open design once storage is ready", async () => {
     render(<Header onNew={vi.fn()} />);
     screen.getByRole("heading", { name: "Dovetail Designer" });
-    expect(document.querySelector(".header-title [role=status]")).toBeNull();
+    expect(document.querySelector(".dtaw-header-title [role=status]")).toBeNull();
     expect(await screen.findByRole("status")).not.toBeNull();
-    expect(document.querySelector(".header-title [role=status]")).not.toBeNull();
+    expect(document.querySelector(".dtaw-header-title [role=status]")).not.toBeNull();
   });
 
   it("starts a new design, offers help and switches the site's theme", async () => {

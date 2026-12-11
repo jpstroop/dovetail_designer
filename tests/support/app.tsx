@@ -59,7 +59,7 @@ export async function keep(
 
 /** Queries within the page header. */
 export function header(): BoundFunctions<typeof queries> {
-  const found = document.querySelector("header.header");
+  const found = document.querySelector("header.dtaw-header");
   if (!(found instanceof HTMLElement)) {
     throw new Error("No header.");
   }
@@ -73,7 +73,7 @@ export function click(name: string): void {
 
 /** The header's save status. */
 export function saveStatus(): HTMLElement {
-  const found = document.querySelector(".header-title [role=status]");
+  const found = document.querySelector(".dtaw-header-title [role=status]");
   if (!(found instanceof HTMLElement)) {
     throw new Error("No save status.");
   }

@@ -19,8 +19,8 @@ export function AppHeader({
   readonly onNew: () => void;
 }): JSX.Element {
   return (
-    <header className="header">
-      <div className="header-title">
+    <header className="dtaw-header">
+      <div className="dtaw-header-title">
         <h1>Dovetail Designer</h1>
         {storage.ready && (
           <DesignStatus
@@ -37,7 +37,7 @@ export function AppHeader({
           />
         )}
       </div>
-      <div className="header-actions">
+      <div className="dtaw-header-actions">
         <Toolbar storage={storage} onNew={onNew} />
         <Help />
         <ThemeSwitch />

@@ -64,13 +64,15 @@ Other commands:
 
 ## Deployment in another site
 
-The package also builds a React component, `DovetailDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag. It draws its 3D view with `three`, which installs with it. The page supplies React 19 and [`dtaw-common`](https://github.com/jpstroop/dtaw-common), which saves the designs, as peer dependencies.
+The package also builds a React component, `DovetailDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag. It draws its 3D view with `three`, which installs with it. The page supplies React 19 and [`dtaw-common`](https://github.com/jpstroop/dtaw-common), which saves the designs and gives the look, as peer dependencies. The designer's `style.css` holds only its own styles: the page loads `dtaw-common`'s `tokens.css` and `components.css` before it, and puts `THEME_SCRIPT` in its head so the theme is set before the page draws. The designer follows the page's theme, and its theme switch changes it for the whole site.
 
 ```bash
 npm install github:jpstroop/dovetail_designer#<tag> github:jpstroop/dtaw-common#v0.5.0
 ```
 
 ```tsx
+import "dtaw-common/tokens.css";
+import "dtaw-common/components.css";
 import "dovetail-designer/style.css";
 import { DovetailDesigner } from "dovetail-designer";
 

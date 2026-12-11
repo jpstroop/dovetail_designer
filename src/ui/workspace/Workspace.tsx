@@ -50,7 +50,7 @@ export function Workspace({
       <div className="workspace">
         <main className={works ? "views" : "views stale"}>
           {fitted === undefined || figure === undefined ? (
-            <div className="panel empty">
+            <div className="dtaw-panel empty">
               <p>Nothing to show until the design works.</p>
               <ProblemText text={problem} />
             </div>
@@ -58,8 +58,8 @@ export function Workspace({
             <>
               <CornerView corner={fitted.corner} problem={problem} />
               <LayoutDrawing figure={figure} printable={works} onMarking={onMarking} />
-              <section className="panel" aria-labelledby={pinsHeading}>
-                <h2 id={pinsHeading} className="heading">
+              <section className="dtaw-panel" aria-labelledby={pinsHeading}>
+                <h2 id={pinsHeading} className="dtaw-heading">
                   Pins and tails
                 </h2>
                 <PinTable summary={fitted.summary} units={fitted.design.units} />

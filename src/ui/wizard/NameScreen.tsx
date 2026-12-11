@@ -22,10 +22,13 @@ export function NameScreen({
   const id = useId();
   return (
     <>
-      <div className="answer">
-        <label htmlFor={id}>Name</label>
+      <div className="dtaw-field">
+        <label className="dtaw-label" htmlFor={id}>
+          Name
+        </label>
         <input
           id={id}
+          className="dtaw-input"
           type="text"
           autoComplete="off"
           autoFocus

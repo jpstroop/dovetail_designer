@@ -28,7 +28,7 @@ async function start(page: Page): Promise<void> {
 }
 
 function header(page: Page): Locator {
-  return page.locator("header.header");
+  return page.locator("header.dtaw-header");
 }
 
 function tool(page: Page, name: string): Locator {
@@ -278,7 +278,7 @@ test("opens a backup from the start dialog", async ({ page, browser }) => {
   const startDialog = fresh.getByRole("dialog", { name: "Start a design" });
   await startDialog.getByLabel("Open file…").setInputFiles(path);
   await expect(startDialog).toBeHidden();
-  await expect(fresh.locator("p.status")).toHaveText("Added 1 design: “chest”.");
+  await expect(fresh.locator("p.dtaw-message")).toHaveText("Added 1 design: “chest”.");
   await expect(nameButton(fresh, "chest")).toBeVisible();
   await expect(width(fresh)).toHaveValue("12″");
   await context.close();

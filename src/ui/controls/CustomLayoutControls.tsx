@@ -44,7 +44,7 @@ function TailActions({
     <div className="actions">
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         onClick={() => {
           onLayout(withTailAdded(layout, suggestions.pinWidth, suggestions.tailWeight, ends));
         }}
@@ -53,7 +53,7 @@ function TailActions({
       </button>
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         disabled={layout.pinWidths.length <= 2}
         onClick={() => {
           onLayout(withTailRemoved(layout, ends));

@@ -29,8 +29,8 @@ export function ControlSection({
   const headingId = `${id}-heading`;
   const bodyId = `${id}-body`;
   return (
-    <section className="panel section" aria-labelledby={headingId}>
-      <h2 id={headingId} className="heading">
+    <section className="dtaw-panel section" aria-labelledby={headingId}>
+      <h2 id={headingId} className="dtaw-heading">
         <button
           type="button"
           className="section-toggle"

@@ -13,7 +13,10 @@ test.beforeEach(async ({ page }) => {
 test("opens straight to the saved design, without the start dialog", async ({ page }) => {
   await page.getByRole("textbox", { name: "Width", exact: true }).fill("8");
   await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
-  await page.locator("header.header").getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .locator("header.dtaw-header")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
   const naming = page.getByRole("dialog", { name: "Save design as" });
   await naming.getByRole("textbox", { name: "Name" }).fill("Drawer");
   await naming.getByRole("button", { name: "Save" }).click();
@@ -110,8 +113,26 @@ test("changes the table with a slider", async ({ page }) => {
   await expect(pinsTable(page).getByRole("row")).toHaveCount(12);
 });
 
+test("shows the longest lengths whole in their fields, in either unit", async ({ page }) => {
+  const field = page.getByRole("textbox", { name: "Width", exact: true });
+  for (const [unit, longest] of [
+    ["Inches", "35 63/64"],
+    ["Millimeters", "913.7"],
+  ] as const) {
+    await page.getByRole("radio", { name: unit }).click();
+    await field.fill(longest);
+    await field.press("Enter");
+    await expect(field).toHaveValue(unit === "Inches" ? "35 63⁄64″" : "913.7 mm");
+    const [shown, room] = await field.evaluate((input) => [input.scrollWidth, input.clientWidth]);
+    expect(shown).toBeLessThanOrEqual(room);
+  }
+});
+
 test("makes a half-blind design with the wizard", async ({ page }) => {
-  await page.locator("header.header").getByRole("button", { name: "New", exact: true }).click();
+  await page
+    .locator("header.dtaw-header")
+    .getByRole("button", { name: "New", exact: true })
+    .click();
   const wizard = page.getByRole("dialog", { name: "New design" });
   const next = wizard.getByRole("button", { name: "Next" });
   await expect(wizard.getByRole("heading", { name: "Step 1 of 4: Joint" })).toBeVisible();
@@ -134,7 +155,7 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   await wizard.getByRole("button", { name: "Create design" }).click();
   await expect(wizard).toBeHidden();
   await expect(
-    page.locator("header.header").getByRole("button", { name: "Rename Half-blind, 3 tails" }),
+    page.locator("header.dtaw-header").getByRole("button", { name: "Rename Half-blind, 3 tails" }),
   ).toBeVisible();
   await expect(page.getByRole("radio", { name: "Half-blind", exact: true })).toHaveAttribute(
     "aria-checked",

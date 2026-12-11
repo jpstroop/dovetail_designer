@@ -69,17 +69,17 @@ export function StartDialog({
   return (
     <Dialog
       ref={dialog}
-      className="start"
+      className="dtaw-dialog-narrow start"
       title="Start a design"
       closeLabel="Close"
       hint={HINT}
       pressOutsideCloses
     >
-      <div className="start-actions">
+      <div className="dtaw-dialog-buttons start-actions">
         <button
           ref={first}
           type="button"
-          className="button primary"
+          className="dtaw-button dtaw-button-primary"
           onClick={() => {
             close();
             onNew();

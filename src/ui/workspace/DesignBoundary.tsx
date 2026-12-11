@@ -42,12 +42,16 @@ export class DesignBoundary extends Component<BoundaryProps, BoundaryState> {
     return (
       <div className="workspace">
         <main className="views">
-          <div className="panel empty">
+          <div className="dtaw-panel empty">
             <p>This design can’t be shown because of an error.</p>
             <ProblemText text={failure} />
             <p>Open another design, or start a new one.</p>
             <div>
-              <button type="button" className="button primary" onClick={this.props.onNew}>
+              <button
+                type="button"
+                className="dtaw-button dtaw-button-primary"
+                onClick={this.props.onNew}
+              >
                 New design
               </button>
             </div>

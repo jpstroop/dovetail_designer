@@ -37,7 +37,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={`dialog ${className}`}
+      className={`dtaw-dialog ${className}`}
       aria-labelledby={titleId}
       aria-describedby={hint?.describes === true ? hintId : undefined}
       onClick={(ev) => {
@@ -46,12 +46,14 @@ export function Dialog({
         }
       }}
     >
-      <div className="dialog-body">
-        <header className="dialog-head">
-          <h2 id={titleId}>{title}</h2>
+      <div className="dtaw-dialog-body">
+        <header className="dtaw-dialog-head">
+          <h2 id={titleId} className="dtaw-dialog-title">
+            {title}
+          </h2>
           <button
             type="button"
-            className="button"
+            className="dtaw-button"
             onClick={(ev) => {
               ev.currentTarget.closest("dialog")?.close();
             }}
@@ -60,7 +62,7 @@ export function Dialog({
           </button>
         </header>
         {hint !== undefined && (
-          <p id={hintId} className="hint">
+          <p id={hintId} className="dtaw-hint">
             {hint.text}
           </p>
         )}

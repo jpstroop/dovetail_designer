@@ -1,42 +1,13 @@
 .dovetail-designer {
-  .segmented {
-    display: inline-flex;
-    max-width: 100%;
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .segment {
-    flex: 0 1 auto;
-    min-height: 32px;
-    padding: 4px 8px;
-    line-height: 1.2;
-    text-align: center;
-    background: var(--panel);
-    border: 0;
-    border-left: 1px solid var(--line-strong);
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .segment:first-child {
-    border-left: 0;
-  }
-  .segment.on {
-    background: var(--blue-tint);
-    color: var(--blue-dark);
-  }
-
   .group {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-5);
   }
   .section-toggle {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-3);
     width: 100%;
     min-height: 24px;
     padding: 0;
@@ -60,54 +31,30 @@
     transform: rotate(-90deg);
   }
   .section-body {
-    margin-top: 10px;
+    margin-top: var(--space-5);
   }
   .section-body[hidden] {
     display: none;
   }
-  .field {
-    display: grid;
-    grid-template-columns: 116px minmax(0, 1fr) 88px;
-    align-items: center;
-    gap: 4px 8px;
-    font-size: 12px;
-  }
-  .field > label {
-    color: var(--muted);
-    font-weight: 600;
-  }
-  .field .slider {
-    width: 100%;
-    min-width: 0;
-  }
-  .field .number,
-  .field select {
-    width: 100%;
-    min-height: 30px;
-    padding: 0 6px;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--panel-soft);
-    font: 500 13px var(--sans);
+  .dtaw-field-row .number {
+    padding: 0 var(--space-3);
+    font-size: var(--text-md);
     font-variant-numeric: tabular-nums;
   }
-  .field.following .number {
+  .dtaw-field-row.following .number {
     color: var(--faint);
     font-style: italic;
   }
-  .field .number[aria-invalid="true"] {
-    border-color: var(--err);
-  }
-  .field .suggested,
-  .field .reset {
+  .dtaw-field-row .suggested,
+  .dtaw-field-row .reset {
     grid-column: 3;
     justify-self: end;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
-  .field .suggested {
+  .dtaw-field-row .suggested {
     color: var(--faint);
   }
-  .field .reset {
+  .dtaw-field-row .reset {
     padding: 0;
     border: 0;
     background: none;
@@ -115,10 +62,7 @@
     cursor: pointer;
     text-decoration: underline;
   }
-  .field .problem {
-    grid-column: 1 / -1;
-  }
-  .field.species {
+  .dtaw-field-row.species {
     grid-template-columns: 116px minmax(0, 1fr) 40px;
   }
   .swatch {
@@ -127,7 +71,7 @@
     border: 1px solid var(--line-strong);
     border-radius: 6px;
   }
-  .field.species input[type="color"] {
+  .species input[type="color"] {
     width: 36px;
     height: 30px;
     padding: 0;
@@ -139,46 +83,35 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
-  }
-  .choice-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
+    gap: var(--space-3);
   }
   .with-action {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-3);
   }
-  .with-action > .button {
+  .with-action > .dtaw-button {
     align-self: flex-end;
   }
   .miter {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-3);
   }
   .custom {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-4);
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-4);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .chevron {
       transition: none;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .field {
-      grid-template-columns: 96px minmax(0, 1fr) 80px;
     }
   }
 }

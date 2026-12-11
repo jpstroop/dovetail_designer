@@ -74,7 +74,7 @@ describe("Dialog", () => {
     );
     open("First");
     open("Second");
-    expect(dialog("First").className).toBe("dialog test");
+    expect(dialog("First").className).toBe("dtaw-dialog test");
     expect(description(dialog("First"))).toBe("About the first");
     expect(description(dialog("Second"))).toBe("About the second");
   });
