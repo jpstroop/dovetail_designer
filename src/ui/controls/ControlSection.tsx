@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { useState } from "react";
+import { Icon } from "../Icon";
 
 /**
  * One section of the controls in a panel of its own. Its heading is a button that shows and hides
@@ -39,7 +40,7 @@ export function ControlSection({
             setOpen(!open);
           }}
         >
-          <svg className="chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <Icon className="chevron" box={12} size={12}>
             <path
               d="M2 4l4 4 4-4"
               fill="none"
@@ -48,7 +49,7 @@ export function ControlSection({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-          </svg>
+          </Icon>
           {title}
         </button>
       </h2>

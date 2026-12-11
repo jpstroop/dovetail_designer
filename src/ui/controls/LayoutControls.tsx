@@ -27,6 +27,7 @@ import { numberScale } from "./scales";
 import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
 import { SLIDERS } from "./sliders";
+import { ProblemText } from "../ProblemText";
 
 const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = LAYOUT_TYPES.map((value) => ({
   value,
@@ -265,11 +266,7 @@ export function LayoutFields({
           onChange={onChange}
         />
       )}
-      {problem !== undefined && (
-        <p className="problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <ProblemText text={problem} />
     </>
   );
 }

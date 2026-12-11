@@ -6,6 +6,7 @@ import type { BoardRole } from "../../core/design/design";
 import type { CornerScene } from "./cornerScene";
 import type { SceneFactory } from "./cornerScene";
 import { createCornerScene } from "./cornerScene";
+import { ProblemText } from "../ProblemText";
 
 const BOARDS: ReadonlyArray<BoardRole> = ["pin", "tail"];
 
@@ -107,9 +108,7 @@ export function CornerView({
       <div className="stage">
         {problem !== undefined && (
           <div className="stage-problem">
-            <p className="problem" role="alert">
-              {problem}
-            </p>
+            <ProblemText text={problem} />
           </div>
         )}
         <canvas

@@ -13,6 +13,7 @@ import { generalProblem } from "../problem";
 import { useLastFitted } from "../state/lastFitted";
 import { PinTable } from "../summary/PinTable";
 import { CornerView } from "../view3d/CornerView";
+import { ProblemText } from "../ProblemText";
 
 /**
  * A design's views and controls: the 3D view, the dimensioned layout and the pin and tail table
@@ -51,11 +52,7 @@ export function Workspace({
           {fitted === undefined || figure === undefined ? (
             <div className="panel empty">
               <p>Nothing to show until the design works.</p>
-              {problem !== undefined && (
-                <p className="problem" role="alert">
-                  {problem}
-                </p>
-              )}
+              <ProblemText text={problem} />
             </div>
           ) : (
             <>

@@ -2,6 +2,7 @@ import { Component } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { Design } from "../../core/design/design";
+import { ProblemText } from "../ProblemText";
 
 interface BoundaryProps {
   readonly design: Design;
@@ -43,9 +44,7 @@ export class DesignBoundary extends Component<BoundaryProps, BoundaryState> {
         <main className="views">
           <div className="panel empty">
             <p>This design can’t be shown because of an error.</p>
-            <p className="problem" role="alert">
-              {failure}
-            </p>
+            <ProblemText text={failure} />
             <p>Open another design, or start a new one.</p>
             <div>
               <button type="button" className="button primary" onClick={this.props.onNew}>

@@ -18,6 +18,7 @@ import { lengthScale } from "./scales";
 import { SLIDERS } from "./sliders";
 import { HalfBlindEnds } from "./MiterFields";
 import { MiteredEdges } from "./MiterFields";
+import { ProblemText } from "../ProblemText";
 
 const JOINTS: ReadonlyArray<Segment<JointType>> = JOINT_TYPES.map((value) => ({
   value,
@@ -118,11 +119,7 @@ export function JointFields({
   return (
     <>
       {typeFields({ design, suggestions, evaluation, corners, setJoint })}
-      {problem !== undefined && (
-        <p className="problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <ProblemText text={problem} />
     </>
   );
 }

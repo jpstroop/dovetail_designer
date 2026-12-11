@@ -38,6 +38,9 @@ export interface Marks {
   readonly labels: ReadonlyArray<Label>;
 }
 
+/** No marks at all. */
+export const EMPTY_MARKS: Marks = { lines: [], arrows: [], labels: [] };
+
 /**
  * What the layout drawing marks on the boards: nothing, the dimensions or the running distances.
  */
@@ -209,11 +212,11 @@ function bounds(points: ReadonlyArray<Point2>): Box {
 function marksOf(plan: DimensionPlan, marking: Marking): Marks {
   switch (marking) {
     case "none":
-      return { lines: [], arrows: [], labels: [] };
+      return EMPTY_MARKS;
     case "dimensions":
       return merged([
         ...plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize)),
-        { lines: [], arrows: [], labels: plan.notes.map(noteLabel) },
+        { ...EMPTY_MARKS, labels: plan.notes.map(noteLabel) },
       ]);
     case "distances":
       return {

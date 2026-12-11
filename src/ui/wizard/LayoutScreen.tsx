@@ -5,6 +5,7 @@ import { LayoutFields } from "../controls/LayoutControls";
 import { layoutFigure } from "../drawing/layoutFigure";
 import { LayoutPreview } from "../drawing/LayoutPreview";
 import { capitalize } from "../capitalize";
+import { ProblemText } from "../ProblemText";
 
 /**
  * The wizard's third screen: the layout's fields beside a drawing of the layout as it stands, or,
@@ -26,9 +27,7 @@ export function LayoutScreen(props: DesignFieldsProps): JSX.Element {
       </div>
       <div className="wizard-preview">
         {typeof shown === "string" ? (
-          <p className="problem" role="alert">
-            This design doesn’t work yet: {shown}.
-          </p>
+          <ProblemText text={`This design doesn’t work yet: ${shown}.`} />
         ) : (
           <LayoutPreview figure={shown} />
         )}

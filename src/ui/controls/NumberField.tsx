@@ -5,6 +5,7 @@ import { attempt } from "../../core/attempt";
 import { ParseError } from "../../core/parseError";
 import { capitalize } from "../capitalize";
 import type { Scale } from "./scales";
+import { ProblemText } from "../ProblemText";
 
 /** What an optional field follows while it is unset, and how to unset it. */
 export interface Optional {
@@ -152,11 +153,7 @@ export function NumberField({
             Use suggested
           </button>
         ))}
-      {shownProblem !== undefined && (
-        <p id={`${id}-problem`} className="problem" role="alert">
-          {shownProblem}
-        </p>
-      )}
+      <ProblemText text={shownProblem} id={`${id}-problem`} />
     </div>
   );
 }
