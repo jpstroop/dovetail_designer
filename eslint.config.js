@@ -140,9 +140,4 @@ export default defineConfig(
     files: ["src/ui/workspace/DesignBoundary.tsx"],
     rules: { "no-restricted-syntax": ["error", ...importRules, noDefaultImport] },
   },
-  {
-    name: "long functions, until they are split",
-    files: ["src/ui/view3d/cornerScene.ts"],
-    rules: { "max-lines-per-function": "off" },
-  },
 );

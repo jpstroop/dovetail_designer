@@ -8,18 +8,18 @@ import { LineBasicMaterial } from "three";
 import { LineSegments } from "three";
 import { Mesh } from "three";
 import { MeshStandardMaterial } from "three";
-import { PerspectiveCamera } from "three";
-import { Quaternion } from "three";
 import { Scene } from "three";
 import { Sphere } from "three";
 import { Vector3 } from "three";
 import { WebGLRenderer } from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Corner } from "../../core/geometry/corner";
 import type { CornerBoard } from "../../core/geometry/corner";
 import type { BoardRole } from "../../core/design/design";
 import { UI } from "../uiConfig";
 import { boardBuffers } from "./boardBuffers";
+import { cameraRig } from "./cameraRig";
+import { ease } from "./motion";
+import { motion } from "./motion";
 
 /** A live 3D view of a corner, drawn into a canvas. */
 export interface CornerScene {
@@ -39,39 +39,6 @@ export interface CornerScene {
 export type SceneFactory = (canvas: HTMLCanvasElement) => CornerScene | undefined;
 
 const VIEW = UI.view3d;
-const EYE = new Vector3(...VIEW.eye).normalize();
-
-function ease(t: number): number {
-  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-}
-
-interface Animation {
-  readonly run: (apply: (t: number) => void) => void;
-  readonly cancel: () => void;
-}
-
-function animation(render: () => void): Animation {
-  let frame = 0;
-  const cancel = (): void => {
-    cancelAnimationFrame(frame);
-  };
-  return {
-    run: (apply): void => {
-      cancel();
-      const start = performance.now();
-      const step = (now: number): void => {
-        const t = Math.min((now - start) / VIEW.animationMs, 1);
-        apply(t);
-        render();
-        if (t < 1) {
-          frame = requestAnimationFrame(step);
-        }
-      };
-      frame = requestAnimationFrame(step);
-    },
-    cancel,
-  };
-}
 
 interface Disposable {
   readonly dispose: () => void;
@@ -122,93 +89,42 @@ export const createCornerScene: SceneFactory = (canvas) => {
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setClearColor(VIEW.clearColor, 0);
   const scene = new Scene();
-  const camera = new PerspectiveCamera(VIEW.fieldOfView, 1, VIEW.clipping.near, VIEW.clipping.far);
-  camera.up.set(0, 0, 1);
   const light = new DirectionalLight(VIEW.lightColor, VIEW.keyLight);
   scene.add(new AmbientLight(VIEW.lightColor, VIEW.fillLight), light, light.target);
   const tailBoard: Board = { group: new Group(), owned: [] };
   const pinBoard: Board = { group: new Group(), owned: [] };
-  const tail = tailBoard.group;
-  const pin = pinBoard.group;
+  const { group: tail } = tailBoard;
+  const { group: pin } = pinBoard;
   scene.add(tail, pin);
-  const controls = new OrbitControls(camera, canvas);
+  const rig = cameraRig(canvas, render);
   const explode = new Vector3();
   const shift = new Vector3();
-  const framed = new Vector3();
-  const center = new Vector3();
-  const toward = new Vector3();
-  const homeTarget = new Vector3();
-  const homePosition = new Vector3();
-  const fromTarget = new Vector3();
-  const fromDirection = new Vector3();
-  const spin = new Quaternion();
-  const turn = new Quaternion();
   const reach = new Box3();
   const tailReach = new Box3();
   const sphere = new Sphere();
   let progress = 0;
-  let radius = 0;
 
-  const render = (): void => {
-    light.position.copy(camera.position);
-    light.position.z += radius;
-    light.target.position.copy(controls.target);
-    renderer.render(scene, camera);
-  };
-  controls.addEventListener("change", render);
-  const apartMotion = animation(render);
-  const cameraMotion = animation(render);
-  const stopCamera = (): void => {
-    cameraMotion.cancel();
-  };
-  controls.addEventListener("start", stopCamera);
+  function render(): void {
+    rig.aim(light);
+    renderer.render(scene, rig.camera);
+  }
+  const apartMotion = motion(render);
 
   const resize = (): void => {
     const width = Math.max(canvas.clientWidth, 1);
     const height = Math.max(canvas.clientHeight, 1);
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    rig.resize(width / height);
     render();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-
-  const look = (target: Vector3, position: Vector3): void => {
-    const distance = position.distanceTo(target);
-    controls.target.copy(target);
-    camera.position.copy(position);
-    camera.near = distance / VIEW.clipRatio;
-    camera.far = distance * VIEW.clipRatio;
-    camera.updateProjectionMatrix();
-    controls.update();
-  };
 
   const bounds = (): Sphere => {
     tailReach.setFromObject(tail);
     reach.setFromObject(pin).union(tailReach);
     shift.copy(explode).multiplyScalar(1 - 2 * ease(progress));
     return reach.union(tailReach.translate(shift)).getBoundingSphere(sphere);
-  };
-
-  const home = (around: Sphere, into: Vector3): Vector3 =>
-    into
-      .copy(EYE)
-      .multiplyScalar((around.radius * VIEW.margin) / Math.sin((VIEW.fieldOfView * Math.PI) / 360))
-      .add(around.center);
-
-  const frameCorner = (): void => {
-    const around = bounds();
-    const position =
-      radius === 0
-        ? home(around, framed)
-        : framed
-            .copy(camera.position)
-            .sub(controls.target)
-            .multiplyScalar(around.radius / radius)
-            .add(around.center);
-    radius = around.radius;
-    look(around.center, position);
   };
 
   const place = (): void => {
@@ -221,7 +137,7 @@ export const createCornerScene: SceneFactory = (canvas) => {
       fill(pinBoard, corner.pinBoard);
       explode.set(...corner.explode);
       place();
-      frameCorner();
+      rig.frame(bounds());
       render();
     },
     setApart: (apart): void => {
@@ -237,43 +153,12 @@ export const createCornerScene: SceneFactory = (canvas) => {
       render();
     },
     resetView: (): void => {
-      stopCamera();
-      const around = bounds();
-      const target = homeTarget.copy(around.center);
-      const position = home(around, homePosition);
-      radius = around.radius;
-      if (window.matchMedia(UI.reducedMotion).matches) {
-        look(target, position);
-        render();
-        return;
-      }
-      fromTarget.copy(controls.target);
-      fromDirection.copy(camera.position).sub(fromTarget);
-      const fromDistance = fromDirection.length();
-      const toDistance = position.distanceTo(target);
-      fromDirection.normalize();
-      turn.setFromUnitVectors(fromDirection, EYE);
-      cameraMotion.run((t) => {
-        if (t === 1) {
-          look(target, position);
-          return;
-        }
-        const k = ease(t);
-        center.copy(fromTarget).lerp(target, k);
-        toward
-          .copy(fromDirection)
-          .applyQuaternion(spin.identity().slerp(turn, k))
-          .multiplyScalar(fromDistance + (toDistance - fromDistance) * k);
-        look(center, toward.add(center));
-      });
+      rig.reset(bounds());
     },
     dispose: (): void => {
       apartMotion.cancel();
-      stopCamera();
+      rig.dispose();
       observer.disconnect();
-      controls.removeEventListener("change", render);
-      controls.removeEventListener("start", stopCamera);
-      controls.dispose();
       clear(tailBoard);
       clear(pinBoard);
       renderer.dispose();
