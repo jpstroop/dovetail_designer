@@ -7,8 +7,12 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import type { JSX } from "react";
 import type { CornerScene } from "../../../src/ui/view3d/cornerScene";
+import type { SceneFactory } from "../../../src/ui/view3d/cornerScene";
 import { CornerView } from "../../../src/ui/view3d/CornerView";
+import { SceneFactoryContext } from "../../../src/ui/view3d/sceneFactory";
+import type { Corner } from "../../../src/core/geometry/corner";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 
@@ -26,11 +30,28 @@ function fakeScene(): FakeScene {
   };
 }
 
+function View({
+  shown,
+  create,
+  problem,
+}: {
+  readonly shown: Corner;
+  readonly create: SceneFactory;
+  readonly problem?: string | undefined;
+}): JSX.Element {
+  return (
+    <SceneFactoryContext value={create}>
+      <CornerView corner={shown} problem={problem} />
+    </SceneFactoryContext>
+  );
+}
+
 describe("CornerView", () => {
   it("shows the corner in the scene, takes it apart and puts it together", () => {
     const scene = fakeScene();
     const create = vi.fn(() => scene);
-    const { rerender, unmount } = render(<CornerView corner={corner} createScene={create} />);
+    const { rerender, unmount } = render(<View shown={corner} create={create} />);
+    expect(create).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledWith(screen.getByLabelText(/^The corner in 3D/));
     expect(scene.show).toHaveBeenCalledWith(corner);
     expect(scene.setApart).toHaveBeenLastCalledWith(false);
@@ -39,18 +60,37 @@ describe("CornerView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Put together" }));
     expect(scene.setApart).toHaveBeenLastCalledWith(false);
     const other = fittedOf(makeDesign({ width: 4 })).corner;
-    rerender(<CornerView corner={other} createScene={create} />);
+    rerender(<View shown={other} create={create} />);
     expect(scene.show).toHaveBeenLastCalledWith(other);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(scene.dispose).not.toHaveBeenCalled();
     act(() => {
       unmount();
     });
-    expect(scene.dispose).toHaveBeenCalled();
+    expect(scene.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets go of the scene and makes another when the factory changes, keeping the boards", () => {
+    const first = fakeScene();
+    const second = fakeScene();
+    const { rerender } = render(<View shown={corner} create={() => first} />);
+    fireEvent.click(screen.getByRole("button", { name: "Take apart" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide tail board" }));
+    rerender(<View shown={corner} create={() => second} />);
+    expect(first.dispose).toHaveBeenCalledTimes(1);
+    expect(second.show).toHaveBeenCalledWith(corner);
+    expect(second.setApart).toHaveBeenLastCalledWith(true);
+    expect(second.setHidden).toHaveBeenCalledWith("tail", true);
+    expect(second.setHidden).toHaveBeenCalledWith("pin", false);
+    fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+    expect(second.resetView).toHaveBeenCalledTimes(1);
+    expect(first.resetView).not.toHaveBeenCalled();
   });
 
   it("hides each board and shows it again, together or apart, across design changes", () => {
     const scene = fakeScene();
     const create = vi.fn(() => scene);
-    const { rerender } = render(<CornerView corner={corner} createScene={create} />);
+    const { rerender } = render(<View shown={corner} create={create} />);
     expect(scene.setHidden).toHaveBeenCalledWith("pin", false);
     expect(scene.setHidden).toHaveBeenCalledWith("tail", false);
     const pin = screen.getByRole("button", { name: "Hide pin board" });
@@ -69,7 +109,7 @@ describe("CornerView", () => {
     expect(scene.setHidden).toHaveBeenCalledWith("tail", true);
     fireEvent.click(screen.getByRole("button", { name: "Take apart" }));
     const other = fittedOf(makeDesign({ width: 4 })).corner;
-    rerender(<CornerView corner={other} createScene={create} />);
+    rerender(<View shown={other} create={create} />);
     expect(screen.getByRole("button", { name: "Show pin board" })).toBe(pin);
     expect(screen.getByRole("button", { name: "Show tail board" })).toBe(tail);
     scene.setHidden.mockClear();
@@ -85,7 +125,7 @@ describe("CornerView", () => {
 
   it("resets the camera without touching the boards", () => {
     const scene = fakeScene();
-    render(<CornerView corner={corner} createScene={() => scene} />);
+    render(<View shown={corner} create={() => scene} />);
     fireEvent.click(screen.getByRole("button", { name: "Take apart" }));
     fireEvent.click(screen.getByRole("button", { name: "Hide pin board" }));
     scene.setApart.mockClear();
@@ -102,15 +142,15 @@ describe("CornerView", () => {
 
   it("shows a problem with the design across the top of the view", () => {
     const { rerender } = render(
-      <CornerView corner={corner} problem="Pins leave no room" createScene={() => undefined} />,
+      <View shown={corner} problem="Pins leave no room" create={() => undefined} />,
     );
     expect(screen.getByRole("alert").textContent).toBe("Pins leave no room");
-    rerender(<CornerView corner={corner} problem={undefined} createScene={() => undefined} />);
+    rerender(<View shown={corner} problem={undefined} create={() => undefined} />);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("says so when the browser has no WebGL", () => {
-    render(<CornerView corner={corner} createScene={() => undefined} />);
+    render(<View shown={corner} create={() => undefined} />);
     screen.getByText(/needs WebGL/);
     for (const name of ["Take apart", "Hide pin board", "Hide tail board", "Reset view"]) {
       expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
