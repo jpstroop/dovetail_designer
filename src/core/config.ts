@@ -41,6 +41,8 @@ export const CONFIG = {
   halfTailShare: 0.5,
   /** End pin rule when none is given: end pins half the width of an interior pin. */
   endPins: "half",
+  /** A mitered joint's miter style when none is given: a half pin beside each miter. */
+  miterStyle: "half_pin",
   /** Interior pin width when none is given: this fraction of the pin board's thickness. */
   pinWidthRatio: 0.5,
   /** Each graduated tail's size relative to the one above it, when none is given. */

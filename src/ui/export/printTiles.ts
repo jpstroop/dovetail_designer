@@ -1,5 +1,6 @@
 import { CONFIG } from "../../core/config";
 import type { Box } from "../drawing/layoutFigure";
+import { UI } from "../uiConfig";
 
 /** One printed page's window onto the figure, in millimeters. */
 export interface Tile {
@@ -24,11 +25,7 @@ export interface Tiling {
   readonly marks: AlignmentMarks;
 }
 
-/** A US letter page's printable area with half-inch margins, less room for the page heading. */
-export const PAGE = { width: 7.5 * CONFIG.inch, height: 9 * CONFIG.inch } as const;
-
-/** How much neighboring pages share, to tape them together. */
-export const OVERLAP = 0.75 * CONFIG.inch;
+const { area: PAGE, overlap: OVERLAP } = UI.print;
 
 const CROSS_SPACING = 2 * CONFIG.inch;
 
@@ -50,7 +47,7 @@ function stations(start: number, length: number): ReadonlyArray<number> {
 }
 
 /**
- * Cuts a figure into pages that overlap by {@link OVERLAP}, or leaves it on one page when it
+ * Cuts a figure into pages that overlap by `UI.print.overlap`, or leaves it on one page when it
  * fits. Marks run along the middle of every overlap, with crosses every 2″ or so, so the pages
  * line up when one is laid over the next.
  */

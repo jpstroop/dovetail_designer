@@ -1,15 +1,13 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DOT_CLEARANCE } from "../../../src/ui/drawing/hatching";
-import { DOT_SPACING } from "../../../src/ui/drawing/hatching";
-import { HATCH_SPACING } from "../../../src/ui/drawing/hatching";
 import { hatchLines } from "../../../src/ui/drawing/hatching";
 import { stippleDots } from "../../../src/ui/drawing/hatching";
+import { UI } from "../../../src/ui/uiConfig";
 
 describe("hatchLines", () => {
   it("crosses a square at 45°, spaced evenly and clipped to its outline", () => {
-    const side = 3 * HATCH_SPACING;
+    const side = 3 * UI.hatching.lineSpacing;
     const lines = hatchLines([
       [0, 0],
       [side, 0],
@@ -35,8 +33,8 @@ describe("hatchLines", () => {
   it("leaves out a line that only touches a corner", () => {
     const lines = hatchLines([
       [0, 0],
-      [-HATCH_SPACING / 3, 0],
-      [0, HATCH_SPACING / 3],
+      [-UI.hatching.lineSpacing / 3, 0],
+      [0, UI.hatching.lineSpacing / 3],
     ]);
     expect(lines).toEqual([]);
   });
@@ -48,7 +46,7 @@ describe("hatchLines", () => {
 
 describe("stippleDots", () => {
   it("dots a face in staggered rows on a fixed grid, leaving out dots on its outline", () => {
-    const side = 2 * DOT_SPACING;
+    const side = 2 * UI.hatching.dotSpacing;
     const dots = stippleDots([
       [0, 0],
       [side, 0],
@@ -56,30 +54,30 @@ describe("stippleDots", () => {
       [0, side],
     ]);
     expect(dots).toEqual([
-      [DOT_SPACING / 2, DOT_SPACING],
-      [DOT_SPACING + DOT_SPACING / 2, DOT_SPACING],
+      [UI.hatching.dotSpacing / 2, UI.hatching.dotSpacing],
+      [UI.hatching.dotSpacing + UI.hatching.dotSpacing / 2, UI.hatching.dotSpacing],
     ]);
   });
 
   it("dots the even rows unshifted, below zero too, and only inside the face", () => {
-    const side = 3 * DOT_SPACING;
+    const side = 3 * UI.hatching.dotSpacing;
     const dots = stippleDots([
       [-side, -side],
       [-0.1, -side],
       [-side, -0.1],
     ]);
     expect(dots).toHaveLength(2);
-    expect(dots[0]).toEqual([-2 * DOT_SPACING, -2 * DOT_SPACING]);
-    expect(dots[1]?.[0]).toBeCloseTo(-2.5 * DOT_SPACING, 9);
-    expect(dots[1]?.[1]).toBe(-DOT_SPACING);
+    expect(dots[0]).toEqual([-2 * UI.hatching.dotSpacing, -2 * UI.hatching.dotSpacing]);
+    expect(dots[1]?.[0]).toBeCloseTo(-2.5 * UI.hatching.dotSpacing, 9);
+    expect(dots[1]?.[1]).toBe(-UI.hatching.dotSpacing);
     for (const [u, v] of dots) {
       expect(u + v).toBeLessThan(-side - 0.1);
     }
   });
 
   it("dots a face that is not convex, clear of its outline, past a repeated corner", () => {
-    const side = 4 * DOT_SPACING;
-    const notch = 2 * DOT_SPACING;
+    const side = 4 * UI.hatching.dotSpacing;
+    const notch = 2 * UI.hatching.dotSpacing;
     const face: ReadonlyArray<readonly [number, number]> = [
       [0, 0],
       [side, 0],
@@ -92,11 +90,16 @@ describe("stippleDots", () => {
     const dots = stippleDots(face);
     expect(dots.length).toBeGreaterThan(0);
     for (const [u, v] of dots) {
-      expect(u > notch + DOT_CLEARANCE && v > notch + DOT_CLEARANCE).toBe(false);
-      expect(Math.min(u, v, side - u, side - v)).toBeGreaterThanOrEqual(DOT_CLEARANCE);
+      expect(u > notch + UI.hatching.dotClearance && v > notch + UI.hatching.dotClearance).toBe(
+        false,
+      );
+      expect(Math.min(u, v, side - u, side - v)).toBeGreaterThanOrEqual(UI.hatching.dotClearance);
     }
-    expect(dots).toContainEqual([DOT_SPACING / 2, 3 * DOT_SPACING]);
-    expect(dots).toContainEqual([3 * DOT_SPACING + DOT_SPACING / 2, DOT_SPACING]);
+    expect(dots).toContainEqual([UI.hatching.dotSpacing / 2, 3 * UI.hatching.dotSpacing]);
+    expect(dots).toContainEqual([
+      3 * UI.hatching.dotSpacing + UI.hatching.dotSpacing / 2,
+      UI.hatching.dotSpacing,
+    ]);
   });
 
   it("dots nothing for no outline", () => {

@@ -23,7 +23,7 @@ import { serializeDocument } from "../../src/core/document/writeDocument";
 import { App } from "../../src/ui/App";
 import { DESIGN_APP } from "../../src/ui/designs/designApp";
 import { START } from "../../src/ui/state/designer";
-import { THEME_STORAGE_KEY } from "../../src/ui/theme/theme";
+import { UI } from "../../src/ui/uiConfig";
 import { inches } from "../makeDesign";
 
 afterEach(async () => {
@@ -281,7 +281,7 @@ describe("App", () => {
     const { container } = await renderApp();
     fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
     expect(container.firstElementChild?.getAttribute("data-theme")).toBe("light");
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(window.localStorage.getItem(UI.themeStorageKey)).toBe("light");
   });
 
   it("marks the drawing with the dimensions, the running distances or nothing", async () => {

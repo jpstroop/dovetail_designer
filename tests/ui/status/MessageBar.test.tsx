@@ -7,7 +7,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { MESSAGE_MS } from "../../../src/ui/status/MessageBar";
+import { UI } from "../../../src/ui/uiConfig";
 import { MessageBar } from "../../../src/ui/status/MessageBar";
 
 afterEach(() => {
@@ -30,7 +30,7 @@ describe("MessageBar", () => {
     expect(screen.getByRole("status").className).toBe("status level-ok");
     expect(screen.queryByRole("button")).toBeNull();
     act(() => {
-      vi.advanceTimersByTime(MESSAGE_MS - 1);
+      vi.advanceTimersByTime(UI.messageMs - 1);
     });
     expect(onDismiss).not.toHaveBeenCalled();
     act(() => {
@@ -46,7 +46,7 @@ describe("MessageBar", () => {
     render(<MessageBar message={{ text: "Could not.", error: true }} onDismiss={onDismiss} />);
     expect(screen.getByRole("status").className).toBe("status level-err");
     act(() => {
-      vi.advanceTimersByTime(MESSAGE_MS * 2);
+      vi.advanceTimersByTime(UI.messageMs * 2);
     });
     expect(onDismiss).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));

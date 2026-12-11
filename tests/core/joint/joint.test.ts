@@ -1,7 +1,6 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DEFAULT_MITER_STYLE } from "../../../src/core/joint/joint";
 import type { MiteredHalfBlindJoint } from "../../../src/core/joint/joint";
 import { JOINT_END_NAMES } from "../../../src/core/joint/joint";
 import { JOINT_ENDS } from "../../../src/core/joint/joint";
@@ -50,7 +49,6 @@ describe("jointName", () => {
 
 describe("miter styles", () => {
   it("default to a half pin", () => {
-    expect(DEFAULT_MITER_STYLE).toBe("half_pin");
     expect(miterStyleOf({ type: "mitered", top: 10 })).toBe("half_pin");
   });
 

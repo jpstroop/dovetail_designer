@@ -8,8 +8,7 @@ import type { Design } from "../../core/design/design";
 import { documentKind } from "../../core/document/documentKind";
 import type { StatusMessage } from "../state/designer";
 
-/** The message for a file that holds neither a design nor a backup. */
-export const WRONG_FILE = "That file isn’t a dovetail design or backup.";
+const WRONG_FILE = "That file isn’t a dovetail design or backup.";
 
 function openFile(
   storage: DesignStorage<Design>,

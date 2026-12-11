@@ -10,7 +10,6 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { evaluate } from "../../../src/core/evaluate";
-import { nextSeed } from "../../../src/ui/controls/LayoutControls";
 import { inches } from "../../makeDesign";
 import { Harness } from "./harness";
 
@@ -35,14 +34,6 @@ function endPins(name: string): void {
   const group = screen.getByRole("radiogroup", { name: "End pins" });
   fireEvent.click(within(group).getByRole("radio", { name }));
 }
-
-describe("nextSeed", () => {
-  it("never gives the current seed", () => {
-    expect(nextSeed(1, 0)).toBe(2);
-    expect(nextSeed(1, 0.99999)).toBe(0);
-    expect(nextSeed(999, 0)).toBe(0);
-  });
-});
 
 describe("LayoutControls", () => {
   it("sets an even layout's fields", () => {

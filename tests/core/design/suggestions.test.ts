@@ -3,7 +3,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { rounded } from "../../rounded";
 import type { Design } from "../../../src/core/design/design";
-import { customPinWidths } from "../../../src/core/design/suggestions";
 import { jointOfType } from "../../../src/core/design/suggestions";
 import { layoutOfType } from "../../../src/core/design/suggestions";
 import { suggestions } from "../../../src/core/design/suggestions";
@@ -188,15 +187,6 @@ describe("jointOfType", () => {
   });
 });
 
-describe("customPinWidths", () => {
-  it("makes the pins beside half tails full pins", () => {
-    const pin = inches(0.375);
-    const joint: Joint = { type: "mitered", bottom: inches(0.75), miterStyle: "half_tail" };
-    expect(customPinWidths(makeDesign({ joint }), 2)).toEqual([pin, pin, pin / 2]);
-    expect(customPinWidths(makeDesign(), 1)).toEqual([pin / 2, pin / 2]);
-  });
-});
-
 describe("layoutOfType", () => {
   it("leaves a spaced layout to its defaults", () => {
     expect(layoutOfType(makeDesign(), "graduated")).toEqual({ type: "graduated" });
@@ -207,6 +197,19 @@ describe("layoutOfType", () => {
     expect(layoutOfType(makeDesign(), "custom")).toEqual({
       type: "custom",
       pinWidths: [pin / 2, pin, pin, pin, pin / 2],
+    });
+  });
+
+  it("makes a custom layout's pins beside half tails full pins", () => {
+    const pin = inches(0.375);
+    const joint: Joint = { type: "mitered", bottom: inches(0.75), miterStyle: "half_tail" };
+    expect(layoutOfType(makeDesign({ joint }), "custom")).toEqual({
+      type: "custom",
+      pinWidths: [pin, pin, pin, pin / 2],
+    });
+    expect(layoutOfType(makeDesign({ width: 1 }), "custom")).toEqual({
+      type: "custom",
+      pinWidths: [pin / 2, pin / 2],
     });
   });
 });

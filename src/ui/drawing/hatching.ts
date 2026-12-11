@@ -1,13 +1,12 @@
 import type { Point2 } from "../../core/geometry/point";
 
-/** Space between hatching lines, in millimeters, the same on screen and in print. */
-export const HATCH_SPACING = 1.5;
+import { UI } from "../uiConfig";
 
-/** Space between the rows of a stipple's dots and between the dots in a row, in millimeters. */
-export const DOT_SPACING = 1.2;
-
-/** The least distance from a dot's center to the outline, in millimeters. */
-export const DOT_CLEARANCE = DOT_SPACING / 4;
+const {
+  lineSpacing: HATCH_SPACING,
+  dotSpacing: DOT_SPACING,
+  dotClearance: DOT_CLEARANCE,
+} = UI.hatching;
 
 type Edge = readonly [Point2, Point2];
 
@@ -36,7 +35,7 @@ function crossing([from, to]: Edge, level: number): ReadonlyArray<number> {
 }
 
 /**
- * Lines at 45°, {@link HATCH_SPACING} apart, across a convex face: each line as its two ends,
+ * Lines at 45°, `UI.hatching.lineSpacing` apart, across a convex face: each line as its two ends,
  * clipped to the face's outline. A line that only touches a corner is left out.
  */
 export function hatchLines(face: ReadonlyArray<Point2>): ReadonlyArray<readonly [Point2, Point2]> {
@@ -89,10 +88,10 @@ function inside(edges: ReadonlyArray<Edge>, point: Point2): boolean {
 }
 
 /**
- * Dots {@link DOT_SPACING} apart in staggered rows across a face of any shape, each row offset by
- * half a spacing from the one below. The rows and dots sit on a grid fixed to the drawing, so a
- * face's dots stay put as it changes, and a dot closer than {@link DOT_CLEARANCE} to the outline is
- * left out.
+ * Dots `UI.hatching.dotSpacing` apart in staggered rows across a face of any shape, each row
+ * offset by half a spacing from the one below. The rows and dots sit on a grid fixed to the
+ * drawing, so a face's dots stay put as it changes, and a dot closer than
+ * `UI.hatching.dotClearance` to the outline is left out.
  */
 export function stippleDots(face: ReadonlyArray<Point2>): ReadonlyArray<Point2> {
   const edges = edgesOf(face);

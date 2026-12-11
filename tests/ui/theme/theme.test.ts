@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { loadTheme } from "../../../src/ui/theme/theme";
 import { saveTheme } from "../../../src/ui/theme/theme";
-import { THEME_STORAGE_KEY } from "../../../src/ui/theme/theme";
+import { UI } from "../../../src/ui/uiConfig";
 
 const blocked = {
   getItem: (): string | null => {
@@ -25,9 +25,9 @@ describe("theme storage", () => {
     };
     expect(loadTheme(storage)).toBe("dark");
     saveTheme(storage, "light");
-    expect(store.get(THEME_STORAGE_KEY)).toBe("light");
+    expect(store.get(UI.themeStorageKey)).toBe("light");
     expect(loadTheme(storage)).toBe("light");
-    store.set(THEME_STORAGE_KEY, "purple");
+    store.set(UI.themeStorageKey, "purple");
     expect(loadTheme(storage)).toBe("dark");
   });
 
