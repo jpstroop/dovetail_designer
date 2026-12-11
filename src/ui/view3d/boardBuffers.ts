@@ -38,11 +38,20 @@ const {
 const SNAP = 1 / TOLERANCE;
 
 function fan(points: Polygon): ReadonlyArray<Point3> {
-  return points.slice(0, 1).flatMap((first) =>
-    ring(points.slice(1))
-      .slice(0, -1)
-      .flatMap(([b, c]) => [first, b, c]),
-  );
+  const fanned: Array<Point3> = [];
+  let first: Point3 | undefined;
+  let previous: Point3 | undefined;
+  for (const point of points) {
+    if (first === undefined) {
+      first = point;
+      continue;
+    }
+    if (previous !== undefined) {
+      fanned.push(first, previous, point);
+    }
+    previous = point;
+  }
+  return fanned;
 }
 
 function polygons(solid: Solid): ReadonlyArray<Polygon> {
@@ -173,7 +182,12 @@ function exposed(faces: ReadonlyArray<Face>): ReadonlyArray<Face> {
   const planes = new Map<string, Array<Face>>();
   for (const face of faces) {
     const id = plane(face.normal, face.points);
-    planes.set(id, [...(planes.get(id) ?? []), face]);
+    const bucket = planes.get(id);
+    if (bucket === undefined) {
+      planes.set(id, [face]);
+    } else {
+      bucket.push(face);
+    }
   }
   return faces.flatMap(({ points, normal }) =>
     (planes.get(plane(scale(normal, -1), points)) ?? [])
