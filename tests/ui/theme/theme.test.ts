@@ -5,14 +5,18 @@ import { loadTheme } from "../../../src/ui/theme/theme";
 import { saveTheme } from "../../../src/ui/theme/theme";
 import { UI } from "../../../src/ui/uiConfig";
 
-const blocked = {
-  getItem: (): string | null => {
-    throw new Error("blocked");
-  },
-  setItem: (): void => {
-    throw new Error("blocked");
-  },
-};
+function storageThrowing(error: Error): Pick<Storage, "getItem" | "setItem"> {
+  return {
+    getItem: (): string | null => {
+      throw error;
+    },
+    setItem: (): void => {
+      throw error;
+    },
+  };
+}
+
+const blocked = storageThrowing(new DOMException("The operation is insecure.", "SecurityError"));
 
 describe("theme storage", () => {
   it("defaults to dark and reads a saved light theme", () => {
@@ -36,5 +40,13 @@ describe("theme storage", () => {
     expect(() => {
       saveTheme(blocked, "light");
     }).not.toThrow();
+  });
+
+  it("rethrows anything but the browser refusing storage", () => {
+    const broken = storageThrowing(new TypeError("broken"));
+    expect(() => loadTheme(broken)).toThrow(/^broken$/);
+    expect(() => {
+      saveTheme(broken, "light");
+    }).toThrow(/^broken$/);
   });
 });

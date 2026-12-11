@@ -1,5 +1,5 @@
 import type { Design } from "../design/design";
-import { DesignError } from "../designError";
+import { ParseError } from "../parseError";
 import type { JSONObject } from "../json";
 import { COLLECTION_FORMAT } from "./documentFormat";
 import { COLLECTION_SCHEMA } from "./documentFormat";
@@ -34,7 +34,7 @@ const ENTRY_KEYS = ["name", "updated", "document"];
 function time(value: unknown): string {
   const ms = Date.parse(text(value));
   if (Number.isNaN(ms)) {
-    throw new DesignError(`expected a date and time, got ${shown(value)}`);
+    throw new ParseError(`expected a date and time, got ${shown(value)}`);
   }
   return new Date(ms).toISOString();
 }

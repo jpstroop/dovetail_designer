@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import { DesignError } from "../designError";
+import { ParseError } from "../parseError";
 import { roundHalfEven } from "../roundHalfEven";
 
 /** The unit system a design is written and shown in. */
@@ -28,7 +28,7 @@ function unitOf(suffix: string | undefined, units: Units): Units {
 function readText(text: string, units: Units): number {
   const match = TEXT.exec(text);
   if (match === null) {
-    throw new DesignError(
+    throw new ParseError(
       `cannot read ${JSON.stringify(text)} as a length; use forms like 0.75, 3⁄4 or 1-1⁄2`,
     );
   }
@@ -39,7 +39,7 @@ function readText(text: string, units: Units): number {
   } else {
     const denominator = Number(den);
     if (denominator === 0) {
-      throw new DesignError(`cannot read ${JSON.stringify(text)} as a length: zero denominator`);
+      throw new ParseError(`cannot read ${JSON.stringify(text)} as a length: zero denominator`);
     }
     amount = Number(whole ?? 0) + Number(num) / denominator;
   }
@@ -49,7 +49,7 @@ function readText(text: string, units: Units): number {
 /**
  * Reads a length, in millimeters, from a number in the given units or from text such as `0.75`,
  * `3/4`, `1-1/2`, `1 1/2`, `3⁄8″` or `19mm`; a unit in the text overrides `units`. Throws a
- * {@link DesignError} for anything else, or a negative or infinite length.
+ * {@link ParseError} for anything else, or a negative or infinite length.
  */
 export function parseLength(value: unknown, units: Units): number {
   let millimeters: number;
@@ -58,11 +58,11 @@ export function parseLength(value: unknown, units: Units): number {
   } else if (typeof value === "string") {
     millimeters = readText(value, units);
   } else {
-    throw new DesignError(`expected a length such as 0.75 or "3/4", got ${JSON.stringify(value)}`);
+    throw new ParseError(`expected a length such as 0.75 or "3/4", got ${JSON.stringify(value)}`);
   }
   if (!Number.isFinite(millimeters) || millimeters < 0) {
     const shown = typeof value === "number" ? String(value) : JSON.stringify(value);
-    throw new DesignError(`a length must be finite and not negative, got ${shown}`);
+    throw new ParseError(`a length must be finite and not negative, got ${shown}`);
   }
   return millimeters;
 }

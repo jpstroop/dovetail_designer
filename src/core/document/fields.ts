@@ -1,5 +1,5 @@
 import { attempt } from "../attempt";
-import { DesignError } from "../designError";
+import { ParseError } from "../parseError";
 import { DocumentError } from "./documentError";
 
 /** A JSON object's fields, before they are checked. */
@@ -11,7 +11,7 @@ export interface Place {
   readonly path: string;
 }
 
-/** Reads one value, throwing a {@link DesignError} with a message for one it can't read. */
+/** Reads one value, throwing a {@link ParseError} with a message for one it can't read. */
 export type Parse<T> = (value: unknown) => T;
 
 /** The path of a field inside a place. */
@@ -21,7 +21,7 @@ export function pathOf(place: Place, key: string): string {
 
 /** Throws a {@link DocumentError} naming the field at fault. */
 export function fail(path: string, message: string): never {
-  throw new DocumentError(`${path}: ${message}`);
+  throw new DocumentError(message, path);
 }
 
 /** A value as it is written in JSON, for messages. */
@@ -85,8 +85,8 @@ export function inner(place: Place, key: string): Place | undefined {
 }
 
 function convert<T>(value: unknown, parse: Parse<T>, path: string): T {
-  const parsed = attempt(() => parse(value), DesignError);
-  return parsed instanceof DesignError ? fail(path, parsed.message) : parsed;
+  const parsed = attempt(() => parse(value), ParseError);
+  return parsed instanceof ParseError ? fail(path, parsed.message) : parsed;
 }
 
 /** A field read with `parse`, or undefined when it is left out. */
@@ -124,7 +124,7 @@ export function choice<T extends string>(choices: ReadonlyArray<T>): Parse<T> {
   return (value) => {
     const found = choices.find((item) => item === value);
     if (found === undefined) {
-      throw new DesignError(`expected ${listed}, got ${shown(value)}`);
+      throw new ParseError(`expected ${listed}, got ${shown(value)}`);
     }
     return found;
   };
@@ -133,7 +133,7 @@ export function choice<T extends string>(choices: ReadonlyArray<T>): Parse<T> {
 /** A number field's value, rejecting anything that isn't a number. */
 export function number(value: unknown): number {
   if (typeof value !== "number") {
-    throw new DesignError(`expected a number, got ${shown(value)}`);
+    throw new ParseError(`expected a number, got ${shown(value)}`);
   }
   return value;
 }
@@ -141,7 +141,7 @@ export function number(value: unknown): number {
 /** Reads a whole number. */
 export function wholeNumber(value: unknown): number {
   if (!Number.isSafeInteger(value)) {
-    throw new DesignError(`expected a whole number, got ${shown(value)}`);
+    throw new ParseError(`expected a whole number, got ${shown(value)}`);
   }
   return number(value);
 }
@@ -149,7 +149,7 @@ export function wholeNumber(value: unknown): number {
 /** Reads text. */
 export function text(value: unknown): string {
   if (typeof value !== "string") {
-    throw new DesignError(`expected text, got ${shown(value)}`);
+    throw new ParseError(`expected text, got ${shown(value)}`);
   }
   return value;
 }
@@ -157,7 +157,7 @@ export function text(value: unknown): string {
 /** Reads an object, leaving its fields to be read in turn. */
 export function object(value: unknown): Fields {
   if (!isFields(value)) {
-    throw new DesignError(`expected an object, got ${shown(value)}`);
+    throw new ParseError(`expected an object, got ${shown(value)}`);
   }
   return value;
 }

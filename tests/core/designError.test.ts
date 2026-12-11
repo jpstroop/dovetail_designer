@@ -4,9 +4,9 @@ import { it } from "vitest";
 import { DesignError } from "../../src/core/designError";
 
 describe("DesignError", () => {
-  it("names the field at fault in its message", () => {
+  it("keeps the field at fault apart from its message", () => {
     const error = new DesignError("must be greater than zero", "layout.pin_width");
-    expect(error.message).toBe("layout.pin_width: must be greater than zero");
+    expect(error.message).toBe("must be greater than zero");
     expect(error.field).toBe("layout.pin_width");
     expect(error.name).toBe("DesignError");
   });

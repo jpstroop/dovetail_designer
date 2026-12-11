@@ -1,4 +1,4 @@
-import { DesignError } from "../../core/designError";
+import { ParseError } from "../../core/parseError";
 import type { Units } from "../../core/units/length";
 import { formatLength } from "../../core/units/length";
 import { millimetersPer } from "../../core/units/length";
@@ -15,7 +15,7 @@ export interface Scale {
   readonly toSlider: (value: number) => number;
   readonly fromSlider: (position: number) => number;
   readonly format: (value: number) => string;
-  /** Reads typed text; throws a {@link DesignError} for text it can't read. */
+  /** Reads typed text; throws a {@link ParseError} for text it can't read. */
   readonly parse: (text: string) => number;
 }
 
@@ -47,7 +47,7 @@ export function countScale(range: SliderRange): Scale {
     format: String,
     parse: (text): number => {
       if (!WHOLE.test(text)) {
-        throw new DesignError("enter a whole number");
+        throw new ParseError("enter a whole number");
       }
       return Number(text);
     },
@@ -63,7 +63,7 @@ export function numberScale(range: SliderRange): Scale {
     format: plainNumber,
     parse: (text): number => {
       if (!DECIMAL.test(text)) {
-        throw new DesignError("enter a number such as 1.25");
+        throw new ParseError("enter a number such as 1.25");
       }
       return Number(text);
     },

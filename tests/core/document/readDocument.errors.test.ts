@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { parseDocument } from "../../../src/core/document/readDocument";
+import { problemOf } from "../../support/problemOf";
 import { readFields } from "../../support/documents";
 
 function readError(fields: Readonly<Record<string, unknown>>): unknown {
@@ -207,15 +208,15 @@ describe("parseDocument on a document it rejects", () => {
       /^layout.tail_weights.0: expected a number, got "1"$/,
     ],
   ])("rejects %s", (_, fields, message) => {
-    expect(() => readFields(fields)).toThrow(message);
+    expect(problemOf(() => readFields(fields))).toMatch(message);
   });
 
   it("rejects a document without the format or version", () => {
-    expect(() => parseDocument('{"width": "6"}')).toThrow(
+    expect(problemOf(() => parseDocument('{"width": "6"}'))).toMatch(
       /^format: expected "dovetail-design", got undefined$/,
     );
-    expect(() =>
-      parseDocument('{"format": "dovetail-design", "version": 2, "width": "6"}'),
-    ).toThrow(/^version: expected 1, got 2$/);
+    expect(
+      problemOf(() => parseDocument('{"format": "dovetail-design", "version": 2, "width": "6"}')),
+    ).toMatch(/^version: expected 1, got 2$/);
   });
 });

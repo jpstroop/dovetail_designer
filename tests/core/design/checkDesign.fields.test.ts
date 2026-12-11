@@ -5,6 +5,7 @@ import { checkFields } from "../../../src/core/design/checkDesign";
 import type { Design } from "../../../src/core/design/design";
 import type { Layout } from "../../../src/core/layout/layout";
 import { inches } from "../../support/makeDesign";
+import { problemOf } from "../../support/problemOf";
 import { makeDesign } from "../../support/makeDesign";
 
 function withLayout(layout: Layout): Design {
@@ -122,9 +123,11 @@ describe("checkFields", () => {
       /^layout.tail_weights.1: must be greater than zero$/,
     ],
   ])("rejects %s", (_, design, message) => {
-    expect(() => {
-      checkFields(design);
-    }).toThrow(message);
+    expect(
+      problemOf(() => {
+        checkFields(design);
+      }),
+    ).toMatch(message);
   });
 
   it("accepts every kind of layout in range", () => {

@@ -4,7 +4,7 @@ import type { DesignFieldsProps } from "../controls/fieldContext";
 import { LayoutFields } from "../controls/LayoutControls";
 import { layoutFigure } from "../drawing/layoutFigure";
 import { LayoutPreview } from "../drawing/LayoutPreview";
-import { plainMessage } from "../problem";
+import { capitalize } from "../capitalize";
 
 /**
  * The wizard's third screen: the layout's fields beside a drawing of the layout as it stands, or,
@@ -16,7 +16,7 @@ export function LayoutScreen(props: DesignFieldsProps): JSX.Element {
     () =>
       evaluation.kind === "fitted"
         ? layoutFigure(evaluation.view, evaluation.dimensions, "dimensions")
-        : plainMessage(evaluation),
+        : capitalize(evaluation.message),
     [evaluation],
   );
   return (

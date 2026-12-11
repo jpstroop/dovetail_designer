@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
 import { layoutOfType } from "../../core/design/suggestions";
+import type { LayoutKey } from "../../core/document/fieldPath";
 import type { Evaluation } from "../../core/evaluate";
 import { endPinsApply } from "../../core/joint/halfTails";
 import { evenOnly } from "../../core/joint/joint";
@@ -33,18 +34,17 @@ const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = LAYOUT_TYPES.map((value) => 
 }));
 
 interface FieldProps {
-  readonly id: string;
   readonly label: string;
   readonly scale: Scale;
   readonly value: number | undefined;
   readonly suggestion: number;
-  readonly field: string;
+  /** The layout field set, which also names the field's id. */
+  readonly field: Exclude<LayoutKey, "type" | "end_pin_width">;
   readonly set: (value: number | undefined) => void;
   readonly evaluation: Evaluation;
 }
 
 function LayoutField({
-  id,
   label,
   scale,
   value,
@@ -55,7 +55,7 @@ function LayoutField({
 }: FieldProps): JSX.Element {
   return (
     <NumberField
-      id={id}
+      id={field.replaceAll("_", "-")}
       label={label}
       scale={scale}
       value={value}
@@ -87,7 +87,6 @@ function typeFields({
   const pinWidthField = (pinned: EvenLayout | GraduatedLayout): JSX.Element => (
     <LayoutField
       evaluation={evaluation}
-      id="pin-width"
       label="Pin width at baseline"
       scale={length}
       value={pinned.pinWidth}
@@ -107,7 +106,6 @@ function typeFields({
           {pinWidthField(layout)}
           <LayoutField
             evaluation={evaluation}
-            id="ratio"
             label="Ratio"
             scale={numberScale(SLIDERS.ratio)}
             value={layout.ratio}
@@ -125,7 +123,6 @@ function typeFields({
           <div className="with-action">
             <LayoutField
               evaluation={evaluation}
-              id="seed"
               label="Seed"
               scale={countScale(SLIDERS.seed)}
               value={layout.seed}
@@ -147,7 +144,6 @@ function typeFields({
           </div>
           <LayoutField
             evaluation={evaluation}
-            id="pin-width-min"
             label="Narrowest pin at baseline"
             scale={length}
             value={layout.pinWidthMin}
@@ -159,7 +155,6 @@ function typeFields({
           />
           <LayoutField
             evaluation={evaluation}
-            id="pin-width-max"
             label="Widest pin at baseline"
             scale={length}
             value={layout.pinWidthMax}
@@ -171,7 +166,6 @@ function typeFields({
           />
           <LayoutField
             evaluation={evaluation}
-            id="variation"
             label="Variation"
             scale={numberScale(SLIDERS.variation)}
             value={layout.variation}
@@ -207,7 +201,6 @@ function SpacedControls({
     <>
       <LayoutField
         evaluation={evaluation}
-        id="tails"
         label="Tails"
         scale={countScale(SLIDERS.tails)}
         value={layout.tails}

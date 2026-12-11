@@ -4,6 +4,7 @@ import type { Board } from "../design/design";
 import type { Design } from "../design/design";
 import { checkFields } from "../design/checkDesign";
 import { DesignError } from "../designError";
+import { joinPath } from "../fieldProblem";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
 import type { MiterStyle } from "../joint/joint";
@@ -195,9 +196,7 @@ export function readDesign(place: Place): Design {
     checkFields(design);
   }, DesignError);
   if (problem instanceof DesignError) {
-    throw new DocumentError(
-      place.path === "" ? problem.message : `${place.path}.${problem.message}`,
-    );
+    throw new DocumentError(problem.message, joinPath(place.path, problem.field));
   }
   return design;
 }

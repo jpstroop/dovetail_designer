@@ -4,6 +4,7 @@ import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { parseCollection } from "../../../src/core/document/collection";
 import { serializeCollection } from "../../../src/core/document/collection";
+import { problemOf } from "../../support/problemOf";
 import { writeDocument } from "../../../src/core/document/writeDocument";
 
 const design = newDesign(150, "mm");
@@ -49,7 +50,7 @@ describe("parseCollection", () => {
       designs: [],
     });
     expect(parseCollection(linked)).toEqual([]);
-    expect(() => parseCollection(linked.replace('"other.json"', "true"))).toThrow(
+    expect(problemOf(() => parseCollection(linked.replace('"other.json"', "true")))).toMatch(
       /^\$schema: expected text, got true$/,
     );
   });
@@ -65,35 +66,41 @@ describe("parseCollection", () => {
     const document = writeDocument(design);
     expect(() => parseCollection("{")).toThrow(/^not valid JSON/);
     expect(() => parseCollection("[]")).toThrow(/^a designs file must be a JSON object$/);
-    expect(() => parseCollection(JSON.stringify({ format: "dovetail-design" }))).toThrow(
+    expect(problemOf(() => parseCollection(JSON.stringify({ format: "dovetail-design" })))).toMatch(
       /^format: expected "dovetail-designs", got "dovetail-design"$/,
     );
-    expect(() => parseCollection(file([]).replace('"version":1', '"version":2'))).toThrow(
-      /^version: expected 1, got 2$/,
-    );
-    expect(() =>
-      parseCollection(JSON.stringify({ format: "dovetail-designs", version: 1 })),
-    ).toThrow(/^designs: required$/);
-    expect(() => parseCollection(file([]).replace("}", ',"extra":1}'))).toThrow(
+    expect(
+      problemOf(() => parseCollection(file([]).replace('"version":1', '"version":2'))),
+    ).toMatch(/^version: expected 1, got 2$/);
+    expect(
+      problemOf(() => parseCollection(JSON.stringify({ format: "dovetail-designs", version: 1 }))),
+    ).toMatch(/^designs: required$/);
+    expect(problemOf(() => parseCollection(file([]).replace("}", ',"extra":1}')))).toMatch(
       /^extra: unknown field$/,
     );
-    expect(() => parseCollection(file([3]))).toThrow(/^designs\.0: expected an object, got 3$/);
-    expect(() => parseCollection(file([{ name: "A", updated: UPDATED }]))).toThrow(
+    expect(problemOf(() => parseCollection(file([3])))).toMatch(
+      /^designs\.0: expected an object, got 3$/,
+    );
+    expect(problemOf(() => parseCollection(file([{ name: "A", updated: UPDATED }])))).toMatch(
       /^designs\.0\.document: required$/,
     );
-    expect(() => parseCollection(file([{ updated: UPDATED, document }]))).toThrow(
+    expect(problemOf(() => parseCollection(file([{ updated: UPDATED, document }])))).toMatch(
       /^designs\.0\.name: required$/,
     );
-    expect(() => parseCollection(file([{ name: "A", updated: "soon", document }]))).toThrow(
-      /^designs\.0\.updated: expected a date and time, got "soon"$/,
-    );
-    expect(() =>
-      parseCollection(file([{ name: "A", updated: UPDATED, document, color: "red" }])),
-    ).toThrow(/^designs\.0\.color: unknown field$/);
-    expect(() =>
-      parseCollection(
-        file([{ name: "A", updated: UPDATED, document: { ...document, width: "x" } }]),
+    expect(
+      problemOf(() => parseCollection(file([{ name: "A", updated: "soon", document }]))),
+    ).toMatch(/^designs\.0\.updated: expected a date and time, got "soon"$/);
+    expect(
+      problemOf(() =>
+        parseCollection(file([{ name: "A", updated: UPDATED, document, color: "red" }])),
       ),
-    ).toThrow(/^designs\.0\.document\.width: /);
+    ).toMatch(/^designs\.0\.color: unknown field$/);
+    expect(
+      problemOf(() =>
+        parseCollection(
+          file([{ name: "A", updated: UPDATED, document: { ...document, width: "x" } }]),
+        ),
+      ),
+    ).toMatch(/^designs\.0\.document\.width: /);
   });
 });

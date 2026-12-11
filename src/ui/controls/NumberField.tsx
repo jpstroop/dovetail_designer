@@ -1,8 +1,8 @@
 import type { JSX } from "react";
 import { useState } from "react";
 import { attempt } from "../../core/attempt";
-import { DesignError } from "../../core/designError";
-import { plainMessage } from "../problem";
+import { ParseError } from "../../core/parseError";
+import { capitalize } from "../capitalize";
 import { useFieldId } from "./fieldContext";
 import type { Scale } from "./scales";
 
@@ -56,11 +56,11 @@ function useDraft(
     text: draft?.text ?? (shown === undefined ? "" : scale.format(shown)),
     shownProblem: (draft?.settled === true ? draft.error : undefined) ?? problem,
     type: (typed): void => {
-      const read = attempt(() => scale.parse(typed), DesignError);
-      if (read instanceof DesignError) {
+      const read = attempt(() => scale.parse(typed), ParseError);
+      if (read instanceof ParseError) {
         setDraft({
           text: typed,
-          error: plainMessage({ message: read.message, field: undefined }),
+          error: capitalize(read.message),
           settled: draft?.settled === true,
         });
         return;

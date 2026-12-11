@@ -7,6 +7,7 @@ import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
+import { problemOf } from "../../support/problemOf";
 import { secretJoint } from "../../support/makeDesign";
 
 function withLayout(layout: Layout): Design {
@@ -21,9 +22,11 @@ describe("checkDesign", () => {
   });
 
   it("checks each field", () => {
-    expect(() => {
-      checkDesign(makeDesign({ width: 0 }));
-    }).toThrow(/^width/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ width: 0 }));
+      }),
+    ).toMatch(/^width/);
   });
 
   const longPins = Array.from({ length: 1002 }, () => 1);
@@ -52,9 +55,11 @@ describe("checkDesign", () => {
       /^layout.pin_widths: must have at most 1001 pins$/,
     ],
   ])("rejects %s, which can't be worked out", (_, design, message) => {
-    expect(() => {
-      checkDesign(design);
-    }).toThrow(message);
+    expect(
+      problemOf(() => {
+        checkDesign(design);
+      }),
+    ).toMatch(message);
   });
 
   it("accepts the largest design that can be worked out", () => {
@@ -68,9 +73,11 @@ describe("checkDesign", () => {
   });
 
   it("rejects an upside-down random range", () => {
-    expect(() => {
-      checkDesign(withLayout({ type: "random", pinWidthMin: 5, pinWidthMax: 4 }));
-    }).toThrow(/^layout: pin_width_max must not be less than pin_width_min$/);
+    expect(
+      problemOf(() => {
+        checkDesign(withLayout({ type: "random", pinWidthMin: 5, pinWidthMax: 4 }));
+      }),
+    ).toMatch(/^layout: pin_width_max must not be less than pin_width_min$/);
   });
 
   it("accepts an equal random range", () => {
@@ -80,9 +87,11 @@ describe("checkDesign", () => {
   });
 
   it("rejects a lap as thick as the pin board", () => {
-    expect(() => {
-      checkDesign(makeDesign({ joint: { type: "half_blind", lap: inches(0.75) } }));
-    }).toThrow(/^lap \(3⁄4″\) must be thinner than the pin board \(3⁄4″\)$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint: { type: "half_blind", lap: inches(0.75) } }));
+      }),
+    ).toMatch(/^lap \(3⁄4″\) must be thinner than the pin board \(3⁄4″\)$/);
   });
 
   it("rejects a lap as thick as the default pin board", () => {
@@ -90,18 +99,24 @@ describe("checkDesign", () => {
       ...makeDesign({ joint: { type: "half_blind", lap: inches(0.75) } }),
       pinBoard: {},
     };
-    expect(() => {
-      checkDesign(design);
-    }).toThrow(/^lap/);
+    expect(
+      problemOf(() => {
+        checkDesign(design);
+      }),
+    ).toMatch(/^lap/);
   });
 
   it("rejects a secret mitered lap as thick as the boards", () => {
-    expect(() => {
-      checkDesign(makeDesign({ joint: secretJoint(0.75) }));
-    }).toThrow(/^joint.lap: lap \(3⁄4″\) must be thinner than the boards \(3⁄4″\)$/);
-    expect(() => {
-      checkDesign(makeDesign({ joint: secretJoint(0.625), tailThickness: 0.625 }));
-    }).toThrow(/^joint.lap: lap \(5⁄8″\) must be thinner than the boards \(5⁄8″\)$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint: secretJoint(0.75) }));
+      }),
+    ).toMatch(/^joint.lap: lap \(3⁄4″\) must be thinner than the boards \(3⁄4″\)$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint: secretJoint(0.625), tailThickness: 0.625 }));
+      }),
+    ).toMatch(/^joint.lap: lap \(5⁄8″\) must be thinner than the boards \(5⁄8″\)$/);
     expect(() => {
       checkDesign(makeDesign({ joint: secretJoint(0.5) }));
     }).not.toThrow();
@@ -117,20 +132,26 @@ describe("checkDesign", () => {
   it.each([[{ top: inches(6) }], [{ bottom: inches(6) }]])(
     "rejects miters %j covering the width",
     (miters) => {
-      expect(() => {
-        checkDesign(makeDesign({ joint: { type: "mitered", ...miters } }));
-      }).toThrow(/^miters leave no width for the dovetails$/);
-      expect(() => {
-        checkDesign(makeDesign({ joint: { type: "mitered_half_blind", ...miters } }));
-      }).toThrow(/^miters leave no width for the dovetails$/);
+      expect(
+        problemOf(() => {
+          checkDesign(makeDesign({ joint: { type: "mitered", ...miters } }));
+        }),
+      ).toMatch(/^miters leave no width for the dovetails$/);
+      expect(
+        problemOf(() => {
+          checkDesign(makeDesign({ joint: { type: "mitered_half_blind", ...miters } }));
+        }),
+      ).toMatch(/^miters leave no width for the dovetails$/);
     },
   );
 
   it("rejects secret mitered miters covering the width, naming the edge to first pin", () => {
     const joint: Joint = { type: "secret_mitered", lap: inches(0.1875), edge: inches(3) };
-    expect(() => {
-      checkDesign(makeDesign({ joint }));
-    }).toThrow(/^joint.edge: miters leave no width for the dovetails$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint }));
+      }),
+    ).toMatch(/^joint.edge: miters leave no width for the dovetails$/);
     expect(() => {
       checkDesign(makeDesign({ joint: { ...joint, edge: inches(2.75) } }));
     }).not.toThrow();
@@ -141,9 +162,11 @@ describe("checkDesign", () => {
     { type: "mitered_half_blind" },
     { type: "secret_mitered", lap: inches(0.125) },
   ])("rejects boards of different thickness for a $type joint", (joint) => {
-    expect(() => {
-      checkDesign(makeDesign({ joint, tailThickness: 0.5, pinThickness: 0.75 }));
-    }).toThrow(
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint, tailThickness: 0.5, pinThickness: 0.75 }));
+      }),
+    ).toMatch(
       /^pin_board.thickness: a mitered joint needs both boards the same thickness; make the pin board 1⁄2″, like the tail board$/,
     );
   });
@@ -166,12 +189,16 @@ describe("checkDesign", () => {
 
   it("rejects a proud or a chamfer on a mitered half-blind joint", () => {
     const joint: Joint = { type: "mitered_half_blind" };
-    expect(() => {
-      checkDesign(makeDesign({ joint, proud: 1 / 16 }));
-    }).toThrow(/^proud: nothing stands proud on a mitered half-blind joint; use 0$/);
-    expect(() => {
-      checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
-    }).toThrow(
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint, proud: 1 / 16 }));
+      }),
+    ).toMatch(/^proud: nothing stands proud on a mitered half-blind joint; use 0$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
+      }),
+    ).toMatch(
       /^chamfer: nothing stands proud on a mitered half-blind joint, so there is nothing to chamfer$/,
     );
     expect(() => {
@@ -181,12 +208,16 @@ describe("checkDesign", () => {
 
   it("rejects a proud or a chamfer on a secret mitered joint", () => {
     const joint = secretJoint();
-    expect(() => {
-      checkDesign(makeDesign({ joint, proud: 1 / 16 }));
-    }).toThrow(/^proud: nothing stands proud on a secret mitered joint; use 0$/);
-    expect(() => {
-      checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
-    }).toThrow(
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint, proud: 1 / 16 }));
+      }),
+    ).toMatch(/^proud: nothing stands proud on a secret mitered joint; use 0$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
+      }),
+    ).toMatch(
       /^chamfer: nothing stands proud on a secret mitered joint, so there is nothing to chamfer$/,
     );
     expect(() => {
@@ -195,15 +226,19 @@ describe("checkDesign", () => {
   });
 
   it("rejects a chamfer as deep as the proud", () => {
-    expect(() => {
-      checkDesign(makeDesign({ proud: 0.125, chamfer: 0.125 }));
-    }).toThrow(/^chamfer \(1⁄8″\) must be less than the proud \(1⁄8″\)$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ proud: 0.125, chamfer: 0.125 }));
+      }),
+    ).toMatch(/^chamfer \(1⁄8″\) must be less than the proud \(1⁄8″\)$/);
   });
 
   it("rejects a chamfer without a proud", () => {
-    expect(() => {
-      checkDesign(makeDesign({ chamfer: 1 / 16 }));
-    }).toThrow(/^chamfer needs proud: only ends that stand proud are chamfered$/);
+    expect(
+      problemOf(() => {
+        checkDesign(makeDesign({ chamfer: 1 / 16 }));
+      }),
+    ).toMatch(/^chamfer needs proud: only ends that stand proud are chamfered$/);
   });
 
   it("accepts no chamfer and no proud", () => {
