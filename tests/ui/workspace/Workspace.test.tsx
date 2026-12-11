@@ -23,10 +23,10 @@ describe("Workspace", () => {
       />,
     );
     expect(screen.getByRole("main").className).toBe("views");
-    expect(screen.getByRole("region", { name: "3D view" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Pins and tails" })).toBeTruthy();
-    expect(screen.getByRole("complementary", { name: "Controls" })).toBeTruthy();
+    screen.getByRole("region", { name: "3D view" });
+    screen.getByRole("region", { name: "Layout drawing" });
+    screen.getByRole("heading", { name: "Pins and tails" });
+    screen.getByRole("complementary", { name: "Controls" });
   });
 
   it("shows only the problem of a design that has never worked", () => {
@@ -40,7 +40,7 @@ describe("Workspace", () => {
       />,
     );
     expect(screen.getByRole("main").className).toBe("views stale");
-    expect(screen.getByText("Nothing to show until the design works.")).toBeTruthy();
+    screen.getByText("Nothing to show until the design works.");
     expect(screen.getByRole("alert").textContent).toMatch(/^Pins add up to/);
   });
 

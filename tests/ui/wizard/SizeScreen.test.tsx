@@ -30,9 +30,9 @@ describe("SizeScreen", () => {
       "Pin board thickness",
       "Slope",
     ]);
-    expect(screen.getByRole("radiogroup", { name: "Units" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "Tail board wood" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "Pin board wood" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "Units" });
+    screen.getByRole("combobox", { name: "Tail board wood" });
+    screen.getByRole("combobox", { name: "Pin board wood" });
   });
 
   it("asks for one thickness for both boards when the joint has a miter", () => {

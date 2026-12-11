@@ -22,7 +22,7 @@ describe("NameScreen", () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 3]);
     fireEvent.change(field, { target: { value: "Chest" } });
     expect(onName).toHaveBeenCalledWith("Chest");
-    expect(screen.getByText("Through")).toBeTruthy();
+    screen.getByText("Through");
     fireEvent.click(screen.getByRole("button", { name: "Change joint" }));
     fireEvent.click(screen.getByRole("button", { name: "Change size" }));
     fireEvent.click(screen.getByRole("button", { name: "Change boards" }));

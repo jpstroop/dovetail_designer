@@ -32,7 +32,7 @@ describe("DesignBoundary", () => {
         <Views design={GOOD} />
       </DesignBoundary>,
     );
-    expect(screen.getByText("Views of the joint")).toBeTruthy();
+    screen.getByText("Views of the joint");
   });
 
   it("says why a design can't be shown, reports the error and offers a new design", () => {
@@ -43,9 +43,9 @@ describe("DesignBoundary", () => {
         <Views design={BAD} />
       </DesignBoundary>,
     );
-    expect(screen.getByText("This design can’t be shown because of an error.")).toBeTruthy();
+    screen.getByText("This design can’t be shown because of an error.");
     expect(screen.getByRole("alert").textContent).toBe("RangeError: cannot show NaN as a length");
-    expect(screen.getByText("Open another design, or start a new one.")).toBeTruthy();
+    screen.getByText("Open another design, or start a new one.");
     expect(logged).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "New design" }));
     expect(onNew).toHaveBeenCalledOnce();
@@ -63,13 +63,13 @@ describe("DesignBoundary", () => {
         <Views design={GOOD} />
       </DesignBoundary>,
     );
-    expect(screen.getByRole("alert")).toBeTruthy();
+    screen.getByRole("alert");
     rerender(
       <DesignBoundary design={GOOD} onNew={vi.fn()}>
         <Views design={GOOD} />
       </DesignBoundary>,
     );
-    expect(screen.getByText("Views of the joint")).toBeTruthy();
+    screen.getByText("Views of the joint");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

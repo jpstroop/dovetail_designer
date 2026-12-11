@@ -142,15 +142,15 @@ async function answerTaken(choice: string): Promise<void> {
 describe("App", () => {
   it("shows every view of the starting design inside the scoped root", async () => {
     const { container } = await renderApp();
-    expect(screen.getByRole("heading", { name: "Dovetail Designer" })).toBeTruthy();
+    screen.getByRole("heading", { name: "Dovetail Designer" });
     const root = container.firstElementChild;
     expect(root?.className).toBe("dovetail-designer");
     expect(root?.getAttribute("data-theme")).toBe("dark");
-    expect(screen.getByRole("complementary", { name: "Controls" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "3D view" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();
-    expect(screen.getByRole("table", { name: "Pins and tails" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Printable layout", hidden: true })).toBeTruthy();
+    screen.getByRole("complementary", { name: "Controls" });
+    screen.getByRole("region", { name: "3D view" });
+    screen.getByRole("region", { name: "Layout drawing" });
+    screen.getByRole("table", { name: "Pins and tails" });
+    screen.getByRole("region", { name: "Printable layout", hidden: true });
   });
 
   it("puts the views first and the controls after them", async () => {
@@ -168,7 +168,7 @@ describe("App", () => {
     fireEvent.click(within(startDialog()).getByRole("button", { name: "Close" }));
     expect(startDialog().open).toBe(false);
     expect(width()).toBe("6″");
-    expect(header().getByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+    header().getByRole("button", { name: "Rename Untitled" });
   });
 
   it("opens straight to the design open on the last visit", async () => {
@@ -176,7 +176,7 @@ describe("App", () => {
     await renderApp();
     expect(document.querySelector("dialog.start")).toBeNull();
     expect(width()).toBe("100 mm");
-    expect(header().getByRole("button", { name: "Rename Kept" })).toBeTruthy();
+    header().getByRole("button", { name: "Rename Kept" });
   });
 
   it("starts the wizard from the start dialog", async () => {
@@ -184,7 +184,7 @@ describe("App", () => {
     fireEvent.click(within(startDialog()).getByRole("button", { name: "New design" }));
     expect(startDialog().open).toBe(false);
     expect(screen.getByRole<HTMLDialogElement>("dialog", { name: "New design" }).open).toBe(true);
-    expect(screen.getByText("Step 1 of 4: Joint")).toBeTruthy();
+    screen.getByText("Step 1 of 4: Joint");
   });
 
   it("opens a design file from the start dialog, saved under the file's name", async () => {
@@ -193,7 +193,7 @@ describe("App", () => {
     fireEvent.change(within(startDialog()).getByLabelText("Open file…"), {
       target: { files: [file] },
     });
-    expect(await header().findByRole("button", { name: "Rename box" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename box" });
     expect(startDialog().open).toBe(false);
     expect(width()).toBe("100 mm");
     expect(await savedNames()).toEqual(["box"]);
@@ -225,12 +225,12 @@ describe("App", () => {
     expect(saveStatus().textContent).toBe("Not saved");
     expect(header().getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
     type("Width", "8");
-    expect(header().getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
+    header().getByRole("img", { name: "Unsaved changes" });
     click("Save");
     const field = within(await screen.findByRole("dialog", { name: "Save design as" }));
     expect(field.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Untitled");
     await named("Save design as", "Drawer", "Save");
-    expect(await header().findByRole("button", { name: "Rename Drawer" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename Drawer" });
     expect(saveStatus().textContent).toBe("Saved");
     unmount();
     await renderApp();
@@ -254,26 +254,26 @@ describe("App", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     type("Width", "0");
     expect(within(view).queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();
+    screen.getByRole("region", { name: "Layout drawing" });
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Print" }).disabled).toBe(true);
   });
 
   it("shows nothing until a saved design that doesn't work is fixed", async () => {
     await keep(newDesign(inches(0.25), "in"));
     await renderApp();
-    expect(screen.getByText("Nothing to show until the design works.")).toBeTruthy();
+    screen.getByText("Nothing to show until the design works.");
     expect(screen.getByRole("alert").textContent).toMatch(/^Pins add up to/);
     type("Width", "0");
     expect(screen.getByRole("alert").textContent).toBe("Must be greater than zero");
     expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
     type("Width", "6");
-    expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();
+    screen.getByRole("region", { name: "Layout drawing" });
   });
 
   it("opens a saved design with too many tails, saying why it doesn't work", async () => {
     await keep({ ...START, layout: { type: "even", tails: 4294967296 } });
     await renderApp();
-    expect(screen.getByText("Nothing to show until the design works.")).toBeTruthy();
+    screen.getByText("Nothing to show until the design works.");
     expect(screen.getByRole("alert").textContent).toBe("Must be at most 1000");
   });
 
@@ -340,7 +340,7 @@ describe("App", () => {
     await renderApp();
     const wizard = await createInWizard("Kept");
     await answerTaken("Keep both");
-    expect(await header().findByRole("button", { name: "Rename Kept (2)" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename Kept (2)" });
     expect(wizard.open).toBe(false);
     expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "true",
@@ -356,7 +356,7 @@ describe("App", () => {
     await waitFor(() => {
       expect(wizard.open).toBe(false);
     });
-    expect(header().getByRole("button", { name: "Rename Kept" })).toBeTruthy();
+    header().getByRole("button", { name: "Rename Kept" });
     expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "true",
     );
@@ -373,7 +373,7 @@ describe("App", () => {
     });
     expect(wizard.open).toBe(true);
     const shown = within(wizard);
-    expect(shown.getByText("Step 4 of 4: Name")).toBeTruthy();
+    shown.getByText("Step 4 of 4: Name");
     expect(shown.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Kept");
     fireEvent.click(shown.getByRole("button", { name: "Back" }));
     fireEvent.click(shown.getByRole("button", { name: "Back" }));
@@ -406,7 +406,7 @@ describe("App", () => {
     await renderApp();
     click("Open");
     const dialog = within(await screen.findByRole("dialog", { name: "Open design" }));
-    expect(await dialog.findByText("Kept")).toBeTruthy();
+    await dialog.findByText("Kept");
   });
 
   it("shows storage that is full in the header", async () => {
@@ -427,7 +427,7 @@ describe("App", () => {
     await renderApp();
     click("Delete");
     await choose("Delete design", "Delete");
-    expect(await header().findByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename Untitled" });
     expect(width()).toBe("6″");
     expect(document.querySelector("dialog.start")).toBeNull();
     expect(await store.list()).toEqual([]);
@@ -441,11 +441,11 @@ describe("App", () => {
     const field = header().getByRole("textbox", { name: "Design name" });
     fireEvent.change(field, { target: { value: "Drawer" } });
     fireEvent.keyDown(field, { key: "Enter" });
-    expect(await header().findByRole("button", { name: "Rename Drawer" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename Drawer" });
     expect(await savedNames()).toEqual(["Drawer"]);
     click("Rename");
     await named("Rename design", "Chest", "Rename");
-    expect(await header().findByRole("button", { name: "Rename Chest" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename Chest" });
   });
 
   it("saves the untitled sample under a name given in place", async () => {
@@ -455,7 +455,7 @@ describe("App", () => {
     const field = header().getByRole("textbox", { name: "Design name" });
     fireEvent.change(field, { target: { value: "Drawer" } });
     fireEvent.keyDown(field, { key: "Enter" });
-    expect(await header().findByRole("button", { name: "Rename Drawer" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename Drawer" });
     expect(await savedNames()).toEqual(["Drawer"]);
   });
 
@@ -465,7 +465,7 @@ describe("App", () => {
     type("Width", "8");
     click("Save as");
     await named("Save design as", "Wide", "Save");
-    expect(await header().findByRole("button", { name: "Rename Wide" })).toBeTruthy();
+    await header().findByRole("button", { name: "Rename Wide" });
     const [copy] = await store.list();
     expect(copy?.name).toBe("Wide");
     expect((await store.load(kept.id)).text).toBe(serializeDocument(START));

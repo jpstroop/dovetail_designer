@@ -43,7 +43,7 @@ describe("DesignName", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rename Box" }));
     fireEvent.change(field(), { target: { value: "  " } });
     fireEvent.keyDown(field(), { key: "Enter" });
-    expect(field()).toBeTruthy();
+    field();
     fireEvent.blur(field());
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Rename Box" }));

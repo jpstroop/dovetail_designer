@@ -40,7 +40,7 @@ describe("NewDesign", () => {
       handle.current?.open();
     });
     expect(dialog().open).toBe(true);
-    expect(screen.getByText("Step 1 of 4: Joint")).toBeTruthy();
+    screen.getByText("Step 1 of 4: Joint");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(dialog().open).toBe(false);
   });
@@ -52,7 +52,7 @@ describe("NewDesign", () => {
       handle.current?.open();
     });
     expect(dialog().open).toBe(true);
-    expect(screen.getByText("Step 1 of 4: Joint")).toBeTruthy();
+    screen.getByText("Step 1 of 4: Joint");
   });
 
   it("finishes with the design and closes once it is created", async () => {
@@ -74,7 +74,7 @@ describe("NewDesign", () => {
     await act(() => Promise.resolve());
     expect(onFinish).toHaveBeenCalledOnce();
     expect(dialog().open).toBe(true);
-    expect(screen.getByText("Step 4 of 4: Name")).toBeTruthy();
+    screen.getByText("Step 4 of 4: Name");
     fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
       target: { value: "Another" },
     });

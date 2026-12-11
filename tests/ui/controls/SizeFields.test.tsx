@@ -46,7 +46,7 @@ describe("ProudFields", () => {
   it("shows the chamfer while something stands proud, or while it is set", () => {
     const start = { ...newDesign(inches(6), "in"), chamfer: inches(1 / 32) };
     const last = setUp((props) => <ProudFields {...props} />, start);
-    expect(screen.getByRole("textbox", { name: "Chamfer" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Chamfer" });
     fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), {
       target: { value: "1/16" },
     });

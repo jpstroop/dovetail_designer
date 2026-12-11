@@ -19,14 +19,14 @@ describe("PrintTemplate", () => {
   it("prints a small layout full size on one page", () => {
     const figure = figureOf(4);
     render(<PrintTemplate figure={figure} lines={["Through dovetail", "Pins"]} units="in" />);
-    expect(screen.getByRole("region", { name: "Printable layout" })).toBeTruthy();
+    screen.getByRole("region", { name: "Printable layout" });
     const tile = screen.getByRole("img", { name: "Full-size layout" });
     expect(tile.getAttribute("width")).toBe(
       `${Math.round((figure.box.width / CONFIG.inch) * 1e4) / 1e4}in`,
     );
-    expect(screen.getByText("Through dovetail. Pins.")).toBeTruthy();
-    expect(screen.getByText("Full size.")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Calibration bar, 2 inches" })).toBeTruthy();
+    screen.getByText("Through dovetail. Pins.");
+    screen.getByText("Full size.");
+    screen.getByRole("img", { name: "Calibration bar, 2 inches" });
     expect(tile.querySelector(".alignment")).toBeNull();
   });
 

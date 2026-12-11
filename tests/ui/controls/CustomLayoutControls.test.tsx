@@ -26,7 +26,7 @@ function setUp(design: Design = start) {
 describe("CustomLayoutControls", () => {
   it("edits each pin and each tail's weight", () => {
     const last = setUp();
-    expect(screen.getByRole("textbox", { name: "Pin 3, top edge" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Pin 3, top edge" });
     fireEvent.change(screen.getByRole("textbox", { name: "Pin 2" }), { target: { value: "3/8" } });
     expect(last()?.layout).toEqual({
       type: "custom",
@@ -79,10 +79,10 @@ describe("CustomLayoutControls", () => {
       layout: { type: "custom", pinWidths: [inches(1 / 2), inches(1 / 2)] },
     };
     const last = setUp(halves);
-    expect(screen.getByRole("textbox", { name: "Pin 1" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Pin 2" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Tail 1, bottom edge" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Tail 3, top edge" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Pin 1" });
+    screen.getByRole("textbox", { name: "Pin 2" });
+    screen.getByRole("textbox", { name: "Tail 1, bottom edge" });
+    screen.getByRole("textbox", { name: "Tail 3, top edge" });
     fireEvent.change(screen.getByRole("textbox", { name: "Tail 3, top edge" }), {
       target: { value: "1" },
     });

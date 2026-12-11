@@ -29,12 +29,12 @@ function body(): HTMLElement | null {
 describe("ControlSection", () => {
   it("starts expanded, a region named by its heading", () => {
     render(section(false));
-    expect(screen.getByRole("region", { name: "Size" })).toBeTruthy();
+    screen.getByRole("region", { name: "Size" });
     expect(screen.getByRole("heading", { name: "Size" }).contains(toggle())).toBe(true);
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
     expect(toggle().getAttribute("aria-controls")).toBe("size-body");
     expect(body()?.hidden).toBe(false);
-    expect(screen.getByRole("textbox", { name: "Width" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Width" });
   });
 
   it("collapses and expands from its heading, hiding the fields", () => {
@@ -45,7 +45,7 @@ describe("ControlSection", () => {
     expect(screen.queryByRole("textbox", { name: "Width" })).toBeNull();
     fireEvent.click(toggle());
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("textbox", { name: "Width" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Width" });
   });
 
   it("opens when a field inside starts failing, and can close again", () => {

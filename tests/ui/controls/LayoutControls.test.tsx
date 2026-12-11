@@ -153,7 +153,7 @@ describe("LayoutControls", () => {
     const types = screen.getByRole("radiogroup", { name: "Layout type" });
     fireEvent.click(within(types).getByRole("radio", { name: "Custom" }));
     expect(last()?.layout.type).toBe("custom");
-    expect(screen.getByRole("textbox", { name: "Pin 1, bottom edge" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Pin 1, bottom edge" });
   });
 
   it("shows the end pin settings only while an edge ends in a pin", () => {
@@ -171,6 +171,6 @@ describe("LayoutControls", () => {
     expect(screen.queryByRole("textbox", { name: END_PIN })).toBeNull();
     unmount();
     render(<Harness start={halves(false)} onDesign={vi.fn()} />);
-    expect(screen.getByRole("radiogroup", { name: "End pins" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "End pins" });
   });
 });

@@ -87,7 +87,7 @@ describe("JointControls", () => {
     expect(screen.queryByRole("radiogroup", { name: "Miter style" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Top miter" })).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "End pins" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "End pins" });
     fireEvent.click(within(top).getByRole("radio", { name: "Half-pin miter" }));
     const topMiter = screen.getByRole<HTMLInputElement>("textbox", { name: "Top miter" });
     expect(topMiter.value).toBe("3⁄4″");
@@ -97,7 +97,7 @@ describe("JointControls", () => {
       top: inches(3 / 4),
       bottomStyle: "half_tail",
     });
-    expect(screen.getByRole("textbox", { name: "Bottom miter" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Bottom miter" });
     fireEvent.change(topMiter, { target: { value: "1/2" } });
     fireEvent.click(within(top).getByRole("radio", { name: "Half-tail miter" }));
     expect(last()?.joint).toMatchObject({ top: inches(1 / 2), topStyle: "half_tail" });
@@ -116,8 +116,8 @@ describe("JointControls", () => {
 
   it("makes a secret mitered joint with one lap and no proud or end pins", () => {
     const last = setUp({ ...newDesign(inches(6), "in"), proud: inches(1 / 16) });
-    expect(screen.getByRole("textbox", { name: "Proud" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "End pins" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Proud" });
+    screen.getByRole("radiogroup", { name: "End pins" });
     fireEvent.click(screen.getByRole("radio", { name: "Secret mitered" }));
     expect(last()?.joint).toEqual({
       type: "secret_mitered",
@@ -134,12 +134,12 @@ describe("JointControls", () => {
 
   it("sets a secret mitered joint's edge to first pin, half a tail until set", () => {
     const last = setUp({ ...newDesign(inches(6), "in"), layout: { type: "graduated", tails: 3 } });
-    expect(screen.getByRole("radiogroup", { name: "Layout type" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "Layout type" });
     fireEvent.click(screen.getByRole("radio", { name: "Secret mitered" }));
     expect(last()?.layout).toEqual({ type: "even", tails: 3 });
     expect(screen.queryByRole("radiogroup", { name: "Layout type" })).toBeNull();
-    expect(screen.getByRole("textbox", { name: "Tails" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Pin width at baseline" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Tails" });
+    screen.getByRole("textbox", { name: "Pin width at baseline" });
     const edge = (): HTMLInputElement => screen.getByRole("textbox", { name: "Edge to first pin" });
     expect(edge().value).toBe("9⁄16″");
     fireEvent.change(edge(), { target: { value: "3/4" } });
@@ -149,7 +149,7 @@ describe("JointControls", () => {
       edge: inches(3 / 4),
     });
     fireEvent.change(edge(), { target: { value: "3" } });
-    expect(screen.getByText("Miters leave no width for the dovetails")).toBeTruthy();
+    screen.getByText("Miters leave no width for the dovetails");
     fireEvent.click(screen.getByRole("button", { name: "Use the suggested edge to first pin" }));
     expect(last()?.joint).toEqual({
       type: "secret_mitered",
@@ -192,8 +192,8 @@ describe("JointFields with a choice of corners", () => {
       />,
     );
     expect(screen.queryByRole("radiogroup", { name: "Mitered corners" })).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "Top end" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Bottom end" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "Top end" });
+    screen.getByRole("radiogroup", { name: "Bottom end" });
   });
 
   it("miters the bottom, the top or both, keeping widths set where they still apply", () => {
@@ -211,7 +211,7 @@ describe("JointFields with a choice of corners", () => {
     expect(screen.getByRole("radio", { name: "Bottom" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "Both" }));
     expect(last()?.joint).toMatchObject({ type: "mitered", bottom: 10 });
-    expect(screen.getByRole("textbox", { name: "Top miter" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Top miter" });
     fireEvent.click(screen.getByRole("radio", { name: "Top" }));
     expect(last()?.joint).toMatchObject({ bottom: undefined });
     expect(screen.queryByRole("textbox", { name: "Bottom miter" })).toBeNull();
