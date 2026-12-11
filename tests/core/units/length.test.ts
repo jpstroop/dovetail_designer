@@ -80,6 +80,19 @@ describe("formatLength", () => {
   it("rounds a half 64th to the even one", () => {
     expect(formatLength(25.4 / 128, "in")).toBe("~0″");
   });
+
+  it.each<[number, Units]>([
+    [Number.NaN, "in"],
+    [Number.POSITIVE_INFINITY, "in"],
+    [Number.NEGATIVE_INFINITY, "mm"],
+  ])("refuses %f mm in %s", (millimeters, units) => {
+    expect(() => formatLength(millimeters, units)).toThrow(/^cannot show -?\w+ as a length$/);
+  });
+
+  it("shows the largest finite length", () => {
+    expect(formatLength(Number.MAX_VALUE, "in")).toMatch(/^\d\.\d+e\+306″$/);
+    expect(formatLength(Number.MAX_VALUE, "mm")).toBe(`${Number.MAX_VALUE} mm`);
+  });
 });
 
 describe("roundedNearest", () => {
@@ -139,6 +152,10 @@ describe("lengthText", () => {
     [140, "mm", "140"],
   ])("writes %f mm in %s as %s", (millimeters, units, text) => {
     expect(lengthText(millimeters, units)).toBe(text);
+  });
+
+  it("refuses a length that isn't finite", () => {
+    expect(() => lengthText(Number.NaN, "in")).toThrow(/^cannot show NaN as a length$/);
   });
 
   it.each<[number, Units]>([

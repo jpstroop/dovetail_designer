@@ -11,6 +11,12 @@ export const CONFIG = {
   sameLength: 1e-6,
   /** Slack for the smallest gap between tails, so an exact fit passes. */
   gapSlack: 1e-9,
+  /** The longest length a design can work out to: 1000″, far beyond any joint. */
+  longest: 1000 * INCH,
+  /** The most tails a design can lay out, so working it out stays quick. */
+  mostTails: 1000,
+  /** The flattest slope run N of 1:N a design can work out, so its sloped sides stay finite. */
+  flattestSlope: 0.001,
   /** Board thickness when none is given: 3⁄4″. */
   boardThickness: 0.75 * INCH,
   /** Tail board species when none is given. */

@@ -100,16 +100,24 @@ interface Fraction {
   readonly exact: boolean;
 }
 
+function finiteOnly(millimeters: number): void {
+  if (!Number.isFinite(millimeters)) {
+    throw new RangeError(`cannot show ${millimeters} as a length`);
+  }
+}
+
 function sixtyFourths(millimeters: number): Fraction {
   const inches = millimeters / CONFIG.inch;
-  const count = roundHalfEven(inches * SIXTY_FOURTHS);
+  const whole = Math.trunc(inches);
+  const part = inches - whole;
+  const count = roundHalfEven(part * SIXTY_FOURTHS);
   const remainder = count % SIXTY_FOURTHS;
   const divisor = gcd(remainder, SIXTY_FOURTHS);
   return {
-    whole: (count - remainder) / SIXTY_FOURTHS,
+    whole: whole + (count - remainder) / SIXTY_FOURTHS,
     numerator: remainder / divisor,
     denominator: SIXTY_FOURTHS / divisor,
-    exact: Math.abs(count / SIXTY_FOURTHS - inches) < CONFIG.sameLength,
+    exact: Math.abs(count / SIXTY_FOURTHS - part) < CONFIG.sameLength,
   };
 }
 
@@ -120,11 +128,14 @@ export function plainNumber(value: number): string {
 
 /**
  * A length for people: inches to the nearest 1⁄64, marked `~` when rounded (`1 1⁄2″`, `~3⁄16″`,
- * `0″`); millimeters to 0.1 (`12.7 mm`, `18 mm`).
+ * `0″`); millimeters to 0.1 (`12.7 mm`, `18 mm`). Throws a `RangeError` for a length that isn't
+ * finite, which is a bug and not a problem with the design.
  */
 export function formatLength(millimeters: number, units: Units): string {
+  finiteOnly(millimeters);
   if (units === "mm") {
-    return `${roundHalfEven(millimeters * TENTHS) / TENTHS} mm`;
+    const tenths = roundHalfEven(millimeters * TENTHS) / TENTHS;
+    return `${Number.isFinite(tenths) ? tenths : millimeters} mm`;
   }
   const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);
   const prefix = exact ? "" : "~";
@@ -138,9 +149,10 @@ export function formatLength(millimeters: number, units: Units): string {
 /**
  * A length as text that {@link parseLength} reads back exactly: `3/4`, `1-1/2` or `6` in inches,
  * or millimeters with their unit when the length isn't a whole number of 64ths; `19.05` in
- * millimeters.
+ * millimeters. Throws a `RangeError` for a length that isn't finite.
  */
 export function lengthText(millimeters: number, units: Units): string {
+  finiteOnly(millimeters);
   if (units === "mm") {
     return plainNumber(millimeters);
   }

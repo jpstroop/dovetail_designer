@@ -51,17 +51,30 @@ describe("planLayout", () => {
 
   it("grows graduated tails toward the bottom", () => {
     const plan = planLayout({ type: "graduated", tails: 3, pinWidth: 10, ratio: 2 }, DEFAULTS);
-    expect(plan.tailWeights).toEqual([4, 2, 1]);
+    expect(plan.tailWeights).toEqual([1, 0.5, 0.25]);
     expect(plan.pinWidths).toEqual([5, 10, 10, 5]);
+  });
+
+  it("grows graduated tails toward the top for a ratio under 1", () => {
+    const plan = planLayout({ type: "graduated", tails: 3, ratio: 0.5 }, DEFAULTS);
+    expect(plan.tailWeights).toEqual([0.25, 0.5, 1]);
+  });
+
+  it("keeps graduated weights finite for any ratio", () => {
+    const steep = planLayout({ type: "graduated", tails: 3, ratio: Number.MAX_VALUE }, DEFAULTS);
+    expect(steep.tailWeights[0]).toBe(1);
+    expect(steep.tailWeights.every(Number.isFinite)).toBe(true);
+    const shallow = planLayout({ type: "graduated", tails: 3, ratio: Number.MIN_VALUE }, DEFAULTS);
+    expect(shallow.tailWeights).toEqual([0, Number.MIN_VALUE, 1]);
   });
 
   it("grades by 1.25 by default", () => {
     expect(planLayout({ type: "graduated", tails: 2, pinWidth: 10 }, DEFAULTS).tailWeights).toEqual(
-      [1.25, 1],
+      [1, 0.8],
     );
     const weights = planLayout({ type: "graduated" }, DEFAULTS).tailWeights;
-    [4, 3, 2, 1, 0].forEach((power, index) => {
-      expect(weights[index]).toBeCloseTo(1.25 ** power, 12);
+    [0, 1, 2, 3, 4].forEach((power, index) => {
+      expect(weights[index]).toBeCloseTo(0.8 ** power, 12);
     });
   });
 
@@ -154,7 +167,7 @@ describe("planLayout", () => {
 
     it("gives a graduated half tail half the share of the tail beside it", () => {
       const plan = planLayout({ type: "graduated", tails: 3, ratio: 2 }, halved(BOTH));
-      expect(plan.tailWeights).toEqual([2, 4, 2, 1, 0.5]);
+      expect(plan.tailWeights).toEqual([0.5, 1, 0.5, 0.25, 0.125]);
       expect(plan.pinWidths).toEqual([8, 8, 8, 8]);
     });
 

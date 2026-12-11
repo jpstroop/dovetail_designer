@@ -1,7 +1,6 @@
 import type { JSX } from "react";
 import { useCallback } from "react";
 import { useEffect } from "react";
-import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
@@ -9,37 +8,30 @@ import { DesignStatus } from "dtaw-storage";
 import { Toolbar } from "dtaw-storage";
 import { useDesignStorage } from "dtaw-storage";
 import type { Design } from "../core/design/design";
-import { suggestions } from "../core/design/suggestions";
-import { evaluate } from "../core/evaluate";
-import { ControlsPanel } from "./controls/ControlsPanel";
 import { DesignName } from "./designs/DesignName";
 import { DESIGN_APP } from "./designs/designApp";
-import { LayoutDrawing } from "./drawing/LayoutDrawing";
-import { layoutFigure } from "./drawing/layoutFigure";
-import { PrintTemplate } from "./export/PrintTemplate";
 import { printTitle } from "./export/printTitle";
 import { Help } from "./help/Help";
-import { generalProblem } from "./problem";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
-import { useLastFitted } from "./state/lastFitted";
 import { StartDialog } from "./start/StartDialog";
 import { MessageBar } from "./status/MessageBar";
-import { PinTable } from "./summary/PinTable";
 import type { Theme } from "./theme/theme";
 import { loadTheme } from "./theme/theme";
 import { saveTheme } from "./theme/theme";
 import { ThemeToggle } from "./theme/ThemeToggle";
-import { CornerView } from "./view3d/CornerView";
 import { NewDesign } from "./wizard/NewDesign";
+import { DesignBoundary } from "./workspace/DesignBoundary";
+import { Workspace } from "./workspace/Workspace";
 import type { NewDesignHandle } from "./wizard/NewDesign";
 
 /**
  * The dovetail designer: a 3D view, the dimensioned layout and the pin and tail table beside live
  * controls, every view derived from the design through the core. Designs are saved in this
  * browser with the file actions in the header; it opens the design open on the last visit, or
- * with none, offers a new design or a file, and shows the sample, untitled.
+ * with none, offers a new design or a file, and shows the sample, untitled. A design whose views
+ * fail to render says so instead of blanking the page, leaving the header to open another.
  */
 export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
@@ -57,22 +49,12 @@ export function App(): JSX.Element {
   if (storage.ready && welcome === undefined) {
     setWelcome(storage.id === undefined);
   }
-  const evaluation = useMemo(() => evaluate(design), [design]);
-  const offered = useMemo(() => suggestions(design), [design]);
   const report = (next: StatusMessage): void => {
     dispatch({ type: "message", message: next });
   };
   const dismiss = useCallback((): void => {
     dispatch({ type: "message", message: undefined });
   }, []);
-  const fitted = useLastFitted(evaluation, shown);
-  const figure = useMemo(
-    () =>
-      fitted === undefined ? undefined : layoutFigure(fitted.view, fitted.dimensions, marking),
-    [fitted, marking],
-  );
-  const works = evaluation.kind === "fitted";
-  const problem = generalProblem(evaluation);
   const startNew = (): void => {
     wizard.current?.open();
   };
@@ -127,48 +109,19 @@ export function App(): JSX.Element {
         </div>
       </header>
       {storage.ready && (
-        <div className="workspace">
-          <main className={works ? "views" : "views stale"}>
-            {fitted === undefined || figure === undefined ? (
-              <div className="panel empty">
-                <p>Nothing to show until the design works.</p>
-                {problem !== undefined && (
-                  <p className="problem" role="alert">
-                    {problem}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <>
-                <CornerView corner={fitted.corner} problem={problem} />
-                <LayoutDrawing
-                  figure={figure}
-                  printable={works}
-                  onMarking={(next) => {
-                    dispatch({ type: "marking", marking: next });
-                  }}
-                />
-                <section className="panel" aria-labelledby="pins-heading">
-                  <h2 id="pins-heading" className="heading">
-                    Pins and tails
-                  </h2>
-                  <PinTable summary={fitted.summary} units={fitted.design.units} />
-                </section>
-              </>
-            )}
-          </main>
-          <ControlsPanel
+        <DesignBoundary design={design} onNew={startNew}>
+          <Workspace
             design={design}
-            suggestions={offered}
-            evaluation={evaluation}
+            shown={shown}
+            marking={marking}
             onChange={(next) => {
               dispatch({ type: "design", design: next });
             }}
+            onMarking={(next) => {
+              dispatch({ type: "marking", marking: next });
+            }}
           />
-        </div>
-      )}
-      {storage.ready && fitted !== undefined && figure !== undefined && (
-        <PrintTemplate figure={figure} lines={fitted.summary.lines} units={fitted.design.units} />
+        </DesignBoundary>
       )}
       <NewDesign
         ref={wizard}

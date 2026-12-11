@@ -92,7 +92,11 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
     case "graduated": {
       const tails = tailCount(layout, defaults);
       const ratio = layout.ratio ?? CONFIG.graduatedRatio;
-      const weights = Array.from({ length: tails }, (_, index) => ratio ** (tails - 1 - index));
+      const step = Math.min(ratio, 1 / ratio);
+      const weights = Array.from(
+        { length: tails },
+        (_, index) => step ** (ratio < 1 ? tails - 1 - index : index),
+      );
       return uniform(layout, defaults, weights);
     }
     case "random": {

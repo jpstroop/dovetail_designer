@@ -21,7 +21,10 @@ function narrowest(design: SettledDesign, frame: JointFrame, layout: PinLayout):
     const [low, high] = edgesAt(pin, layout.inset);
     return { width: high - low, name: `pin ${index + 1}` };
   });
-  ends.push({ width: frame.lap || design.pinBoard.thickness, name: "the pin board" });
+  ends.push({ width: design.pinBoard.thickness - frame.lap, name: "the pin board" });
+  if (frame.lap > 0) {
+    ends.push({ width: frame.lap, name: "the lap" });
+  }
   if (frame.tailProud > 0) {
     layout.tails.forEach(({ low, high }, index) => {
       ends.push({ width: high - low, name: `tail ${index + 1}` });

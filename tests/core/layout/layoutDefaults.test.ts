@@ -34,6 +34,10 @@ describe("layoutDefaults", () => {
     expect(layoutDefaults(span, 19.05, 0, NONE, undefined).tails).toBe(tails);
   });
 
+  it("gives at most 1000 tails", () => {
+    expect(layoutDefaults(Number.MAX_VALUE, 19.05, 0, NONE, undefined).tails).toBe(1000);
+  });
+
   it("makes pins half the pin board's thickness", () => {
     expect(layoutDefaults(100, 19.05, 19.05 / 7, NONE, undefined)).toEqual({
       tails: 3,
