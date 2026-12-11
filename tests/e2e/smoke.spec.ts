@@ -362,6 +362,18 @@ test("sets the site's saved theme before the page draws", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Dark mode" })).toBeVisible();
 });
 
+test("serves every icon the page links to", async ({ page }) => {
+  const hrefs = await page
+    .locator('head link[rel="icon"], head link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(hrefs).toHaveLength(3);
+  for (const href of hrefs) {
+    const response = await page.request.get(new URL(href, page.url()).href);
+    expect(response.ok(), href).toBe(true);
+    expect(response.headers()["content-type"], href).toMatch(/^image\//);
+  }
+});
+
 test("prints the dimensions black in either theme, keeping them soft on screen", async ({
   page,
 }) => {
