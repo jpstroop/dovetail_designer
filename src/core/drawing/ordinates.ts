@@ -61,21 +61,47 @@ export function spread<T>(
   );
 }
 
+/** Which way a column of running distances reaches from the board: left (-1) or right (1). */
+export type Side = -1 | 1;
+
+/** One column of running distances and the run of arrows down it. */
+export interface OrdinateColumn {
+  readonly ordinates: ReadonlyArray<Ordinate>;
+  readonly run: Run;
+}
+
+/** What a column of running distances measures and where it goes. */
+export interface OrdinateSpec {
+  /** The column's edges in order, along v; the first gets no distance of its own. */
+  readonly edges: ReadonlyArray<number>;
+  /** Where along u each distance is measured from. */
+  readonly corner: number;
+  /** Where along u the labels start beyond. */
+  readonly beyond: number;
+  readonly side: Side;
+  /** The spacing of the dimension columns. */
+  readonly spacing: number;
+  readonly fontSize: number;
+  /** The top edge, along v, the distances are measured from. */
+  readonly top: number;
+  readonly units: Units;
+}
+
 /**
- * The running distances of one column: each edge's distance from the top edge `top`, measured
- * from `corner`, with labels beyond `beyond` on the side `side` points to, spread apart when
- * crowded, and the run of arrows down the column.
+ * The running distances of one column: each edge's distance from the top edge, measured from the
+ * corner, with labels beyond `beyond` on its side, spread apart when crowded, and the run of
+ * arrows down the column.
  */
-export function ordinates(
-  allEdges: ReadonlyArray<number>,
-  corner: number,
-  beyond: number,
-  side: number,
-  spacing: number,
-  fontSize: number,
-  top: number,
-  units: Units,
-): { readonly ordinates: ReadonlyArray<Ordinate>; readonly run: Run } {
+export function ordinates({
+  edges,
+  corner,
+  beyond,
+  side,
+  spacing,
+  fontSize,
+  top,
+  units,
+}: OrdinateSpec): OrdinateColumn {
   const stub = beyond + side * spacing * SIZES.run;
   const jog = stub + side * spacing * SIZES.jog;
   const end = jog + side * spacing * SIZES.stub;
@@ -84,7 +110,7 @@ export function ordinates(
   const rail = jog + side * spacing * SIZES.stub * SIZES.runAt;
   const lift = fontSize * SIZES.topLift;
   const placed = spread(
-    allEdges.slice(1),
+    edges.slice(1),
     (edge) => (edge === top ? edge + lift : edge),
     fontSize * SIZES.ordinateGap,
   );

@@ -4,6 +4,7 @@ import { it } from "vitest";
 import type { Design } from "../../src/core/design/design";
 import { settle } from "../../src/core/design/design";
 import type { Summary } from "../../src/core/summary";
+import type { SummaryRow } from "../../src/core/summary";
 import { boardLine } from "../../src/core/summary";
 import { summarize } from "../../src/core/summary";
 import { formatLength } from "../../src/core/units/length";
@@ -16,6 +17,16 @@ function summary(design: Design): Summary {
   return summarize(settle(design), fittedOf(design));
 }
 
+function named(row: SummaryRow): string {
+  switch (row.kind) {
+    case "pin":
+    case "tail":
+      return `${row.kind} ${row.number}`;
+    case "miter":
+      return `miter ${row.edge}`;
+  }
+}
+
 describe("summarize", () => {
   it("describes a through joint and lists its pins and tails", () => {
     const { lines, rows } = summary(makeDesign());
@@ -25,16 +36,15 @@ describe("summarize", () => {
       "Pin board: 3⁄4″ thick, walnut",
     ]);
     expect(rows).toHaveLength(9);
-    const shown = rows.map(({ kind, number, from, baseline, end }) => [
-      kind,
-      number,
-      formatLength(from, "in"),
-      formatLength(baseline, "in"),
-      formatLength(end, "in"),
+    const shown = rows.map((row) => [
+      named(row),
+      formatLength(row.from, "in"),
+      formatLength(row.baseline, "in"),
+      formatLength(row.end, "in"),
     ]);
-    expect(shown[0]).toEqual(["pin", 1, "0″", "1⁄4″", "~9⁄64″"]);
-    expect(shown[1]).toEqual(["tail", 1, "1⁄4″", "1″", "~1 7⁄32″"]);
-    expect(shown.at(-1)?.slice(0, 2)).toEqual(["pin", 5]);
+    expect(shown[0]).toEqual(["pin 1", "0″", "1⁄4″", "~9⁄64″"]);
+    expect(shown[1]).toEqual(["tail 1", "1⁄4″", "1″", "~1 7⁄32″"]);
+    expect(shown.at(-1)?.[0]).toBe("pin 5");
   });
 
   it("names a half-blind joint's lap and the species", () => {
@@ -81,8 +91,8 @@ describe("summarize", () => {
       "Secret mitered dovetail with a 1⁄4″ lap on each board, first pin 9⁄16″ from each edge, " +
         "1:7 slope (8.1°), 6″ wide",
     );
-    expect(rows.map(({ kind, number }) => `${kind} ${number}`)).toEqual([
-      "miter 1",
+    expect(rows.map(named)).toEqual([
+      "miter bottom",
       "pin 1",
       "tail 1",
       "pin 2",
@@ -90,7 +100,7 @@ describe("summarize", () => {
       "pin 3",
       "tail 3",
       "pin 4",
-      "miter 2",
+      "miter top",
     ]);
     expect(rows[0]?.from).toBe(0);
     expect(rows[0]?.baseline).toBeCloseTo(inches(0.5625), 9);
@@ -125,7 +135,7 @@ describe("summarize", () => {
     const layout = { type: "even", tails: 3, pinWidth: inches(0.5) } as const;
     const { lines, rows } = summary(makeDesign({ joint: halfTailJoint(), layout }));
     expect(lines[0]).toContain("(miters: bottom 3⁄4″, top 3⁄4″; half tails at the miters)");
-    expect(rows.map(({ kind, number }) => `${kind} ${number}`)).toEqual([
+    expect(rows.map(named)).toEqual([
       "tail 1",
       "pin 1",
       "tail 2",

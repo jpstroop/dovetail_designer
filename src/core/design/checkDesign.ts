@@ -13,11 +13,13 @@ import { nothingProud } from "../joint/joint";
 import { jointFrame } from "../joint/jointFrame";
 import type { CustomLayout } from "../layout/layout";
 import type { Layout } from "../layout/layout";
+import type { SpacedLayout } from "../layout/layout";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
 import { formatSlope } from "../units/slope";
 import type { Board } from "./design";
 import type { Design } from "./design";
+import type { SettledDesign } from "./design";
 import { settle } from "./design";
 
 interface Bounds {
@@ -79,27 +81,38 @@ function checkBoard(board: Board, field: string, bounds: Bounds): void {
   }
 }
 
-function checkJoint(joint: Joint, bounds: Bounds): void {
+type Lengths = ReadonlyArray<readonly [number | undefined, string]>;
+
+function jointLengths(joint: Joint): Lengths {
   switch (joint.type) {
     case "through":
-      return;
-    case "mitered_half_blind":
-      positiveLength(joint.top, "joint.top", bounds);
-      positiveLength(joint.bottom, "joint.bottom", bounds);
-      return;
+      return [];
     case "half_blind":
-      positiveLength(joint.lap, "joint.lap", bounds);
-      return;
-    case "secret_mitered":
-      positiveLength(joint.lap, "joint.lap", bounds);
-      positiveLength(joint.edge, "joint.edge", bounds);
-      return;
+      return [[joint.lap, "joint.lap"]];
     case "mitered":
       if (joint.top === undefined && joint.bottom === undefined) {
         throw new DesignError("a mitered joint needs a top miter, a bottom miter or both", "joint");
       }
-      positiveLength(joint.top, "joint.top", bounds);
-      positiveLength(joint.bottom, "joint.bottom", bounds);
+      return [
+        [joint.top, "joint.top"],
+        [joint.bottom, "joint.bottom"],
+      ];
+    case "mitered_half_blind":
+      return [
+        [joint.top, "joint.top"],
+        [joint.bottom, "joint.bottom"],
+      ];
+    case "secret_mitered":
+      return [
+        [joint.lap, "joint.lap"],
+        [joint.edge, "joint.edge"],
+      ];
+  }
+}
+
+function checkJoint(joint: Joint, bounds: Bounds): void {
+  for (const [value, field] of jointLengths(joint)) {
+    positiveLength(value, field, bounds);
   }
 }
 
@@ -138,30 +151,39 @@ function checkCustom(layout: CustomLayout, ends: HalfTails, bounds: Bounds): voi
   });
 }
 
-function checkLayout(layout: Layout, ends: HalfTails, bounds: Bounds): void {
-  if (layout.type === "custom") {
-    checkCustom(layout, ends, bounds);
-    return;
-  }
+function checkSpaced(layout: SpacedLayout, bounds: Bounds): void {
   whole(layout.tails, 1, bounds.mostTails, "layout.tails");
   positiveLength(layout.endPinWidth, "layout.end_pin_width", bounds);
+}
+
+function layoutCheck(layout: Layout, ends: HalfTails, bounds: Bounds): () => void {
   switch (layout.type) {
+    case "custom":
+      return () => {
+        checkCustom(layout, ends, bounds);
+      };
     case "even":
-      positiveLength(layout.pinWidth, "layout.pin_width", bounds);
-      return;
+      return () => {
+        checkSpaced(layout, bounds);
+        positiveLength(layout.pinWidth, "layout.pin_width", bounds);
+      };
     case "graduated":
-      positiveLength(layout.pinWidth, "layout.pin_width", bounds);
-      positive(layout.ratio, "layout.ratio");
-      return;
-    case "random": {
-      whole(layout.seed, 0, Number.POSITIVE_INFINITY, "layout.seed");
-      positiveLength(layout.pinWidthMin, "layout.pin_width_min", bounds);
-      positiveLength(layout.pinWidthMax, "layout.pin_width_max", bounds);
-      const variation = layout.variation;
-      if (variation !== undefined && !(variation >= 0 && variation < 1)) {
-        throw new DesignError("must be at least 0 and less than 1", "layout.variation");
-      }
-    }
+      return () => {
+        checkSpaced(layout, bounds);
+        positiveLength(layout.pinWidth, "layout.pin_width", bounds);
+        positive(layout.ratio, "layout.ratio");
+      };
+    case "random":
+      return () => {
+        checkSpaced(layout, bounds);
+        whole(layout.seed, 0, Number.POSITIVE_INFINITY, "layout.seed");
+        positiveLength(layout.pinWidthMin, "layout.pin_width_min", bounds);
+        positiveLength(layout.pinWidthMax, "layout.pin_width_max", bounds);
+        const variation = layout.variation;
+        if (variation !== undefined && !(variation >= 0 && variation < 1)) {
+          throw new DesignError("must be at least 0 and less than 1", "layout.variation");
+        }
+      };
   }
 }
 
@@ -176,7 +198,53 @@ function checkWithin(design: Design, bounds: Bounds): void {
   if (evenOnly(design.joint) && design.layout.type !== "even") {
     throw new DesignError(`${jointName(design.joint)} uses the even layout`, "layout.type");
   }
-  checkLayout(design.layout, halfTails(design.joint), bounds);
+  layoutCheck(design.layout, halfTails(design.joint), bounds)();
+}
+
+function raise(problem: DesignError | undefined): void {
+  if (problem !== undefined) {
+    throw problem;
+  }
+}
+
+function lapProblem({ joint, units, tailBoard, pinBoard }: SettledDesign): DesignError | undefined {
+  switch (joint.type) {
+    case "through":
+    case "mitered":
+    case "mitered_half_blind":
+      return undefined;
+    case "half_blind":
+      return joint.lap >= pinBoard.thickness
+        ? new DesignError(
+            `lap (${formatLength(joint.lap, units)}) must be thinner than the pin board ` +
+              `(${formatLength(pinBoard.thickness, units)})`,
+          )
+        : undefined;
+    case "secret_mitered": {
+      const thinner = Math.min(tailBoard.thickness, pinBoard.thickness);
+      return joint.lap >= thinner
+        ? new DesignError(
+            `lap (${formatLength(joint.lap, units)}) must be thinner than the boards ` +
+              `(${formatLength(thinner, units)})`,
+            "joint.lap",
+          )
+        : undefined;
+    }
+  }
+}
+
+function edgeProblem({ joint, width }: SettledDesign): DesignError | undefined {
+  switch (joint.type) {
+    case "through":
+    case "half_blind":
+    case "mitered":
+    case "mitered_half_blind":
+      return undefined;
+    case "secret_mitered":
+      return 2 * (joint.edge ?? 0) >= width
+        ? new DesignError("miters leave no width for the dovetails", "joint.edge")
+        : undefined;
+  }
 }
 
 /**
@@ -220,22 +288,7 @@ export function checkDesign(design: Design): void {
   ) {
     throw new DesignError("pin_width_max must not be less than pin_width_min", "layout");
   }
-  if (joint.type === "half_blind" && joint.lap >= pinBoard.thickness) {
-    throw new DesignError(
-      `lap (${formatLength(joint.lap, units)}) must be thinner than the pin board ` +
-        `(${formatLength(pinBoard.thickness, units)})`,
-    );
-  }
-  if (
-    joint.type === "secret_mitered" &&
-    joint.lap >= Math.min(tailBoard.thickness, pinBoard.thickness)
-  ) {
-    throw new DesignError(
-      `lap (${formatLength(joint.lap, units)}) must be thinner than the boards ` +
-        `(${formatLength(Math.min(tailBoard.thickness, pinBoard.thickness), units)})`,
-      "joint.lap",
-    );
-  }
+  raise(lapProblem(settled));
   if (hasMiter(joint) && Math.abs(tailBoard.thickness - pinBoard.thickness) > CONFIG.sameLength) {
     throw new DesignError(
       "a mitered joint needs both boards the same thickness; make the pin board " +
@@ -247,9 +300,7 @@ export function checkDesign(design: Design): void {
   if (frame.spanEnd <= frame.spanStart) {
     throw new DesignError("miters leave no width for the dovetails");
   }
-  if (joint.type === "secret_mitered" && 2 * (joint.edge ?? 0) >= settled.width) {
-    throw new DesignError("miters leave no width for the dovetails", "joint.edge");
-  }
+  raise(edgeProblem(settled));
   if (nothingProud(joint)) {
     if ((design.proud ?? 0) > 0) {
       throw new DesignError(`nothing stands proud on ${jointName(joint)}; use 0`, "proud");

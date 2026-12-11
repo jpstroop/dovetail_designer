@@ -3,10 +3,10 @@ import { DesignError } from "../designError";
 import { roundHalfEven } from "../roundHalfEven";
 
 /** The unit system a design is written and shown in. */
-export type Units = "in" | "mm";
+export type Units = (typeof UNITS)[number];
 
 /** Every unit system, the default first. */
-export const UNITS: ReadonlyArray<Units> = ["in", "mm"];
+export const UNITS = ["in", "mm"] as const;
 
 const TEXT =
   /^\s*(?:(?:(\d+)(?:\s*-\s*|\s+))?(\d+)\s*[/⁄]\s*(\d+)|(\d+(?:\.\d+)?))\s*(mm|in|"|″)?\s*$/;

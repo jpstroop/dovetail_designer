@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import { everyOf } from "../everyOf";
 
 /** A through dovetail: tails and pins both show on the outside faces. */
 export interface ThroughJoint {
@@ -17,10 +18,10 @@ export interface HalfBlindJoint {
  * with the miter cut from what would be a wide end pin, or a half tail, with the miter cut from
  * what would be a wide end tail.
  */
-export type MiterStyle = "half_pin" | "half_tail";
+export type MiterStyle = (typeof MITER_STYLES)[number];
 
 /** Every miter style. */
-export const MITER_STYLES: ReadonlyArray<MiterStyle> = ["half_pin", "half_tail"];
+export const MITER_STYLES = ["half_pin", "half_tail"] as const;
 
 /** A through dovetail whose top or bottom corner, or both, is mitered. */
 export interface MiteredJoint {
@@ -56,10 +57,10 @@ export interface MiteredHalfBlindJoint {
 export type EdgeMiteredJoint = MiteredJoint | MiteredHalfBlindJoint;
 
 /** One end of a mitered half-blind joint: a butt end, or a miter with a half pin or half tail. */
-export type JointEnd = "butt" | MiterStyle;
+export type JointEnd = (typeof JOINT_ENDS)[number];
 
 /** Every kind of end of a mitered half-blind joint, the default first. */
-export const JOINT_ENDS: ReadonlyArray<JointEnd> = ["butt", "half_pin", "half_tail"];
+export const JOINT_ENDS = ["butt", ...MITER_STYLES] as const;
 
 /** Each kind of end, named as in a sentence: "butt", "half-pin miter" or "half-tail miter". */
 export const JOINT_END_NAMES: Readonly<Record<JointEnd, string>> = {
@@ -99,13 +100,13 @@ export type JointType = Joint["type"];
 export type MiteredJointKind = MiteredJoint | MiteredHalfBlindJoint | SecretMiteredJoint;
 
 /** Every kind of joint, the default first. */
-export const JOINT_TYPES: ReadonlyArray<JointType> = [
+export const JOINT_TYPES = everyOf<JointType>()([
   "through",
   "half_blind",
   "mitered",
   "mitered_half_blind",
   "secret_mitered",
-];
+]);
 
 /** Whether a joint has a miter, so both boards must be the same thickness. */
 export function hasMiter(joint: Joint): joint is MiteredJointKind {

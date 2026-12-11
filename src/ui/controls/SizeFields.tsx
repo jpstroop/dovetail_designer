@@ -77,7 +77,7 @@ export function ProudFields({
   evaluation,
   onChange,
   chamferNeedsProud = false,
-}: DesignFieldsProps & { readonly chamferNeedsProud?: boolean }): JSX.Element | null {
+}: DesignFieldsProps & { readonly chamferNeedsProud?: boolean | undefined }): JSX.Element | null {
   if (nothingProud(design.joint)) {
     return null;
   }

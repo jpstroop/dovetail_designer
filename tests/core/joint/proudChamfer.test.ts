@@ -25,10 +25,12 @@ function chamfer(design: Design): number {
   const defaults = jointLayoutDefaults(settled, frame);
   const layout = resolvePins(
     planLayout(settled.layout, defaults),
-    frame.spanStart,
-    frame.spanEnd,
-    slopeInset(settled.slope, settled.pinBoard.thickness - frame.tailStart),
-    defaults.cutInset,
+    {
+      start: frame.spanStart,
+      end: frame.spanEnd,
+      inset: slopeInset(settled.slope, settled.pinBoard.thickness - frame.tailStart),
+      cutInset: defaults.cutInset,
+    },
     settled.units,
   );
   return proudChamfer(settled, frame, layout);

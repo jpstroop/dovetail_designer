@@ -30,19 +30,33 @@ export interface PinRange {
   readonly high: number;
 }
 
+/** What a joint's layout defaults are worked out from. */
+export interface LayoutBasis {
+  /** The width the pins and tails are laid out across: the joint's width less any miters. */
+  readonly span: number;
+  readonly pinThickness: number;
+  /**
+   * How far each sloped side moves from the baseline to the end of the tail board, proud
+   * included.
+   */
+  readonly cutInset: number;
+  /** The edges that end in half tails. */
+  readonly halfTails: HalfTails;
+  /** Any plain miters taking the half tails' places. */
+  readonly miterEdges: MiterEdges | undefined;
+}
+
 /**
- * The defaults for a joint whose pins and tails are laid out across `span` (the width less any
- * miters) on a pin board `pinThickness` thick, ending in half tails at the edges `halfTails`
- * names, and with `miterEdges` taking the half tails' places as plain miters. `cutInset` is how
- * far each sloped side moves from the baseline to the end of the tail board, proud included.
+ * The defaults for a joint whose pins and tails are laid out across its span, ending in half
+ * tails at the edges it names, or plain miters in their places.
  */
-export function layoutDefaults(
-  span: number,
-  pinThickness: number,
-  cutInset: number,
-  halfTails: HalfTails,
-  miterEdges: MiterEdges | undefined,
-): LayoutDefaults {
+export function layoutDefaults({
+  span,
+  pinThickness,
+  cutInset,
+  halfTails,
+  miterEdges,
+}: LayoutBasis): LayoutDefaults {
   const edges = halfTailCount(halfTails);
   const set = miterEdges?.width;
   const room =

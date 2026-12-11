@@ -11,11 +11,16 @@ describe("speciesName", () => {
     expect(speciesName("Mahogany")).toBe("Mahogany/Sapele");
     expect(speciesName("#3b5b7a")).toBe("#3b5b7a");
   });
+
+  it("knows only the woods, not names every object has", () => {
+    expect(speciesName("constructor")).toBe("constructor");
+    expect(() => speciesColor("toString")).toThrow(/^unknown species "toString"/);
+  });
 });
 
 describe("speciesColor", () => {
   it("knows species in any case", () => {
-    expect(speciesColor("Walnut")).toBe(SPECIES["walnut"]?.color);
+    expect(speciesColor("Walnut")).toBe(SPECIES.walnut.color);
   });
 
   it("normalizes hex colors", () => {

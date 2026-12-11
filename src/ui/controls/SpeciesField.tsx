@@ -1,11 +1,12 @@
 import type { JSX } from "react";
 import { SPECIES } from "../../core/boards/species";
+import { isSpeciesKey } from "../../core/boards/species";
 import { speciesColor } from "../../core/boards/species";
 import { speciesName } from "../../core/boards/species";
 import { useFieldId } from "./fieldContext";
 
 const CUSTOM = "custom";
-const NAMES = Object.keys(SPECIES);
+const NAMES = Object.keys(SPECIES).filter(isSpeciesKey);
 
 /**
  * A board's wood: one of the named woods, or a color of your own. Choosing the suggested wood
@@ -26,7 +27,7 @@ export function SpeciesField({
 }): JSX.Element {
   const id = useFieldId(local);
   const shown = (value ?? suggestion).toLowerCase();
-  const named = NAMES.includes(shown);
+  const named = isSpeciesKey(shown);
   return (
     <div className="field species">
       <label htmlFor={id}>{label}</label>

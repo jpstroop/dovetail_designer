@@ -78,6 +78,18 @@ function halfTailTooNarrow(index: number, width: number, units: Units): DesignEr
   );
 }
 
+/** Where a layout's pins and tails go across the joint, and how far its sloped sides move. */
+export interface PinSpan {
+  /** Where the pins and tails start, at the bottom of the span. */
+  readonly start: number;
+  /** Where they end, at the top of the span. */
+  readonly end: number;
+  /** How far each sloped side moves across the joint's depth. */
+  readonly inset: number;
+  /** How far each sloped side moves from the baseline to the tail board's end, proud included. */
+  readonly cutInset: number;
+}
+
 /**
  * Fits a plan to the span from `start` to `end`. Tails share whatever width the pins leave, in
  * proportion to their weights; a half tail runs square to the end of the span. Plain miters take
@@ -90,10 +102,7 @@ function halfTailTooNarrow(index: number, width: number, units: Units): DesignEr
  */
 export function resolvePins(
   plan: LayoutPlan,
-  start: number,
-  end: number,
-  inset: number,
-  cutInset: number,
+  { start, end, inset, cutInset }: PinSpan,
   units: Units,
 ): PinLayout {
   const { bottom, top } = plan.halfTails;

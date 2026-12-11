@@ -15,20 +15,19 @@ function openFile(
   onMessage: (message: StatusMessage) => void,
   text: string,
   fileName: string,
-): void {
+): Promise<void> {
   switch (documentKind(text)) {
     case "design":
-      void storage.openFile(text, fileName);
-      return;
+      return storage.openFile(text, fileName);
     case "collection":
-      void storage.restore(text, fileName).then((message) => {
+      return storage.restore(text, fileName).then((message) => {
         if (message !== undefined) {
           onMessage({ text: message, error: false });
         }
       });
-      return;
     case undefined:
       onMessage({ text: WRONG_FILE, error: true });
+      return Promise.resolve();
   }
 }
 
@@ -99,7 +98,7 @@ export function StartDialog({
             label="Open file…"
             onText={(text, fileName) => {
               close();
-              openFile(storage, onMessage, text, fileName);
+              void openFile(storage, onMessage, text, fileName);
             }}
             onUnreadable={(fileName) => {
               close();

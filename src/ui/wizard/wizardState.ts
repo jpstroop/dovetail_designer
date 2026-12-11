@@ -2,10 +2,10 @@ import type { Design } from "../../core/design/design";
 import { newDesign } from "../../core/design/design";
 
 /** One of the wizard's screens. */
-export type Screen = "joint" | "size" | "layout" | "name";
+export type Screen = (typeof SCREENS)[number];
 
 /** The wizard's screens in order. */
-export const SCREENS: ReadonlyArray<Screen> = ["joint", "size", "layout", "name"];
+export const SCREENS = ["joint", "size", "layout", "name"] as const;
 
 /** Each screen's name, as the steps show it. */
 export const SCREEN_TITLES: Readonly<Record<Screen, string>> = {
@@ -15,21 +15,15 @@ export const SCREEN_TITLES: Readonly<Record<Screen, string>> = {
   name: "Name",
 };
 
-/** The screen after each, the last staying where it is. */
-export const NEXT_SCREEN: Readonly<Record<Screen, Screen>> = {
-  joint: "size",
-  size: "layout",
-  layout: "name",
-  name: "name",
-};
+/** The screen after `screen`, the last staying where it is. */
+export function nextScreen(screen: Screen): Screen {
+  return SCREENS[SCREENS.indexOf(screen) + 1] ?? screen;
+}
 
-/** The screen before each, the first staying where it is. */
-export const PREVIOUS_SCREEN: Readonly<Record<Screen, Screen>> = {
-  joint: "joint",
-  size: "joint",
-  layout: "size",
-  name: "layout",
-};
+/** The screen before `screen`, the first staying where it is. */
+export function previousScreen(screen: Screen): Screen {
+  return SCREENS[SCREENS.indexOf(screen) - 1] ?? screen;
+}
 
 /** Where the wizard is: the screen shown, the design so far and any name typed. */
 export interface WizardState {
