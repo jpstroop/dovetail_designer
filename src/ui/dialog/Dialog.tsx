@@ -32,8 +32,8 @@ export function Dialog({
   readonly children: ReactNode;
 }): JSX.Element {
   const id = useId();
-  const titleId = `${id}title`;
-  const hintId = `${id}hint`;
+  const titleId = `${id}-title`;
+  const hintId = `${id}-hint`;
   return (
     <dialog
       ref={ref}

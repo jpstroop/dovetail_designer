@@ -26,8 +26,8 @@ export function ControlSection({
     }
   }
   const id = useId();
-  const headingId = `${id}heading`;
-  const bodyId = `${id}body`;
+  const headingId = `${id}-heading`;
+  const bodyId = `${id}-body`;
   return (
     <section className="panel section" aria-labelledby={headingId}>
       <h2 id={headingId} className="heading">
