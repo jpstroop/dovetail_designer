@@ -1,8 +1,3 @@
-@page {
-  size: letter;
-  margin: 0.5in;
-}
-
 .dovetail-designer {
   & {
     --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1052,7 +1047,7 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 12pt;
-      height: 0.85in;
+      height: var(--print-head);
       overflow: hidden;
     }
     .print-head h1 {

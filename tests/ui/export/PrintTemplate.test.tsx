@@ -30,6 +30,18 @@ describe("PrintTemplate", () => {
     expect(tile.querySelector(".alignment")).toBeNull();
   });
 
+  it("sets the page and its heading from the print settings", () => {
+    const { container } = render(<PrintTemplate figure={figureOf(4)} lines={[]} units="in" />);
+    expect(container.querySelector("style")?.textContent).toBe(
+      "@page { size: letter; margin: 0.5in; }",
+    );
+    expect(
+      container
+        .querySelector<HTMLElement>(".print-template")
+        ?.style.getPropertyValue("--print-head"),
+    ).toBe("0.85in");
+  });
+
   it("tiles a big layout across pages with alignment marks", () => {
     render(<PrintTemplate figure={figureOf(14)} lines={["Big"]} units="mm" />);
     const pages = screen.getAllByRole("img", { name: /^Full-size layout, page \d+$/ });

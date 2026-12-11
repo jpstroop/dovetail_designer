@@ -22,7 +22,13 @@ export const UI = {
   },
   /** The printed layout. */
   print: {
-    /** A US letter page's printable area with half-inch margins, less room for the heading. */
+    /** The paper, by its CSS page size. */
+    sheet: { name: "letter", width: 8.5 * CONFIG.inch, height: 11 * CONFIG.inch },
+    /** The page's margin on every side. */
+    margin: 0.5 * CONFIG.inch,
+    /** The height of each page's heading, above the drawing. */
+    head: 0.85 * CONFIG.inch,
+    /** The part of each page the drawing fills: the page within its margins, less the heading. */
     area: { width: 7.5 * CONFIG.inch, height: 9 * CONFIG.inch },
     /** How much neighboring pages share, to tape them together. */
     overlap: 0.75 * CONFIG.inch,

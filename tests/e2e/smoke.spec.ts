@@ -320,3 +320,22 @@ test("prints only the full-size layout", async ({ page }) => {
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await expect(page).toHaveTitle("through-even-6in-layout");
 });
+
+test("tiles a wide layout across letter pages that line up", async ({ page }) => {
+  await page.getByRole("textbox", { name: "Width", exact: true }).fill("20");
+  await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
+  await page.emulateMedia({ media: "print" });
+  const printed = page.getByRole("region", { name: "Printable layout" });
+  const tiles = printed.getByRole("img", { name: /^Full-size layout, page \d+$/ });
+  await expect(tiles).toHaveCount(6);
+  expect((await tiles.first().boundingBox())?.width).toBeCloseTo(7.5 * 96, 0);
+  expect((await printed.locator(".print-head").first().boundingBox())?.height).toBeCloseTo(
+    0.85 * 96,
+    0,
+  );
+  const guide = await printed
+    .locator(".alignment")
+    .first()
+    .evaluate((node) => getComputedStyle(node).stroke);
+  expect(guide).toBe("rgb(85, 85, 85)");
+});
