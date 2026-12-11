@@ -105,4 +105,48 @@ export const UI = {
     /** The labels' font size. */
     fontSize: 0.1,
   },
+  /** The 3D view of the corner. */
+  view3d: {
+    /** The color of the boards' drawn edges. */
+    edgeColor: 0x1f1a16,
+    /** The color the canvas clears to, drawn fully transparent. */
+    clearColor: 0x000000,
+    /** The color of the lights. */
+    lightColor: 0xffffff,
+    /** The strength of the light that follows the camera. */
+    keyLight: 2.4,
+    /** The strength of the light that fills every side. */
+    fillLight: 1.1,
+    /** The wood's roughness, from 0 for a mirror to 1 for none. */
+    roughness: 0.85,
+    /** How metallic the wood looks: not at all. */
+    metalness: 0,
+    /** How far the boards' faces are pushed back in depth, so their edges draw over them. */
+    edgeOffset: 1,
+    /** The camera's vertical field of view, in degrees. */
+    fieldOfView: 35,
+    /** The camera's near and far planes before it first frames the corner. */
+    clipping: { near: 1, far: 100000 },
+    /** Once framed, the camera's near and far planes: its distance over and times this. */
+    clipRatio: 100,
+    /** The direction the camera looks from at the start, before it is normalized. */
+    eye: [-1, -1, 0.9],
+    /** Room around the corner when framed, as a multiple of its bounding sphere. */
+    margin: 1.15,
+    /** How long taking the corner apart, putting it together or resetting the view takes. */
+    animationMs: 450,
+  },
+  /** Building the 3D view's triangles and edges from the corner's solids, in millimeters. */
+  mesh: {
+    /** How close two points, or a point and a line, must be to count as touching. */
+    tolerance: 1e-4,
+    /** Below this length a vector counts as none, with no direction. */
+    flat: 1e-12,
+    /** Normals are compared rounded to this many parts of a unit. */
+    normalSnap: 1e3,
+    /** The size of the grid cells points are sorted into to find them quickly. */
+    cell: 1,
+    /** A shift of the rounding grid, so round numbers don't sit on its boundaries. */
+    gridShift: 1 / Math.PI,
+  },
 } as const;

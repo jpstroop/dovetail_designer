@@ -17,6 +17,7 @@ import { WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Corner } from "../../core/geometry/corner";
 import type { CornerBoard } from "../../core/geometry/corner";
+import { UI } from "../uiConfig";
 import { boardBuffers } from "./boardBuffers";
 
 /** One of the corner's two boards. */
@@ -39,13 +40,8 @@ export interface CornerScene {
 /** Makes a corner's 3D view in a canvas, or gives undefined when the browser has no WebGL. */
 export type SceneFactory = (canvas: HTMLCanvasElement) => CornerScene | undefined;
 
-const EDGE_COLOR = 0x1f1a16;
-const CLEAR_COLOR = 0x000000;
-const LIGHT_COLOR = 0xffffff;
-const FIELD_OF_VIEW = 35;
-const ANIMATION_MS = 450;
-const EYE = new Vector3(-1, -1, 0.9).normalize();
-const MARGIN = 1.15;
+const VIEW = UI.view3d;
+const EYE = new Vector3(...VIEW.eye).normalize();
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function ease(t: number): number {
@@ -67,7 +63,7 @@ function animation(render: () => void): Animation {
       cancel();
       const start = performance.now();
       const step = (now: number): void => {
-        const t = Math.min((now - start) / ANIMATION_MS, 1);
+        const t = Math.min((now - start) / VIEW.animationMs, 1);
         apply(t);
         render();
         if (t < 1) {
@@ -105,16 +101,16 @@ function fill(target: Board, board: CornerBoard): void {
   surface.setAttribute("normal", new BufferAttribute(buffers.normals, 3));
   const wood = new MeshStandardMaterial({
     color: board.color,
-    roughness: 0.85,
-    metalness: 0,
+    roughness: VIEW.roughness,
+    metalness: VIEW.metalness,
     polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
+    polygonOffsetFactor: VIEW.edgeOffset,
+    polygonOffsetUnits: VIEW.edgeOffset,
     dithering: true,
   });
   const lines = new BufferGeometry();
   lines.setAttribute("position", new BufferAttribute(buffers.edges, 3));
-  const ink = new LineBasicMaterial({ color: EDGE_COLOR });
+  const ink = new LineBasicMaterial({ color: VIEW.edgeColor });
   owned.push(surface, wood, lines, ink);
   group.add(new Mesh(surface, wood), new LineSegments(lines, ink));
 }
@@ -127,12 +123,12 @@ export const createCornerScene: SceneFactory = (canvas) => {
   }
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
   renderer.setPixelRatio(window.devicePixelRatio);
-  renderer.setClearColor(CLEAR_COLOR, 0);
+  renderer.setClearColor(VIEW.clearColor, 0);
   const scene = new Scene();
-  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 100000);
+  const camera = new PerspectiveCamera(VIEW.fieldOfView, 1, VIEW.clipping.near, VIEW.clipping.far);
   camera.up.set(0, 0, 1);
-  const light = new DirectionalLight(LIGHT_COLOR, 2.4);
-  scene.add(new AmbientLight(LIGHT_COLOR, 1.1), light, light.target);
+  const light = new DirectionalLight(VIEW.lightColor, VIEW.keyLight);
+  scene.add(new AmbientLight(VIEW.lightColor, VIEW.fillLight), light, light.target);
   const tailBoard: Board = { group: new Group(), owned: [] };
   const pinBoard: Board = { group: new Group(), owned: [] };
   const tail = tailBoard.group;
@@ -171,8 +167,8 @@ export const createCornerScene: SceneFactory = (canvas) => {
     const distance = position.distanceTo(target);
     controls.target.copy(target);
     camera.position.copy(position);
-    camera.near = distance / 100;
-    camera.far = distance * 100;
+    camera.near = distance / VIEW.clipRatio;
+    camera.far = distance * VIEW.clipRatio;
     camera.updateProjectionMatrix();
     controls.update();
   };
@@ -186,7 +182,7 @@ export const createCornerScene: SceneFactory = (canvas) => {
 
   const home = (sphere: Sphere): Vector3 =>
     EYE.clone()
-      .multiplyScalar((sphere.radius * MARGIN) / Math.sin((FIELD_OF_VIEW * Math.PI) / 360))
+      .multiplyScalar((sphere.radius * VIEW.margin) / Math.sin((VIEW.fieldOfView * Math.PI) / 360))
       .add(sphere.center);
 
   const frameCorner = (): void => {
