@@ -5,6 +5,7 @@ import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import { DesignStatus } from "dtaw-storage";
+import { localStorageArea } from "dtaw-storage";
 import { Toolbar } from "dtaw-storage";
 import { useDesignStorage } from "dtaw-storage";
 import type { Design } from "../core/design/design";
@@ -34,7 +35,7 @@ import type { NewDesignHandle } from "./wizard/NewDesign";
  * fail to render says so instead of blanking the page, leaving the header to open another.
  */
 export function App(): JSX.Element {
-  const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
+  const [theme, setTheme] = useState<Theme>(() => loadTheme(localStorageArea));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
   const [welcome, setWelcome] = useState<boolean | undefined>(undefined);
   const wizard = useRef<NewDesignHandle>(null);
@@ -103,7 +104,7 @@ export function App(): JSX.Element {
             theme={theme}
             onChange={(next) => {
               setTheme(next);
-              saveTheme(window.localStorage, next);
+              saveTheme(localStorageArea, next);
             }}
           />
         </div>

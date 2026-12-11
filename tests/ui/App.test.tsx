@@ -144,6 +144,27 @@ describe("App", () => {
     });
   });
 
+  it("starts in the dark theme, unable to save, when the browser blocks storage", async () => {
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+    try {
+      await renderApp();
+      expect(document.querySelector(".dovetail-designer")?.getAttribute("data-theme")).toBe("dark");
+      header().getByText(
+        /^This browser blocks storage for this site, so your designs can’t be saved\.$/,
+      );
+    } finally {
+      if (original !== undefined) {
+        Object.defineProperty(window, "localStorage", original);
+      }
+    }
+  });
+
   it("prints, and offers the theme as an icon button", async () => {
     const print = vi.fn();
     Object.defineProperty(window, "print", { value: print, configurable: true });
