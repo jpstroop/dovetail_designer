@@ -1,13 +1,15 @@
+import { everyOf } from "../everyOf";
+
 /** How wide the end pins are: half an interior pin, a full one, or a width given. */
-export type EndPins = "half" | "full" | "custom";
+export type EndPins = (typeof END_PINS)[number];
 
 /** Every end pin choice. */
-export const END_PINS: ReadonlyArray<EndPins> = ["half", "full", "custom"];
+export const END_PINS = ["half", "full", "custom"] as const;
 
 /** End pins sized from the interior pins: half or full. */
 export interface RuleEndPins {
   /** The end pin choice; half when left out. */
-  readonly endPins?: "half" | "full" | undefined;
+  readonly endPins?: Exclude<EndPins, "custom"> | undefined;
   /** No width: the choice sizes the end pins. */
   readonly endPinWidth?: undefined;
 }
@@ -94,7 +96,7 @@ export type Layout = SpacedLayout | CustomLayout;
 export type LayoutType = Layout["type"];
 
 /** Every kind of layout, the default first. */
-export const LAYOUT_TYPES: ReadonlyArray<LayoutType> = ["even", "graduated", "random", "custom"];
+export const LAYOUT_TYPES = everyOf<LayoutType>()(["even", "graduated", "random", "custom"]);
 
 /** Each layout type's label, as the controls show it. */
 export const LAYOUT_LABELS: Readonly<Record<LayoutType, string>> = {

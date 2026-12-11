@@ -2,8 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
-import { NEXT_SCREEN } from "../../../src/ui/wizard/wizardState";
-import { PREVIOUS_SCREEN } from "../../../src/ui/wizard/wizardState";
+import { nextScreen } from "../../../src/ui/wizard/wizardState";
+import { previousScreen } from "../../../src/ui/wizard/wizardState";
 import { SCREEN_TITLES } from "../../../src/ui/wizard/wizardState";
 import { SCREENS } from "../../../src/ui/wizard/wizardState";
 import { startWizard } from "../../../src/ui/wizard/wizardState";
@@ -17,18 +17,8 @@ describe("wizard screens", () => {
       "Layout",
       "Name",
     ]);
-    expect(SCREENS.map((screen) => NEXT_SCREEN[screen])).toEqual([
-      "size",
-      "layout",
-      "name",
-      "name",
-    ]);
-    expect(SCREENS.map((screen) => PREVIOUS_SCREEN[screen])).toEqual([
-      "joint",
-      "joint",
-      "size",
-      "layout",
-    ]);
+    expect(SCREENS.map(nextScreen)).toEqual(["size", "layout", "name", "name"]);
+    expect(SCREENS.map(previousScreen)).toEqual(["joint", "joint", "size", "layout"]);
   });
 });
 

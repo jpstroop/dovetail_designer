@@ -15,8 +15,8 @@ import { SizeScreen } from "./SizeScreen";
 import type { Screen } from "./wizardState";
 import type { WizardAction } from "./wizardState";
 import type { WizardState } from "./wizardState";
-import { NEXT_SCREEN } from "./wizardState";
-import { PREVIOUS_SCREEN } from "./wizardState";
+import { nextScreen } from "./wizardState";
+import { previousScreen } from "./wizardState";
 import { SCREEN_TITLES } from "./wizardState";
 import { SCREENS } from "./wizardState";
 
@@ -72,7 +72,7 @@ function WizardActions({
         className="button"
         disabled={screen === "joint"}
         onClick={() => {
-          dispatch({ type: "go", screen: PREVIOUS_SCREEN[screen] });
+          dispatch({ type: "go", screen: previousScreen(screen) });
         }}
       >
         Back
@@ -87,7 +87,7 @@ function WizardActions({
           className="button primary"
           disabled={!ready}
           onClick={() => {
-            dispatch({ type: "go", screen: NEXT_SCREEN[screen] });
+            dispatch({ type: "go", screen: nextScreen(screen) });
           }}
         >
           Next
