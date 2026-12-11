@@ -111,9 +111,10 @@ export function resolvePins(
     set === undefined
       ? plan.tailWeights
       : plan.tailWeights.slice(first, plan.tailWeights.length - Number(top));
-  const weightTotal = shared.reduce((sum, weight) => sum + weight, 0);
+  const largest = shared.reduce((most, weight) => Math.max(most, weight), 0);
+  const weightTotal = shared.reduce((sum, weight) => sum + weight / largest, 0);
   const share = (index: number): number =>
-    (tailTotal * (plan.tailWeights[index] ?? 0)) / weightTotal;
+    (tailTotal * ((plan.tailWeights[index] ?? 0) / largest)) / weightTotal;
   const last = plan.pinWidths.length - 1;
   const pins: Array<Part> = [];
   const tails: Array<Part> = [];

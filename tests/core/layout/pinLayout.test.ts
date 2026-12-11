@@ -50,6 +50,12 @@ describe("resolvePins", () => {
     expect(layout.inset).toBe(2);
   });
 
+  it("shares the width by weight however large the weights", () => {
+    const given = plan([5, 10, 5], [Number.MAX_VALUE, Number.MAX_VALUE]);
+    const layout = resolvePins(given, 10, 110, 2, 2, "mm");
+    expect(layout.tails).toEqual([pin(15, 55), pin(65, 105)]);
+  });
+
   it("rejects pins that fill the span", () => {
     const given = plan([60, 40], [1]);
     expect(() => resolvePins(given, 0, 100, 1, 1, "in")).toThrow(
