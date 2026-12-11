@@ -321,6 +321,29 @@ test("prints only the full-size layout", async ({ page }) => {
   await expect(page).toHaveTitle("through-even-6in-layout");
 });
 
+test("prints the dimensions black in either theme, keeping them soft on screen", async ({
+  page,
+}) => {
+  const ink = (region: string, selector: string, property: string): Promise<string> =>
+    page
+      .getByRole("region", { name: region })
+      .locator(selector)
+      .first()
+      .evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+  for (const theme of ["dark", "light"]) {
+    await page.emulateMedia({ media: "screen" });
+    if (theme === "light") {
+      await page.getByRole("button", { name: "Light mode" }).click();
+    }
+    await expect(page.locator(".dovetail-designer")).toHaveAttribute("data-theme", theme);
+    expect(await ink("Layout drawing", ".mark-text", "fill")).toBe("rgb(26, 26, 26)");
+    await page.emulateMedia({ media: "print" });
+    expect(await ink("Printable layout", ".mark-text", "fill")).toBe("rgb(0, 0, 0)");
+    expect(await ink("Printable layout", ".mark-arrow", "fill")).toBe("rgb(0, 0, 0)");
+    expect(await ink("Printable layout", ".mark-line", "stroke")).toBe("rgb(0, 0, 0)");
+  }
+});
+
 test("tiles a wide layout across letter pages that line up", async ({ page }) => {
   await page.getByRole("textbox", { name: "Width", exact: true }).fill("20");
   await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
