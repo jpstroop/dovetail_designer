@@ -25,7 +25,7 @@ export function CornerView({
 }: {
   readonly corner: Corner;
   readonly problem?: string | undefined;
-  readonly createScene?: SceneFactory;
+  readonly createScene?: SceneFactory | undefined;
 }): JSX.Element {
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [scene, setScene] = useState<CornerScene | undefined>(undefined);

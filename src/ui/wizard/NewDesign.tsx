@@ -27,7 +27,7 @@ export function NewDesign({
 }: {
   readonly design: Design;
   readonly onFinish: (design: Design, name: string) => Promise<boolean>;
-  readonly ref?: Ref<NewDesignHandle>;
+  readonly ref?: Ref<NewDesignHandle> | undefined;
 }): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<WizardState | undefined>(undefined);

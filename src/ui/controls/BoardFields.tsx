@@ -33,7 +33,10 @@ export function BoardFields({
   evaluation,
   onChange,
   thickness = true,
-}: DesignFieldsProps & { readonly role: Role; readonly thickness?: boolean }): JSX.Element {
+}: DesignFieldsProps & {
+  readonly role: Role;
+  readonly thickness?: boolean | undefined;
+}): JSX.Element {
   const board = design[KEYS[role]];
   const name = NAMES[role];
   const set = (next: Board): void => {

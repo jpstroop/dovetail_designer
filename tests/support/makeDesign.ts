@@ -14,15 +14,15 @@ export function inches(value: number): number {
 
 /** Choices for a test design, in inches. */
 export interface DesignOptions {
-  readonly joint?: Joint;
-  readonly layout?: Layout;
-  readonly width?: number;
-  readonly tailThickness?: number;
-  readonly pinThickness?: number;
-  readonly proud?: number;
-  readonly chamfer?: number;
-  readonly species?: string;
-  readonly units?: Units;
+  readonly joint?: Joint | undefined;
+  readonly layout?: Layout | undefined;
+  readonly width?: number | undefined;
+  readonly tailThickness?: number | undefined;
+  readonly pinThickness?: number | undefined;
+  readonly proud?: number | undefined;
+  readonly chamfer?: number | undefined;
+  readonly species?: string | undefined;
+  readonly units?: Units | undefined;
 }
 
 /**

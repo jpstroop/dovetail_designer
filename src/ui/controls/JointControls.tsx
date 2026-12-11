@@ -112,7 +112,7 @@ export function JointFields({
   evaluation,
   onChange,
   corners = false,
-}: DesignFieldsProps & { readonly corners?: boolean }): JSX.Element {
+}: DesignFieldsProps & { readonly corners?: boolean | undefined }): JSX.Element {
   const problem = problemAt(evaluation, "joint");
   const setJoint = (next: Joint): void => {
     onChange(withJoint(design, next));
