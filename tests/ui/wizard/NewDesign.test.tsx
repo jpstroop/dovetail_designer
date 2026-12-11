@@ -12,7 +12,7 @@ import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { NewDesign } from "../../../src/ui/wizard/NewDesign";
 import type { NewDesignHandle } from "../../../src/ui/wizard/NewDesign";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 
 function dialog(): HTMLDialogElement {
   return screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });

@@ -6,9 +6,9 @@ import { checkFields } from "../../../src/core/design/checkDesign";
 import type { Design } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
 
 function withLayout(layout: Layout): Design {
   return makeDesign({ layout });

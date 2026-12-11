@@ -9,10 +9,10 @@ import { vi } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 import { JointFields } from "../../../src/ui/controls/JointControls";
-import { FieldsHost } from "./harness";
-import { Harness } from "./harness";
+import { FieldsHost } from "../../support/harness";
+import { Harness } from "../../support/harness";
 
 const SECRET_LAP = CONFIG.boardThickness * CONFIG.secretLapRatio;
 

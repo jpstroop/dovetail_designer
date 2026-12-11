@@ -4,7 +4,7 @@ import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { wizardSummary } from "../../../src/ui/wizard/wizardSummary";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 
 const START = newDesign(inches(6), "in");
 

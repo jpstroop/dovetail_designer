@@ -4,18 +4,18 @@ import { it } from "vitest";
 import { settle } from "../../../src/core/design/design";
 import { jointFrame } from "../../../src/core/joint/jointFrame";
 import { suggestedMiter } from "../../../src/core/joint/jointFrame";
-import { INCH } from "../../makeDesign";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
+import { CONFIG } from "../../../src/core/config";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
 
 describe("jointFrame", () => {
   it("frames a through joint across the whole width", () => {
     expect(jointFrame(settle(makeDesign({ proud: 0.0625 })))).toEqual({
       tailStart: 0,
       spanStart: 0,
-      spanEnd: 6 * INCH,
-      tailProud: 0.0625 * INCH,
-      pinProud: 0.0625 * INCH,
+      spanEnd: 6 * CONFIG.inch,
+      tailProud: 0.0625 * CONFIG.inch,
+      pinProud: 0.0625 * CONFIG.inch,
       lap: 0,
       tailLap: 0,
       tailMiter: false,
@@ -28,9 +28,9 @@ describe("jointFrame", () => {
     expect(jointFrame(settle(design))).toEqual({
       tailStart: lap,
       spanStart: 0,
-      spanEnd: 6 * INCH,
+      spanEnd: 6 * CONFIG.inch,
       tailProud: 0,
-      pinProud: 0.0625 * INCH,
+      pinProud: 0.0625 * CONFIG.inch,
       lap,
       tailLap: 0,
       tailMiter: false,
@@ -53,7 +53,7 @@ describe("jointFrame", () => {
     expect(jointFrame(settle({ ...design, proud: inches(0.0625) }))).toEqual({
       tailStart: 0,
       spanStart: 0,
-      spanEnd: 6 * INCH,
+      spanEnd: 6 * CONFIG.inch,
       tailProud: 0,
       pinProud: 0,
       lap: 0,
@@ -68,7 +68,7 @@ describe("jointFrame", () => {
     expect(jointFrame(settle({ ...design, proud: inches(0.0625) }))).toEqual({
       tailStart: lap,
       spanStart: 0,
-      spanEnd: 6 * INCH,
+      spanEnd: 6 * CONFIG.inch,
       tailProud: 0,
       pinProud: 0,
       lap,

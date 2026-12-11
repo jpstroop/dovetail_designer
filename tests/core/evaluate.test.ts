@@ -14,8 +14,8 @@ import { evaluate } from "../../src/core/evaluate";
 import type { JSONObject } from "../../src/core/json";
 import type { JSONValue } from "../../src/core/json";
 import { seededRandom } from "../../src/core/layout/seededRandom";
-import { inches } from "../makeDesign";
-import { makeDesign } from "../makeDesign";
+import { inches } from "../support/makeDesign";
+import { makeDesign } from "../support/makeDesign";
 
 const EXAMPLES = join(import.meta.dirname, "../fixtures/examples");
 

@@ -9,7 +9,7 @@ import { vi } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { START } from "../../../src/ui/state/designer";
 import { Workspace } from "../../../src/ui/workspace/Workspace";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 
 describe("Workspace", () => {
   it("shows the views of a design that works beside its controls", () => {

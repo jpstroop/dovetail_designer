@@ -24,7 +24,7 @@ import { App } from "../../src/ui/App";
 import { DESIGN_APP } from "../../src/ui/designs/designApp";
 import { START } from "../../src/ui/state/designer";
 import { UI } from "../../src/ui/uiConfig";
-import { inches } from "../makeDesign";
+import { inches } from "../support/makeDesign";
 
 afterEach(async () => {
   vi.useRealTimers();

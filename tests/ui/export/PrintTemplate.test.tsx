@@ -3,11 +3,12 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { CONFIG } from "../../../src/core/config";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
-import { makeDesign } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { makeDesign } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 function figureOf(width: number): LayoutFigure {
   const fitted = fittedOf(makeDesign({ width }));
@@ -21,7 +22,7 @@ describe("PrintTemplate", () => {
     expect(screen.getByRole("region", { name: "Printable layout" })).toBeTruthy();
     const tile = screen.getByRole("img", { name: "Full-size layout" });
     expect(tile.getAttribute("width")).toBe(
-      `${Math.round((figure.box.width / 25.4) * 1e4) / 1e4}in`,
+      `${Math.round((figure.box.width / CONFIG.inch) * 1e4) / 1e4}in`,
     );
     expect(screen.getByText("Through dovetail. Pins.")).toBeTruthy();
     expect(screen.getByText("Full size.")).toBeTruthy();

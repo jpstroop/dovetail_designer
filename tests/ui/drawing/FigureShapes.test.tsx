@@ -7,10 +7,10 @@ import { figureLabel } from "../../../src/ui/drawing/FigureShapes";
 import { listed } from "../../../src/ui/drawing/FigureShapes";
 import { viewBoxOf } from "../../../src/ui/drawing/FigureShapes";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign());
 

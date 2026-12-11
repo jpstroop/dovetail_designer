@@ -10,8 +10,8 @@ import { newDesign } from "../../../src/core/design/design";
 import { evaluate } from "../../../src/core/evaluate";
 import { BoardFields } from "../../../src/ui/controls/BoardFields";
 import { SharedThicknessField } from "../../../src/ui/controls/BoardFields";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "./harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 const MITERED: Design = { ...newDesign(inches(6), "in"), joint: { type: "mitered_half_blind" } };
 

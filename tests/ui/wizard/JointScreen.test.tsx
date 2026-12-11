@@ -8,8 +8,8 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { JointScreen } from "../../../src/ui/wizard/JointScreen";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "../controls/harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 function setUp() {
   const onDesign = vi.fn<(design: Design) => void>();

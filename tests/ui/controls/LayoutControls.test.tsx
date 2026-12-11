@@ -10,8 +10,8 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { evaluate } from "../../../src/core/evaluate";
-import { inches } from "../../makeDesign";
-import { Harness } from "./harness";
+import { inches } from "../../support/makeDesign";
+import { Harness } from "../../support/harness";
 
 afterEach(() => {
   vi.restoreAllMocks();

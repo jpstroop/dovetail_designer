@@ -7,8 +7,8 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { SizeScreen } from "../../../src/ui/wizard/SizeScreen";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "../controls/harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 function labels(start: Design): ReadonlyArray<string> {
   render(

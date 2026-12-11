@@ -5,7 +5,7 @@ import { newDesign } from "../../../src/core/design/design";
 import { designName } from "../../../src/core/design/designName";
 import { tailCount } from "../../../src/core/design/designName";
 import { suggestions } from "../../../src/core/design/suggestions";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 
 describe("designName", () => {
   it("names a design after its joint and its suggested tails", () => {

@@ -17,9 +17,9 @@ import { LAYOUT_TYPES } from "../../src/core/layout/layout";
 import type { Units } from "../../src/core/units/length";
 import { UNITS } from "../../src/core/units/length";
 import { START } from "../../src/ui/state/designer";
-import { DESIGN_SCHEMA } from "./schemas";
-import { readerTakes } from "./schemas";
-import { validDesign } from "./schemas";
+import { DESIGN_SCHEMA } from "../support/schemas";
+import { readerTakes } from "../support/schemas";
+import { validDesign } from "../support/schemas";
 
 const EXAMPLES = join(import.meta.dirname, "../fixtures/examples");
 

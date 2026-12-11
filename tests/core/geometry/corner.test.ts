@@ -20,15 +20,15 @@ import { endOf } from "../../../src/core/joint/joint";
 import { withEnd } from "../../../src/core/joint/joint";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
-import { fitted } from "../../makeDesign";
-import { halfTailJoint } from "../../makeDesign";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
+import { fittedOf } from "../../support/makeDesign";
+import { halfTailJoint } from "../../support/makeDesign";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
 
 function build(design: Design): Corner {
   const settled = settle(design);
-  const joint = fitted(design);
+  const joint = fittedOf(design);
   return buildCorner(settled, joint, jointSections(settled, joint.frame, joint.layout));
 }
 
@@ -293,7 +293,7 @@ describe("buildCorner", () => {
 
   it("squares a proud half tail's outer side to the miter and chamfers its end all around", () => {
     const design = makeDesign({ joint: halfTailJoint(), proud: 0.125 });
-    const { layout } = fitted(design);
+    const { layout } = fittedOf(design);
     const corner = build(design);
     const bevels = corner.tailBoard.solids.filter((solid) => solid.kind === "bevel");
     expect(bevels).toHaveLength(layout.tails.length);
@@ -330,7 +330,7 @@ describe("buildCorner", () => {
 
   it("splits a half-blind lap at the pins and leaves the seams unchamfered", () => {
     const design = makeDesign({ joint: { type: "half_blind", lap: inches(0.1875) }, proud: 0.125 });
-    const { layout } = fitted(design);
+    const { layout } = fittedOf(design);
     const corner = build(design);
     const lap = inches(0.1875);
     const bevels = corner.pinBoard.solids.filter(
@@ -357,7 +357,7 @@ describe("buildCorner", () => {
 
   it("runs a mitered half-blind joint's pins through and splits each tail's place at the miter", () => {
     const design = makeDesign({ joint: { type: "mitered_half_blind" } });
-    const { layout } = fitted(design);
+    const { layout } = fittedOf(design);
     const corner = build(design);
     const thickness = inches(0.75);
     const tails = wedges(corner.tailBoard);
@@ -383,7 +383,7 @@ describe("buildCorner", () => {
     "builds a mitered half-blind joint with ends top $top $topStyle, bottom $bottom $bottomStyle",
     (joint) => {
       const design = makeDesign({ joint });
-      const { frame, layout } = fitted(design);
+      const { frame, layout } = fittedOf(design);
       const corner = build(design);
       const thickness = inches(0.75);
       const width = inches(6);
@@ -446,7 +446,7 @@ describe("buildCorner", () => {
     (_, miter) => {
       const joint: Joint = { type: "secret_mitered", lap: inches(0.1875), edge: miter };
       const design = makeDesign({ joint, layout: { type: "even" } });
-      const { layout } = fitted(design);
+      const { layout } = fittedOf(design);
       const corner = build(design);
       const lap = inches(0.1875);
       const thickness = inches(0.75);

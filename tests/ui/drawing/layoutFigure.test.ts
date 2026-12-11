@@ -4,9 +4,9 @@ import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign({ proud: 1 / 16 }));
 const all = layoutFigure(fitted.view, fitted.dimensions, "dimensions");

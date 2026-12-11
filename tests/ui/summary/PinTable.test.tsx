@@ -5,9 +5,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { PinTable } from "../../../src/ui/summary/PinTable";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 describe("PinTable", () => {
   it("lists the joint and every pin and tail from the bottom edge", () => {

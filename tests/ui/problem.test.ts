@@ -8,7 +8,7 @@ import { failsWithin } from "../../src/ui/problem";
 import { generalProblem } from "../../src/ui/problem";
 import { plainMessage } from "../../src/ui/problem";
 import { problemAt } from "../../src/ui/problem";
-import { inches } from "../makeDesign";
+import { inches } from "../support/makeDesign";
 
 describe("plainMessage", () => {
   it("drops the field and starts with a capital", () => {

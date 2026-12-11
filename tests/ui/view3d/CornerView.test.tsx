@@ -9,8 +9,8 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { CornerScene } from "../../../src/ui/view3d/cornerScene";
 import { CornerView } from "../../../src/ui/view3d/CornerView";
-import { makeDesign } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { makeDesign } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 const corner = fittedOf(makeDesign()).corner;
 

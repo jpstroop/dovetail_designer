@@ -6,12 +6,12 @@ import type { Design } from "../../../src/core/design/design";
 import type { Point3 } from "../../../src/core/geometry/point";
 import type { BoardBuffers } from "../../../src/ui/view3d/boardBuffers";
 import { boardBuffers } from "../../../src/ui/view3d/boardBuffers";
-import type { DesignOptions } from "../../makeDesign";
-import { halfTailJoint } from "../../makeDesign";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import type { DesignOptions } from "../../support/makeDesign";
+import { halfTailJoint } from "../../support/makeDesign";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 function cube(x: number): {
   kind: "prism";

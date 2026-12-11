@@ -10,10 +10,10 @@ import { LayoutDrawing } from "../../../src/ui/drawing/LayoutDrawing";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import type { Marking } from "../../../src/ui/drawing/layoutFigure";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 function viewBox(): ReadonlyArray<number> {
   const drawing = screen.getByRole("img", { name: "Layout of the tail board’s outside face" });

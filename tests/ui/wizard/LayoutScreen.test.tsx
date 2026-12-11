@@ -7,8 +7,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { LayoutScreen } from "../../../src/ui/wizard/LayoutScreen";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "../controls/harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 describe("LayoutScreen", () => {
   it("draws the layout as it stands, or says why it doesn't work", () => {

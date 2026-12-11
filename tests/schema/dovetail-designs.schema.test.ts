@@ -6,9 +6,9 @@ import { parseCollection } from "../../src/core/document/collection";
 import { serializeCollection } from "../../src/core/document/collection";
 import { COLLECTION_SCHEMA } from "../../src/core/document/documentFormat";
 import { writeDocument } from "../../src/core/document/writeDocument";
-import { BACKUP_SCHEMA } from "./schemas";
-import { readerTakes } from "./schemas";
-import { validBackup } from "./schemas";
+import { BACKUP_SCHEMA } from "../support/schemas";
+import { readerTakes } from "../support/schemas";
+import { validBackup } from "../support/schemas";
 
 const UPDATED = "2026-12-01T10:00:00.000Z";
 const DOCUMENT = writeDocument(newDesign(150, "mm"));

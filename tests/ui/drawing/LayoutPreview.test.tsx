@@ -6,8 +6,8 @@ import { it } from "vitest";
 import { viewBoxOf } from "../../../src/ui/drawing/FigureShapes";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import { LayoutPreview } from "../../../src/ui/drawing/LayoutPreview";
-import { makeDesign } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { makeDesign } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 describe("LayoutPreview", () => {
   it("draws the whole figure with no controls", () => {

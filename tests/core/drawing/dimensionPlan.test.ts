@@ -9,19 +9,19 @@ import type { DimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import type { Note } from "../../../src/core/drawing/dimensionPlan";
 import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
-import { fitted } from "../../makeDesign";
-import { halfTailJoint } from "../../makeDesign";
-import { INCH } from "../../makeDesign";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
+import { fittedOf } from "../../support/makeDesign";
+import { halfTailJoint } from "../../support/makeDesign";
+import { CONFIG } from "../../../src/core/config";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
 
 const SLOPE_NOTE = "slope 1:7 (8.1°)";
 const ROUNDING_NOTE = "~ marks sizes rounded to the nearest 1⁄64″";
 const CHAMFER_NOTE = "proud ends chamfered";
 
 function plan(design: Design): DimensionPlan {
-  return dimensionPlan(settle(design), fitted(design));
+  return dimensionPlan(settle(design), fittedOf(design));
 }
 
 function beside(result: DimensionPlan): ReadonlyArray<Note> {
@@ -67,7 +67,7 @@ function cramped(): DimensionPlan {
 describe("dimensionPlan", () => {
   it("dimensions every width once", () => {
     const result = plan(makeDesign());
-    expect(result.fontSize).toBeCloseTo((6 * INCH) / 50, 12);
+    expect(result.fontSize).toBeCloseTo((6 * CONFIG.inch) / 50, 12);
     expect(texts(result)).toEqual({
       "1″": 4,
       "1⁄2″": 3,
@@ -107,17 +107,19 @@ describe("dimensionPlan", () => {
 
   it("puts the chains outside the drawing", () => {
     const result = plan(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    const baseline = atU(result, -0.75 * INCH);
+    const baseline = atU(result, -0.75 * CONFIG.inch);
     expect(baseline).toHaveLength(10);
     for (const item of baseline.filter(({ start, end }) => start[1] !== end[1])) {
       expect(item.offset).toBeLessThan(0);
     }
-    const end = atU(result, -0.25 * INCH).filter(({ start, end: to }) => start[0] === to[0]);
+    const end = atU(result, -0.25 * CONFIG.inch).filter(({ start, end: to }) => start[0] === to[0]);
     expect(end).toHaveLength(9);
     for (const item of end) {
-      expect(item.offset).toBeGreaterThan(0.25 * INCH);
+      expect(item.offset).toBeGreaterThan(0.25 * CONFIG.inch);
     }
-    const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
+    const top = result.dimensions.filter(
+      ({ start }) => Math.abs(start[1] - 6 * CONFIG.inch) < 1e-6,
+    );
     expect(top).toHaveLength(2);
     for (const item of top) {
       expect(item.offset).toBeLessThan(0);
@@ -134,13 +136,13 @@ describe("dimensionPlan", () => {
     expect(starting).toHaveLength(3);
     const overall = result.dimensions.at(-1);
     expect(overall?.label).toBe("4 1⁄2″");
-    const furthest = Math.max(...atU(result, -0.25 * INCH).map(({ offset }) => offset));
+    const furthest = Math.max(...atU(result, -0.25 * CONFIG.inch).map(({ offset }) => offset));
     expect(overall?.offset).toBeGreaterThan(furthest);
   });
 
   it("measures each inner edge from the top, from its corner", () => {
     const design = makeDesign();
-    const { layout } = fitted(design);
+    const { layout } = fittedOf(design);
     const result = plan(design);
     const left = result.ordinates.filter(({ note }) => note.anchor === "end");
     const right = result.ordinates.filter(({ note }) => note.anchor === "start");
@@ -148,13 +150,15 @@ describe("dimensionPlan", () => {
       .flatMap((pin) => [pin.low, pin.high])
       .sort((a, b) => a - b)
       .slice(1);
-    expect(edges.at(-1)).toBeCloseTo(6 * INCH, 12);
-    expect(left.map(({ leader }) => leader[0])).toEqual(edges.map((edge) => [-0.75 * INCH, edge]));
+    expect(edges.at(-1)).toBeCloseTo(6 * CONFIG.inch, 12);
+    expect(left.map(({ leader }) => leader[0])).toEqual(
+      edges.map((edge) => [-0.75 * CONFIG.inch, edge]),
+    );
     expect(left.map(({ note }) => note.text)).toEqual(
-      edges.map((edge) => formatLength(6 * INCH - edge, "in")),
+      edges.map((edge) => formatLength(6 * CONFIG.inch - edge, "in")),
     );
     expect(left.at(-1)?.note.text).toBe("0″");
-    expect(left.at(-1)?.note.position[1]).toBeCloseTo(6 * INCH + result.fontSize * 0.7, 12);
+    expect(left.at(-1)?.note.position[1]).toBeCloseTo(6 * CONFIG.inch + result.fontSize * 0.7, 12);
     expect(right).toHaveLength(edges.length);
     for (const { leader, note } of left) {
       expect(leader[1]?.[1]).toBe(leader[0]?.[1]);
@@ -194,13 +198,13 @@ describe("dimensionPlan", () => {
   it("starts the running distances at the end inside a lap and beyond proud tails", () => {
     const lapped = plan(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
     for (const { leader } of lapped.ordinates.filter(({ note }) => note.anchor === "start")) {
-      expect(leader[0]?.[0]).toBeCloseTo(-0.25 * INCH, 12);
+      expect(leader[0]?.[0]).toBeCloseTo(-0.25 * CONFIG.inch, 12);
       expect(leader[1]?.[0]).toBeGreaterThan(0);
     }
     const proud = plan(makeDesign({ proud: 0.125 }));
     for (const { leader } of proud.ordinates.filter(({ note }) => note.anchor === "start")) {
       expect(leader[0]?.[0]).toBeCloseTo(0, 12);
-      expect(leader[1]?.[0]).toBeGreaterThan(0.125 * INCH);
+      expect(leader[1]?.[0]).toBeGreaterThan(0.125 * CONFIG.inch);
     }
   });
 
@@ -245,9 +249,11 @@ describe("dimensionPlan", () => {
     }
     const { shift } = placement;
     const result = plan(design);
-    const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
+    const top = result.dimensions.filter(
+      ({ start }) => Math.abs(start[1] - 6 * CONFIG.inch) < 1e-6,
+    );
     expect(top.map(({ start, end }) => [start[0], end[0]])).toEqual([
-      [expect.closeTo(-0.75 * INCH, 9), -0],
+      [expect.closeTo(-0.75 * CONFIG.inch, 9), -0],
     ]);
     const ends = atU(result, shift).filter(({ start, end }) => start[1] !== end[1]);
     expect(ends.length).toBeGreaterThan(0);
@@ -261,8 +267,10 @@ describe("dimensionPlan", () => {
   it("gives a secret mitered joint its tail length and lap along the top, and notes the laps", () => {
     const design = makeDesign({ joint: secretJoint(), layout: { type: "even" } });
     const result = plan(design);
-    const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
-    expect(top.map(({ start, end }) => (end[0] - start[0]) / INCH)).toEqual([
+    const top = result.dimensions.filter(
+      ({ start }) => Math.abs(start[1] - 6 * CONFIG.inch) < 1e-6,
+    );
+    expect(top.map(({ start, end }) => (end[0] - start[0]) / CONFIG.inch)).toEqual([
       expect.closeTo(0.5625, 9),
       expect.closeTo(0.1875, 9),
     ]);
@@ -274,22 +282,24 @@ describe("dimensionPlan", () => {
   it("dimensions each of a secret mitered joint's miters at the baseline and at the end", () => {
     const design = makeDesign({ joint: secretJoint(), layout: { type: "even" } });
     const result = plan(design);
-    const { layout } = fitted(design);
+    const { layout } = fittedOf(design);
     const across = (u: number): ReadonlyArray<Dimension> =>
       atU(result, u).filter(({ start, end }) => start[0] === end[0]);
-    const atBaseline = across(-0.75 * INCH);
-    const atEnd = across(-0.1875 * INCH);
+    const atBaseline = across(-0.75 * CONFIG.inch);
+    const atEnd = across(-0.1875 * CONFIG.inch);
     expect(atBaseline).toHaveLength(9);
     expect(atEnd).toHaveLength(9);
     const span = (dimension: Dimension | undefined): number =>
       (dimension?.end[1] ?? 0) - (dimension?.start[1] ?? 0);
-    expect(span(atBaseline[0])).toBeCloseTo(0.5625 * INCH, 9);
-    expect(span(atEnd[0])).toBeCloseTo(0.5625 * INCH + layout.inset, 9);
+    expect(span(atBaseline[0])).toBeCloseTo(0.5625 * CONFIG.inch, 9);
+    expect(span(atEnd[0])).toBeCloseTo(0.5625 * CONFIG.inch + layout.inset, 9);
   });
 
   it("adds a dimension for proud tails along the top", () => {
     const result = plan(makeDesign({ proud: 0.03125 }));
-    const top = result.dimensions.filter(({ start }) => Math.abs(start[1] - 6 * INCH) < 1e-6);
+    const top = result.dimensions.filter(
+      ({ start }) => Math.abs(start[1] - 6 * CONFIG.inch) < 1e-6,
+    );
     expect(top).toHaveLength(2);
     expect(beside(result).map(({ text }) => text)).toContain("1⁄32″");
   });

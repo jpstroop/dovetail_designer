@@ -12,7 +12,7 @@ import { newDesign } from "../../../src/core/design/design";
 import { Wizard } from "../../../src/ui/wizard/Wizard";
 import { startWizard } from "../../../src/ui/wizard/wizardState";
 import { wizardReducer } from "../../../src/ui/wizard/wizardState";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 
 function Host({
   onFinish,

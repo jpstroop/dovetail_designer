@@ -13,8 +13,8 @@ import { SlopeField } from "../../../src/ui/controls/SizeFields";
 import { UnitsField } from "../../../src/ui/controls/SizeFields";
 import { WidthField } from "../../../src/ui/controls/SizeFields";
 import type { DesignFieldsProps } from "../../../src/ui/controls/fieldContext";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "./harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 function setUp(fields: (props: DesignFieldsProps) => JSX.Element | null, start?: Design) {
   const onDesign = vi.fn<(design: Design) => void>();

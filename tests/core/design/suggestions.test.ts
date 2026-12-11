@@ -1,15 +1,15 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { rounded } from "../../rounded";
+import { rounded } from "../../support/rounded";
 import type { Design } from "../../../src/core/design/design";
 import { jointOfType } from "../../../src/core/design/suggestions";
 import { layoutOfType } from "../../../src/core/design/suggestions";
 import { suggestions } from "../../../src/core/design/suggestions";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
 
 function withLayout(layout: Layout): Design {
   return makeDesign({ layout });
