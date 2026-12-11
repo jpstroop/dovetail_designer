@@ -1,3 +1,4 @@
+import { DocumentError as UnreadableDocument } from "dtaw-storage";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -19,12 +20,28 @@ describe("DESIGN_APP", () => {
     const text = DESIGN_APP.codec.serialize(design);
     expect(text).toBe(serializeDocument(design));
     expect(DESIGN_APP.codec.parse(text)).toEqual(design);
-    expect(() => DESIGN_APP.codec.parse("{")).toThrow(/^not valid JSON/);
   });
 
   it("writes and reads backups", () => {
     const entries = [{ name: "Box", saved: "2026-12-01T10:00:00.000Z", document: START }];
     expect(DESIGN_APP.backup.parse(DESIGN_APP.backup.serialize(entries))).toEqual(entries);
-    expect(() => DESIGN_APP.backup.parse("[]")).toThrow(/must be a JSON object/);
+  });
+
+  it.each([
+    ["design that isn't JSON", (): unknown => DESIGN_APP.codec.parse("{"), /^not valid JSON/],
+    [
+      "design with a field of the wrong type",
+      (): unknown =>
+        DESIGN_APP.codec.parse('{"format": "dovetail-design", "version": 1, "width": true}'),
+      /^width: /,
+    ],
+    [
+      "backup that isn't an object",
+      (): unknown => DESIGN_APP.backup.parse("[]"),
+      /must be a JSON object/,
+    ],
+  ])("rejects a %s with saving's DocumentError, keeping the message", (_, read, message) => {
+    expect(read).toThrow(UnreadableDocument);
+    expect(read).toThrow(message);
   });
 });

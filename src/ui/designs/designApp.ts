@@ -1,20 +1,34 @@
 import type { DesignApp } from "dtaw-storage";
+import { DocumentError as UnreadableDocument } from "dtaw-storage";
+import { attempt } from "../../core/attempt";
 import type { Design } from "../../core/design/design";
 import { parseCollection } from "../../core/document/collection";
 import { serializeCollection } from "../../core/document/collection";
+import { DocumentError } from "../../core/document/documentError";
 import { parseDocument } from "../../core/document/readDocument";
 import { serializeDocument } from "../../core/document/writeDocument";
 import { START } from "../state/designer";
 
+function forSaving<T>(parse: (text: string) => T): (text: string) => T {
+  return (text) => {
+    const read = attempt(() => parse(text), DocumentError);
+    if (read instanceof DocumentError) {
+      throw new UnreadableDocument(read.message, { cause: read });
+    }
+    return read;
+  };
+}
+
 /**
  * The designer as saving sees it: its designs, kept under `dovetail-designer` keys in the
  * browser, written and read as design documents, backed up as a designs file, and starting from
- * the 6″ through joint.
+ * the 6″ through joint. A document or backup that can't be read throws saving's own
+ * `DocumentError`, with the reader's message, so saving shows the message to the user.
  */
 export const DESIGN_APP: DesignApp<Design> = {
   namespace: "dovetail-designer",
   words: { singular: "design", plural: "designs" },
-  codec: { serialize: serializeDocument, parse: parseDocument },
-  backup: { serialize: serializeCollection, parse: parseCollection },
+  codec: { serialize: serializeDocument, parse: forSaving(parseDocument) },
+  backup: { serialize: serializeCollection, parse: forSaving(parseCollection) },
   defaults: START,
 };
