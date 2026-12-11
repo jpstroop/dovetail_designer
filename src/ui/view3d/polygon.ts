@@ -48,7 +48,7 @@ function cut(points: Polygon, from: Point3, across: Point3): Polygon {
   return kept;
 }
 
-function bounds(points: Polygon, axis: 0 | 1 | 2): readonly [number, number] {
+function axisRange(points: Polygon, axis: 0 | 1 | 2): readonly [number, number] {
   let low = Infinity;
   let high = -Infinity;
   for (const point of points) {
@@ -60,8 +60,8 @@ function bounds(points: Polygon, axis: 0 | 1 | 2): readonly [number, number] {
 
 function apart(points: Polygon, hole: Polygon): boolean {
   return ([0, 1, 2] as const).some((axis) => {
-    const [low, high] = bounds(points, axis);
-    const [holeLow, holeHigh] = bounds(hole, axis);
+    const [low, high] = axisRange(points, axis);
+    const [holeLow, holeHigh] = axisRange(hole, axis);
     const overlap = Math.min(high, holeHigh) - Math.max(low, holeLow);
     return overlap < TOLERANCE && Math.max(high - low, holeHigh - holeLow) > TOLERANCE;
   });

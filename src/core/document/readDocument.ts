@@ -22,7 +22,7 @@ import { DOCUMENT_FORMAT } from "./documentFormat";
 import { DOCUMENT_VERSION } from "./documentFormat";
 import { DocumentError } from "./documentError";
 import type { Parse } from "./fields";
-import type { Place } from "./fields";
+import type { FieldPlace } from "./fields";
 import { choice } from "./fields";
 import { fail } from "./fields";
 import { inner } from "./fields";
@@ -67,7 +67,7 @@ const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
   custom: ["type", "pin_widths", "tail_weights"],
 };
 
-function readBoard(root: Place, key: string, length: Parse<number>): Board {
+function readBoard(root: FieldPlace, key: string, length: Parse<number>): Board {
   const place = inner(root, key);
   if (place === undefined) {
     return {};
@@ -76,7 +76,7 @@ function readBoard(root: Place, key: string, length: Parse<number>): Board {
   return { thickness: read(place, "thickness", length), species: read(place, "species", text) };
 }
 
-function endStyle(place: Place, edge: "top" | "bottom"): MiterStyle | undefined {
+function endStyle(place: FieldPlace, edge: "top" | "bottom"): MiterStyle | undefined {
   const style = read(place, `${edge}_style`, choice(MITER_STYLES));
   if (style !== undefined && place.fields[edge] === undefined) {
     fail(pathOf(place, `${edge}_style`), `set only with ${edge}`);
@@ -84,7 +84,7 @@ function endStyle(place: Place, edge: "top" | "bottom"): MiterStyle | undefined 
   return style;
 }
 
-function readJoint(root: Place, length: Parse<number>): Joint {
+function readJoint(root: FieldPlace, length: Parse<number>): Joint {
   const place = inner(root, "joint");
   if (place === undefined) {
     return { type: "through" };
@@ -116,7 +116,7 @@ function readJoint(root: Place, length: Parse<number>): Joint {
   }
 }
 
-function readSpaced(place: Place, length: Parse<number>): SpacedFields {
+function readSpaced(place: FieldPlace, length: Parse<number>): SpacedFields {
   const tails = read(place, "tails", wholeNumber);
   const endPins = read(place, "end_pins", choice(END_PINS));
   const endPinWidth = read(place, "end_pin_width", length);
@@ -134,7 +134,7 @@ function readSpaced(place: Place, length: Parse<number>): SpacedFields {
   return { tails, endPins };
 }
 
-function readLayout(root: Place, length: Parse<number>): Layout {
+function readLayout(root: FieldPlace, length: Parse<number>): Layout {
   const place = inner(root, "layout");
   if (place === undefined) {
     return { type: "even" };
@@ -176,7 +176,7 @@ function readLayout(root: Place, length: Parse<number>): Layout {
  * the field for an unknown field or type, a value of the wrong type, or a value out of range.
  * Rules between fields, such as a lap thinner than the pin board, are left to evaluation.
  */
-export function readDesign(place: Place): Design {
+export function readDesign(place: FieldPlace): Design {
   onlyKnown(place, ROOT_KEYS);
   readHeader(place, DOCUMENT_FORMAT, DOCUMENT_VERSION);
   const units = read(place, "units", choice(UNITS)) ?? CONFIG.units;

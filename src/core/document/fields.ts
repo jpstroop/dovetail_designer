@@ -6,7 +6,7 @@ import { DocumentError } from "./documentError";
 export type Fields = Readonly<Record<string, unknown>>;
 
 /** An object in a document and its path from the document's root, empty for the root itself. */
-export interface Place {
+export interface FieldPlace {
   readonly fields: Fields;
   readonly path: string;
 }
@@ -15,7 +15,7 @@ export interface Place {
 export type Parse<T> = (value: unknown) => T;
 
 /** The path of a field inside a place. */
-export function pathOf(place: Place, key: string): string {
+export function pathOf(place: FieldPlace, key: string): string {
   return place.path === "" ? key : `${place.path}.${key}`;
 }
 
@@ -35,7 +35,7 @@ export function isFields(value: unknown): value is Fields {
 }
 
 /** The text of a whole document as an object, or a {@link DocumentError} for anything else. */
-export function parseObject(source: string, what: string): Place {
+export function parseObject(source: string, what: string): FieldPlace {
   const parsed = attempt((): unknown => JSON.parse(source), SyntaxError);
   if (parsed instanceof SyntaxError) {
     throw new DocumentError(`not valid JSON: ${parsed.message}`);
@@ -47,7 +47,7 @@ export function parseObject(source: string, what: string): Place {
 }
 
 /** Rejects any field of a place not among the known ones. */
-export function onlyKnown(place: Place, known: ReadonlyArray<string>): void {
+export function onlyKnown(place: FieldPlace, known: ReadonlyArray<string>): void {
   for (const key of Object.keys(place.fields)) {
     if (!known.includes(key)) {
       fail(pathOf(place, key), "unknown field");
@@ -59,7 +59,7 @@ export function onlyKnown(place: Place, known: ReadonlyArray<string>): void {
  * Checks the header every document starts with: a format marker and version, after an optional
  * `$schema` naming the document's JSON Schema, which must be text and is otherwise ignored.
  */
-export function readHeader(place: Place, format: string, version: number): void {
+export function readHeader(place: FieldPlace, format: string, version: number): void {
   read(place, "$schema", text);
   if (place.fields["format"] !== format) {
     fail(
@@ -73,7 +73,7 @@ export function readHeader(place: Place, format: string, version: number): void 
 }
 
 /** An object inside a place, or undefined when it is left out. */
-export function inner(place: Place, key: string): Place | undefined {
+export function inner(place: FieldPlace, key: string): FieldPlace | undefined {
   const value = place.fields[key];
   if (value === undefined) {
     return undefined;
@@ -90,19 +90,19 @@ function convert<T>(value: unknown, parse: Parse<T>, path: string): T {
 }
 
 /** A field read with `parse`, or undefined when it is left out. */
-export function read<T>(place: Place, key: string, parse: Parse<T>): T | undefined {
+export function read<T>(place: FieldPlace, key: string, parse: Parse<T>): T | undefined {
   const value = place.fields[key];
   return value === undefined ? undefined : convert(value, parse, pathOf(place, key));
 }
 
 /** A field read with `parse` that must be there. */
-export function required<T>(place: Place, key: string, parse: Parse<T>): T {
+export function required<T>(place: FieldPlace, key: string, parse: Parse<T>): T {
   return read(place, key, parse) ?? fail(pathOf(place, key), "required");
 }
 
 /** A list field, each entry read with `parse`, or undefined when it is left out. */
 export function readList<T>(
-  place: Place,
+  place: FieldPlace,
   key: string,
   parse: Parse<T>,
 ): ReadonlyArray<T> | undefined {

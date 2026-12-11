@@ -49,7 +49,7 @@ export function customTailWeights(pinCount: number, ends: HalfTails): ReadonlyAr
   return withHalfTailWeights(equal(pinCount - 1), ends);
 }
 
-function spaced(
+function spacedPlan(
   layout: SpacedLayout,
   defaults: LayoutDefaults,
   interior: ReadonlyArray<number>,
@@ -77,7 +77,7 @@ function uniform(
   const interior = Array.from({ length: interiorCount(weights.length, defaults) }, () =>
     pinWidthOf(layout, defaults),
   );
-  return spaced(layout, defaults, interior, weights);
+  return spacedPlan(layout, defaults, interior, weights);
 }
 
 /**
@@ -109,7 +109,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
         () => low + (high - low) * next(),
       );
       const weights = Array.from({ length: tails }, () => 1 - variation + 2 * variation * next());
-      return spaced(layout, defaults, interior, weights);
+      return spacedPlan(layout, defaults, interior, weights);
     }
     case "custom":
       return {
