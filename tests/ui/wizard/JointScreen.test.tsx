@@ -24,7 +24,9 @@ function setUp() {
 }
 
 function texts(): ReadonlyArray<string> {
-  return screen.queryAllByRole("textbox").map((box) => box.getAttribute("id") ?? "");
+  return screen
+    .queryAllByRole("textbox")
+    .map((box) => document.querySelector(`label[for="${box.id}"]`)?.textContent ?? "");
 }
 
 describe("JointScreen", () => {
@@ -32,16 +34,16 @@ describe("JointScreen", () => {
     setUp();
     expect(screen.getAllByRole("radio")).toHaveLength(5);
     screen.getByRole("radio", { name: /^Half-blind\s*a lap on the pin board/ });
-    expect(texts()).toEqual(["proud"]);
+    expect(texts()).toEqual(["Proud"]);
   });
 
   it("shows only the chosen type's sizes, in place", () => {
     const last = setUp();
     fireEvent.click(screen.getByRole("radio", { name: /^Half-blind/ }));
     expect(last()?.joint.type).toBe("half_blind");
-    expect(texts()).toEqual(["lap", "proud"]);
+    expect(texts()).toEqual(["Lap", "Proud"]);
     fireEvent.click(screen.getByRole("radio", { name: /^Secret mitered/ }));
-    expect(texts()).toEqual(["lap", "secret-edge"]);
+    expect(texts()).toEqual(["Lap", "Edge to first pin"]);
     fireEvent.click(screen.getByRole("radio", { name: /^Mitered half-blind/ }));
     expect(texts()).toEqual([]);
     fireEvent.click(screen.getByRole("radio", { name: /^Mitered\s*a through/ }));
@@ -55,12 +57,12 @@ describe("JointScreen", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), {
       target: { value: "1/16" },
     });
-    expect(texts()).toEqual(["proud", "chamfer"]);
+    expect(texts()).toEqual(["Proud", "Chamfer"]);
     fireEvent.change(screen.getByRole("textbox", { name: "Chamfer" }), {
       target: { value: "1/64" },
     });
     fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), { target: { value: "0" } });
-    expect(texts()).toEqual(["proud"]);
+    expect(texts()).toEqual(["Proud"]);
     expect(last()?.chamfer).toBeUndefined();
   });
 });

@@ -1,10 +1,10 @@
 import type { JSX } from "react";
+import { useId } from "react";
 import { SPECIES } from "../../core/boards/species";
 import { isSpeciesKey } from "../../core/boards/species";
 import type { SpeciesKey } from "../../core/boards/species";
 import { speciesColor } from "../../core/boards/species";
 import { speciesName } from "../../core/boards/species";
-import { useFieldId } from "./fieldContext";
 
 const CUSTOM = "custom";
 const NAMES: ReadonlyArray<SpeciesKey> = Object.keys(SPECIES).filter(isSpeciesKey);
@@ -14,19 +14,17 @@ const NAMES: ReadonlyArray<SpeciesKey> = Object.keys(SPECIES).filter(isSpeciesKe
  * leaves the field unset.
  */
 export function SpeciesField({
-  id: local,
   label,
   value,
   suggestion,
   onChange,
 }: {
-  readonly id: string;
   readonly label: string;
   readonly value: string | undefined;
   readonly suggestion: string;
   readonly onChange: (value: string | undefined) => void;
 }): JSX.Element {
-  const id = useFieldId(local);
+  const id = useId();
   const shown = (value ?? suggestion).toLowerCase();
   const named = isSpeciesKey(shown);
   return (

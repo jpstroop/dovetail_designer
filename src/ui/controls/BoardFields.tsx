@@ -3,7 +3,7 @@ import type { Board } from "../../core/design/design";
 import type { BoardRole } from "../../core/design/design";
 import type { Design } from "../../core/design/design";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./fieldContext";
+import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
 import { SpeciesField } from "./SpeciesField";
 import { lengthScale } from "./scales";
@@ -44,7 +44,6 @@ export function BoardFields({
     <>
       {thickness && (
         <NumberField
-          id={`${role}-thickness`}
           label={`${name} thickness`}
           scale={lengthScale(design.units, SLIDERS.thickness)}
           value={board.thickness}
@@ -61,7 +60,6 @@ export function BoardFields({
         />
       )}
       <SpeciesField
-        id={`${role}-species`}
         label={`${name} wood`}
         value={board.species}
         suggestion={suggestions.species[role]}
@@ -87,7 +85,6 @@ export function SharedThicknessField({
   });
   return (
     <NumberField
-      id="board-thickness"
       label="Board thickness (both boards)"
       scale={lengthScale(design.units, SLIDERS.thickness)}
       value={design.tailBoard.thickness ?? design.pinBoard.thickness}

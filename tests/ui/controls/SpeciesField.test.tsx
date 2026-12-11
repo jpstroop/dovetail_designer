@@ -14,15 +14,7 @@ function select(): HTMLSelectElement {
 describe("SpeciesField", () => {
   it("picks a named wood, and leaves the suggestion unset", () => {
     const onChange = vi.fn();
-    render(
-      <SpeciesField
-        id="wood"
-        label="Wood"
-        value={undefined}
-        suggestion="maple"
-        onChange={onChange}
-      />,
-    );
+    render(<SpeciesField label="Wood" value={undefined} suggestion="maple" onChange={onChange} />);
     expect(select().value).toBe("maple");
     screen.getByRole("option", { name: "Padauk" });
     expect(screen.getByRole<HTMLOptionElement>("option", { name: "Mahogany/Sapele" }).value).toBe(
@@ -38,15 +30,7 @@ describe("SpeciesField", () => {
 
   it("picks a color of your own", () => {
     const onChange = vi.fn();
-    render(
-      <SpeciesField
-        id="wood"
-        label="Wood"
-        value="#3B5B7A"
-        suggestion="maple"
-        onChange={onChange}
-      />,
-    );
+    render(<SpeciesField label="Wood" value="#3B5B7A" suggestion="maple" onChange={onChange} />);
     expect(select().value).toBe("custom");
     const color = screen.getByLabelText<HTMLInputElement>("Wood color");
     expect(color.value).toBe("#3b5b7a");

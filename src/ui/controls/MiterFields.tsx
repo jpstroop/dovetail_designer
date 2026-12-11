@@ -18,7 +18,7 @@ import { miterStyleOf } from "../../core/joint/joint";
 import { miteredCorners } from "../../core/joint/joint";
 import { capitalize } from "../capitalize";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./fieldContext";
+import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
 import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
@@ -81,7 +81,6 @@ function MiterField({
       )}
       {value !== undefined && (
         <NumberField
-          id={`miter-${edge}`}
           label={label}
           scale={lengthScale(design.units, SLIDERS.miter)}
           value={value}

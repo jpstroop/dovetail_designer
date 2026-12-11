@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { useRef } from "react";
+import { Dialog } from "../dialog/Dialog";
 
 /**
  * A Help button that opens a dialog explaining the controls, the views, saved designs and the
@@ -18,34 +19,11 @@ export function Help(): JSX.Element {
       >
         Help
       </button>
-      <dialog
-        ref={dialog}
-        className="dialog help"
-        aria-labelledby="help-title"
-        onClick={(ev) => {
-          if (ev.target === ev.currentTarget) {
-            ev.currentTarget.close();
-          }
-        }}
-      >
-        <div className="dialog-body">
-          <header className="dialog-head">
-            <h2 id="help-title">Help</h2>
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                dialog.current?.close();
-              }}
-            >
-              Close
-            </button>
-          </header>
-          <DesigningHelp />
-          <ViewsHelp />
-          <DesignsHelp />
-        </div>
-      </dialog>
+      <Dialog ref={dialog} className="help" title="Help" closeLabel="Close" pressOutsideCloses>
+        <DesigningHelp />
+        <ViewsHelp />
+        <DesignsHelp />
+      </Dialog>
     </>
   );
 }

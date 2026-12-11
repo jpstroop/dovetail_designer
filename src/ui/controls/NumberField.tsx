@@ -1,9 +1,9 @@
 import type { JSX } from "react";
+import { useId } from "react";
 import { useState } from "react";
 import { attempt } from "../../core/attempt";
 import { ParseError } from "../../core/parseError";
 import { capitalize } from "../capitalize";
-import { useFieldId } from "./fieldContext";
 import type { Scale } from "./scales";
 
 /** What an optional field follows while it is unset, and how to unset it. */
@@ -22,7 +22,6 @@ interface Draft {
 
 /** A numeric field's props. */
 export interface NumberFieldProps {
-  readonly id: string;
   readonly label: string;
   readonly scale: Scale;
   /** The value set, or undefined when the field follows its suggestion. */
@@ -87,7 +86,6 @@ function useDraft(
  * fixing. An optional field shows its suggestion until it is set, with a button to go back to it.
  */
 export function NumberField({
-  id: local,
   label,
   scale,
   value,
@@ -95,7 +93,7 @@ export function NumberField({
   onChange,
   problem,
 }: NumberFieldProps): JSX.Element {
-  const id = useFieldId(local);
+  const id = useId();
   const shown = value ?? optional?.suggestion;
   const following = optional !== undefined && value === undefined;
   const { min, max, step } = scale.range;

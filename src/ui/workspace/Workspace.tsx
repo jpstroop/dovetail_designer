@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { useId } from "react";
 import { useMemo } from "react";
 import type { Design } from "../../core/design/design";
 import { suggestions } from "../../core/design/suggestions";
@@ -32,6 +33,7 @@ export function Workspace({
   readonly onChange: (design: Design) => void;
   readonly onMarking: (marking: Marking) => void;
 }): JSX.Element {
+  const pinsHeading = useId();
   const evaluation = useMemo(() => evaluate(design), [design]);
   const offered = useMemo(() => suggestions(design), [design]);
   const fitted = useLastFitted(evaluation, shown);
@@ -59,8 +61,8 @@ export function Workspace({
             <>
               <CornerView corner={fitted.corner} problem={problem} />
               <LayoutDrawing figure={figure} printable={works} onMarking={onMarking} />
-              <section className="panel" aria-labelledby="pins-heading">
-                <h2 id="pins-heading" className="heading">
+              <section className="panel" aria-labelledby={pinsHeading}>
+                <h2 id={pinsHeading} className="heading">
                   Pins and tails
                 </h2>
                 <PinTable summary={fitted.summary} units={fitted.design.units} />

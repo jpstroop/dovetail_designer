@@ -63,7 +63,8 @@ describe("StartDialog", () => {
     expect(screen.getByRole("dialog", { name: "Start a design" })).toBe(dialog());
     expect(dialog().open).toBe(true);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "New design" }));
-    expect(dialog().getAttribute("aria-describedby")).toBe("start-hint");
+    const hint = document.getElementById(dialog().getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toMatch(/^Start a new design, or open a design file or a backup\./);
   });
 
   it("closes and starts a new design", () => {

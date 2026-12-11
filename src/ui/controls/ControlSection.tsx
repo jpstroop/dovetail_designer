@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import type { ReactNode } from "react";
+import { useId } from "react";
 import { useState } from "react";
 
 /**
@@ -7,12 +8,10 @@ import { useState } from "react";
  * the fields. It starts open, and opens again when the design fails on a field inside it.
  */
 export function ControlSection({
-  id,
   title,
   failing,
   children,
 }: {
-  readonly id: string;
   readonly title: string;
   readonly failing: boolean;
   readonly children: ReactNode;
@@ -25,8 +24,9 @@ export function ControlSection({
       setOpen(true);
     }
   }
-  const headingId = `${id}-heading`;
-  const bodyId = `${id}-body`;
+  const id = useId();
+  const headingId = `${id}heading`;
+  const bodyId = `${id}body`;
   return (
     <section className="panel section" aria-labelledby={headingId}>
       <h2 id={headingId} className="heading">

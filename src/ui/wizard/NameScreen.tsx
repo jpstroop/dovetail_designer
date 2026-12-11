@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { useId } from "react";
 import type { Design } from "../../core/design/design";
 import { wizardSummary } from "./wizardSummary";
 import type { Screen } from "./wizardState";
@@ -18,12 +19,13 @@ export function NameScreen({
   readonly onName: (name: string) => void;
   readonly onGo: (screen: Screen) => void;
 }): JSX.Element {
+  const id = useId();
   return (
     <>
       <div className="answer">
-        <label htmlFor="wizard-name">Name</label>
+        <label htmlFor={id}>Name</label>
         <input
-          id="wizard-name"
+          id={id}
           type="text"
           autoComplete="off"
           autoFocus

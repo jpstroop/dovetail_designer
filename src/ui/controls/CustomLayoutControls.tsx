@@ -98,7 +98,6 @@ export function CustomLayoutControls({
       {layout.pinWidths.map((width, index) => (
         <NumberField
           key={`pin-${index}`}
-          id={`pin-${index}`}
           label={label("Pin", index, last, !ends.bottom, !ends.top)}
           scale={length}
           value={width}
@@ -117,7 +116,6 @@ export function CustomLayoutControls({
       {suggested.map((suggestion, index) => (
         <NumberField
           key={`weight-${index}`}
-          id={`weight-${index}`}
           label={label("Tail", index, lastTail, ends.bottom, ends.top)}
           scale={weight}
           value={layout.tailWeights?.[index]}

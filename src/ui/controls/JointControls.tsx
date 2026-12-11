@@ -10,7 +10,7 @@ import { JOINT_TYPES } from "../../core/joint/joint";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { ControlSection } from "./ControlSection";
-import type { DesignFieldsProps } from "./fieldContext";
+import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
 import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
@@ -37,7 +37,6 @@ function typeFields({
   const { joint } = design;
   const lapField = (lapped: HalfBlindJoint | SecretMiteredJoint): JSX.Element => (
     <NumberField
-      id="lap"
       label="Lap"
       scale={lengthScale(design.units, SLIDERS.lap)}
       value={lapped.lap}
@@ -57,7 +56,6 @@ function typeFields({
         <>
           {lapField(joint)}
           <NumberField
-            id="secret-edge"
             label="Edge to first pin"
             scale={lengthScale(design.units, SLIDERS.miter)}
             value={joint.edge}
@@ -133,7 +131,7 @@ export function JointFields({
 export function JointControls(props: DesignFieldsProps): JSX.Element {
   const { design, onChange } = props;
   return (
-    <ControlSection id="joint" title="Joint" failing={failsWithin(props.evaluation, ["joint"])}>
+    <ControlSection title="Joint" failing={failsWithin(props.evaluation, ["joint"])}>
       <Segmented
         label="Joint type"
         options={JOINTS}

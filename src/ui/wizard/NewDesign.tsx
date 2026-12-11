@@ -4,10 +4,17 @@ import { useImperativeHandle } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { Design } from "../../core/design/design";
+import type { DialogHint } from "../dialog/Dialog";
+import { Dialog } from "../dialog/Dialog";
 import { Wizard } from "./Wizard";
 import type { WizardState } from "./wizardState";
 import { startWizard } from "./wizardState";
 import { wizardReducer } from "./wizardState";
+
+const HINT: DialogHint = {
+  text: "Note: this dialog will help you get started. Everything can be changed later.",
+  describes: false,
+};
 
 /** Opens the wizard. */
 export interface NewDesignHandle {
@@ -37,39 +44,29 @@ export function NewDesign({
   };
   useImperativeHandle(ref, () => ({ open }));
   return (
-    <dialog ref={dialog} className="dialog wizard-dialog" aria-labelledby="wizard-title">
-      <div className="dialog-body">
-        <header className="dialog-head">
-          <h2 id="wizard-title">New design</h2>
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
+    <Dialog
+      ref={dialog}
+      className="wizard-dialog"
+      title="New design"
+      closeLabel="Cancel"
+      hint={HINT}
+      pressOutsideCloses={false}
+    >
+      {state !== undefined && (
+        <Wizard
+          state={state}
+          dispatch={(action) => {
+            setState(wizardReducer(state, action));
+          }}
+          onFinish={(next, name) => {
+            void onFinish(next, name).then((created) => {
+              if (!created) return;
+              setState(undefined);
               dialog.current?.close();
-            }}
-          >
-            Cancel
-          </button>
-        </header>
-        <p className="hint">
-          Note: this dialog will help you get started. Everything can be changed later.
-        </p>
-        {state !== undefined && (
-          <Wizard
-            state={state}
-            dispatch={(action) => {
-              setState(wizardReducer(state, action));
-            }}
-            onFinish={(next, name) => {
-              void onFinish(next, name).then((created) => {
-                if (!created) return;
-                setState(undefined);
-                dialog.current?.close();
-              });
-            }}
-          />
-        )}
-      </div>
-    </dialog>
+            });
+          }}
+        />
+      )}
+    </Dialog>
   );
 }

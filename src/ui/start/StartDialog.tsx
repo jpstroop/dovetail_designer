@@ -6,9 +6,16 @@ import { FilePicker } from "dtaw-storage";
 import { unreadable } from "dtaw-storage";
 import type { Design } from "../../core/design/design";
 import { documentKind } from "../../core/document/documentKind";
+import type { DialogHint } from "../dialog/Dialog";
+import { Dialog } from "../dialog/Dialog";
 import type { StatusMessage } from "../state/designer";
 
 const WRONG_FILE = "That file isn’t a dovetail design or backup.";
+
+const HINT: DialogHint = {
+  text: "Start a new design, or open a design file or a backup. Or close this and try the sample joint.",
+  describes: true,
+};
 
 function openFile(
   storage: DesignStorage<Design>,
@@ -60,53 +67,38 @@ export function StartDialog({
     dialog.current?.close();
   };
   return (
-    <dialog
+    <Dialog
       ref={dialog}
-      className="dialog start"
-      aria-labelledby="start-title"
-      aria-describedby="start-hint"
-      onClick={(ev) => {
-        if (ev.target === ev.currentTarget) {
-          ev.currentTarget.close();
-        }
-      }}
+      className="start"
+      title="Start a design"
+      closeLabel="Close"
+      hint={HINT}
+      pressOutsideCloses
     >
-      <div className="dialog-body">
-        <header className="dialog-head">
-          <h2 id="start-title">Start a design</h2>
-          <button type="button" className="button" onClick={close}>
-            Close
-          </button>
-        </header>
-        <p id="start-hint" className="hint">
-          Start a new design, or open a design file or a backup. Or close this and try the sample
-          joint.
-        </p>
-        <div className="start-actions">
-          <button
-            ref={first}
-            type="button"
-            className="button primary"
-            onClick={() => {
-              close();
-              onNew();
-            }}
-          >
-            New design
-          </button>
-          <FilePicker
-            label="Open file…"
-            onText={(text, fileName) => {
-              close();
-              void openFile(storage, onMessage, text, fileName);
-            }}
-            onUnreadable={(fileName) => {
-              close();
-              onMessage({ text: unreadable(fileName), error: true });
-            }}
-          />
-        </div>
+      <div className="start-actions">
+        <button
+          ref={first}
+          type="button"
+          className="button primary"
+          onClick={() => {
+            close();
+            onNew();
+          }}
+        >
+          New design
+        </button>
+        <FilePicker
+          label="Open file…"
+          onText={(text, fileName) => {
+            close();
+            void openFile(storage, onMessage, text, fileName);
+          }}
+          onUnreadable={(fileName) => {
+            close();
+            onMessage({ text: unreadable(fileName), error: true });
+          }}
+        />
       </div>
-    </dialog>
+    </Dialog>
   );
 }

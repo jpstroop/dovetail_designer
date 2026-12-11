@@ -3,7 +3,7 @@ import type { FieldPath } from "../../core/document/fieldPath";
 import { failsWithin } from "../problem";
 import { BoardFields } from "./BoardFields";
 import { ControlSection } from "./ControlSection";
-import type { DesignFieldsProps } from "./fieldContext";
+import type { DesignFieldsProps } from "./designFields";
 import { JointControls } from "./JointControls";
 import { LayoutControls } from "./LayoutControls";
 import { ProudFields } from "./SizeFields";
@@ -25,13 +25,13 @@ export function ControlsPanel(props: DesignFieldsProps): JSX.Element {
   return (
     <aside className="controls" aria-label="Controls">
       <JointControls {...props} />
-      <ControlSection id="size" title="Size" failing={failsWithin(evaluation, SIZE_FIELDS)}>
+      <ControlSection title="Size" failing={failsWithin(evaluation, SIZE_FIELDS)}>
         <UnitsField {...props} />
         <WidthField {...props} />
         <SlopeField {...props} />
         <ProudFields {...props} />
       </ControlSection>
-      <ControlSection id="boards" title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
+      <ControlSection title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
         <BoardFields role="tail" {...props} />
         <BoardFields role="pin" {...props} />
       </ControlSection>

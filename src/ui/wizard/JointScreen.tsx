@@ -4,7 +4,7 @@ import { withJoint } from "../../core/design/withJoint";
 import type { JointType } from "../../core/joint/joint";
 import { JOINT_LABELS } from "../../core/joint/joint";
 import { JOINT_TYPES } from "../../core/joint/joint";
-import type { DesignFieldsProps } from "../controls/fieldContext";
+import type { DesignFieldsProps } from "../controls/designFields";
 import { JointFields } from "../controls/JointControls";
 import { ProudFields } from "../controls/SizeFields";
 

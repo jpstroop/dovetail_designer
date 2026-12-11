@@ -52,7 +52,6 @@ export function EndPinsFields({
       />
       {layout.endPins === "custom" && (
         <NumberField
-          id="end-pin-width"
           label="End pin width at baseline"
           scale={length}
           value={layout.endPinWidth}

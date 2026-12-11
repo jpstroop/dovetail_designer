@@ -52,7 +52,6 @@ describe("Wizard", () => {
     click("Next");
     expect(title()).toBe("Step 2 of 4: Size and boards");
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 3 }));
-    expect(screen.getByRole("textbox", { name: "Width" }).id).toBe("wizard-width");
     click("Back");
     expect(title()).toBe("Step 1 of 4: Joint");
     click("Next");
