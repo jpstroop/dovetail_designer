@@ -3,8 +3,8 @@ import { useEffect } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
-import type { Segment } from "../controls/Segmented";
 import { UI } from "../uiConfig";
+import { MARKING_CHOICES } from "../controls/labels";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
 import { figureLabel } from "./figureText";
@@ -21,12 +21,6 @@ import { viewFraction } from "./zoom";
 import { wheelFactor } from "./zoom";
 import { zoomBox } from "./zoom";
 import { zoomed } from "./zoom";
-
-const MARKINGS: ReadonlyArray<Segment<Marking>> = [
-  { value: "none", label: "None" },
-  { value: "dimensions", label: "Dimensions" },
-  { value: "distances", label: "Distances from the top edge" },
-];
 
 interface ZoomButton {
   readonly type: ZoomStep;
@@ -126,7 +120,12 @@ export function LayoutDrawing({
           </button>
         </h2>
         <div className="actions">
-          <Segmented label="Show" options={MARKINGS} value={figure.marking} onChange={onMarking} />
+          <Segmented
+            label="Show"
+            options={MARKING_CHOICES}
+            value={figure.marking}
+            onChange={onMarking}
+          />
           <div className="actions" role="group" aria-label="Zoom">
             {ZOOM_BUTTONS.map(({ type, text, label, title, className }) => (
               <button

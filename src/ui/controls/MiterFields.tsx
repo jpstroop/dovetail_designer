@@ -1,47 +1,27 @@
 import type { JSX } from "react";
 import type { Design } from "../../core/design/design";
 import type { Evaluation } from "../../core/evaluate";
-import type { MiterStyle } from "../../core/joint/joint";
 import type { Joint } from "../../core/joint/joint";
 import type { Edge } from "../../core/joint/joint";
 import type { EdgeMiteredJoint } from "../../core/joint/joint";
-import type { JointEnd } from "../../core/joint/joint";
 import type { MiteredHalfBlindJoint } from "../../core/joint/joint";
-import type { MiteredCorners } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
-import { JOINT_END_NAMES } from "../../core/joint/joint";
-import { JOINT_ENDS } from "../../core/joint/joint";
 import { endOf } from "../../core/joint/joint";
 import { keptMiterStyle } from "../../core/joint/joint";
 import { withEnd } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
 import { miteredCorners } from "../../core/joint/joint";
-import { capitalize } from "../capitalize";
 import { problemAt } from "../problem";
 import type { DesignFieldsProps } from "./designFields";
+import { CORNER_CHOICES } from "./labels";
+import { JOINT_END_CHOICES } from "./labels";
+import { MITER_STYLE_CHOICES } from "./labels";
 import { NumberField } from "./NumberField";
-import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
 import { lengthScale } from "./scales";
 import { SLIDERS } from "./sliders";
 
-const BESIDE: ReadonlyArray<Segment<MiterStyle>> = [
-  { value: "half_pin", label: "Half-pin" },
-  { value: "half_tail", label: "Half-tail" },
-];
-
-const CORNERS: ReadonlyArray<Segment<MiteredCorners>> = [
-  { value: "bottom", label: "Bottom" },
-  { value: "top", label: "Top" },
-  { value: "both", label: "Both" },
-];
-
 const EDGES: ReadonlyArray<Edge> = ["top", "bottom"];
-
-const ENDS: ReadonlyArray<Segment<JointEnd>> = JOINT_ENDS.map((value) => ({
-  value,
-  label: capitalize(JOINT_END_NAMES[value]),
-}));
 
 interface MiterProps {
   readonly edge: Edge;
@@ -104,7 +84,7 @@ function StyleField({
   return (
     <Segmented
       label="Miter style"
-      options={BESIDE}
+      options={MITER_STYLE_CHOICES}
       value={miterStyleOf(joint)}
       onChange={(style) => {
         onChange({ ...joint, miterStyle: keptMiterStyle(style) });
@@ -141,7 +121,7 @@ export function MiteredEdges({
       {choice === "corners" && (
         <Segmented
           label="Mitered corners"
-          options={CORNERS}
+          options={CORNER_CHOICES}
           value={miteredCorners(joint)}
           onChange={(corners) => {
             onChange({
@@ -199,7 +179,7 @@ export function HalfBlindEnds({
           <div key={edge} className="miter">
             <Segmented
               label={edge === "top" ? "Top end" : "Bottom end"}
-              options={ENDS}
+              options={JOINT_END_CHOICES}
               value={endOf(joint, edge)}
               onChange={(end) => {
                 onChange(withEnd(joint, edge, end, suggestion));

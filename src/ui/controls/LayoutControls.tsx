@@ -6,17 +6,15 @@ import type { LayoutKey } from "../../core/document/fieldPath";
 import type { Evaluation } from "../../core/evaluate";
 import { endPinsApply } from "../../core/joint/halfTails";
 import { evenOnly } from "../../core/joint/joint";
-import type { LayoutType } from "../../core/layout/layout";
 import type { EvenLayout } from "../../core/layout/layout";
 import type { GraduatedLayout } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
-import { LAYOUT_LABELS } from "../../core/layout/layout";
-import { LAYOUT_TYPES } from "../../core/layout/layout";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { CustomLayoutControls } from "./CustomLayoutControls";
 import { EndPinsFields } from "./EndPinsFields";
 import { ControlSection } from "./ControlSection";
+import { LAYOUT_CHOICES } from "./labels";
 import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
 import type { Scale } from "./scales";
@@ -24,15 +22,9 @@ import { nextSeed } from "./seed";
 import { countScale } from "./scales";
 import { lengthScale } from "./scales";
 import { numberScale } from "./scales";
-import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
 import { SLIDERS } from "./sliders";
 import { ProblemText } from "../ProblemText";
-
-const LAYOUTS: ReadonlyArray<Segment<LayoutType>> = LAYOUT_TYPES.map((value) => ({
-  value,
-  label: LAYOUT_LABELS[value],
-}));
 
 interface FieldProps {
   readonly label: string;
@@ -241,7 +233,7 @@ export function LayoutFields({
       {!evenOnly(design.joint) && (
         <Segmented
           label="Layout type"
-          options={LAYOUTS}
+          options={LAYOUT_CHOICES}
           value={layout.type}
           onChange={(type) => {
             onChange({ ...design, layout: layoutOfType(design, type) });

@@ -98,14 +98,6 @@ export type LayoutType = Layout["type"];
 /** Every kind of layout, the default first. */
 export const LAYOUT_TYPES = everyOf<LayoutType>()(["even", "graduated", "random", "custom"]);
 
-/** Each layout type's label, as the controls show it. */
-export const LAYOUT_LABELS: Readonly<Record<LayoutType, string>> = {
-  even: "Even",
-  graduated: "Graduated",
-  random: "Random",
-  custom: "Custom",
-};
-
 /** How many full tails a layout sets: a custom layout's, or the count given, if any. */
 export function tailCount(layout: Layout): number | undefined {
   return layout.type === "custom" ? layout.pinWidths.length - 1 : layout.tails;

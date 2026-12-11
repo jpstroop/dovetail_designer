@@ -4,15 +4,12 @@ import { withJoint } from "../../core/design/withJoint";
 import type { HalfBlindJoint } from "../../core/joint/joint";
 import type { Joint } from "../../core/joint/joint";
 import type { SecretMiteredJoint } from "../../core/joint/joint";
-import type { JointType } from "../../core/joint/joint";
-import { JOINT_LABELS } from "../../core/joint/joint";
-import { JOINT_TYPES } from "../../core/joint/joint";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { ControlSection } from "./ControlSection";
+import { JOINT_CHOICES } from "./labels";
 import type { DesignFieldsProps } from "./designFields";
 import { NumberField } from "./NumberField";
-import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
 import { lengthScale } from "./scales";
 import { SLIDERS } from "./sliders";
@@ -20,11 +17,6 @@ import { HalfBlindEnds } from "./MiterFields";
 import type { MiterChoice } from "./MiterFields";
 import { MiteredEdges } from "./MiterFields";
 import { ProblemText } from "../ProblemText";
-
-const JOINTS: ReadonlyArray<Segment<JointType>> = JOINT_TYPES.map((value) => ({
-  value,
-  label: JOINT_LABELS[value],
-}));
 
 function typeFields({
   design,
@@ -134,7 +126,7 @@ export function JointControls({
     <ControlSection title="Joint" failing={failsWithin(evaluation, ["joint"])}>
       <Segmented
         label="Joint type"
-        options={JOINTS}
+        options={JOINT_CHOICES}
         value={design.joint.type}
         onChange={(type) => {
           onChange(withJoint(design, jointOfType(design, type)));

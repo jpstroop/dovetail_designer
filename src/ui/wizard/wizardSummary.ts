@@ -7,7 +7,7 @@ import type { MiteredCorners } from "../../core/joint/joint";
 import { JOINT_LABELS } from "../../core/joint/joint";
 import { endOf } from "../../core/joint/joint";
 import { miteredCorners } from "../../core/joint/joint";
-import { LAYOUT_LABELS } from "../../core/layout/layout";
+import { LAYOUT_LABELS } from "../controls/labels";
 import { plural } from "../../core/plural";
 import { boardLine } from "../../core/summary";
 import { chamferPhrase } from "../../core/summary";
@@ -22,7 +22,7 @@ export interface SummaryLine {
   readonly text: string;
 }
 
-const CORNERS: Readonly<Record<MiteredCorners, string>> = {
+const CORNER_PHRASES: Readonly<Record<MiteredCorners, string>> = {
   bottom: "the bottom corner",
   top: "the top corner",
   both: "both corners",
@@ -37,7 +37,7 @@ function jointKind({ joint, units }: SettledDesign): string {
       return `${label}, ${formatLength(joint.lap, units)} lap on each board`;
     case "mitered": {
       const beside = joint.miterStyle === "half_tail" ? ", half tails beside the miters" : "";
-      return `${label} at ${CORNERS[miteredCorners(joint)]}${beside}`;
+      return `${label} at ${CORNER_PHRASES[miteredCorners(joint)]}${beside}`;
     }
     case "mitered_half_blind":
       if (joint.top === undefined && joint.bottom === undefined) {
