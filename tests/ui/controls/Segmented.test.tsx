@@ -21,8 +21,7 @@ describe("Segmented", () => {
         onChange={onChange}
       />,
     );
-    const group = screen.getByRole("radiogroup", { name: "Units" });
-    expect(group).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "Units" });
     expect(screen.getByRole("radio", { name: "Inches" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "false",

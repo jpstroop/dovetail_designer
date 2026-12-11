@@ -1,0 +1,93 @@
+import { expect } from "@playwright/test";
+import { test } from "@playwright/test";
+import { cornerCanvas } from "../support/browser";
+import { expectChanged } from "../support/browser";
+import { expectSame } from "../support/browser";
+import { openSample } from "../support/browser";
+import { stableShot } from "../support/browser";
+
+test.beforeEach(async ({ page }) => {
+  await openSample(page);
+});
+
+test("takes the corner apart in a canvas that renders", async ({ page }) => {
+  const canvas = cornerCanvas(page);
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  expect(box?.height).toBeGreaterThan(100);
+  const together = await stableShot(canvas);
+  await page.getByRole("button", { name: "Take apart" }).click();
+  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
+  await expectChanged(canvas, together);
+});
+
+test("hides each board and shows it again", async ({ page }) => {
+  const canvas = cornerCanvas(page);
+  await expect(canvas).toBeVisible();
+  for (const board of ["pin", "tail"]) {
+    const both = await stableShot(canvas);
+    const hide = page.getByRole("button", { name: `Hide ${board} board` });
+    await expect(hide).toHaveAttribute("aria-pressed", "false");
+    await hide.click();
+    const show = page.getByRole("button", { name: `Show ${board} board` });
+    await expect(show).toHaveAttribute("aria-pressed", "true");
+    await expectChanged(canvas, both);
+    await show.click();
+    await expect(page.getByRole("button", { name: `Hide ${board} board` })).toBeVisible();
+    await expectSame(canvas, both);
+  }
+});
+
+test("turns the corner and resets the view, leaving the boards apart", async ({ page }) => {
+  const canvas = cornerCanvas(page);
+  await expect(canvas).toBeVisible();
+  await page.getByRole("button", { name: "Take apart" }).click();
+  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
+  const apart = await stableShot(canvas);
+  const box = await canvas.boundingBox();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 150, y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expectChanged(canvas, apart);
+  await page.getByRole("button", { name: "Reset view" }).click();
+  await expectSame(canvas, apart);
+  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
+});
+
+test("keeps the 3D view's buttons on one row beside its heading", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const view = page.getByRole("region", { name: "3D view" });
+  const tops = await Promise.all(
+    [
+      view.getByRole("heading", { name: "3D view" }),
+      view.getByRole("button", { name: "Hide pin board" }),
+      view.getByRole("button", { name: "Hide tail board" }),
+      view.getByRole("button", { name: "Take apart" }),
+      view.getByRole("button", { name: "Reset view" }),
+    ].map(async (item) => {
+      const box = await item.boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    }),
+  );
+  for (const top of tops) {
+    expect(Math.abs(top - (tops[0] ?? 0))).toBeLessThan(2);
+  }
+});
+
+test("keeps a problem that names no field in sight over the 3D view", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const width = page.getByRole("textbox", { name: "Width", exact: true });
+  await width.fill("1/4");
+  await width.press("Enter");
+  const problem = page.getByRole("region", { name: "3D view" }).getByRole("alert");
+  await expect(problem).toHaveText(/^Pins add up to/);
+  await expect(
+    page.getByRole("complementary", { name: "Controls" }).getByRole("alert"),
+  ).toHaveCount(0);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(async () => (await problem.boundingBox())?.y).toBeLessThan(20);
+  await expect(problem).toBeInViewport();
+});

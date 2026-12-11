@@ -17,6 +17,7 @@ import { ControlSection } from "./ControlSection";
 import type { DesignFieldsProps } from "./fieldContext";
 import { NumberField } from "./NumberField";
 import type { Scale } from "./scales";
+import { nextSeed } from "./seed";
 import { countScale } from "./scales";
 import { lengthScale } from "./scales";
 import { numberScale } from "./scales";
@@ -34,12 +35,6 @@ const END_PIN_CHOICES: ReadonlyArray<Segment<EndPins>> = [
   { value: "full", label: "Full" },
   { value: "custom", label: "Custom" },
 ];
-
-/** A fresh seed for a random layout: any of the slider's seeds but the current one. */
-export function nextSeed(current: number, random: number): number {
-  const count = SLIDERS.seed.max + 1;
-  return (current + 1 + Math.floor(random * (count - 1))) % count;
-}
 
 interface FieldProps {
   readonly id: string;

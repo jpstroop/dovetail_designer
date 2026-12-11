@@ -11,9 +11,9 @@ import type { Layout } from "../../../src/core/layout/layout";
 import { planLayout } from "../../../src/core/layout/layoutPlan";
 import { resolvePins } from "../../../src/core/layout/pinLayout";
 import { slopeInset } from "../../../src/core/units/slope";
-import { inches } from "../../makeDesign";
-import { halfTailJoint } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
+import { halfTailJoint } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
 
 const WIDE: Layout = { type: "even", pinWidth: inches(0.5), endPins: "full" };
 const NARROW: Layout = { type: "even", pinWidth: inches(0.375) };

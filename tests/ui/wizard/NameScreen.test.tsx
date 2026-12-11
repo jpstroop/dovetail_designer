@@ -8,7 +8,7 @@ import { vi } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { NameScreen } from "../../../src/ui/wizard/NameScreen";
 import type { Screen } from "../../../src/ui/wizard/wizardState";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 
 describe("NameScreen", () => {
   it("offers the name selected, and sums up the choices with a way back to each", () => {
@@ -22,7 +22,7 @@ describe("NameScreen", () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 3]);
     fireEvent.change(field, { target: { value: "Chest" } });
     expect(onName).toHaveBeenCalledWith("Chest");
-    expect(screen.getByText("Through")).toBeTruthy();
+    screen.getByText("Through");
     fireEvent.click(screen.getByRole("button", { name: "Change joint" }));
     fireEvent.click(screen.getByRole("button", { name: "Change size" }));
     fireEvent.click(screen.getByRole("button", { name: "Change boards" }));

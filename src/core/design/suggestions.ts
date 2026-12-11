@@ -165,7 +165,7 @@ export function jointOfType(design: Design, type: JointType): Joint {
  * A custom layout's suggested pin widths for `tails` full tails: half the pin board's thickness,
  * or half that for an end pin. A pin beside a half tail is a full pin.
  */
-export function customPinWidths(design: Design, tails: number): ReadonlyArray<number> {
+function customPinWidths(design: Design, tails: number): ReadonlyArray<number> {
   const { pinWidth, halfTails: ends } = defaultsOf(settle(design));
   const interior = Array.from({ length: tails - 1 }, () => pinWidth);
   const end = (half: boolean): number => (half ? pinWidth : pinWidth / 2);

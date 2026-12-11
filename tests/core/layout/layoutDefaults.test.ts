@@ -6,7 +6,6 @@ import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { RandomLayout } from "../../../src/core/layout/layout";
 import type { LayoutDefaults } from "../../../src/core/layout/layoutDefaults";
 import { endPinWidthOf } from "../../../src/core/layout/layoutDefaults";
-import { endPinsOf } from "../../../src/core/layout/layoutDefaults";
 import { layoutDefaults } from "../../../src/core/layout/layoutDefaults";
 import { pinRange } from "../../../src/core/layout/layoutDefaults";
 import { pinWidthOf } from "../../../src/core/layout/layoutDefaults";
@@ -112,12 +111,7 @@ describe("pinWidthOf", () => {
 });
 
 describe("end pins", () => {
-  it("are half pins unless the layout says", () => {
-    expect(endPinsOf({ type: "even" })).toBe("half");
-    expect(endPinsOf({ type: "graduated", endPins: "full" })).toBe("full");
-  });
-
-  it("are half or full width, or as given", () => {
+  it("are half pins unless the layout says, or full width, or as given", () => {
     expect(endPinWidthOf({ type: "even", pinWidth: 10 }, DEFAULTS)).toBe(5);
     expect(endPinWidthOf({ type: "even", pinWidth: 10, endPins: "full" }, DEFAULTS)).toBe(10);
     expect(endPinWidthOf({ type: "even", endPins: "custom", endPinWidth: 3 }, DEFAULTS)).toBe(3);

@@ -68,8 +68,8 @@ interface ScreenPoint {
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
  * inside the laps, as marked on the rebated ends, with a choice of marking it with nothing, its
  * dimensions or the running distances from the top edge. Its heading is a button that scrolls the
- * layout into view, smoothly unless reduced motion is asked for. It zooms with its buttons, the + and
- * − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
+ * layout into view, smoothly unless reduced motion is asked for. It zooms with its buttons, the +
+ * and − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
  * zoomed in. The zoom is relative to the figure, so it stays when the figure changes. Print prints
  * the layout at full size.
  */

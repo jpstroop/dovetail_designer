@@ -13,8 +13,8 @@ import { SlopeField } from "../../../src/ui/controls/SizeFields";
 import { UnitsField } from "../../../src/ui/controls/SizeFields";
 import { WidthField } from "../../../src/ui/controls/SizeFields";
 import type { DesignFieldsProps } from "../../../src/ui/controls/fieldContext";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "./harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 function setUp(fields: (props: DesignFieldsProps) => JSX.Element | null, start?: Design) {
   const onDesign = vi.fn<(design: Design) => void>();
@@ -46,7 +46,7 @@ describe("ProudFields", () => {
   it("shows the chamfer while something stands proud, or while it is set", () => {
     const start = { ...newDesign(inches(6), "in"), chamfer: inches(1 / 32) };
     const last = setUp((props) => <ProudFields {...props} />, start);
-    expect(screen.getByRole("textbox", { name: "Chamfer" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Chamfer" });
     fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), {
       target: { value: "1/16" },
     });

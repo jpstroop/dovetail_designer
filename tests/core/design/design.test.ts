@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { rounded } from "../../rounded";
+import { rounded } from "../../support/rounded";
 import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";

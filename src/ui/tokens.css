@@ -1,0 +1,56 @@
+.dovetail-designer {
+  & {
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --figure-ink: #000000;
+    --figure-light: #ffffff;
+    --print-ink: #000000;
+    --print-label: #333333;
+    --print-guide: #555555;
+    --print-paper: #ffffff;
+  }
+
+  &,
+  &[data-theme="dark"] {
+    --ink: #e4e8ee;
+    --muted: #a3adbb;
+    --faint: #7d8898;
+    --line: #2f353e;
+    --line-soft: #272c34;
+    --line-strong: #47515e;
+    --page: #121417;
+    --panel: #1b1f24;
+    --panel-soft: #22272e;
+    --blue: #6aa6ff;
+    --blue-dark: #9cc4ff;
+    --blue-tint: #1c2940;
+    --ok: #6dcc8d;
+    --err: #ff7b6e;
+    --err-tint: #3a1f1d;
+    --shadow: rgb(0 0 0 / 45%);
+    --paper: #f4f1ea;
+    --paper-ink: #1a1a1a;
+    color-scheme: dark;
+  }
+
+  &[data-theme="light"] {
+    --ink: #16202a;
+    --muted: #4a5566;
+    --faint: #7a8596;
+    --line: #dadad4;
+    --line-soft: #e3e3de;
+    --line-strong: #b9c3d1;
+    --page: #f4f4f1;
+    --panel: #ffffff;
+    --panel-soft: #f7f8fa;
+    --blue: #1d5fc2;
+    --blue-dark: #123f85;
+    --blue-tint: #f3f7fd;
+    --ok: #1f6b3a;
+    --err: #b42318;
+    --err-tint: #fdecea;
+    --shadow: rgb(0 0 0 / 12%);
+    --paper: #ffffff;
+    --paper-ink: #1a1a1a;
+    color-scheme: light;
+  }
+}

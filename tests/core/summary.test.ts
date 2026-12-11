@@ -7,13 +7,13 @@ import type { Summary } from "../../src/core/summary";
 import { boardLine } from "../../src/core/summary";
 import { summarize } from "../../src/core/summary";
 import { formatLength } from "../../src/core/units/length";
-import { fitted } from "../makeDesign";
-import { halfTailJoint } from "../makeDesign";
-import { inches } from "../makeDesign";
-import { makeDesign } from "../makeDesign";
+import { fittedOf } from "../support/makeDesign";
+import { halfTailJoint } from "../support/makeDesign";
+import { inches } from "../support/makeDesign";
+import { makeDesign } from "../support/makeDesign";
 
 function summary(design: Design): Summary {
-  return summarize(settle(design), fitted(design));
+  return summarize(settle(design), fittedOf(design));
 }
 
 describe("summarize", () => {

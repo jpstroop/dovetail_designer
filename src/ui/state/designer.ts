@@ -37,7 +37,7 @@ export const INITIAL_STATE: DesignerState = {
   marking: "dimensions",
 };
 
-/** Applies an action to the designer's state. */
+/** The designer's state after an action: a changed or opened design, a message or a marking. */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   switch (action.type) {
     case "design":

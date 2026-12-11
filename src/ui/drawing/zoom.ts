@@ -23,7 +23,10 @@ export interface ScreenRect {
   readonly height: number;
 }
 
-/** A change to the zoom: a step in or out, back to fit, zooming by a factor about a point, or panning. */
+/**
+ * A change to the zoom: a step in or out, back to fit, zooming by a factor about a point, or
+ * panning.
+ */
 export type ZoomAction =
   | { readonly type: "in" }
   | { readonly type: "out" }
@@ -72,7 +75,7 @@ export function zoomed(zoom: Zoom, action: ZoomAction): Zoom {
   }
 }
 
-/** Whether the zoom shows the whole figure. */
+/** Whether the zoom is at its widest, at scale 1, showing the whole figure. */
 export function isFit(zoom: Zoom): boolean {
   return zoom.scale === 1;
 }
@@ -95,8 +98,8 @@ export function zoomBox(box: Box, zoom: Zoom): Box {
 }
 
 /**
- * Where a point on screen falls in a view drawn to fit inside `rect` and centered there, keeping its
- * `aspect` (width over height), as fractions across and down the view.
+ * Where a point on screen falls in a view drawn to fit inside `rect` and centered there, keeping
+ * its `aspect` (width over height), as fractions across and down the view.
  */
 export function viewFraction(x: number, y: number, rect: ScreenRect, aspect: number): Fraction {
   const width = Math.min(rect.width, rect.height * aspect);

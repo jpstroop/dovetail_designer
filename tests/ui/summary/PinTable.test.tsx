@@ -5,15 +5,15 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { PinTable } from "../../../src/ui/summary/PinTable";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 describe("PinTable", () => {
   it("lists the joint and every pin and tail from the bottom edge", () => {
     const { summary } = fittedOf(makeDesign());
     render(<PinTable summary={summary} units="in" />);
-    expect(screen.getByText(summary.lines[0] ?? "")).toBeTruthy();
+    screen.getByText(summary.lines[0] ?? "");
     const table = screen.getByRole("table", { name: "Pins and tails" });
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(1 + summary.rows.length);

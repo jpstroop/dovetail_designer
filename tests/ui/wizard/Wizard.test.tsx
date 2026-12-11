@@ -12,7 +12,7 @@ import { newDesign } from "../../../src/core/design/design";
 import { Wizard } from "../../../src/ui/wizard/Wizard";
 import { startWizard } from "../../../src/ui/wizard/wizardState";
 import { wizardReducer } from "../../../src/ui/wizard/wizardState";
-import { inches } from "../../makeDesign";
+import { inches } from "../../support/makeDesign";
 
 function Host({
   onFinish,
@@ -58,7 +58,7 @@ describe("Wizard", () => {
     click("Next");
     click("Next");
     expect(title()).toBe("Step 3 of 4: Layout");
-    expect(screen.getByRole("img")).toBeTruthy();
+    screen.getByRole("img");
     click("Next");
     expect(title()).toBe("Step 4 of 4: Name");
     const name = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
@@ -82,7 +82,7 @@ describe("Wizard", () => {
     click("Next");
     fireEvent.change(screen.getByRole("textbox", { name: "Tails" }), { target: { value: "30" } });
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Next" }).disabled).toBe(true);
-    expect(screen.getByText(/^This design doesn’t work yet/)).toBeTruthy();
+    screen.getByText(/^This design doesn’t work yet/);
     fireEvent.change(screen.getByRole("textbox", { name: "Tails" }), { target: { value: "4" } });
     click("Next");
     expect(title()).toBe("Step 4 of 4: Name");

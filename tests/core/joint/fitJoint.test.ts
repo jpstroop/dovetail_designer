@@ -1,14 +1,20 @@
 import { describe } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
+import { settle } from "../../../src/core/design/design";
+import type { FittedJoint } from "../../../src/core/joint/fitJoint";
+import { fitJoint } from "../../../src/core/joint/fitJoint";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { fitted } from "../../makeDesign";
-import { halfTailJoint } from "../../makeDesign";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
+import { halfTailJoint } from "../../support/makeDesign";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+
+function fitted(design: Design): FittedJoint {
+  return fitJoint(settle(design));
+}
 
 describe("fitJoint", () => {
   it("uses the depth behind the lap", () => {

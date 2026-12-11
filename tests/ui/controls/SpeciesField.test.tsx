@@ -24,7 +24,7 @@ describe("SpeciesField", () => {
       />,
     );
     expect(select().value).toBe("maple");
-    expect(screen.getByRole("option", { name: "Padauk" })).toBeTruthy();
+    screen.getByRole("option", { name: "Padauk" });
     expect(screen.getByRole<HTMLOptionElement>("option", { name: "Mahogany/Sapele" }).value).toBe(
       "mahogany",
     );

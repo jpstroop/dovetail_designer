@@ -10,9 +10,8 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { evaluate } from "../../../src/core/evaluate";
-import { nextSeed } from "../../../src/ui/controls/LayoutControls";
-import { inches } from "../../makeDesign";
-import { Harness } from "./harness";
+import { inches } from "../../support/makeDesign";
+import { Harness } from "../../support/harness";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -35,14 +34,6 @@ function endPins(name: string): void {
   const group = screen.getByRole("radiogroup", { name: "End pins" });
   fireEvent.click(within(group).getByRole("radio", { name }));
 }
-
-describe("nextSeed", () => {
-  it("never gives the current seed", () => {
-    expect(nextSeed(1, 0)).toBe(2);
-    expect(nextSeed(1, 0.99999)).toBe(0);
-    expect(nextSeed(999, 0)).toBe(0);
-  });
-});
 
 describe("LayoutControls", () => {
   it("sets an even layout's fields", () => {
@@ -162,7 +153,7 @@ describe("LayoutControls", () => {
     const types = screen.getByRole("radiogroup", { name: "Layout type" });
     fireEvent.click(within(types).getByRole("radio", { name: "Custom" }));
     expect(last()?.layout.type).toBe("custom");
-    expect(screen.getByRole("textbox", { name: "Pin 1, bottom edge" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Pin 1, bottom edge" });
   });
 
   it("shows the end pin settings only while an edge ends in a pin", () => {
@@ -180,6 +171,6 @@ describe("LayoutControls", () => {
     expect(screen.queryByRole("textbox", { name: END_PIN })).toBeNull();
     unmount();
     render(<Harness start={halves(false)} onDesign={vi.fn()} />);
-    expect(screen.getByRole("radiogroup", { name: "End pins" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "End pins" });
   });
 });

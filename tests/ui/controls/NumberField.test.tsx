@@ -100,7 +100,7 @@ describe("NumberField", () => {
       />,
     );
     expect(text().value).toBe("0″");
-    expect(screen.getByText("Suggested")).toBeTruthy();
+    screen.getByText("Suggested");
     rerender(
       <NumberField
         id="proud"

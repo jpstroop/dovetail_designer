@@ -3,7 +3,6 @@ import type { HalfTails } from "../joint/halfTails";
 import type { MiterEdges } from "../joint/halfTails";
 import { halfTailCount } from "../joint/halfTails";
 import { roundHalfEven } from "../roundHalfEven";
-import type { EndPins } from "./layout";
 import type { RandomLayout } from "./layout";
 import type { SpacedLayout } from "./layout";
 
@@ -33,8 +32,8 @@ export interface PinRange {
 /**
  * The defaults for a joint whose pins and tails are laid out across `span` (the width less any
  * miters) on a pin board `pinThickness` thick, ending in half tails at the edges `halfTails`
- * names, and with `miterEdges` taking the half tails' places as plain miters. `cutInset` is how far each sloped side moves from the
- * baseline to the end of the tail board, proud included.
+ * names, and with `miterEdges` taking the half tails' places as plain miters. `cutInset` is how
+ * far each sloped side moves from the baseline to the end of the tail board, proud included.
  */
 export function layoutDefaults(
   span: number,
@@ -92,11 +91,6 @@ export function pinWidthOf(layout: SpacedLayout, defaults: LayoutDefaults): numb
   }
 }
 
-/** The end pin choice a layout gets. */
-export function endPinsOf(layout: SpacedLayout): EndPins {
-  return layout.endPins ?? CONFIG.endPins;
-}
-
 /**
  * The baseline width of a layout's end pins: half or all of an interior pin, or the width given
  * for custom end pins.
@@ -106,5 +100,5 @@ export function endPinWidthOf(layout: SpacedLayout, defaults: LayoutDefaults): n
     return layout.endPinWidth;
   }
   const full = pinWidthOf(layout, defaults);
-  return endPinsOf(layout) === "half" ? full / 2 : full;
+  return (layout.endPins ?? CONFIG.endPins) === "half" ? full / 2 : full;
 }

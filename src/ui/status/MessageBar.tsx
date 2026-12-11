@@ -1,9 +1,7 @@
 import type { JSX } from "react";
 import { useEffect } from "react";
 import type { StatusMessage } from "../state/designer";
-
-/** How long a message that isn't an error stays before it fades. */
-export const MESSAGE_MS = 6000;
+import { UI } from "../uiConfig";
 
 /**
  * A message at the top of the page: one that isn't an error goes after a while, and an error
@@ -20,7 +18,7 @@ export function MessageBar({
     if (message === undefined || message.error) {
       return;
     }
-    const timer = setTimeout(onDismiss, MESSAGE_MS);
+    const timer = setTimeout(onDismiss, UI.messageMs);
     return (): void => {
       clearTimeout(timer);
     };

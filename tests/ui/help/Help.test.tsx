@@ -16,10 +16,10 @@ describe("Help", () => {
     expect(dialog().open).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     expect(dialog().open).toBe(true);
-    expect(screen.getByRole("heading", { name: "Designing" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Your designs" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Printing" })).toBeTruthy();
-    expect(screen.getByText(/^Save as saves a copy of the design/)).toBeTruthy();
+    screen.getByRole("heading", { name: "Designing" });
+    screen.getByRole("heading", { name: "Your designs" });
+    screen.getByRole("heading", { name: "Printing" });
+    screen.getByText(/^Save as saves a copy of the design/);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(dialog().open).toBe(false);
   });

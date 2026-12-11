@@ -9,8 +9,8 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { CornerScene } from "../../../src/ui/view3d/cornerScene";
 import { CornerView } from "../../../src/ui/view3d/CornerView";
-import { makeDesign } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { makeDesign } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 const corner = fittedOf(makeDesign()).corner;
 
@@ -96,8 +96,8 @@ describe("CornerView", () => {
     expect(scene.setApart).not.toHaveBeenCalled();
     expect(scene.setHidden).not.toHaveBeenCalled();
     expect(scene.show).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Put together" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show pin board" })).toBeTruthy();
+    screen.getByRole("button", { name: "Put together" });
+    screen.getByRole("button", { name: "Show pin board" });
   });
 
   it("shows a problem with the design across the top of the view", () => {
@@ -111,7 +111,7 @@ describe("CornerView", () => {
 
   it("says so when the browser has no WebGL", () => {
     render(<CornerView corner={corner} createScene={() => undefined} />);
-    expect(screen.getByText(/needs WebGL/)).toBeTruthy();
+    screen.getByText(/needs WebGL/);
     for (const name of ["Take apart", "Hide pin board", "Hide tail board", "Reset view"]) {
       expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
     }
@@ -119,6 +119,6 @@ describe("CornerView", () => {
 
   it("uses the real scene, which finds no WebGL here", () => {
     render(<CornerView corner={corner} />);
-    expect(screen.getByText(/needs WebGL/)).toBeTruthy();
+    screen.getByText(/needs WebGL/);
   });
 });

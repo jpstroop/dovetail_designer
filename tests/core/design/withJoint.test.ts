@@ -4,7 +4,7 @@ import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { withJoint } from "../../../src/core/design/withJoint";
 import type { Joint } from "../../../src/core/joint/joint";
-import { makeDesign } from "../../makeDesign";
+import { makeDesign } from "../../support/makeDesign";
 
 const BOTH: Joint = { type: "mitered", top: 10, bottom: 10, miterStyle: "half_tail" };
 const TOP: Joint = { type: "mitered", top: 10, miterStyle: "half_tail" };

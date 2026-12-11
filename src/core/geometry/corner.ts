@@ -6,7 +6,7 @@ import type { JointSections } from "../joint/jointSections";
 import { tailFlare } from "../joint/jointSections";
 import type { Span } from "../layout/pinLayout";
 import { edgesAt } from "../layout/pinLayout";
-import type { InsetPolygon } from "./bevel";
+import type { InsetPolygon } from "./insetPolygon";
 import type { Lift } from "./bevel";
 import { bevel } from "./bevel";
 import { alongX } from "./miterWedge";

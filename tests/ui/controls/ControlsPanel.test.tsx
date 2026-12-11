@@ -7,8 +7,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
-import { inches } from "../../makeDesign";
-import { Harness } from "./harness";
+import { inches } from "../../support/makeDesign";
+import { Harness } from "../../support/harness";
 
 function setUp(start: Design = newDesign(inches(6), "in")): {
   readonly last: () => Design | undefined;
@@ -26,7 +26,7 @@ function type(name: string, value: string): void {
 describe("ControlsPanel", () => {
   it("covers the size fields", () => {
     const { last } = setUp();
-    expect(screen.getByRole("complementary", { name: "Controls" })).toBeTruthy();
+    screen.getByRole("complementary", { name: "Controls" });
     fireEvent.click(screen.getByRole("radio", { name: "Millimeters" }));
     expect(last()?.units).toBe("mm");
     type("Width", "200");
@@ -70,7 +70,7 @@ describe("ControlsPanel", () => {
 
   it("leaves out the proud and the chamfer for a mitered half-blind joint, clearing them", () => {
     const { last } = setUp({ ...newDesign(inches(6), "in"), proud: 2, chamfer: 1 });
-    expect(screen.getByRole("textbox", { name: "Chamfer" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Chamfer" });
     fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
     expect(last()).toMatchObject({ proud: undefined, chamfer: undefined });
     expect(screen.queryByRole("textbox", { name: "Proud" })).toBeNull();
@@ -89,7 +89,7 @@ describe("ControlsPanel", () => {
       "1⁄2″",
     );
     type("Pin board thickness", "5/8");
-    expect(screen.getByText(/^A mitered joint needs both boards the same thickness/)).toBeTruthy();
+    screen.getByText(/^A mitered joint needs both boards the same thickness/);
   });
 
   it("shows a problem beside its field, and leaves one without a field to the views", () => {
@@ -103,7 +103,7 @@ describe("ControlsPanel", () => {
   it("puts each section in a panel that starts expanded and toggles", () => {
     setUp();
     for (const name of ["Size", "Boards", "Joint", "Layout"]) {
-      expect(screen.getByRole("region", { name })).toBeTruthy();
+      screen.getByRole("region", { name });
       expect(screen.getByRole("button", { name }).getAttribute("aria-expanded")).toBe("true");
     }
     fireEvent.click(screen.getByRole("button", { name: "Boards" }));
@@ -111,7 +111,7 @@ describe("ControlsPanel", () => {
       "false",
     );
     expect(screen.queryByRole("textbox", { name: "Tail board thickness" })).toBeNull();
-    expect(screen.getByRole("textbox", { name: "Width" })).toBeTruthy();
+    screen.getByRole("textbox", { name: "Width" });
   });
 
   it("opens a collapsed section when the design fails on a field inside it", () => {
@@ -126,6 +126,6 @@ describe("ControlsPanel", () => {
     expect(boards.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
     expect(boards.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText(/^A mitered joint needs both boards the same thickness/)).toBeTruthy();
+    screen.getByText(/^A mitered joint needs both boards the same thickness/);
   });
 });

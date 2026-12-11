@@ -1,18 +1,15 @@
-import type { Design } from "../src/core/design/design";
-import { settle } from "../src/core/design/design";
-import type { FittedJoint } from "../src/core/joint/fitJoint";
-import { fitJoint } from "../src/core/joint/fitJoint";
-import type { Joint } from "../src/core/joint/joint";
-import { hasMiter } from "../src/core/joint/joint";
-import type { Layout } from "../src/core/layout/layout";
-import type { Units } from "../src/core/units/length";
-
-/** Millimeters in an inch. */
-export const INCH = 25.4;
+import { CONFIG } from "../../src/core/config";
+import type { Design } from "../../src/core/design/design";
+import type { Fitted } from "../../src/core/evaluate";
+import { evaluate } from "../../src/core/evaluate";
+import type { Joint } from "../../src/core/joint/joint";
+import { hasMiter } from "../../src/core/joint/joint";
+import type { Layout } from "../../src/core/layout/layout";
+import type { Units } from "../../src/core/units/length";
 
 /** A length of `value` inches, in millimeters. */
 export function inches(value: number): number {
-  return value * INCH;
+  return value * CONFIG.inch;
 }
 
 /** Choices for a test design, in inches. */
@@ -66,7 +63,11 @@ export function secretJoint(lap = 0.1875): Joint {
   return { type: "secret_mitered", lap: inches(lap) };
 }
 
-/** A test design's joint, fitted. */
-export function fitted(design: Design): FittedJoint {
-  return fitJoint(settle(design));
+/** A test design's evaluation, which must fit. */
+export function fittedOf(design: Design): Fitted {
+  const evaluation = evaluate(design);
+  if (evaluation.kind === "failed") {
+    throw new Error(evaluation.message);
+  }
+  return evaluation;
 }

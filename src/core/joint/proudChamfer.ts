@@ -50,7 +50,9 @@ export function proudChamfer(design: SettledDesign, frame: JointFrame, layout: P
   const end = narrowest(design, frame, layout);
   const fit: ProudEnd = {
     width: roundedDown(end.width * CONFIG.chamferFitRatio, units),
-    name: `the proud end of ${end.name}, which is ${formatLength(end.width, units)} at its narrowest`,
+    name:
+      `the proud end of ${end.name}, ` +
+      `which is ${formatLength(end.width, units)} at its narrowest`,
   };
   const deep: ProudEnd = {
     width: roundedDown(proud * CONFIG.chamferProudRatio, units),

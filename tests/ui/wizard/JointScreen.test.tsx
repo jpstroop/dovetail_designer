@@ -8,8 +8,8 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { JointScreen } from "../../../src/ui/wizard/JointScreen";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "../controls/harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 function setUp() {
   const onDesign = vi.fn<(design: Design) => void>();
@@ -31,9 +31,7 @@ describe("JointScreen", () => {
   it("offers each joint type with what it looks like, a through joint taking just the proud", () => {
     setUp();
     expect(screen.getAllByRole("radio")).toHaveLength(5);
-    expect(
-      screen.getByRole("radio", { name: /^Half-blind\s*a lap on the pin board/ }),
-    ).toBeTruthy();
+    screen.getByRole("radio", { name: /^Half-blind\s*a lap on the pin board/ });
     expect(texts()).toEqual(["proud"]);
   });
 
@@ -47,8 +45,8 @@ describe("JointScreen", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^Mitered half-blind/ }));
     expect(texts()).toEqual([]);
     fireEvent.click(screen.getByRole("radio", { name: /^Mitered\s*a through/ }));
-    expect(screen.getByRole("radiogroup", { name: "Mitered corners" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Miter style" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "Mitered corners" });
+    screen.getByRole("radiogroup", { name: "Miter style" });
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 

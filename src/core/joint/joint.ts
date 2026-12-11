@@ -1,3 +1,5 @@
+import { CONFIG } from "../config";
+
 /** A through dovetail: tails and pins both show on the outside faces. */
 export interface ThroughJoint {
   readonly type: "through";
@@ -94,7 +96,7 @@ export type Joint =
 export type JointType = Joint["type"];
 
 /** A joint with a miter. */
-export type AnyMiteredJoint = MiteredJoint | MiteredHalfBlindJoint | SecretMiteredJoint;
+export type MiteredJointKind = MiteredJoint | MiteredHalfBlindJoint | SecretMiteredJoint;
 
 /** Every kind of joint, the default first. */
 export const JOINT_TYPES: ReadonlyArray<JointType> = [
@@ -106,7 +108,7 @@ export const JOINT_TYPES: ReadonlyArray<JointType> = [
 ];
 
 /** Whether a joint has a miter, so both boards must be the same thickness. */
-export function hasMiter(joint: Joint): joint is AnyMiteredJoint {
+export function hasMiter(joint: Joint): joint is MiteredJointKind {
   switch (joint.type) {
     case "through":
     case "half_blind":
@@ -161,17 +163,14 @@ export function jointName(joint: Joint): string {
   return `a ${JOINT_LABELS[joint.type].toLowerCase()} joint`;
 }
 
-/** The miter style a joint has when it doesn't say. */
-export const DEFAULT_MITER_STYLE: MiterStyle = "half_pin";
-
 /** A mitered joint's miter style, a half pin when left out. */
 export function miterStyleOf(joint: MiteredJoint): MiterStyle {
-  return joint.miterStyle ?? DEFAULT_MITER_STYLE;
+  return joint.miterStyle ?? CONFIG.miterStyle;
 }
 
 /** A miter style to keep on a joint: undefined when it is the default. */
 export function keptMiterStyle(style: MiterStyle): MiterStyle | undefined {
-  return style === DEFAULT_MITER_STYLE ? undefined : style;
+  return style === CONFIG.miterStyle ? undefined : style;
 }
 
 /** Whether a joint may carry a miter across either end: a mitered or mitered half-blind joint. */
@@ -189,7 +188,7 @@ export function endOf(joint: MiteredHalfBlindJoint, edge: Edge): JointEnd {
   if (joint[edge] === undefined) {
     return "butt";
   }
-  return joint[STYLE_KEYS[edge]] ?? DEFAULT_MITER_STYLE;
+  return joint[STYLE_KEYS[edge]] ?? CONFIG.miterStyle;
 }
 
 /**

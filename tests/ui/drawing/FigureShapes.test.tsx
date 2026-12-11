@@ -7,10 +7,10 @@ import { figureLabel } from "../../../src/ui/drawing/FigureShapes";
 import { listed } from "../../../src/ui/drawing/FigureShapes";
 import { viewBoxOf } from "../../../src/ui/drawing/FigureShapes";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
-import { inches } from "../../makeDesign";
-import { makeDesign } from "../../makeDesign";
-import { secretJoint } from "../../makeDesign";
-import { fittedOf } from "../fitted";
+import { inches } from "../../support/makeDesign";
+import { makeDesign } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
+import { fittedOf } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign());
 
@@ -128,7 +128,10 @@ describe("figureLabel", () => {
       </svg>,
     );
     const lines = [...container.querySelectorAll(".hidden-lines path")];
-    expect(lines.map((line) => line.getAttribute("stroke"))).toEqual(["#ffffff", "#000000"]);
+    expect(lines.map((line) => line.getAttribute("class"))).toEqual([
+      "hidden-backing",
+      "hidden-dashes",
+    ]);
     expect(lines[1]?.getAttribute("stroke-dasharray")).not.toBeNull();
     expect(lines[1]?.getAttribute("d")).toBe(figure.hiddenLines);
   });

@@ -41,7 +41,10 @@ function jointKind({ joint, units }: SettledDesign): string {
       if (joint.top === undefined && joint.bottom === undefined) {
         return `${label}, butt ends`;
       }
-      return `${label}, top ${JOINT_END_NAMES[endOf(joint, "top")]}, bottom ${JOINT_END_NAMES[endOf(joint, "bottom")]}`;
+      return (
+        `${label}, top ${JOINT_END_NAMES[endOf(joint, "top")]}, ` +
+        `bottom ${JOINT_END_NAMES[endOf(joint, "bottom")]}`
+      );
     case "through":
       return label;
   }
@@ -72,7 +75,10 @@ export function wizardSummary(design: Design): ReadonlyArray<SummaryLine> {
     {
       screen: "size",
       label: "Boards",
-      text: `${boardLine("Tail board", tailBoard, units)}; ${boardLine("Pin board", pinBoard, units)}`,
+      text: [
+        boardLine("Tail board", tailBoard, units),
+        boardLine("Pin board", pinBoard, units),
+      ].join("; "),
     },
     {
       screen: "layout",

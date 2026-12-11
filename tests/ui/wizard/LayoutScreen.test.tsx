@@ -7,8 +7,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { LayoutScreen } from "../../../src/ui/wizard/LayoutScreen";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "../controls/harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 describe("LayoutScreen", () => {
   it("draws the layout as it stands, or says why it doesn't work", () => {
@@ -19,12 +19,10 @@ describe("LayoutScreen", () => {
         fields={(props) => <LayoutScreen {...props} />}
       />,
     );
-    expect(screen.getByRole("radiogroup", { name: "Layout type" })).toBeTruthy();
-    expect(
-      screen.getByRole("img", { name: "Layout of the tail board’s outside face" }),
-    ).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "Layout type" });
+    screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
     fireEvent.change(screen.getByRole("textbox", { name: "Tails" }), { target: { value: "30" } });
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText(/^This design doesn’t work yet: Pins add up to/)).toBeTruthy();
+    screen.getByText(/^This design doesn’t work yet: Pins add up to/);
   });
 });

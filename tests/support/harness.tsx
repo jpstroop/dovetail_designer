@@ -1,11 +1,11 @@
 import type { JSX } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
-import type { Design } from "../../../src/core/design/design";
-import { suggestions } from "../../../src/core/design/suggestions";
-import { evaluate } from "../../../src/core/evaluate";
-import { ControlsPanel } from "../../../src/ui/controls/ControlsPanel";
-import type { DesignFieldsProps } from "../../../src/ui/controls/fieldContext";
+import type { Design } from "../../src/core/design/design";
+import { suggestions } from "../../src/core/design/suggestions";
+import { evaluate } from "../../src/core/evaluate";
+import { ControlsPanel } from "../../src/ui/controls/ControlsPanel";
+import type { DesignFieldsProps } from "../../src/ui/controls/fieldContext";
 
 /** The controls panel over a design it keeps, reporting each change. */
 export function Harness({

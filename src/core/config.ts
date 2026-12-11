@@ -27,9 +27,15 @@ export const CONFIG = {
   slope: 7,
   /** Suggested half-blind lap: this fraction of the pin board's thickness. */
   lapRatio: 0.25,
-  /** A secret mitered joint's suggested lap: this fraction of the pin board's thickness, 1⁄4″ on 3⁄4″. */
+  /**
+   * A secret mitered joint's suggested lap: this fraction of the pin board's thickness, 1⁄4″ on
+   * 3⁄4″.
+   */
   secretLapRatio: 1 / 3,
-  /** Suggested miter: this fraction of the width the other miter leaves, at most the pin board's thickness. */
+  /**
+   * Suggested miter: this fraction of the width the other miter leaves, at most the pin board's
+   * thickness.
+   */
   miterRatio: 0.25,
   /** The smallest gap between tails at the end of the tail board, sawn and chopped: 1⁄64″. */
   minGap: INCH / 64,
@@ -41,6 +47,8 @@ export const CONFIG = {
   halfTailShare: 0.5,
   /** End pin rule when none is given: end pins half the width of an interior pin. */
   endPins: "half",
+  /** A mitered joint's miter style when none is given: a half pin beside each miter. */
+  miterStyle: "half_pin",
   /** Interior pin width when none is given: this fraction of the pin board's thickness. */
   pinWidthRatio: 0.5,
   /** Each graduated tail's size relative to the one above it, when none is given. */
@@ -94,7 +102,10 @@ export const CONFIG = {
     ordinateGap: 1.3,
     /** Straight run of a running distance's extension line beyond the board, in column spacings. */
     run: 1,
-    /** Straight part of a running distance's extension line beside its label, in column spacings. */
+    /**
+     * Straight part of a running distance's extension line beside its label, in column
+     * spacings.
+     */
     stub: 0.3,
     /** Bent part of a running distance's extension line, in column spacings. */
     jog: 0.7,

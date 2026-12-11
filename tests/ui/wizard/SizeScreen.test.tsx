@@ -7,8 +7,8 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { SizeScreen } from "../../../src/ui/wizard/SizeScreen";
-import { inches } from "../../makeDesign";
-import { FieldsHost } from "../controls/harness";
+import { inches } from "../../support/makeDesign";
+import { FieldsHost } from "../../support/harness";
 
 function labels(start: Design): ReadonlyArray<string> {
   render(
@@ -30,9 +30,9 @@ describe("SizeScreen", () => {
       "Pin board thickness",
       "Slope",
     ]);
-    expect(screen.getByRole("radiogroup", { name: "Units" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "Tail board wood" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "Pin board wood" })).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "Units" });
+    screen.getByRole("combobox", { name: "Tail board wood" });
+    screen.getByRole("combobox", { name: "Pin board wood" });
   });
 
   it("asks for one thickness for both boards when the joint has a miter", () => {
