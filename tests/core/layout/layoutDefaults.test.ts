@@ -30,15 +30,39 @@ describe("layoutDefaults", () => {
     [2.5 * SPACING, 2],
     [508, 13],
   ])("gives about one tail per 1 1⁄2″ of %f mm", (span, tails) => {
-    expect(layoutDefaults(span, 19.05, 0, NONE, undefined).tails).toBe(tails);
+    expect(
+      layoutDefaults({
+        span,
+        pinThickness: 19.05,
+        cutInset: 0,
+        halfTails: NONE,
+        miterEdges: undefined,
+      }).tails,
+    ).toBe(tails);
   });
 
   it("gives at most 1000 tails", () => {
-    expect(layoutDefaults(Number.MAX_VALUE, 19.05, 0, NONE, undefined).tails).toBe(1000);
+    expect(
+      layoutDefaults({
+        span: Number.MAX_VALUE,
+        pinThickness: 19.05,
+        cutInset: 0,
+        halfTails: NONE,
+        miterEdges: undefined,
+      }).tails,
+    ).toBe(1000);
   });
 
   it("makes pins half the pin board's thickness", () => {
-    expect(layoutDefaults(100, 19.05, 19.05 / 7, NONE, undefined)).toEqual({
+    expect(
+      layoutDefaults({
+        span: 100,
+        pinThickness: 19.05,
+        cutInset: 19.05 / 7,
+        halfTails: NONE,
+        miterEdges: undefined,
+      }),
+    ).toEqual({
       tails: 3,
       pinWidth: 9.525,
       cutInset: 19.05 / 7,
@@ -54,7 +78,9 @@ describe("layoutDefaults", () => {
     [{ bottom: true, top: true }, 1.5 * SPACING, 1],
     [{ bottom: true, top: true }, 0.5 * SPACING, 1],
   ])("counts each of %o as half a tail in %f mm", (halfTails, span, tails) => {
-    expect(layoutDefaults(span, 19.05, 0, halfTails, undefined)).toMatchObject({
+    expect(
+      layoutDefaults({ span, pinThickness: 19.05, cutInset: 0, halfTails, miterEdges: undefined }),
+    ).toMatchObject({
       tails,
       halfTails,
     });
@@ -62,12 +88,36 @@ describe("layoutDefaults", () => {
 
   it("counts plain miters spaced like half tails as half a tail, and set ones by their width", () => {
     const both = { bottom: true, top: true };
-    expect(layoutDefaults(6 * INCH, 19.05, 0, both, { width: undefined })).toMatchObject({
+    expect(
+      layoutDefaults({
+        span: 6 * INCH,
+        pinThickness: 19.05,
+        cutInset: 0,
+        halfTails: both,
+        miterEdges: { width: undefined },
+      }),
+    ).toMatchObject({
       tails: 3,
       miterEdges: { width: undefined },
     });
-    expect(layoutDefaults(6 * INCH, 19.05, 0, both, { width: 0.75 * INCH }).tails).toBe(3);
-    expect(layoutDefaults(6 * INCH, 19.05, 0, both, { width: 0.25 * INCH }).tails).toBe(4);
+    expect(
+      layoutDefaults({
+        span: 6 * INCH,
+        pinThickness: 19.05,
+        cutInset: 0,
+        halfTails: both,
+        miterEdges: { width: 0.75 * INCH },
+      }).tails,
+    ).toBe(3);
+    expect(
+      layoutDefaults({
+        span: 6 * INCH,
+        pinThickness: 19.05,
+        cutInset: 0,
+        halfTails: both,
+        miterEdges: { width: 0.25 * INCH },
+      }).tails,
+    ).toBe(4);
   });
 });
 

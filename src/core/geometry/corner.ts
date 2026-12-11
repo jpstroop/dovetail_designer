@@ -195,12 +195,16 @@ interface JointPieces {
   readonly pin: ReadonlyArray<Solid>;
 }
 
+interface HiddenSizes {
+  readonly lap: number;
+  readonly tail: number;
+  readonly pin: number;
+  readonly width: number;
+}
+
 function hiddenPieces(
   sections: JointSections,
-  lap: number,
-  tail: number,
-  pin: number,
-  width: number,
+  { lap, tail, pin, width }: HiddenSizes,
 ): JointPieces {
   const across = (section: Quad): Prism => acrossTailBoard(section, lap, tail);
   return {
@@ -254,7 +258,7 @@ function jointPieces(
   const pin = design.pinBoard.thickness;
   const width = design.width;
   if (frame.tailLap > 0) {
-    return hiddenPieces(sections, frame.tailLap, tail, pin, width);
+    return hiddenPieces(sections, { lap: frame.tailLap, tail, pin, width });
   }
   const pinSide = (from: number): ReadonlyArray<Point3> => [
     [0, 0, from],

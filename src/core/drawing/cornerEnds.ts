@@ -36,13 +36,13 @@ function meeting(joint: Joint, miter: number | undefined): Meeting {
   }
 }
 
-function endView(
-  design: SettledDesign,
-  frame: JointFrame,
-  how: Meeting,
-  place: Place,
-  stub: number,
-): Boards {
+interface EndSpec {
+  readonly how: Meeting;
+  readonly place: Place;
+  readonly stub: number;
+}
+
+function endView(design: SettledDesign, frame: JointFrame, { how, place, stub }: EndSpec): Boards {
   const tail = design.tailBoard.thickness;
   const pin = design.pinBoard.thickness;
   const lapEdge: ReadonlyArray<Point2> = frame.tailStart > 0 ? [[0, frame.tailStart]] : [];
@@ -139,20 +139,16 @@ export function cornerEnds(
     ? [joint.top, joint.bottom]
     : [undefined, undefined];
   return {
-    above: endView(
-      design,
-      frame,
-      meeting(joint, topMiter),
-      (x, y) => [edge - y, width - depth + x],
+    above: endView(design, frame, {
+      how: meeting(joint, topMiter),
+      place: (x, y) => [edge - y, width - depth + x],
       stub,
-    ),
-    below: endView(
-      design,
-      frame,
-      meeting(joint, bottomMiter),
-      (x, y) => [edge - y, depth - x],
+    }),
+    below: endView(design, frame, {
+      how: meeting(joint, bottomMiter),
+      place: (x, y) => [edge - y, depth - x],
       stub,
-    ),
+    }),
     rebated: withRebated ? [rebatedEnds(design, frame, placement)] : [],
   };
 }

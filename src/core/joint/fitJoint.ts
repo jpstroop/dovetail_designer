@@ -23,13 +23,16 @@ export interface FittedJoint {
  * baseline to the end of the tail board, proud included.
  */
 export function jointLayoutDefaults(design: SettledDesign, frame: JointFrame): LayoutDefaults {
-  return layoutDefaults(
-    frame.spanEnd - frame.spanStart,
-    design.pinBoard.thickness,
-    slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart + frame.tailProud),
-    halfTails(design.joint),
-    miterEdgesOf(design.joint),
-  );
+  return layoutDefaults({
+    span: frame.spanEnd - frame.spanStart,
+    pinThickness: design.pinBoard.thickness,
+    cutInset: slopeInset(
+      design.slope,
+      design.pinBoard.thickness - frame.tailStart + frame.tailProud,
+    ),
+    halfTails: halfTails(design.joint),
+    miterEdges: miterEdgesOf(design.joint),
+  });
 }
 
 /**
@@ -41,10 +44,12 @@ export function fitJoint(design: SettledDesign): FittedJoint {
   const defaults = jointLayoutDefaults(design, frame);
   const layout = resolvePins(
     planLayout(design.layout, defaults),
-    frame.spanStart,
-    frame.spanEnd,
-    slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart),
-    defaults.cutInset,
+    {
+      start: frame.spanStart,
+      end: frame.spanEnd,
+      inset: slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart),
+      cutInset: defaults.cutInset,
+    },
     design.units,
   );
   return { frame, layout, chamfer: proudChamfer(design, frame, layout) };

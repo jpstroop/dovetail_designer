@@ -10,6 +10,7 @@ import { formatSlope } from "../units/slope";
 import { slopeDegrees } from "../units/slope";
 import type { Ordinate } from "./ordinates";
 import type { Run } from "./ordinates";
+import type { OrdinateSpec } from "./ordinates";
 import { ordinates } from "./ordinates";
 import { viewPlacement } from "./jointViews";
 
@@ -110,14 +111,16 @@ function outsideLabel(
   return { position, text: label, anchor };
 }
 
-function chain(
-  edges: ReadonlyArray<number>,
-  place: (value: number) => Point2,
-  first: number,
-  step: number,
-  fontSize: number,
-  units: Units,
-): Chain {
+interface ChainSpec {
+  readonly edges: ReadonlyArray<number>;
+  readonly place: (value: number) => Point2;
+  readonly first: number;
+  readonly step: number;
+  readonly fontSize: number;
+  readonly units: Units;
+}
+
+function chain({ edges, place, first, step, fontSize, units }: ChainSpec): Chain {
   const dimensions: Array<Dimension> = [];
   const labels: Array<Note> = [];
   edges.reduce<number | undefined>((low, high) => {
@@ -146,6 +149,40 @@ function depth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): 
   return 2 * spacing + fontSize * SIZES.outsideGap + widest;
 }
 
+function noteLines(
+  { units, slope }: SettledDesign,
+  { frame, chamfer }: FittedJoint,
+): Array<string> {
+  const lines = [`slope ${formatSlope(slope)} (${slopeDegrees(slope).toFixed(1)}°)`];
+  if (frame.tailLap > 0) {
+    lines.push(`both boards lapped ${formatLength(frame.tailLap, units)} and mitered 45°`);
+  }
+  if (chamfer > 0) {
+    lines.push(`proud ends chamfered ${formatLength(chamfer, units)}`);
+  }
+  if (units === "in") {
+    lines.push("~ marks sizes rounded to the nearest 1⁄64″");
+  }
+  return lines;
+}
+
+type ColumnPlace = Pick<OrdinateSpec, "edges" | "corner" | "beyond">;
+
+function distanceColumns(
+  column: Pick<OrdinateSpec, "spacing" | "fontSize" | "top" | "units">,
+  left: ColumnPlace,
+  right: ColumnPlace,
+): Pick<DimensionPlan, "ordinates" | "runs"> {
+  const columns = [
+    ordinates({ ...column, ...left, side: -1 }),
+    ordinates({ ...column, ...right, side: 1 }),
+  ];
+  return {
+    ordinates: columns.flatMap((item) => item.ordinates),
+    runs: columns.map((item) => item.run),
+  };
+}
+
 /**
  * Plans the dimensions and notes of a fitted joint's layout drawing. Chains run along the baseline
  * and along the end (the pins' narrow faces and the tails' wide ends), giving every pin, tail and
@@ -163,8 +200,8 @@ function depth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): 
  * edge, and a run of arrows leads down it from one distance to the next.
  */
 export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): DimensionPlan {
-  const { units, width, slope } = design;
-  const { frame, layout, chamfer } = fitted;
+  const { units, width } = design;
+  const { frame, layout } = fitted;
   const fontSize = width * SIZES.fontRatio;
   const spacing = fontSize * SIZES.columnSpacing;
   const baseline = -design.pinBoard.thickness;
@@ -184,41 +221,40 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
     units,
   );
   const topEdges = edgesOf([baseline, end, 0, right], units);
-  const baselineChain = chain(
-    baselineEdges,
-    (v) => [baseline, v],
-    -spacing,
-    -spacing,
-    fontSize,
-    units,
+  const lettering = { fontSize, units };
+  const baselineChain = chain({
+    ...lettering,
+    edges: baselineEdges,
+    place: (v) => [baseline, v],
+    first: -spacing,
+    step: -spacing,
+  });
+  const endChain = chain({
+    ...lettering,
+    edges: endEdges,
+    place: (v) => [endAt, v],
+    first: right - end + spacing,
+    step: spacing,
+  });
+  const topChain = chain({
+    ...lettering,
+    edges: topEdges,
+    place: (u) => [u, width],
+    first: -spacing,
+    step: -spacing,
+  });
+  const distances = distanceColumns(
+    { ...lettering, spacing, top: width },
+    { edges: baselineEdges, corner: baseline, beyond: baseline },
+    { edges: endEdges, corner: endAt, beyond: rightAt },
   );
-  const endChain = chain(
-    endEdges,
-    (v) => [endAt, v],
-    right - end + spacing,
-    spacing,
-    fontSize,
-    units,
-  );
-  const topChain = chain(topEdges, (u) => [u, width], -spacing, -spacing, fontSize, units);
-  const left = ordinates(baselineEdges, baseline, baseline, -1, spacing, fontSize, width, units);
-  const rightSide = ordinates(endEdges, endAt, rightAt, 1, spacing, fontSize, width, units);
   const overall: Dimension = {
     start: [rightAt, 0],
     end: [rightAt, width],
     offset: depth(endChain.labels, spacing, fontSize) + spacing,
     label: formatLength(width, units),
   };
-  const lines = [`slope ${formatSlope(slope)} (${slopeDegrees(slope).toFixed(1)}°)`];
-  if (frame.tailLap > 0) {
-    lines.push(`both boards lapped ${formatLength(frame.tailLap, units)} and mitered 45°`);
-  }
-  if (chamfer > 0) {
-    lines.push(`proud ends chamfered ${formatLength(chamfer, units)}`);
-  }
-  if (units === "in") {
-    lines.push("~ marks sizes rounded to the nearest 1⁄64″");
-  }
+  const lines = noteLines(design, fitted);
   const key: KeyPlace = {
     at: [baseline, -spacing],
     notes: lines.length,
@@ -235,7 +271,6 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
     dimensions: [...chains.flatMap((item) => item.dimensions), overall],
     notes: [...chains.flatMap((item) => item.labels), ...lines.map(noteAt)],
     key,
-    ordinates: [...left.ordinates, ...rightSide.ordinates],
-    runs: [left.run, rightSide.run],
+    ...distances,
   };
 }
