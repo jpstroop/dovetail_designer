@@ -15,6 +15,7 @@ import { readHeader } from "../../../src/core/document/fields";
 import { readList } from "../../../src/core/document/fields";
 import { required } from "../../../src/core/document/fields";
 import { text } from "../../../src/core/document/fields";
+import { problemOf } from "../../support/problemOf";
 import { wholeNumber } from "../../../src/core/document/fields";
 
 const root = { fields: { a: 1, b: "x", list: [1, 2], box: { c: 2 } }, path: "" };
@@ -41,34 +42,44 @@ describe("document fields", () => {
   });
 
   it("rejects unknown fields and a wrong header", () => {
-    expect(() => {
-      onlyKnown(nested, ["b"]);
-    }).toThrow(/^outer\.0\.a: unknown field$/);
+    expect(
+      problemOf(() => {
+        onlyKnown(nested, ["b"]);
+      }),
+    ).toMatch(/^outer\.0\.a: unknown field$/);
     const header = { fields: { format: "f", version: 1 }, path: "" };
     expect(() => {
       readHeader(header, "f", 1);
     }).not.toThrow();
-    expect(() => {
-      readHeader(header, "g", 1);
-    }).toThrow(/^format: expected "g", got "f"$/);
-    expect(() => {
-      readHeader(header, "f", 2);
-    }).toThrow(/^version: expected 2, got 1$/);
+    expect(
+      problemOf(() => {
+        readHeader(header, "g", 1);
+      }),
+    ).toMatch(/^format: expected "g", got "f"$/);
+    expect(
+      problemOf(() => {
+        readHeader(header, "f", 2);
+      }),
+    ).toMatch(/^version: expected 2, got 1$/);
   });
 
   it("reads inner objects, values and lists", () => {
     expect(inner(root, "box")).toEqual({ fields: { c: 2 }, path: "box" });
     expect(inner(root, "none")).toBeUndefined();
-    expect(() => inner(root, "a")).toThrow(/^a: expected an object, got 1$/);
+    expect(problemOf(() => inner(root, "a"))).toMatch(/^a: expected an object, got 1$/);
     expect(read(root, "a", number)).toBe(1);
     expect(read(root, "none", number)).toBeUndefined();
-    expect(() => read(root, "b", number)).toThrow(/^b: expected a number, got "x"$/);
+    expect(problemOf(() => read(root, "b", number))).toMatch(/^b: expected a number, got "x"$/);
     expect(required(root, "b", text)).toBe("x");
-    expect(() => required(root, "none", text)).toThrow(/^none: required$/);
+    expect(problemOf(() => required(root, "none", text))).toMatch(/^none: required$/);
     expect(readList(root, "list", wholeNumber)).toEqual([1, 2]);
     expect(readList(root, "none", wholeNumber)).toBeUndefined();
-    expect(() => readList(root, "a", wholeNumber)).toThrow(/^a: expected a list, got 1$/);
-    expect(() => readList(root, "list", text)).toThrow(/^list\.0: expected text, got 1$/);
+    expect(problemOf(() => readList(root, "a", wholeNumber))).toMatch(
+      /^a: expected a list, got 1$/,
+    );
+    expect(problemOf(() => readList(root, "list", text))).toMatch(
+      /^list\.0: expected text, got 1$/,
+    );
   });
 
   it("parses single values", () => {

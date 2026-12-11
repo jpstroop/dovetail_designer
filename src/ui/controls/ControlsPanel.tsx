@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import type { FieldPath } from "../../core/document/fieldPath";
 import { failsWithin } from "../problem";
 import { BoardFields } from "./BoardFields";
 import { ControlSection } from "./ControlSection";
@@ -10,9 +11,9 @@ import { SlopeField } from "./SizeFields";
 import { UnitsField } from "./SizeFields";
 import { WidthField } from "./SizeFields";
 
-const SIZE_FIELDS: ReadonlyArray<string> = ["width", "slope", "proud", "chamfer"];
+const SIZE_FIELDS: ReadonlyArray<FieldPath> = ["width", "slope", "proud", "chamfer"];
 
-const BOARD_FIELDS: ReadonlyArray<string> = ["tail_board", "pin_board"];
+const BOARD_FIELDS: ReadonlyArray<FieldPath> = ["tail_board", "pin_board"];
 
 /**
  * Every field of the design, applied as it changes, in panels that open and close: joint, size,

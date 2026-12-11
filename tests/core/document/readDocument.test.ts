@@ -4,6 +4,7 @@ import { it } from "vitest";
 import { rounded } from "../../support/rounded";
 import { DESIGN_HEADER } from "../../support/documents";
 import { readFields } from "../../support/documents";
+import { problemOf } from "../../support/problemOf";
 import { readDesign } from "../../../src/core/document/readDocument";
 
 const INCH_DESIGN = {
@@ -160,25 +161,31 @@ describe("parseDocument", () => {
   });
 
   it("rejects an unknown choice beside the miter, naming the field", () => {
-    expect(() =>
-      readFields({
-        width: "6",
-        joint: { type: "mitered", top: "1/2", miter_style: "quarter_tail" },
-      }),
-    ).toThrow(/^joint.miter_style: expected "half_pin" or "half_tail", got "quarter_tail"$/);
-    expect(() =>
-      readFields({ width: "6", joint: { type: "through", miter_style: "half_tail" } }),
-    ).toThrow(/^joint.miter_style: unknown field$/);
+    expect(
+      problemOf(() =>
+        readFields({
+          width: "6",
+          joint: { type: "mitered", top: "1/2", miter_style: "quarter_tail" },
+        }),
+      ),
+    ).toMatch(/^joint.miter_style: expected "half_pin" or "half_tail", got "quarter_tail"$/);
+    expect(
+      problemOf(() =>
+        readFields({ width: "6", joint: { type: "through", miter_style: "half_tail" } }),
+      ),
+    ).toMatch(/^joint.miter_style: unknown field$/);
   });
 
   it("checks a custom layout's weights against the half tails", () => {
-    expect(() =>
-      readFields({
-        width: "6",
-        joint: { type: "mitered", top: "1/2", bottom: "1/2", miter_style: "half_tail" },
-        layout: { type: "custom", pin_widths: ["1/4", "1/4"], tail_weights: [1] },
-      }),
-    ).toThrow(/^layout.tail_weights: needs 3 entries/);
+    expect(
+      problemOf(() =>
+        readFields({
+          width: "6",
+          joint: { type: "mitered", top: "1/2", bottom: "1/2", miter_style: "half_tail" },
+          layout: { type: "custom", pin_widths: ["1/4", "1/4"], tail_weights: [1] },
+        }),
+      ),
+    ).toMatch(/^layout.tail_weights: needs 3 entries/);
     const design = readFields({
       width: "6",
       joint: { type: "mitered", top: "1/2", bottom: "1/2", miter_style: "half_tail" },
@@ -206,17 +213,21 @@ describe("readDesign", () => {
   it("reads a document inside another, naming fields by their full path", () => {
     const fields = { ...DESIGN_HEADER, width: "6" };
     expect(readDesign({ fields, path: "designs.0.document" }).width).toBeCloseTo(152.4, 9);
-    expect(() => readDesign({ fields: { ...DESIGN_HEADER }, path: "designs.0.document" })).toThrow(
-      /^designs\.0\.document\.width: required$/,
-    );
-    expect(() =>
-      readDesign({
-        fields: { ...DESIGN_HEADER, version: 2, width: "6" },
-        path: "designs.1.document",
-      }),
-    ).toThrow(/^designs\.1\.document\.version: expected 1, got 2$/);
-    expect(() =>
-      readDesign({ fields: { ...DESIGN_HEADER, width: "0" }, path: "designs.2.document" }),
-    ).toThrow(/^designs\.2\.document\.width: must be greater than zero$/);
+    expect(
+      problemOf(() => readDesign({ fields: { ...DESIGN_HEADER }, path: "designs.0.document" })),
+    ).toMatch(/^designs\.0\.document\.width: required$/);
+    expect(
+      problemOf(() =>
+        readDesign({
+          fields: { ...DESIGN_HEADER, version: 2, width: "6" },
+          path: "designs.1.document",
+        }),
+      ),
+    ).toMatch(/^designs\.1\.document\.version: expected 1, got 2$/);
+    expect(
+      problemOf(() =>
+        readDesign({ fields: { ...DESIGN_HEADER, width: "0" }, path: "designs.2.document" }),
+      ),
+    ).toMatch(/^designs\.2\.document\.width: must be greater than zero$/);
   });
 });

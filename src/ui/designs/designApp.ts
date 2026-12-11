@@ -1,6 +1,7 @@
 import type { DesignApp } from "dtaw-storage";
 import { DocumentError as UnreadableDocument } from "dtaw-storage";
 import { attempt } from "../../core/attempt";
+import { problemText } from "../../core/fieldProblem";
 import type { Design } from "../../core/design/design";
 import { parseCollection } from "../../core/document/collection";
 import { serializeCollection } from "../../core/document/collection";
@@ -13,7 +14,7 @@ function forSaving<T>(parse: (text: string) => T): (text: string) => T {
   return (text) => {
     const read = attempt(() => parse(text), DocumentError);
     if (read instanceof DocumentError) {
-      throw new UnreadableDocument(read.message, { cause: read });
+      throw new UnreadableDocument(problemText(read), { cause: read });
     }
     return read;
   };

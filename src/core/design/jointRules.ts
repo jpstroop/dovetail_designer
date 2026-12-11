@@ -1,10 +1,11 @@
 import { DesignError } from "../designError";
+import type { FieldPath } from "../document/fieldPath";
 import type { Joint } from "../joint/joint";
 import { formatLength } from "../units/length";
 import type { SettledDesign } from "./design";
 
 /** Lengths a joint's fields give, each with the field it comes from, to check. */
-export type JointLengths = ReadonlyArray<readonly [number | undefined, string]>;
+export type JointLengths = ReadonlyArray<readonly [number | undefined, FieldPath]>;
 
 /**
  * The lengths a joint's fields give, each with its field, to check. Throws a

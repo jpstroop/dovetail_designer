@@ -1,7 +1,9 @@
-import { attempt } from "../attempt";
-import { speciesColor } from "../boards/species";
+import { isSpecies } from "../boards/species";
+import { unknownSpecies } from "../boards/species";
 import { CONFIG } from "../config";
 import { DesignError } from "../designError";
+import type { BoardPath } from "../document/fieldPath";
+import type { FieldPath } from "../document/fieldPath";
 import type { HalfTails } from "../joint/halfTails";
 import { halfTailCount } from "../joint/halfTails";
 import { halfTails } from "../joint/halfTails";
@@ -31,31 +33,31 @@ interface Bounds {
   readonly flattestSlope: number;
 }
 
-function positive(value: number | undefined, field: string): void {
+function positive(value: number | undefined, field: FieldPath): void {
   if (value !== undefined && !(value > 0 && Number.isFinite(value))) {
     throw new DesignError("must be greater than zero", field);
   }
 }
 
-function notTooLong(value: number | undefined, field: string, bounds: Bounds): void {
+function notTooLong(value: number | undefined, field: FieldPath, bounds: Bounds): void {
   if (value !== undefined && value > bounds.longest) {
     throw new DesignError(`must be at most ${formatLength(bounds.longest, bounds.units)}`, field);
   }
 }
 
-function positiveLength(value: number | undefined, field: string, bounds: Bounds): void {
+function positiveLength(value: number | undefined, field: FieldPath, bounds: Bounds): void {
   positive(value, field);
   notTooLong(value, field, bounds);
 }
 
-function notNegativeLength(value: number | undefined, field: string, bounds: Bounds): void {
+function notNegativeLength(value: number | undefined, field: FieldPath, bounds: Bounds): void {
   if (value !== undefined && !(value >= 0 && Number.isFinite(value))) {
     throw new DesignError("must not be negative", field);
   }
   notTooLong(value, field, bounds);
 }
 
-function whole(value: number | undefined, least: number, most: number, field: string): void {
+function whole(value: number | undefined, least: number, most: number, field: FieldPath): void {
   if (value !== undefined && !(Number.isSafeInteger(value) && value >= least)) {
     throw new DesignError(`must be a whole number of at least ${least}`, field);
   }
@@ -71,15 +73,10 @@ function checkSlope(slope: number | undefined, bounds: Bounds): void {
   }
 }
 
-function checkBoard(board: Board, field: string, bounds: Bounds): void {
+function checkBoard(board: Board, field: BoardPath, bounds: Bounds): void {
   positiveLength(board.thickness, `${field}.thickness`, bounds);
-  const species = board.species;
-  if (species === undefined) {
-    return;
-  }
-  const problem = attempt(() => speciesColor(species), DesignError);
-  if (problem instanceof DesignError) {
-    throw new DesignError(problem.message, `${field}.species`);
+  if (board.species !== undefined && !isSpecies(board.species)) {
+    throw new DesignError(unknownSpecies(board.species), `${field}.species`);
   }
 }
 

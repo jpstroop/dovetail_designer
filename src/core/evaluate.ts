@@ -4,6 +4,7 @@ import type { Design } from "./design/design";
 import type { SettledDesign } from "./design/design";
 import { settle } from "./design/design";
 import { DesignError } from "./designError";
+import type { FieldPath } from "./document/fieldPath";
 import type { DimensionPlan } from "./drawing/dimensionPlan";
 import { dimensionPlan } from "./drawing/dimensionPlan";
 import type { LayoutView } from "./drawing/layoutView";
@@ -33,8 +34,8 @@ export interface Fitted extends FittedJoint {
 export interface Failed {
   readonly kind: "failed";
   readonly message: string;
-  /** The field at fault, as a document path such as `layout.pin_width`, when there is one. */
-  readonly field: string | undefined;
+  /** The field at fault, when there is one. */
+  readonly field: FieldPath | undefined;
 }
 
 /** The outcome of evaluating a design. */

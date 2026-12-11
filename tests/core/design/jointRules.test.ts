@@ -9,6 +9,7 @@ import { DesignError } from "../../../src/core/designError";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";
+import { problemOf } from "../../support/problemOf";
 
 describe("jointLengths", () => {
   it("gives each joint's lengths with their fields", () => {
@@ -29,8 +30,8 @@ describe("jointLengths", () => {
   });
 
   it("rejects a mitered joint with neither miter", () => {
-    expect(() => jointLengths({ type: "mitered" })).toThrow(
-      /^joint: a mitered joint needs a top miter, a bottom miter or both$/,
+    expect(problemOf(() => jointLengths({ type: "mitered" }))).toBe(
+      "joint: a mitered joint needs a top miter, a bottom miter or both",
     );
   });
 });
@@ -47,12 +48,14 @@ describe("lapProblem", () => {
     const thick = makeDesign({ joint: { type: "half_blind", lap: inches(0.75) } });
     const problem = lapProblem(settle(thick));
     expect(problem).toBeInstanceOf(DesignError);
-    expect(problem?.message).toMatch(/^lap \(3⁄4″\) must be thinner than the pin board \(3⁄4″\)$/);
+    expect(problem?.message).toBe("lap (3⁄4″) must be thinner than the pin board (3⁄4″)");
+    expect(problem?.field).toBeUndefined();
   });
 
   it("rejects a secret mitered lap as thick as the thinner board, naming the lap", () => {
     const problem = lapProblem(settle(makeDesign({ joint: secretJoint(0.75) })));
-    expect(problem?.message).toMatch(/^joint\.lap: lap \(3⁄4″\) must be thinner than the boards/);
+    expect(problem?.message).toMatch(/^lap \(3⁄4″\) must be thinner than the boards/);
+    expect(problem?.field).toBe("joint.lap");
   });
 });
 
@@ -64,8 +67,8 @@ describe("edgeProblem", () => {
 
   it("rejects secret mitered edges that meet across the width", () => {
     const joint = { type: "secret_mitered", lap: inches(0.25), edge: inches(3) } as const;
-    expect(edgeProblem(settle(makeDesign({ joint })))?.message).toBe(
-      "joint.edge: miters leave no width for the dovetails",
-    );
+    const problem = edgeProblem(settle(makeDesign({ joint })));
+    expect(problem?.message).toBe("miters leave no width for the dovetails");
+    expect(problem?.field).toBe("joint.edge");
   });
 });

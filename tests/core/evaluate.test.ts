@@ -109,7 +109,7 @@ describe("evaluate", () => {
   it("says which field is out of range", () => {
     expect(evaluate(makeDesign({ width: 0 }))).toEqual({
       kind: "failed",
-      message: "width: must be greater than zero",
+      message: "must be greater than zero",
       field: "width",
     });
   });

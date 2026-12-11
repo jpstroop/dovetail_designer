@@ -39,6 +39,17 @@ export function speciesName(species: string): string {
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
+/** Whether a species is a named wood, in any case, or a `#rrggbb` color. */
+export function isSpecies(name: string): boolean {
+  return HEX.test(name) || woodOf(name) !== undefined;
+}
+
+/** Why a species can't be read, listing the choices. */
+export function unknownSpecies(name: string): string {
+  const known = Object.keys(SPECIES).join(", ");
+  return `unknown species ${JSON.stringify(name)}; use one of ${known} or a #rrggbb color`;
+}
+
 /**
  * The `#rrggbb` color a species is drawn in. A species is a named wood, in any case, or a
  * `#rrggbb` color. Throws a {@link DesignError} for anything else.
@@ -49,10 +60,7 @@ export function speciesColor(name: string): string {
   }
   const color = woodOf(name)?.color;
   if (color === undefined) {
-    const known = Object.keys(SPECIES).join(", ");
-    throw new DesignError(
-      `unknown species ${JSON.stringify(name)}; use one of ${known} or a #rrggbb color`,
-    );
+    throw new DesignError(unknownSpecies(name));
   }
   return color;
 }
