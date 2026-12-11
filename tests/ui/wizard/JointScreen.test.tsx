@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -50,6 +51,36 @@ describe("JointScreen", () => {
     screen.getByRole("radiogroup", { name: "Mitered corners" });
     screen.getByRole("radiogroup", { name: "Miter style" });
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("keeps each screen's choice when two share a page", () => {
+    const start = newDesign(inches(6), "in");
+    render(
+      <>
+        <FieldsHost
+          start={start}
+          onDesign={vi.fn()}
+          fields={(props) => <JointScreen {...props} />}
+        />
+        <FieldsHost
+          start={start}
+          onDesign={vi.fn()}
+          fields={(props) => <JointScreen {...props} />}
+        />
+      </>,
+    );
+    const [first, second] = screen.getAllByRole("group", { name: "Joint type" });
+    if (first === undefined || second === undefined) {
+      throw new Error("two joint type groups expected");
+    }
+    fireEvent.click(within(first).getByRole("radio", { name: /^Half-blind/ }));
+    fireEvent.click(within(second).getByRole("radio", { name: /^Secret mitered/ }));
+    expect(
+      within(first).getByRole<HTMLInputElement>("radio", { name: /^Half-blind/ }).checked,
+    ).toBe(true);
+    expect(
+      within(second).getByRole<HTMLInputElement>("radio", { name: /^Secret mitered/ }).checked,
+    ).toBe(true);
   });
 
   it("shows the chamfer only while something stands proud", () => {
