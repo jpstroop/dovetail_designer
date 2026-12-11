@@ -2,8 +2,10 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
+import type { Point2 } from "../../../src/core/geometry/point";
 import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
+import { UI } from "../../../src/ui/uiConfig";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
@@ -11,6 +13,15 @@ import { fittedOf } from "../../support/makeDesign";
 const fitted = fittedOf(makeDesign({ proud: 1 / 16 }));
 const all = layoutFigure(fitted.view, fitted.dimensions, "dimensions");
 const distances = layoutFigure(fitted.view, fitted.dimensions, "distances");
+
+function pathPoints(paths: ReadonlyArray<string>): ReadonlyArray<Point2> {
+  return paths.flatMap((path) =>
+    [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((match): Point2 => [
+      Number(match[1]),
+      Number(match[2]),
+    ]),
+  );
+}
 
 describe("layoutFigure", () => {
   it("draws every face as a closed path, y down", () => {
@@ -47,6 +58,21 @@ describe("layoutFigure", () => {
       ordinates.map((ordinate) => ordinate.note.text),
     );
     expect(distances.marks.lines[0]).toMatch(/^M (-?[\d.]+,-?[\d.]+ L ){3}-?[\d.]+,-?[\d.]+$/);
+  });
+
+  it("keeps every face and mark a margin inside its box, touching it on the left", () => {
+    const margin = UI.figure.margin;
+    for (const figure of [all, distances, layoutFigure(fitted.view, fitted.dimensions, "none")]) {
+      const { box, tails, pins, dotted, marks } = figure;
+      const points = pathPoints([...tails, ...pins, ...dotted, ...marks.lines, ...marks.arrows]);
+      for (const [x, y] of points) {
+        expect(x).toBeGreaterThanOrEqual(box.x + margin - 1e-6);
+        expect(x).toBeLessThanOrEqual(box.x + box.width - margin + 1e-6);
+        expect(y).toBeGreaterThanOrEqual(box.y + margin - 1e-6);
+        expect(y).toBeLessThanOrEqual(box.y + box.height - margin + 1e-6);
+      }
+      expect(Math.min(...points.map(([x]) => x))).toBeCloseTo(box.x + margin, 3);
+    }
   });
 
   it("draws no marks for none, and fits its box to what is shown", () => {
