@@ -2,6 +2,10 @@ import { CONFIG } from "../core/config";
 
 const DOT_SPACING = 1.2;
 
+const LETTER_WIDTH_INCHES = 8.5;
+
+const MARGIN_INCHES = 0.5;
+
 /**
  * Every setting the UI uses that isn't a slider's range, in one place. Lengths are in
  * millimeters.
@@ -22,14 +26,15 @@ export const UI = {
   },
   /** The printed layout. */
   print: {
-    /** The paper, by its CSS page size. */
-    sheet: { name: "letter", width: 8.5 * CONFIG.inch, height: 11 * CONFIG.inch },
-    /** The page's margin on every side. */
-    margin: 0.5 * CONFIG.inch,
+    /** The margin on every side of a US letter page, as the stylesheet's page rule sets it. */
+    margin: MARGIN_INCHES * CONFIG.inch,
     /** The height of each page's heading, above the drawing. */
     head: 0.85 * CONFIG.inch,
-    /** The most of each page the drawing fills, within the margins and below the heading. */
-    area: { width: 7.5 * CONFIG.inch, height: 9 * CONFIG.inch },
+    /** The most of each page the drawing fills: the page within its margins, below the heading. */
+    area: {
+      width: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES) * CONFIG.inch,
+      height: 9 * CONFIG.inch,
+    },
     /** How much neighboring pages share, to tape them together. */
     overlap: 0.75 * CONFIG.inch,
   },

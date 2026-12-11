@@ -26,8 +26,7 @@ describe("UI", () => {
   });
 
   it("fits the drawing and its heading on a letter page within the margins", () => {
-    const { sheet, margin, head, area, overlap } = UI.print;
-    expect(sheet).toMatchObject({ name: "letter", ...LETTER });
+    const { margin, head, area, overlap } = UI.print;
     expect(area.width).toBeCloseTo(LETTER.width - 2 * margin, 9);
     expect(area.height + head).toBeLessThanOrEqual(LETTER.height - 2 * margin);
     expect(overlap).toBeLessThan(Math.min(area.width, area.height));
