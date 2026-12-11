@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
+import { rectangle } from "../geometry/point";
 import type { Joint } from "../joint/joint";
 import type { JointFrame } from "../joint/jointFrame";
 import type { JointSections } from "../joint/jointSections";
@@ -90,16 +91,6 @@ export interface ExtraViews {
   /** Faces that slope, as the views show them, to hatch. */
   readonly hatched: ReadonlyArray<Face>;
   readonly titles: ReadonlyArray<Note>;
-}
-
-/** A rectangle of the drawing from its u and v ranges. */
-export function rectangle(u: readonly [number, number], v: readonly [number, number]): Face {
-  return [
-    [u[0], v[0]],
-    [u[1], v[0]],
-    [u[1], v[1]],
-    [u[0], v[1]],
-  ];
 }
 
 /** An outline in the tail board's face plane, as (y, z) points, as the main view draws it. */

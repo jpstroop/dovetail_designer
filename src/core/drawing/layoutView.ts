@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import { speciesColor } from "../boards/species";
 import type { SettledDesign } from "../design/design";
+import { rectangle } from "../geometry/point";
 import type { JointFrame } from "../joint/jointFrame";
 import type { JointSections } from "../joint/jointSections";
 import type { Section } from "../joint/jointSections";
@@ -10,7 +11,6 @@ import type { ViewName } from "./jointViews";
 import { extraViews } from "./jointViews";
 import { faceOf } from "./jointViews";
 import { jointViewNames } from "./jointViews";
-import { rectangle } from "./jointViews";
 import { viewPlacement } from "./jointViews";
 
 /**

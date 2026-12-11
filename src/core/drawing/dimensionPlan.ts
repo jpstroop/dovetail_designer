@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
+import { along } from "../geometry/vector";
 import type { FittedJoint } from "../joint/fitJoint";
 import { edgesAt } from "../layout/pinLayout";
 import type { Units } from "../units/length";
@@ -85,7 +86,8 @@ function edgesOf(values: ReadonlyArray<number>, units: Units): ReadonlyArray<num
   return edges;
 }
 
-function textWidth(text: string, fontSize: number): number {
+/** How wide a line of text runs at a font size, both in millimeters. */
+export function textWidth(text: string, fontSize: number): number {
   return fontSize * text.length * SIZES.glyphWidth;
 }
 
@@ -103,10 +105,8 @@ function outsideLabel(
   const outU = (side * alongV) / length;
   const outV = (-side * alongU) / length;
   const clear = Math.abs(offset) + fontSize * SIZES.outsideGap;
-  const position: Point2 = [
-    (start[0] + end[0]) / 2 + outU * clear,
-    (start[1] + end[1]) / 2 + outV * clear,
-  ];
+  const middle: Point2 = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
+  const position = along(middle, [outU, outV], clear);
   const anchor: Anchor = outU > 0 ? "start" : outU < 0 ? "end" : "middle";
   return { position, text: label, anchor };
 }
@@ -123,21 +123,21 @@ interface ChainSpec {
 function chain({ edges, place, first, step, fontSize, units }: ChainSpec): Chain {
   const dimensions: Array<Dimension> = [];
   const labels: Array<Note> = [];
-  edges.reduce<number | undefined>((low, high) => {
-    if (low === undefined) {
-      return high;
+  let low: number | undefined;
+  for (const high of edges) {
+    if (low !== undefined) {
+      const label = formatLength(high - low, units);
+      const start = place(low);
+      const end = place(high);
+      if (high - low >= textWidth(label, fontSize) + fontSize * SIZES.labelAllowance) {
+        dimensions.push({ start, end, offset: first, label });
+      } else {
+        dimensions.push({ start, end, offset: first + step, label: "" });
+        labels.push(outsideLabel(start, end, first + step, label, fontSize));
+      }
     }
-    const label = formatLength(high - low, units);
-    const start = place(low);
-    const end = place(high);
-    if (high - low >= textWidth(label, fontSize) + fontSize * SIZES.labelAllowance) {
-      dimensions.push({ start, end, offset: first, label });
-    } else {
-      dimensions.push({ start, end, offset: first + step, label: "" });
-      labels.push(outsideLabel(start, end, first + step, label, fontSize));
-    }
-    return high;
-  }, undefined);
+    low = high;
+  }
   return { dimensions, labels };
 }
 
@@ -152,18 +152,15 @@ function depth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): 
 function noteLines(
   { units, slope }: SettledDesign,
   { frame, chamfer }: FittedJoint,
-): Array<string> {
-  const lines = [`slope ${formatSlope(slope)} (${slopeDegrees(slope).toFixed(1)}°)`];
-  if (frame.tailLap > 0) {
-    lines.push(`both boards lapped ${formatLength(frame.tailLap, units)} and mitered 45°`);
-  }
-  if (chamfer > 0) {
-    lines.push(`proud ends chamfered ${formatLength(chamfer, units)}`);
-  }
-  if (units === "in") {
-    lines.push("~ marks sizes rounded to the nearest 1⁄64″");
-  }
-  return lines;
+): ReadonlyArray<string> {
+  return [
+    `slope ${formatSlope(slope)} (${slopeDegrees(slope).toFixed(1)}°)`,
+    ...(frame.tailLap > 0
+      ? [`both boards lapped ${formatLength(frame.tailLap, units)} and mitered 45°`]
+      : []),
+    ...(chamfer > 0 ? [`proud ends chamfered ${formatLength(chamfer, units)}`] : []),
+    ...(units === "in" ? ["~ marks sizes rounded to the nearest 1⁄64″"] : []),
+  ];
 }
 
 type ColumnPlace = Pick<OrdinateSpec, "edges" | "corner" | "beyond">;

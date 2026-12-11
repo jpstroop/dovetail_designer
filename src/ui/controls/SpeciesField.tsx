@@ -1,12 +1,13 @@
 import type { JSX } from "react";
 import { SPECIES } from "../../core/boards/species";
 import { isSpeciesKey } from "../../core/boards/species";
+import type { SpeciesKey } from "../../core/boards/species";
 import { speciesColor } from "../../core/boards/species";
 import { speciesName } from "../../core/boards/species";
 import { useFieldId } from "./fieldContext";
 
 const CUSTOM = "custom";
-const NAMES = Object.keys(SPECIES).filter(isSpeciesKey);
+const NAMES: ReadonlyArray<SpeciesKey> = Object.keys(SPECIES).filter(isSpeciesKey);
 
 /**
  * A board's wood: one of the named woods, or a color of your own. Choosing the suggested wood

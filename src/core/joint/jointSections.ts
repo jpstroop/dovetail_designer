@@ -1,5 +1,6 @@
 import type { SettledDesign } from "../design/design";
 import type { Quad } from "../geometry/point";
+import { rectangle } from "../geometry/point";
 import type { Part } from "../layout/pinLayout";
 import type { PinLayout } from "../layout/pinLayout";
 import type { Span } from "../layout/pinLayout";
@@ -66,15 +67,7 @@ export function jointSections(
       [narrow, low],
     ];
   });
-  const lap: Section | undefined =
-    frame.lap > 0
-      ? [
-          [0, 0],
-          [frame.lap, 0],
-          [frame.lap, width],
-          [0, width],
-        ]
-      : undefined;
+  const lap = frame.lap > 0 ? rectangle([0, frame.lap], [0, width]) : undefined;
   const tailSection = (tail: Part): Section => {
     const [low, high] = edgesAt(tail, -flare);
     return [

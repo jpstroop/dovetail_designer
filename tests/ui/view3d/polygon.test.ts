@@ -5,7 +5,6 @@ import type { Point3 } from "../../../src/core/geometry/point";
 import type { Polygon } from "../../../src/ui/view3d/polygon";
 import { difference } from "../../../src/ui/view3d/polygon";
 import { newell } from "../../../src/ui/view3d/polygon";
-import { ring } from "../../../src/ui/view3d/polygon";
 
 const UP: Point3 = [0, 0, 1];
 
@@ -21,29 +20,6 @@ function square(x: number, y: number, size: number): Polygon {
 function area(parts: ReadonlyArray<Polygon>): number {
   return parts.reduce((sum, part) => sum + newell(part)[2] / 2, 0);
 }
-
-describe("ring", () => {
-  it("pairs each corner with the next, closing the loop", () => {
-    expect(ring(square(0, 0, 1))).toEqual([
-      [
-        [0, 0, 0],
-        [1, 0, 0],
-      ],
-      [
-        [1, 0, 0],
-        [1, 1, 0],
-      ],
-      [
-        [1, 1, 0],
-        [0, 1, 0],
-      ],
-      [
-        [0, 1, 0],
-        [0, 0, 0],
-      ],
-    ]);
-  });
-});
 
 describe("newell", () => {
   it("points along the turn of the corners, twice the area long", () => {

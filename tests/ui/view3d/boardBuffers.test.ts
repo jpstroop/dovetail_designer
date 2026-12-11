@@ -3,7 +3,15 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { CornerBoard } from "../../../src/core/geometry/corner";
 import type { Design } from "../../../src/core/design/design";
+import { alongZ } from "../../../src/core/geometry/lift";
 import type { Point3 } from "../../../src/core/geometry/point";
+import { rectangle } from "../../../src/core/geometry/point";
+import type { Prism } from "../../../src/core/geometry/solid";
+import { prism } from "../../../src/core/geometry/solid";
+import { centroid } from "../../../src/core/geometry/vector";
+import { cross } from "../../../src/core/geometry/vector";
+import { dot } from "../../../src/core/geometry/vector";
+import { minus } from "../../../src/core/geometry/vector";
 import { boardBuffers } from "../../../src/ui/view3d/boardBuffers";
 import type { DesignOptions } from "../../support/makeDesign";
 import { halfTailJoint } from "../../support/makeDesign";
@@ -15,21 +23,11 @@ import { backToBack } from "../../support/meshChecks";
 import { strayEdges } from "../../support/meshChecks";
 import { tJunctions } from "../../support/meshChecks";
 
-function cube(x: number): {
-  kind: "prism";
-  outline: ReadonlyArray<Point3>;
-  extrusion: Point3;
-} {
-  return {
-    kind: "prism",
-    outline: [
-      [x, 0, 0],
-      [x + 1, 0, 0],
-      [x + 1, 1, 0],
-      [x, 1, 0],
-    ],
-    extrusion: [0, 0, 1],
-  };
+function cube(x: number): Prism {
+  return prism(
+    rectangle([x, x + 1], [0, 1]).map((corner) => alongZ(corner, 0)),
+    [0, 0, 1],
+  );
 }
 
 function edgeCount(buffers: { edges: Float32Array }): number {
@@ -47,22 +45,18 @@ describe("boardBuffers", () => {
     expect(buffers.positions.length).toBe(12 * 9);
     expect(buffers.normals.length).toBe(12 * 9);
     expect(edgeCount(buffers)).toBe(12);
+    const point = (values: Float32Array, at: number): Point3 => [
+      values[at] ?? 0,
+      values[at + 1] ?? 0,
+      values[at + 2] ?? 0,
+    ];
     for (let at = 0; at < buffers.positions.length; at += 9) {
-      const p = Array.from(buffers.positions.slice(at, at + 9));
-      const n = Array.from(buffers.normals.slice(at, at + 3));
-      const [ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0, cx = 0, cy = 0, cz = 0] = p;
-      const ux = bx - ax;
-      const uy = by - ay;
-      const uz = bz - az;
-      const vx = cx - ax;
-      const vy = cy - ay;
-      const vz = cz - az;
-      const normal = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-      const facing = normal.reduce((sum, value, index) => sum + value * (n[index] ?? 0), 0);
-      expect(facing).toBeGreaterThan(0);
-      const center = [(ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3];
-      const out = center.reduce((sum, value, index) => sum + (value - 0.5) * (n[index] ?? 0), 0);
-      expect(out).toBeGreaterThan(0);
+      const a = point(buffers.positions, at);
+      const b = point(buffers.positions, at + 3);
+      const c = point(buffers.positions, at + 6);
+      const n = point(buffers.normals, at);
+      expect(dot(cross(minus(b, a), minus(c, a)), n)).toBeGreaterThan(0);
+      expect(dot(minus(centroid([a, b, c]), [0.5, 0.5, 0.5]), n)).toBeGreaterThan(0);
     }
   });
 
@@ -80,7 +74,7 @@ describe("boardBuffers", () => {
 
   it("skips flat faces and joins bevels to their base", () => {
     const flat = boardBuffers({
-      solids: [{ kind: "prism", outline: cube(0).outline, extrusion: [0, 0, 0] }],
+      solids: [prism(cube(0).outline, [0, 0, 0])],
       color: "#ffffff",
     });
     expect(flat.positions.length).toBe(4 * 9);

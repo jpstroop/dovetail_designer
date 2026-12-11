@@ -2,20 +2,17 @@ import type { CornerBoard } from "../../src/core/geometry/corner";
 import type { Point3 } from "../../src/core/geometry/point";
 import type { Solid } from "../../src/core/geometry/solid";
 import type { Wedge } from "../../src/core/geometry/solid";
-import { dot } from "./vectors";
-import { minus } from "./vectors";
-import { plus } from "./vectors";
+import { centroid } from "../../src/core/geometry/vector";
+import { cross } from "../../src/core/geometry/vector";
+import { dot } from "../../src/core/geometry/vector";
+import { minus } from "../../src/core/geometry/vector";
+import { plus } from "../../src/core/geometry/vector";
+import { ring } from "../../src/core/geometry/vector";
+import { scale } from "../../src/core/geometry/vector";
 
 function areaVector(points: ReadonlyArray<Point3>): Point3 {
-  return points.reduce<Point3>(
-    (sum, p, index) => {
-      const q = points[(index + 1) % points.length] ?? p;
-      return [
-        sum[0] + (p[1] * q[2] - p[2] * q[1]) / 2,
-        sum[1] + (p[2] * q[0] - p[0] * q[2]) / 2,
-        sum[2] + (p[0] * q[1] - p[1] * q[0]) / 2,
-      ];
-    },
+  return ring(points).reduce<Point3>(
+    (sum, [p, q]) => plus(sum, scale(cross(p, q), 0.5)),
     [0, 0, 0],
   );
 }
@@ -34,12 +31,7 @@ function wedgeVolume(solid: Wedge): number {
     [b2, b3, r1],
     [b3, b0, r0, r1],
   ];
-  const points = [...solid.base, ...solid.ridge];
-  const sum = points.reduce<Point3>(
-    (total, p) => [total[0] + p[0], total[1] + p[1], total[2] + p[2]],
-    [0, 0, 0],
-  );
-  const middle: Point3 = [sum[0] / 6, sum[1] / 6, sum[2] / 6];
+  const middle = centroid([...solid.base, ...solid.ridge]);
   return faces.reduce(
     (total, face) => total + Math.abs(dot(areaVector(face), minus(face[0], middle))) / 3,
     0,
@@ -56,12 +48,9 @@ export function volume(solid: Solid): number {
   }
   const normal = areaVector(solid.base);
   const length = Math.hypot(...normal);
-  const unit: Point3 = [normal[0] / length, normal[1] / length, normal[2] / length];
+  const unit = scale(normal, 1 / length);
   const height = Math.abs(dot(minus(solid.base[0] ?? [0, 0, 0], solid.end[0] ?? [0, 0, 0]), unit));
-  const middle = solid.end.map((p, index): Point3 => {
-    const q = solid.base[index] ?? p;
-    return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
-  });
+  const middle = solid.end.map((p, index) => scale(plus(p, solid.base[index] ?? p), 0.5));
   return (height / 6) * (area(solid.end) + area(solid.base) + 4 * area(middle));
 }
 
@@ -82,33 +71,22 @@ export function solidPoints(solid: Solid): ReadonlyArray<Point3> {
   }
 }
 
+function sides(
+  near: ReadonlyArray<Point3>,
+  far: ReadonlyArray<Point3>,
+): ReadonlyArray<ReadonlyArray<Point3>> {
+  const across = near.map((point, index) => [point, far[index] ?? point] as const);
+  return ring(across).map(([[a, d], [b, c]]) => [a, b, c, d]);
+}
+
 function solidFaces(solid: Solid): ReadonlyArray<ReadonlyArray<Point3>> {
   switch (solid.kind) {
     case "prism": {
       const far = solid.outline.map((point) => plus(point, solid.extrusion));
-      return [
-        solid.outline,
-        far,
-        ...solid.outline.map((point, index) => {
-          const next = (index + 1) % solid.outline.length;
-          return [point, solid.outline[next] ?? point, far[next] ?? point, far[index] ?? point];
-        }),
-      ];
+      return [solid.outline, far, ...sides(solid.outline, far)];
     }
     case "bevel":
-      return [
-        solid.end,
-        solid.base,
-        ...solid.end.map((point, index) => {
-          const next = (index + 1) % solid.end.length;
-          return [
-            point,
-            solid.end[next] ?? point,
-            solid.base[next] ?? point,
-            solid.base[index] ?? point,
-          ];
-        }),
-      ];
+      return [solid.end, solid.base, ...sides(solid.end, solid.base)];
     case "wedge": {
       const [b0, b1, b2, b3] = solid.base;
       const [r0, r1] = solid.ridge;
@@ -119,11 +97,7 @@ function solidFaces(solid: Solid): ReadonlyArray<ReadonlyArray<Point3>> {
 
 /** Whether a convex solid holds a point, on its faces included. */
 export function contains(solid: Solid, point: Point3): boolean {
-  const all = solidPoints(solid);
-  const middle = all
-    .reduce<Point3>((sum, p) => plus(sum, p), [0, 0, 0])
-    .map((value) => value / all.length);
-  const center: Point3 = [middle[0] ?? 0, middle[1] ?? 0, middle[2] ?? 0];
+  const center = centroid(solidPoints(solid));
   return solidFaces(solid).every((face) => {
     const normal = areaVector(face);
     if (Math.hypot(...normal) < 1e-12) {

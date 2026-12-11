@@ -9,6 +9,11 @@ export interface Prism {
   readonly extrusion: Point3;
 }
 
+/** A prism from its outline and its sweep. */
+export function prism(outline: ReadonlyArray<Point3>, extrusion: Point3): Prism {
+  return { kind: "prism", outline, extrusion };
+}
+
 /**
  * A chamfered end: a convex polygon on the end plane joined to a larger one, vertex to vertex,
  * at the chamfer's depth. Each side is a flat face, since each edge of `end` is parallel to the

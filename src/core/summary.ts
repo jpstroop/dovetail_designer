@@ -118,15 +118,13 @@ export function boardLine(name: string, board: SettledBoard, units: Units): stri
 export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const { units, tailBoard, pinBoard, proud } = design;
   const { layout, chamfer } = fitted;
+  const ends = chamfer > 0 ? `, ends chamfered ${formatLength(chamfer, units)}` : "";
   const lines = [
     jointLine(design, fitted),
     boardLine("Tail board", tailBoard, units),
     boardLine("Pin board", pinBoard, units),
+    ...(proud > 0 ? [`Proud: ${formatLength(proud, units)}${ends}`] : []),
   ];
-  if (proud > 0) {
-    const ends = chamfer > 0 ? `, ends chamfered ${formatLength(chamfer, units)}` : "";
-    lines.push(`Proud: ${formatLength(proud, units)}${ends}`);
-  }
   const measured = (part: Part, inset: number): SummaryPart => {
     const [low, high] = edgesAt(part, inset);
     return { from: part.low, baseline: part.high - part.low, end: high - low };

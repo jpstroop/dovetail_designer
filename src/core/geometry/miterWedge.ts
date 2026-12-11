@@ -1,9 +1,6 @@
-import type { Lift } from "./bevel";
+import { alongX } from "./lift";
 import type { Quad } from "./point";
 import type { Wedge } from "./solid";
-
-/** Places a point (y, z) of a section in the tail board's face plane at depth x. */
-export const alongX: Lift = ([y, z], x) => [x, y, z];
 
 /**
  * The part of a section's piece on the tail board's side of the corner-to-corner miter, from

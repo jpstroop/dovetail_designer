@@ -6,7 +6,6 @@ import { extraViews } from "../../../src/core/drawing/jointViews";
 import type { ExtraViews } from "../../../src/core/drawing/jointViews";
 import { faceOf } from "../../../src/core/drawing/jointViews";
 import { jointViewNames } from "../../../src/core/drawing/jointViews";
-import { rectangle } from "../../../src/core/drawing/jointViews";
 import { viewPlacement } from "../../../src/core/drawing/jointViews";
 import type { Design } from "../../../src/core/design/design";
 import type { Point2 } from "../../../src/core/geometry/point";
@@ -83,17 +82,6 @@ describe("viewPlacement", () => {
 describe("faceOf", () => {
   it("turns a section's depth into the drawing's u, leftward", () => {
     expect(faceOf([[2, 3]])).toEqual([[-2, 3]]);
-  });
-});
-
-describe("rectangle", () => {
-  it("outlines the ranges counterclockwise from the low corner", () => {
-    expect(rectangle([0, 1], [2, 3])).toEqual([
-      [0, 2],
-      [1, 2],
-      [1, 3],
-      [0, 3],
-    ]);
   });
 });
 
