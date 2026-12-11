@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { useId } from "react";
 import { useState } from "react";
-import { attempt } from "../../core/attempt";
+import { attempt } from "dtaw-common/core";
 import { ParseError } from "../../core/parseError";
 import { capitalize } from "../capitalize";
 import type { Scale } from "./scales";
@@ -100,12 +100,11 @@ export function NumberField({
   const { min, max, step } = scale.range;
   const { text, shownProblem, type, finish, clear } = useDraft(scale, shown, problem, onChange);
   return (
-    <div className={following ? "field following" : "field"}>
-      <label id={`${id}-label`} htmlFor={id}>
+    <div className={following ? "dtaw-field-row following" : "dtaw-field-row"}>
+      <label id={`${id}-label`} className="dtaw-label" htmlFor={id}>
         {label}
       </label>
       <input
-        className="slider"
         type="range"
         aria-labelledby={`${id}-label`}
         min={min}
@@ -119,7 +118,7 @@ export function NumberField({
       />
       <input
         id={id}
-        className="number"
+        className="dtaw-input number"
         type="text"
         inputMode="decimal"
         autoComplete="off"

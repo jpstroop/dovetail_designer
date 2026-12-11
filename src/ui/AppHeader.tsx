@@ -1,31 +1,26 @@
 import type { JSX } from "react";
-import type { DesignStorage } from "dtaw-storage";
-import { DesignStatus } from "dtaw-storage";
-import { Toolbar } from "dtaw-storage";
+import type { DesignStorage } from "dtaw-common";
+import { DesignStatus } from "dtaw-common";
+import { ThemeSwitch } from "dtaw-common";
+import { Toolbar } from "dtaw-common";
 import type { Design } from "../core/design/design";
 import { DesignName } from "./designs/DesignName";
 import { Help } from "./help/Help";
-import type { Theme } from "./theme/theme";
-import { ThemeToggle } from "./theme/ThemeToggle";
 
 /**
  * The designer's header: its title with the open design's name and save status once storage is
- * ready, the file actions, help and the theme.
+ * ready, the file actions, help and the switch for the site's theme.
  */
 export function AppHeader({
   storage,
-  theme,
   onNew,
-  onTheme,
 }: {
   readonly storage: DesignStorage<Design>;
-  readonly theme: Theme;
   readonly onNew: () => void;
-  readonly onTheme: (theme: Theme) => void;
 }): JSX.Element {
   return (
-    <header className="header">
-      <div className="header-title">
+    <header className="dtaw-header">
+      <div className="dtaw-header-title">
         <h1>Dovetail Designer</h1>
         {storage.ready && (
           <DesignStatus
@@ -42,10 +37,10 @@ export function AppHeader({
           />
         )}
       </div>
-      <div className="header-actions">
+      <div className="dtaw-header-actions">
         <Toolbar storage={storage} onNew={onNew} />
         <Help />
-        <ThemeToggle theme={theme} onChange={onTheme} />
+        <ThemeSwitch />
       </div>
     </header>
   );

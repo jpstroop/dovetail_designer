@@ -13,7 +13,10 @@ test.beforeEach(async ({ page }) => {
 test("opens straight to the saved design, without the start dialog", async ({ page }) => {
   await page.getByRole("textbox", { name: "Width", exact: true }).fill("8");
   await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
-  await page.locator("header.header").getByRole("button", { name: "Save", exact: true }).click();
+  await page
+    .locator("header.dtaw-header")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
   const naming = page.getByRole("dialog", { name: "Save design as" });
   await naming.getByRole("textbox", { name: "Name" }).fill("Drawer");
   await naming.getByRole("button", { name: "Save" }).click();
@@ -110,8 +113,26 @@ test("changes the table with a slider", async ({ page }) => {
   await expect(pinsTable(page).getByRole("row")).toHaveCount(12);
 });
 
+test("shows the longest lengths whole in their fields, in either unit", async ({ page }) => {
+  const field = page.getByRole("textbox", { name: "Width", exact: true });
+  for (const [unit, longest] of [
+    ["Inches", "35 63/64"],
+    ["Millimeters", "913.7"],
+  ] as const) {
+    await page.getByRole("radio", { name: unit }).click();
+    await field.fill(longest);
+    await field.press("Enter");
+    await expect(field).toHaveValue(unit === "Inches" ? "35 63⁄64″" : "913.7 mm");
+    const [shown, room] = await field.evaluate((input) => [input.scrollWidth, input.clientWidth]);
+    expect(shown).toBeLessThanOrEqual(room);
+  }
+});
+
 test("makes a half-blind design with the wizard", async ({ page }) => {
-  await page.locator("header.header").getByRole("button", { name: "New", exact: true }).click();
+  await page
+    .locator("header.dtaw-header")
+    .getByRole("button", { name: "New", exact: true })
+    .click();
   const wizard = page.getByRole("dialog", { name: "New design" });
   const next = wizard.getByRole("button", { name: "Next" });
   await expect(wizard.getByRole("heading", { name: "Step 1 of 4: Joint" })).toBeVisible();
@@ -134,7 +155,7 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   await wizard.getByRole("button", { name: "Create design" }).click();
   await expect(wizard).toBeHidden();
   await expect(
-    page.locator("header.header").getByRole("button", { name: "Rename Half-blind, 3 tails" }),
+    page.locator("header.dtaw-header").getByRole("button", { name: "Rename Half-blind, 3 tails" }),
   ).toBeVisible();
   await expect(page.getByRole("radio", { name: "Half-blind", exact: true })).toHaveAttribute(
     "aria-checked",
@@ -321,6 +342,26 @@ test("prints only the full-size layout", async ({ page }) => {
   await expect(page).toHaveTitle("through-even-6in-layout");
 });
 
+test("sets the site's saved theme before the page draws", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem("dtaw-theme", "light");
+  });
+  await page.addInitScript(() => {
+    const watcher = new MutationObserver(() => {
+      const body = document.querySelector("body");
+      if (body !== null) {
+        watcher.disconnect();
+        body.dataset["themeAtStart"] =
+          document.documentElement.getAttribute("data-theme") ?? "none";
+      }
+    });
+    watcher.observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(page.locator("body")).toHaveAttribute("data-theme-at-start", "light");
+  await expect(page.getByRole("button", { name: "Dark mode" })).toBeVisible();
+});
+
 test("prints the dimensions black in either theme, keeping them soft on screen", async ({
   page,
 }) => {
@@ -332,10 +373,13 @@ test("prints the dimensions black in either theme, keeping them soft on screen",
       .evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
   for (const theme of ["dark", "light"]) {
     await page.emulateMedia({ media: "screen" });
-    if (theme === "light") {
-      await page.getByRole("button", { name: "Light mode" }).click();
+    const html = page.locator("html");
+    if ((await html.getAttribute("data-theme")) !== theme) {
+      await page
+        .getByRole("button", { name: theme === "light" ? "Light mode" : "Dark mode" })
+        .click();
     }
-    await expect(page.locator(".dovetail-designer")).toHaveAttribute("data-theme", theme);
+    await expect(html).toHaveAttribute("data-theme", theme);
     expect(await ink("Layout drawing", ".mark-text", "fill")).toBe("rgb(26, 26, 26)");
     await page.emulateMedia({ media: "print" });
     expect(await ink("Printable layout", ".mark-text", "fill")).toBe("rgb(0, 0, 0)");

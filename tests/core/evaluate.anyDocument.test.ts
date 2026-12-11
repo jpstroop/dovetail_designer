@@ -5,8 +5,8 @@ import { suggestions } from "../../src/core/design/suggestions";
 import { DocumentError } from "../../src/core/document/documentError";
 import { parseDocument } from "../../src/core/document/readDocument";
 import { evaluate } from "../../src/core/evaluate";
-import type { JSONObject } from "../../src/core/json";
-import type { JSONValue } from "../../src/core/json";
+import type { JSONObject } from "dtaw-common/core";
+import type { JSONValue } from "dtaw-common/core";
 import { seededRandom } from "../../src/core/layout/seededRandom";
 
 const EXTREMES: ReadonlyArray<JSONValue> = [

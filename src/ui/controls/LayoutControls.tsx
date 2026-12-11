@@ -55,7 +55,7 @@ function LayoutField({
       {shown}
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         onClick={() => {
           put(action.next());
         }}

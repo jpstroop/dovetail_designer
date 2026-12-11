@@ -53,7 +53,7 @@ function CheckedMiter(props: MiterProps & { readonly suggestion: number }): JSX.
   const { edge, joint, suggestion, onChange } = props;
   return (
     <div className="miter">
-      <label className="check">
+      <label className="dtaw-check">
         <input
           type="checkbox"
           checked={joint[edge] !== undefined}

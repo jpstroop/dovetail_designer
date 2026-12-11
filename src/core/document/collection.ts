@@ -1,6 +1,6 @@
 import type { Design } from "../design/design";
 import { ParseError } from "../parseError";
-import type { JSONObject } from "../json";
+import type { JSONObject } from "dtaw-common/core";
 import { COLLECTION_FORMAT } from "./documentFormat";
 import { COLLECTION_SCHEMA } from "./documentFormat";
 import { COLLECTION_VERSION } from "./documentFormat";

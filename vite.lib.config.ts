@@ -1,10 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { CSS_TARGET } from "./vite.config";
 
 export default defineConfig({
   plugins: [react()],
   build: {
     outDir: "lib",
+    cssTarget: CSS_TARGET,
     emptyOutDir: true,
     copyPublicDir: false,
     lib: {
@@ -14,7 +16,15 @@ export default defineConfig({
       cssFileName: "dovetail-designer",
     },
     rolldownOptions: {
-      external: ["react", "react-dom", "react/jsx-runtime", "three", /^three\//, "dtaw-storage"],
+      external: [
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "three",
+        /^three\//,
+        "dtaw-common",
+        /^dtaw-common\//,
+      ],
     },
   },
 });

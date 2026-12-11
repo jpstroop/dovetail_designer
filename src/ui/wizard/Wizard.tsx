@@ -91,7 +91,7 @@ function WizardActions({
     <div className="wizard-actions">
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         disabled={screen === "joint"}
         onClick={() => {
           dispatch({ type: "go", screen: previousScreen(screen) });
@@ -100,13 +100,18 @@ function WizardActions({
         Back
       </button>
       {screen === "name" ? (
-        <button type="button" className="button primary" disabled={!ready} onClick={onCreate}>
+        <button
+          type="button"
+          className="dtaw-button dtaw-button-primary"
+          disabled={!ready}
+          onClick={onCreate}
+        >
           Create design
         </button>
       ) : (
         <button
           type="button"
-          className="button primary"
+          className="dtaw-button dtaw-button-primary"
           disabled={!ready}
           onClick={() => {
             dispatch({ type: "go", screen: nextScreen(screen) });

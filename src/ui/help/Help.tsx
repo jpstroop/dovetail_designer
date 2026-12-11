@@ -12,7 +12,7 @@ export function Help(): JSX.Element {
     <>
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         onClick={() => {
           dialog.current?.showModal();
         }}

@@ -39,9 +39,9 @@ export function LayoutDrawing({
   const fit = isFit(zoom);
 
   return (
-    <section ref={section} className="panel drawing" aria-label="Layout drawing">
+    <section ref={section} className="dtaw-panel drawing" aria-label="Layout drawing">
       <div className="bar">
-        <h2 className="heading">
+        <h2 className="dtaw-heading">
           <button
             type="button"
             className="heading-button"
@@ -67,7 +67,7 @@ export function LayoutDrawing({
           <ZoomButtons zoom={zoom} onStep={step} />
           <button
             type="button"
-            className="button"
+            className="dtaw-button"
             title="Print the layout at full size"
             disabled={!printable}
             onClick={() => {
@@ -89,7 +89,7 @@ export function LayoutDrawing({
       >
         <FigureShapes figure={figure} />
       </svg>
-      <p className="note">{figureCaption(figure)}</p>
+      <p className="dtaw-note">{figureCaption(figure)}</p>
     </section>
   );
 }

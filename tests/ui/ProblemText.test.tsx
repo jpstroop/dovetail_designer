@@ -10,7 +10,7 @@ describe("ProblemText", () => {
     render(<ProblemText text="Must be greater than zero" id="width-problem" />);
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toBe("Must be greater than zero");
-    expect(alert.className).toBe("problem");
+    expect(alert.className).toBe("dtaw-problem");
     expect(alert.id).toBe("width-problem");
   });
 

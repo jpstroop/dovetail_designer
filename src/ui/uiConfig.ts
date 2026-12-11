@@ -11,14 +11,10 @@ const MARGIN_INCHES = 0.5;
  * millimeters.
  */
 export const UI = {
-  /** How long a message that isn't an error stays before it fades, in milliseconds. */
-  messageMs: 6000,
   /** Numbers written into SVG and CSS are rounded to this many parts of their unit. */
   numberParts: 10000,
   /** The media query that asks for reduced motion. */
   reducedMotion: "(prefers-reduced-motion: reduce)",
-  /** Where the chosen theme is kept between visits. */
-  themeStorageKey: "dovetail-designer-theme",
   /** Zooming the layout drawing on screen. */
   zoom: {
     /** Each step of the zoom buttons and keys, and a double-click, zooms by this factor. */

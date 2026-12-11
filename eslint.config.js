@@ -118,17 +118,12 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: [
-                "react",
-                "react/*",
-                "react-*",
-                "react-dom/*",
-                "three",
-                "three/*",
-                "dtaw-storage",
-                "**/ui/**",
-              ],
-              message: "The core stays free of the UI, React, three.js and storage.",
+              group: ["react", "react/*", "react-*", "react-dom/*", "three", "three/*", "**/ui/**"],
+              message: "The core stays free of the UI, React and three.js.",
+            },
+            {
+              regex: "^dtaw-common(?!/core$)",
+              message: "The core takes only the pure helpers of dtaw-common/core.",
             },
           ],
         },

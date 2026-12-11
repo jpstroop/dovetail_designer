@@ -8,10 +8,10 @@ import { within } from "@testing-library/react";
 import type { queries } from "@testing-library/react";
 import { expect } from "vitest";
 import { vi } from "vitest";
-import { browserPreferences } from "dtaw-storage";
-import { browserStore } from "dtaw-storage";
-import { localStorageArea } from "dtaw-storage";
-import type { DesignRecord } from "dtaw-storage";
+import { browserPreferences } from "dtaw-common";
+import { browserStore } from "dtaw-common";
+import { localStorageArea } from "dtaw-common";
+import type { DesignRecord } from "dtaw-common";
 import type { Design } from "../../src/core/design/design";
 import { serializeDocument } from "../../src/core/document/writeDocument";
 import { DovetailDesigner } from "../../src/ui/DovetailDesigner";
@@ -24,6 +24,7 @@ export async function cleanUpApp(): Promise<void> {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 0));
   window.localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
 }
 
 /** The design store the app saves to. */
@@ -58,7 +59,7 @@ export async function keep(
 
 /** Queries within the page header. */
 export function header(): BoundFunctions<typeof queries> {
-  const found = document.querySelector("header.header");
+  const found = document.querySelector("header.dtaw-header");
   if (!(found instanceof HTMLElement)) {
     throw new Error("No header.");
   }
@@ -72,7 +73,7 @@ export function click(name: string): void {
 
 /** The header's save status. */
 export function saveStatus(): HTMLElement {
-  const found = document.querySelector(".header-title [role=status]");
+  const found = document.querySelector(".dtaw-header-title [role=status]");
   if (!(found instanceof HTMLElement)) {
     throw new Error("No save status.");
   }
@@ -81,7 +82,7 @@ export function saveStatus(): HTMLElement {
 
 /** The message line at the top of the page. */
 export function messageLine(): HTMLElement {
-  const found = document.querySelector("p.status");
+  const found = document.querySelector("p.dtaw-message");
   if (!(found instanceof HTMLElement)) {
     throw new Error("No message line.");
   }

@@ -1,4 +1,4 @@
-import { attempt } from "../attempt";
+import { attempt } from "dtaw-common/core";
 import { CONFIG } from "../config";
 import type { Board } from "../design/design";
 import type { Design } from "../design/design";

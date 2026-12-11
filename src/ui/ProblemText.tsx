@@ -12,7 +12,7 @@ export function ProblemText({
     return null;
   }
   return (
-    <p id={id} className="problem" role="alert">
+    <p id={id} className="dtaw-problem" role="alert">
       {text}
     </p>
   );

@@ -72,7 +72,7 @@ describe("DovetailDesigner with saved designs", () => {
     await waitFor(() => {
       expect(messageLine().textContent).toBe("Added 1 design: “Chest”.");
     });
-    expect(messageLine().className).toBe("status level-ok");
+    expect(messageLine().className).toBe("dtaw-message dtaw-level-ok");
     expect(width()).toBe("100 mm");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);

@@ -1,4 +1,4 @@
-import { attempt } from "./attempt";
+import { attempt } from "dtaw-common/core";
 import { checkDesign } from "./design/checkDesign";
 import type { Design } from "./design/design";
 import type { SettledDesign } from "./design/design";

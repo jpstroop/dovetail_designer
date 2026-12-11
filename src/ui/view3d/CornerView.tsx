@@ -28,7 +28,7 @@ function ViewActions({
         <button
           key={board}
           type="button"
-          className="button"
+          className="dtaw-button"
           aria-pressed={hidden[board]}
           disabled={unsupported}
           onClick={() => {
@@ -40,7 +40,7 @@ function ViewActions({
       ))}
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         disabled={unsupported}
         onClick={() => {
           dispatch({ type: "apart" });
@@ -50,7 +50,7 @@ function ViewActions({
       </button>
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         disabled={unsupported}
         onClick={() => {
           scene?.resetView();
@@ -115,9 +115,9 @@ export function CornerView({
   }, [scene, hidden]);
 
   return (
-    <section className="panel view3d" aria-label="3D view">
+    <section className="dtaw-panel view3d" aria-label="3D view">
       <div className="bar">
-        <h2 className="heading">3D view</h2>
+        <h2 className="dtaw-heading">3D view</h2>
         <ViewActions state={state} dispatch={dispatch} />
       </div>
       <div className="stage">
@@ -134,9 +134,11 @@ export function CornerView({
         />
       </div>
       {unsupported ? (
-        <p className="note">The 3D view needs WebGL, which this browser doesn’t offer.</p>
+        <p className="dtaw-note">The 3D view needs WebGL, which this browser doesn’t offer.</p>
       ) : (
-        <p className="note">Drag to turn the corner, right-drag to move it, and scroll to zoom.</p>
+        <p className="dtaw-note">
+          Drag to turn the corner, right-drag to move it, and scroll to zoom.
+        </p>
       )}
     </section>
   );

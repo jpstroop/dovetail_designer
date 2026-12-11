@@ -1,19 +1,15 @@
 import type { JSX } from "react";
-import { useCallback } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
-import { localStorageArea } from "dtaw-storage";
-import { useDesignStorage } from "dtaw-storage";
+import { MessageBar } from "dtaw-common";
+import type { StatusMessage } from "dtaw-common";
+import { useDesignStorage } from "dtaw-common";
 import type { Design } from "../core/design/design";
 import { DESIGN_APP } from "./designs/designApp";
 import { designerReducer } from "./state/designer";
-import { designerStart } from "./state/designer";
+import { DESIGNER_START } from "./state/designer";
 import { welcomes } from "./state/designer";
-import type { StatusMessage } from "./state/designer";
 import { StartDialog } from "./start/StartDialog";
-import { MessageBar } from "./status/MessageBar";
-import { loadTheme } from "./theme/theme";
-import { saveTheme } from "./theme/theme";
 import { NewDesign } from "./wizard/NewDesign";
 import { AppHeader } from "./AppHeader";
 import { usePrintTitle } from "./export/usePrintTitle";
@@ -28,11 +24,9 @@ import type { NewDesignHandle } from "./wizard/NewDesign";
  * fail to render says so instead of blanking the page, leaving the header to open another.
  */
 export function DovetailDesigner(): JSX.Element {
-  const [state, dispatch] = useReducer(designerReducer, localStorageArea, (area) =>
-    designerStart(loadTheme(area)),
-  );
+  const [state, dispatch] = useReducer(designerReducer, DESIGNER_START);
   const wizard = useRef<NewDesignHandle>(null);
-  const { design, message, theme } = state;
+  const { design, message } = state;
   const storage = useDesignStorage({
     app: DESIGN_APP,
     document: design,
@@ -43,9 +37,9 @@ export function DovetailDesigner(): JSX.Element {
   const report = (next: StatusMessage): void => {
     dispatch({ type: "message", message: next });
   };
-  const dismiss = useCallback((): void => {
+  const dismiss = (): void => {
     dispatch({ type: "message", message: undefined });
-  }, []);
+  };
   const startNew = (): void => {
     wizard.current?.open();
   };
@@ -53,16 +47,8 @@ export function DovetailDesigner(): JSX.Element {
   usePrintTitle(design);
 
   return (
-    <div className="dovetail-designer" data-theme={theme}>
-      <AppHeader
-        storage={storage}
-        theme={theme}
-        onNew={startNew}
-        onTheme={(next) => {
-          dispatch({ type: "theme", theme: next });
-          saveTheme(localStorageArea, next);
-        }}
-      />
+    <div className="dovetail-designer">
+      <AppHeader storage={storage} onNew={startNew} />
       {storage.ready && <DesignViews state={state} dispatch={dispatch} onNew={startNew} />}
       <NewDesign
         ref={wizard}

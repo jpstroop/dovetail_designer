@@ -1,4 +1,4 @@
-import { attempt } from "../attempt";
+import { attempt } from "dtaw-common/core";
 import { ParseError } from "../parseError";
 import { DocumentError } from "./documentError";
 

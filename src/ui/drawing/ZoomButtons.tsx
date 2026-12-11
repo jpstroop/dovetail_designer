@@ -13,14 +13,26 @@ interface ZoomButton {
 }
 
 const ZOOM_BUTTONS: ReadonlyArray<ZoomButton> = [
-  { type: "in", text: "+", label: "Zoom in", title: "Zoom in", className: "button zoom-button" },
-  { type: "out", text: "−", label: "Zoom out", title: "Zoom out", className: "button zoom-button" },
+  {
+    type: "in",
+    text: "+",
+    label: "Zoom in",
+    title: "Zoom in",
+    className: "dtaw-button zoom-button",
+  },
+  {
+    type: "out",
+    text: "−",
+    label: "Zoom out",
+    title: "Zoom out",
+    className: "dtaw-button zoom-button",
+  },
   {
     type: "fit",
     text: "Fit",
     label: undefined,
     title: "Fit the whole layout",
-    className: "button",
+    className: "dtaw-button",
   },
 ];
 

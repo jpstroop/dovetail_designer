@@ -1,14 +1,14 @@
 import type { JSX } from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
-import type { DesignStorage } from "dtaw-storage";
-import { FilePicker } from "dtaw-storage";
-import { unreadable } from "dtaw-storage";
+import type { DesignStorage } from "dtaw-common";
+import { FilePicker } from "dtaw-common";
+import { unreadable } from "dtaw-common";
 import type { Design } from "../../core/design/design";
 import { documentKind } from "../../core/document/documentKind";
 import type { DialogHint } from "../dialog/Dialog";
 import { Dialog } from "../dialog/Dialog";
-import type { StatusMessage } from "../state/designer";
+import type { StatusMessage } from "dtaw-common";
 
 const WRONG_FILE = "That file isn’t a dovetail design or backup.";
 
@@ -69,17 +69,17 @@ export function StartDialog({
   return (
     <Dialog
       ref={dialog}
-      className="start"
+      className="dtaw-dialog-narrow start"
       title="Start a design"
       closeLabel="Close"
       hint={HINT}
       pressOutsideCloses
     >
-      <div className="start-actions">
+      <div className="dtaw-dialog-buttons start-actions">
         <button
           ref={first}
           type="button"
-          className="button primary"
+          className="dtaw-button dtaw-button-primary"
           onClick={() => {
             close();
             onNew();

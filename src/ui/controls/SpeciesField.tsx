@@ -28,10 +28,13 @@ export function SpeciesField({
   const shown = (value ?? suggestion).toLowerCase();
   const named = isSpeciesKey(shown);
   return (
-    <div className="field species">
-      <label htmlFor={id}>{label}</label>
+    <div className="dtaw-field-row species">
+      <label className="dtaw-label" htmlFor={id}>
+        {label}
+      </label>
       <select
         id={id}
+        className="dtaw-input"
         value={named ? shown : CUSTOM}
         onChange={(ev) => {
           const choice = ev.target.value;
