@@ -2,6 +2,7 @@ import type { CornerBoard } from "../../src/core/geometry/corner";
 import type { Point3 } from "../../src/core/geometry/point";
 import type { Solid } from "../../src/core/geometry/solid";
 import type { Wedge } from "../../src/core/geometry/solid";
+import { sides } from "../../src/core/geometry/solid";
 import { centroid } from "../../src/core/geometry/vector";
 import { cross } from "../../src/core/geometry/vector";
 import { dot } from "../../src/core/geometry/vector";
@@ -69,14 +70,6 @@ export function solidPoints(solid: Solid): ReadonlyArray<Point3> {
     case "wedge":
       return [...solid.base, ...solid.ridge];
   }
-}
-
-function sides(
-  near: ReadonlyArray<Point3>,
-  far: ReadonlyArray<Point3>,
-): ReadonlyArray<ReadonlyArray<Point3>> {
-  const across = near.map((point, index) => [point, far[index] ?? point] as const);
-  return ring(across).map(([[a, d], [b, c]]) => [a, b, c, d]);
 }
 
 function solidFaces(solid: Solid): ReadonlyArray<ReadonlyArray<Point3>> {

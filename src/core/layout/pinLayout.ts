@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import type { Span } from "../geometry/point";
 import { DesignError } from "../designError";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
@@ -20,9 +21,6 @@ export interface Part {
   /** Whether the upper side is straight: the top end pin or half tail. */
   readonly straightHigh: boolean;
 }
-
-/** A pair of edges along the joint width, lower first. */
-export type Span = readonly [number, number];
 
 /**
  * A part's lower and upper edges where each sloped side has moved inward by `inset`: a pin's

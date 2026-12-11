@@ -1,9 +1,9 @@
 import type { SettledDesign } from "../design/design";
 import type { Quad } from "../geometry/point";
+import type { Span } from "../geometry/point";
 import { rectangle } from "../geometry/point";
 import type { Part } from "../layout/pinLayout";
 import type { PinLayout } from "../layout/pinLayout";
-import type { Span } from "../layout/pinLayout";
 import { edgesAt } from "../layout/pinLayout";
 import type { JointFrame } from "./jointFrame";
 
