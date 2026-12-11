@@ -36,7 +36,7 @@ export function Workspace({
 }): JSX.Element {
   const pinsHeading = useId();
   const evaluation = useMemo(() => evaluate(design), [design]);
-  const offered = useMemo(() => suggestions(design), [design]);
+  const offered = useMemo(() => suggestions(design, evaluation), [design, evaluation]);
   const fitted = useLastFitted(evaluation, shown);
   const figure = useMemo(
     () =>

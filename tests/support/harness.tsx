@@ -20,7 +20,7 @@ export function Harness({
   return (
     <ControlsPanel
       design={design}
-      suggestions={suggestions(design)}
+      suggestions={suggestions(design, evaluation)}
       evaluation={evaluation}
       onChange={(next) => {
         setDesign(next);
@@ -45,7 +45,7 @@ export function FieldsHost({
   return (
     fields({
       design,
-      suggestions: suggestions(design),
+      suggestions: suggestions(design, evaluation),
       evaluation,
       onChange: (next) => {
         setDesign(next);

@@ -2,7 +2,6 @@ import { attempt } from "./attempt";
 import { checkDesign } from "./design/checkDesign";
 import type { Design } from "./design/design";
 import type { SettledDesign } from "./design/design";
-import { settle } from "./design/design";
 import { DesignError } from "./designError";
 import type { FieldPath } from "./document/fieldPath";
 import type { DimensionPlan } from "./drawing/dimensionPlan";
@@ -42,8 +41,7 @@ export interface Failed {
 export type Evaluation = Fitted | Failed;
 
 function fit(design: Design): Fitted {
-  checkDesign(design);
-  const settled = settle(design);
+  const settled = checkDesign(design);
   const joint = fitJoint(settled);
   const sections = jointSections(settled, joint.frame, joint.layout);
   return {

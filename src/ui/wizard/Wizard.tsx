@@ -136,7 +136,7 @@ export function Wizard({
   const { screen, design } = state;
   const number = SCREENS.indexOf(screen) + 1;
   const evaluation = useMemo(() => evaluate(design), [design]);
-  const offered = useMemo(() => suggestions(design), [design]);
+  const offered = useMemo(() => suggestions(design, evaluation), [design, evaluation]);
   const name = state.name ?? designName(design);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownScreen = useRef(screen);

@@ -106,6 +106,12 @@ describe("evaluate", () => {
     expect(result.corner.pinBoard.solids.length).toBeGreaterThan(5);
   });
 
+  it("gives the suggested chamfer beside the chamfer given", () => {
+    const result = fittedOf(evaluate(makeDesign({ proud: 0.125, chamfer: 1 / 32 })));
+    expect(result.chamfer).toBeCloseTo(inches(1 / 32), 9);
+    expect(result.suggestedChamfer).toBeCloseTo(inches(1 / 16), 9);
+  });
+
   it("says which field is out of range", () => {
     expect(evaluate(makeDesign({ width: 0 }))).toEqual({
       kind: "failed",

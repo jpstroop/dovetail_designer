@@ -37,8 +37,17 @@ function narrowest(design: SettledDesign, frame: JointFrame, layout: PinLayout):
   return ends.reduce((least, end) => (before(end, least) ? end : least));
 }
 
+/** The chamfer around the proud ends, and the one suggested for them. */
+export interface ProudChamfer {
+  /** The chamfer given, or the suggested one when none is. */
+  readonly chamfer: number;
+  /** The chamfer when none is given. */
+  readonly suggestedChamfer: number;
+}
+
 /**
- * The chamfer around each proud end, sized to fit every one of them. Chamfers on the two sides of
+ * The chamfer around each proud end, sized to fit every one of them, with the chamfer suggested
+ * when none is given. Chamfers on the two sides of
  * a proud end mustn't meet, so none can be more than `CONFIG.chamferFitRatio` of the narrowest
  * proud end's width, and a chamfer as deep as the proud would leave nothing to cut from, so none
  * can be more than `CONFIG.chamferProudRatio` of it. Left out, the chamfer is
@@ -46,10 +55,14 @@ function narrowest(design: SettledDesign, frame: JointFrame, layout: PinLayout):
  * down to a size that prints exactly; given, it must fit within both limits, or this throws a
  * {@link DesignError}. Nothing proud means no chamfer.
  */
-export function proudChamfer(design: SettledDesign, frame: JointFrame, layout: PinLayout): number {
+export function proudChamfer(
+  design: SettledDesign,
+  frame: JointFrame,
+  layout: PinLayout,
+): ProudChamfer {
   const { units, proud, chamfer } = design;
   if (proud <= 0) {
-    return 0;
+    return { chamfer: 0, suggestedChamfer: 0 };
   }
   const end = narrowest(design, frame, layout);
   const fit: ProudEnd = {
@@ -63,8 +76,12 @@ export function proudChamfer(design: SettledDesign, frame: JointFrame, layout: P
     name: "inside the proud",
   };
   const limit = before(fit, deep) ? fit : deep;
+  const suggestedChamfer = Math.min(
+    roundedDown(proud * CONFIG.chamferDefaultRatio, units),
+    limit.width,
+  );
   if (chamfer === undefined) {
-    return Math.min(roundedDown(proud * CONFIG.chamferDefaultRatio, units), limit.width);
+    return { chamfer: suggestedChamfer, suggestedChamfer };
   }
   if (chamfer > limit.width) {
     throw new DesignError(
@@ -72,5 +89,5 @@ export function proudChamfer(design: SettledDesign, frame: JointFrame, layout: P
         formatLength(limit.width, units),
     );
   }
-  return chamfer;
+  return { chamfer, suggestedChamfer };
 }

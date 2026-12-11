@@ -2,11 +2,11 @@ import { JOINT_LABELS } from "../joint/joint";
 import { tailCount } from "../layout/layout";
 import { plural } from "../plural";
 import type { Design } from "./design";
-import { suggestions } from "./suggestions";
+import { suggestedTails } from "./suggestions";
 
 /** How many full tails a design has: those set, a custom layout's, or the suggested count. */
 export function fullTails(design: Design): number {
-  return tailCount(design.layout) ?? suggestions(design).tails;
+  return tailCount(design.layout) ?? suggestedTails(design);
 }
 
 /**
