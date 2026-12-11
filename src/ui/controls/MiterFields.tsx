@@ -12,7 +12,7 @@ import { withEnd } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
 import { miteredCorners } from "../../core/joint/joint";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./designFields";
+import type { DesignFieldsProps } from "./designFieldsProps";
 import { CORNER_CHOICES } from "./labels";
 import { JOINT_END_CHOICES } from "./labels";
 import { MITER_STYLE_CHOICES } from "./labels";

@@ -8,7 +8,7 @@ import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { ControlSection } from "./ControlSection";
 import { JOINT_CHOICES } from "./labels";
-import type { DesignFieldsProps } from "./designFields";
+import type { DesignFieldsProps } from "./designFieldsProps";
 import { NumberField } from "./NumberField";
 import { Segmented } from "./Segmented";
 import { lengthScale } from "./scales";

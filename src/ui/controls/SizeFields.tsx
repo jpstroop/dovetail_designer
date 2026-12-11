@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { nothingProud } from "../../core/joint/joint";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./designFields";
+import type { DesignFieldsProps } from "./designFieldsProps";
 import { UNIT_CHOICES } from "./labels";
 import { NumberField } from "./NumberField";
 import { Segmented } from "./Segmented";

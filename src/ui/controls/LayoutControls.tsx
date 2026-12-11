@@ -15,7 +15,7 @@ import { CustomLayoutControls } from "./CustomLayoutControls";
 import { EndPinsFields } from "./EndPinsFields";
 import { ControlSection } from "./ControlSection";
 import { LAYOUT_CHOICES } from "./labels";
-import type { DesignFieldsProps } from "./designFields";
+import type { DesignFieldsProps } from "./designFieldsProps";
 import { NumberField } from "./NumberField";
 import type { Scale } from "./scales";
 import { nextSeed } from "./seed";

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { useMemo } from "react";
-import type { DesignFieldsProps } from "../controls/designFields";
+import type { DesignFieldsProps } from "../controls/designFieldsProps";
 import { LayoutFields } from "../controls/LayoutControls";
 import { layoutFigure } from "../drawing/layoutFigure";
 import { LayoutPreview } from "../drawing/LayoutPreview";
