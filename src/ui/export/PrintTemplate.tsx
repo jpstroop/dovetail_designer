@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { JSX } from "react";
+import { CONFIG } from "../../core/config";
 import type { Units } from "../../core/units/length";
 import { FigureShapes } from "../drawing/FigureShapes";
 import { viewBoxOf } from "../drawing/FigureShapes";
@@ -10,11 +11,10 @@ import { calibrationLength } from "./Calibration";
 import type { AlignmentMarks } from "./printTiles";
 import { printTiles } from "./printTiles";
 
-const MM_PER_INCH = 25.4;
-const CROSS = 4;
+const CROSS = UI.print.crossArm;
 
 function inches(millimeters: number): string {
-  return `${Math.round((millimeters / MM_PER_INCH) * 10000) / 10000}in`;
+  return `${Math.round((millimeters / CONFIG.inch) * 10000) / 10000}in`;
 }
 
 const SIZES: CSSProperties & Readonly<Record<`--${string}`, string>> = {

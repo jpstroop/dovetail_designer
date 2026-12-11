@@ -10,8 +10,8 @@ export const UNITS: ReadonlyArray<Units> = ["in", "mm"];
 
 const TEXT =
   /^\s*(?:(?:(\d+)(?:\s*-\s*|\s+))?(\d+)\s*[/⁄]\s*(\d+)|(\d+(?:\.\d+)?))\s*(mm|in|"|″)?\s*$/;
-const SIXTY_FOURTHS = 64;
-const TENTHS = 10;
+const INCH_PARTS = CONFIG.shownParts.in;
+const MILLIMETER_PARTS = CONFIG.shownParts.mm;
 
 /** Millimeters in one of the given unit. */
 export function millimetersPer(units: Units): number {
@@ -68,7 +68,7 @@ export function parseLength(value: unknown, units: Units): number {
 }
 
 function stepsPer(units: Units): number {
-  return units === "in" ? SIXTY_FOURTHS / CONFIG.inch : TENTHS;
+  return units === "in" ? INCH_PARTS / CONFIG.inch : MILLIMETER_PARTS;
 }
 
 /** Rounds to the nearest size {@link formatLength} shows exactly: 1⁄64″ or 0.1 mm. */
@@ -110,14 +110,14 @@ function sixtyFourths(millimeters: number): Fraction {
   const inches = millimeters / CONFIG.inch;
   const whole = Math.trunc(inches);
   const part = inches - whole;
-  const count = roundHalfEven(part * SIXTY_FOURTHS);
-  const remainder = count % SIXTY_FOURTHS;
-  const divisor = gcd(remainder, SIXTY_FOURTHS);
+  const count = roundHalfEven(part * INCH_PARTS);
+  const remainder = count % INCH_PARTS;
+  const divisor = gcd(remainder, INCH_PARTS);
   return {
-    whole: whole + (count - remainder) / SIXTY_FOURTHS,
+    whole: whole + (count - remainder) / INCH_PARTS,
     numerator: remainder / divisor,
-    denominator: SIXTY_FOURTHS / divisor,
-    exact: Math.abs(count / SIXTY_FOURTHS - part) < CONFIG.sameLength,
+    denominator: INCH_PARTS / divisor,
+    exact: Math.abs(count / INCH_PARTS - part) < CONFIG.sameLength,
   };
 }
 
@@ -134,7 +134,7 @@ export function plainNumber(value: number): string {
 export function formatLength(millimeters: number, units: Units): string {
   finiteOnly(millimeters);
   if (units === "mm") {
-    const tenths = roundHalfEven(millimeters * TENTHS) / TENTHS;
+    const tenths = roundHalfEven(millimeters * MILLIMETER_PARTS) / MILLIMETER_PARTS;
     return `${Number.isFinite(tenths) ? tenths : millimeters} mm`;
   }
   const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);

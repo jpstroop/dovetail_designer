@@ -23,11 +23,16 @@ export interface Design {
   readonly units: Units;
   /** Width of the joint, across the boards. */
   readonly width: number;
-  /** The slope's run N, for a slope of 1:N; 7 when left out. */
+  /** The slope's run N, for a slope of 1:N; `CONFIG.slope` when left out. */
   readonly slope?: number | undefined;
-  /** How far exposed pins and tails stand proud of the mating faces; 0 when left out. */
+  /**
+   * How far exposed pins and tails stand proud of the mating faces; `CONFIG.proud` when left out.
+   */
   readonly proud?: number | undefined;
-  /** The 45° chamfer around every proud end; half the proud, made smaller to fit, when left out. */
+  /**
+   * The 45° chamfer around every proud end; `CONFIG.chamferDefaultRatio` of the proud, made smaller
+   * to fit, when left out.
+   */
   readonly chamfer?: number | undefined;
   readonly tailBoard: Board;
   readonly pinBoard: Board;
@@ -94,7 +99,7 @@ export function settle(design: Design): SettledDesign {
     units: design.units,
     width: design.width,
     slope: design.slope ?? CONFIG.slope,
-    proud: design.proud ?? 0,
+    proud: design.proud ?? CONFIG.proud,
     chamfer: design.chamfer,
     tailBoard: settleBoard(design, design.tailBoard, design.pinBoard, CONFIG.tailSpecies),
     pinBoard: settleBoard(design, design.pinBoard, design.tailBoard, CONFIG.pinSpecies),

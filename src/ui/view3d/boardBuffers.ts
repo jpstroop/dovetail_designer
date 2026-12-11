@@ -1,8 +1,8 @@
 import type { CornerBoard } from "../../core/geometry/corner";
 import type { Point3 } from "../../core/geometry/point";
 import type { Solid } from "../../core/geometry/solid";
+import { UI } from "../uiConfig";
 import type { Polygon } from "./polygon";
-import { TOLERANCE } from "./polygon";
 import { difference } from "./polygon";
 import { newell } from "./polygon";
 import { ring } from "./polygon";
@@ -22,11 +22,14 @@ interface Face {
   readonly normal: Point3;
 }
 
+const {
+  tolerance: TOLERANCE,
+  flat: FLAT,
+  normalSnap: NORMAL_SNAP,
+  cell: CELL,
+  gridShift: GRID_SHIFT,
+} = UI.mesh;
 const SNAP = 1 / TOLERANCE;
-const NORMAL_SNAP = 1e3;
-const CELL = 1;
-const FLAT = 1e-12;
-const GRID_SHIFT = 1 / Math.PI;
 
 function plus(a: Point3, b: Point3): Point3 {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

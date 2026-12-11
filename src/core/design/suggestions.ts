@@ -54,9 +54,9 @@ export interface Suggestions {
    * the width of a tail of its even layout, the tails and full pins sharing the whole width.
    */
   readonly edge: number;
-  /** About one tail per 1 1⁄2″ of dovetailed width, counting any half tails. */
+  /** About one tail per `CONFIG.tailSpacing` of dovetailed width, counting any half tails. */
   readonly tails: number;
-  /** The interior pin width at the baseline: half the pin board's thickness. */
+  /** The interior pin width at the baseline: `CONFIG.pinWidthRatio` of the pin board. */
   readonly pinWidth: number;
   readonly endPins: EndPins;
   /**
@@ -112,7 +112,7 @@ export function suggestions(design: Design): Suggestions {
   const spaced: SpacedLayout = layout.type === "custom" ? { type: "even" } : layout;
   return {
     slope: CONFIG.slope,
-    proud: 0,
+    proud: CONFIG.proud,
     chamfer: settled.proud > 0 ? fittedChamfer(design) : 0,
     tailThickness: suggestedThickness(design, design.pinBoard),
     tailSpecies: CONFIG.tailSpecies,
@@ -137,7 +137,7 @@ export function suggestions(design: Design): Suggestions {
       defaults,
     ).high,
     variation: CONFIG.randomVariation,
-    tailWeight: 1,
+    tailWeight: CONFIG.tailWeight,
     tailWeights:
       layout.type === "custom"
         ? customTailWeights(layout.pinWidths.length, defaults.halfTails)

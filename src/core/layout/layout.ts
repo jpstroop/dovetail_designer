@@ -25,8 +25,9 @@ export type EndPinFields = RuleEndPins | CustomEndPins;
 /** Fields shared by the layouts set by a tail count and an end pin choice. */
 export type SpacedFields = EndPinFields & {
   /**
-   * Number of full tails, not counting any half tails beside the miters; about one per 1 1⁄2″ of
-   * dovetailed width, counting each half tail as half a tail, when left out.
+   * Number of full tails, not counting any half tails beside the miters; about one per
+   * `CONFIG.tailSpacing` of dovetailed width, counting each half tail as half a tail, when left
+   * out.
    */
   readonly tails?: number | undefined;
 };
@@ -34,31 +35,32 @@ export type SpacedFields = EndPinFields & {
 /** Equal tails between equal pins. */
 export type EvenLayout = SpacedFields & {
   readonly type: "even";
-  /** Interior pin width at the baseline; half the pin board's thickness when left out. */
+  /** Interior pin width at the baseline; `CONFIG.pinWidthRatio` of the pin board when left out. */
   readonly pinWidth?: number | undefined;
 };
 
 /** Equal pins between tails that grow by a constant ratio toward the bottom edge. */
 export type GraduatedLayout = SpacedFields & {
   readonly type: "graduated";
-  /** Interior pin width at the baseline; half the pin board's thickness when left out. */
+  /** Interior pin width at the baseline; `CONFIG.pinWidthRatio` of the pin board when left out. */
   readonly pinWidth?: number | undefined;
-  /** Each tail's width relative to the one above it; 1.25 when left out. */
+  /** Each tail's width relative to the one above it; `CONFIG.graduatedRatio` when left out. */
   readonly ratio?: number | undefined;
 };
 
 /** Seeded random pins and tails: the same seed always gives the same joint. */
 export type RandomLayout = SpacedFields & {
   readonly type: "random";
-  /** The seed; 1 when left out. */
+  /** The seed; `CONFIG.randomSeed` when left out. */
   readonly seed?: number | undefined;
   /**
-   * Narrowest interior pin at the baseline; a quarter of the pin board's thickness when left out.
+   * Narrowest interior pin at the baseline; `CONFIG.randomLowRatio` of the default pin width when
+   * left out.
    */
   readonly pinWidthMin?: number | undefined;
   /**
-   * Widest interior pin at the baseline; three quarters of the pin board's thickness when left
-   * out.
+   * Widest interior pin at the baseline; `CONFIG.randomHighRatio` of the default pin width when
+   * left out.
    */
   readonly pinWidthMax?: number | undefined;
   /** How much tail widths vary, from 0 up to but not including 1; 0.5 when left out. */

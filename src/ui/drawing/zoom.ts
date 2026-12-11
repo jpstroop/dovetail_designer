@@ -1,4 +1,4 @@
-import { CONFIG } from "../../core/config";
+import { UI } from "../uiConfig";
 import type { Box } from "./layoutFigure";
 
 /**
@@ -44,13 +44,13 @@ function clamp(value: number, low: number, high: number): number {
 }
 
 function clamped(scale: number, u: number, v: number): Zoom {
-  const s = clamp(scale, 1, CONFIG.layoutZoom.max);
+  const s = clamp(scale, 1, UI.zoom.max);
   const half = 0.5 / s;
   return { scale: s, u: clamp(u, half, 1 - half), v: clamp(v, half, 1 - half) };
 }
 
 function zoomAbout(zoom: Zoom, factor: number, [x, y]: Fraction): Zoom {
-  const scale = clamp(zoom.scale * factor, 1, CONFIG.layoutZoom.max);
+  const scale = clamp(zoom.scale * factor, 1, UI.zoom.max);
   const shift = 1 / zoom.scale - 1 / scale;
   return clamped(scale, zoom.u + (x - 0.5) * shift, zoom.v + (y - 0.5) * shift);
 }
@@ -59,9 +59,9 @@ function zoomAbout(zoom: Zoom, factor: number, [x, y]: Fraction): Zoom {
 export function zoomed(zoom: Zoom, action: ZoomAction): Zoom {
   switch (action.type) {
     case "in":
-      return zoomAbout(zoom, CONFIG.layoutZoom.step, CENTER);
+      return zoomAbout(zoom, UI.zoom.step, CENTER);
     case "out":
-      return zoomAbout(zoom, 1 / CONFIG.layoutZoom.step, CENTER);
+      return zoomAbout(zoom, 1 / UI.zoom.step, CENTER);
     case "fit":
       return FIT;
     case "zoom":
@@ -82,7 +82,7 @@ export function isFit(zoom: Zoom): boolean {
 
 /** Whether the zoom is as close as it goes. */
 export function isClosest(zoom: Zoom): boolean {
-  return zoom.scale === CONFIG.layoutZoom.max;
+  return zoom.scale === UI.zoom.max;
 }
 
 /** The part of a figure's box a zoom shows. */
@@ -112,6 +112,6 @@ export function viewFraction(x: number, y: number, rect: ScreenRect, aspect: num
 
 /** The zoom factor for a wheel's vertical delta, in pixels or, for `lines`, in lines. */
 export function wheelFactor(delta: number, lines: boolean): number {
-  const pixels = lines ? delta * CONFIG.layoutZoom.wheelLine : delta;
-  return Math.exp(-pixels * CONFIG.layoutZoom.wheelRate);
+  const pixels = lines ? delta * UI.zoom.wheelLine : delta;
+  return Math.exp(-pixels * UI.zoom.wheelRate);
 }

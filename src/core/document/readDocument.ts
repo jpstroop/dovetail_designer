@@ -1,4 +1,5 @@
 import { attempt } from "../attempt";
+import { CONFIG } from "../config";
 import type { Board } from "../design/design";
 import type { Design } from "../design/design";
 import { checkFields } from "../design/checkDesign";
@@ -177,7 +178,7 @@ function readLayout(root: Place, length: Parse<number>): Layout {
 export function readDesign(place: Place): Design {
   onlyKnown(place, ROOT_KEYS);
   readHeader(place, DOCUMENT_FORMAT, DOCUMENT_VERSION);
-  const units = read(place, "units", choice(UNITS)) ?? "in";
+  const units = read(place, "units", choice(UNITS)) ?? CONFIG.units;
   const length: Parse<number> = (value) => parseLength(value, units);
   const design: Design = {
     units,

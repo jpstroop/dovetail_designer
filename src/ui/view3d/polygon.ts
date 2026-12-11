@@ -1,12 +1,10 @@
 import type { Point3 } from "../../core/geometry/point";
+import { UI } from "../uiConfig";
 
 /** A convex polygon in space, its corners in order. */
 export type Polygon = ReadonlyArray<Point3>;
 
-/** How close two points, or a point and a line, must be to count as touching, in millimeters. */
-export const TOLERANCE = 1e-4;
-
-const FLAT = 1e-12;
+const { tolerance: TOLERANCE, flat: FLAT } = UI.mesh;
 
 /** Each side of a polygon as its two ends, in order, the last closing back to the first corner. */
 export function ring(points: Polygon): ReadonlyArray<readonly [Point3, Point3]> {

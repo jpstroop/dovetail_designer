@@ -4,7 +4,7 @@ import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { Segment } from "../controls/Segmented";
-import { CONFIG } from "../../core/config";
+import { UI } from "../uiConfig";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
 import { figureLabel } from "./FigureShapes";
@@ -202,7 +202,7 @@ export function LayoutDrawing({
         onDoubleClick={(event) => {
           dispatch({
             type: "zoom",
-            factor: CONFIG.layoutZoom.step,
+            factor: UI.zoom.step,
             at: fractionOf(event, event.currentTarget),
           });
         }}

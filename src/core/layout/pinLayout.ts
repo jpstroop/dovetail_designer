@@ -86,7 +86,7 @@ function halfTailTooNarrow(index: number, width: number, units: Units): DesignEr
  * the end of the tail board, proud included. Throws a {@link DesignError} when the pins leave no
  * room for tails, a pin leaves less than the plan's smallest gap between the tails at the end of
  * the tail board, where it is sawn and chopped (with no gap, a pin may come to a point but not
- * cross), or a half tail is less than 1⁄16″ at the baseline.
+ * cross), or a half tail is less than `CONFIG.halfTailMinWidth` at the baseline.
  */
 export function resolvePins(
   plan: LayoutPlan,

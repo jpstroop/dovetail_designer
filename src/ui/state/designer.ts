@@ -27,7 +27,7 @@ export type DesignerAction =
   | { readonly type: "marking"; readonly marking: Marking };
 
 /** The design a first visit starts with: a 6″ through joint with every default. */
-export const START: Design = newDesign(6 * CONFIG.inch, "in");
+export const START: Design = newDesign(CONFIG.startWidth, CONFIG.units);
 
 /** The starting state: the starting design, until a saved one opens. */
 export const INITIAL_STATE: DesignerState = {

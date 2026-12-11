@@ -1,4 +1,5 @@
 import { CONFIG } from "../../core/config";
+import { UI } from "../uiConfig";
 import type { Anchor } from "../../core/drawing/dimensionPlan";
 import type { Dimension } from "../../core/drawing/dimensionPlan";
 import type { DimensionPlan } from "../../core/drawing/dimensionPlan";
@@ -75,13 +76,15 @@ export interface LayoutFigure {
   readonly marks: Marks;
 }
 
-const MARGIN = 5;
-const ARROW_RATIO = 0.8;
-const ARROW_WIDTH = 0.2;
-const LINE_RATIO = 0.06;
-const PAD_RATIO = 0.3;
-const GAP_RATIO = 0.4;
-const DOT_RADIUS = 0.18;
+const {
+  margin: MARGIN,
+  arrowRatio: ARROW_RATIO,
+  arrowWidth: ARROW_WIDTH,
+  lineRatio: LINE_RATIO,
+  padRatio: PAD_RATIO,
+  gapRatio: GAP_RATIO,
+} = UI.figure;
+const DOT_RADIUS = UI.hatching.dotRadius;
 
 type Vector = readonly [number, number];
 
