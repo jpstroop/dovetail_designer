@@ -1,0 +1,76 @@
+.dovetail-designer {
+  .print-template {
+    display: none;
+  }
+
+  @media print {
+    & {
+      --paper-ink: var(--print-ink);
+      background: var(--print-paper);
+      padding: 0;
+      min-height: 0;
+      display: block;
+    }
+    & > :not(.print-template) {
+      display: none !important;
+    }
+    .print-template {
+      display: block;
+      color: var(--print-ink);
+    }
+    .print-page {
+      break-after: page;
+    }
+    .print-page:last-child {
+      break-after: auto;
+    }
+    .print-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12pt;
+      height: var(--print-head);
+      overflow: hidden;
+    }
+    .print-head h1 {
+      margin: 0 0 2pt;
+      font-size: 13pt;
+    }
+    .print-head p {
+      margin: 0 0 2pt;
+      font-size: 8pt;
+    }
+    .calibration-row {
+      display: flex;
+      align-items: center;
+      gap: 8pt;
+      flex: none;
+    }
+    .calibration-row p {
+      max-width: 2.2in;
+    }
+    .cal-bar {
+      fill: var(--print-ink);
+    }
+    .cal-tick {
+      stroke: var(--print-ink);
+    }
+    .cal-label {
+      font-family: var(--sans);
+      fill: var(--print-label);
+    }
+    .print-tile {
+      display: block;
+    }
+    .print-tile text {
+      font-family: var(--sans);
+    }
+    .alignment {
+      fill: none;
+      stroke: var(--print-guide);
+    }
+    .alignment .seam {
+      stroke-dasharray: 2 2;
+    }
+  }
+}

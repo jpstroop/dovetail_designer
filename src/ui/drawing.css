@@ -1,0 +1,165 @@
+.dovetail-designer {
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .drawing {
+    scroll-margin-top: 12px;
+  }
+  .heading-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .heading-button:hover {
+    color: var(--ink);
+  }
+  .bar .choice {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage {
+    position: relative;
+  }
+  .stage-problem {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 0;
+  }
+  .stage-problem .problem {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--err);
+    font-size: 13px;
+    box-shadow: 0 4px 16px var(--shadow);
+  }
+  .view3d .corner-canvas {
+    display: block;
+    width: 100%;
+    height: clamp(300px, calc(100dvh - 300px), 100vw);
+    border-radius: 6px;
+    background: var(--panel-soft);
+    cursor: grab;
+    touch-action: none;
+  }
+  .view3d .note,
+  .drawing .note {
+    margin-top: 8px;
+  }
+  .layout-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 760px;
+    border-radius: 6px;
+    background: var(--paper);
+  }
+  .layout-svg:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .layout-svg.zoomed {
+    cursor: grab;
+    touch-action: pinch-zoom;
+    user-select: none;
+  }
+  .layout-svg.dragging {
+    cursor: grabbing;
+  }
+  .zoom-button {
+    justify-content: center;
+    min-width: 36px;
+    font-size: 16px;
+  }
+  .layout-svg text {
+    font-family: var(--sans);
+  }
+  .mark-line {
+    fill: none;
+    stroke: var(--paper-ink);
+    stroke-linecap: round;
+  }
+  .mark-arrow,
+  .mark-text {
+    fill: var(--paper-ink);
+  }
+  .view-titles .mark-text {
+    font-weight: 600;
+  }
+  .tail-board,
+  .pin-board,
+  .pin-outline,
+  .hidden-dashes,
+  .hatching {
+    stroke: var(--figure-ink);
+  }
+  .stipple {
+    fill: var(--figure-ink);
+  }
+  .hidden-backing {
+    stroke: var(--figure-light);
+  }
+  .sloped-face {
+    fill: var(--figure-light);
+  }
+
+  .pin-table {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .summary-line {
+    margin: 0;
+    font-size: 13px;
+  }
+  .pin-table table {
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .pin-table th,
+  .pin-table td {
+    padding: 4px 14px 4px 0;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .pin-table thead th {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .pin-table tbody th {
+    font-weight: 600;
+  }
+  .pin-table tr.tail th {
+    color: var(--muted);
+  }
+
+  @media (max-width: 600px) {
+    .stage-problem {
+      position: fixed;
+      inset: auto 0 0;
+      height: auto;
+    }
+    .stage-problem .problem {
+      position: static;
+      margin: 0 8px 8px;
+    }
+  }
+}
