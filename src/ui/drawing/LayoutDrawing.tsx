@@ -1,53 +1,18 @@
 import type { JSX } from "react";
-import { useEffect } from "react";
-import { useReducer } from "react";
 import { useRef } from "react";
-import { useState } from "react";
 import { UI } from "../uiConfig";
 import { MARKING_CHOICES } from "../controls/labels";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
+import { useZoomGestures } from "./useZoomGestures";
+import { ZoomButtons } from "./ZoomButtons";
 import { figureLabel } from "./figureText";
 import { figureCaption } from "./figureText";
 import { viewBoxOf } from "./figureBounds";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marking } from "./marks";
-import type { Fraction } from "./zoom";
-import type { ZoomStep } from "./zoom";
-import { FIT } from "./zoom";
-import { isClosest } from "./zoom";
 import { isFit } from "./zoom";
-import { viewFraction } from "./zoom";
-import { wheelFactor } from "./zoom";
 import { zoomBox } from "./zoom";
-import { zoomed } from "./zoom";
-
-interface ZoomButton {
-  readonly type: ZoomStep;
-  readonly text: string;
-  readonly label: string | undefined;
-  readonly title: string;
-  readonly className: string;
-}
-
-const ZOOM_BUTTONS: ReadonlyArray<ZoomButton> = [
-  { type: "in", text: "+", label: "Zoom in", title: "Zoom in", className: "button zoom-button" },
-  { type: "out", text: "−", label: "Zoom out", title: "Zoom out", className: "button zoom-button" },
-  {
-    type: "fit",
-    text: "Fit",
-    label: undefined,
-    title: "Fit the whole layout",
-    className: "button",
-  },
-];
-
-const ZOOM_KEYS: Readonly<Record<string, "in" | "out">> = { "+": "in", "=": "in", "-": "out" };
-
-interface ScreenPoint {
-  readonly clientX: number;
-  readonly clientY: number;
-}
 
 /**
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
@@ -69,36 +34,9 @@ export function LayoutDrawing({
   readonly onMarking: (marking: Marking) => void;
 }): JSX.Element {
   const section = useRef<HTMLElement>(null);
-  const [svg, setSvg] = useState<SVGSVGElement | null>(null);
-  const [zoom, dispatch] = useReducer(zoomed, FIT);
-  const [grab, setGrab] = useState<ScreenPoint | undefined>(undefined);
   const { box } = figure;
-  const aspect = box.width / box.height;
+  const { zoom, dragging, step, attach, handlers } = useZoomGestures(box.width / box.height);
   const fit = isFit(zoom);
-
-  useEffect(() => {
-    if (svg === null) {
-      return;
-    }
-    const onWheel = (event: WheelEvent): void => {
-      if (!event.ctrlKey && !event.metaKey) {
-        return;
-      }
-      event.preventDefault();
-      dispatch({
-        type: "zoom",
-        factor: wheelFactor(event.deltaY, event.deltaMode === WheelEvent.DOM_DELTA_LINE),
-        at: viewFraction(event.clientX, event.clientY, svg.getBoundingClientRect(), aspect),
-      });
-    };
-    svg.addEventListener("wheel", onWheel, { passive: false });
-    return (): void => {
-      svg.removeEventListener("wheel", onWheel);
-    };
-  }, [svg, aspect]);
-
-  const fractionOf = (point: ScreenPoint, element: Element): Fraction =>
-    viewFraction(point.clientX, point.clientY, element.getBoundingClientRect(), aspect);
 
   return (
     <section ref={section} className="panel drawing" aria-label="Layout drawing">
@@ -126,23 +64,7 @@ export function LayoutDrawing({
             value={figure.marking}
             onChange={onMarking}
           />
-          <div className="actions" role="group" aria-label="Zoom">
-            {ZOOM_BUTTONS.map(({ type, text, label, title, className }) => (
-              <button
-                key={type}
-                type="button"
-                className={className}
-                aria-label={label}
-                title={title}
-                disabled={type === "in" ? isClosest(zoom) : fit}
-                onClick={() => {
-                  dispatch({ type });
-                }}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
+          <ZoomButtons zoom={zoom} onStep={step} />
           <button
             type="button"
             className="button"
@@ -157,47 +79,11 @@ export function LayoutDrawing({
         </div>
       </div>
       <svg
-        ref={setSvg}
-        className={`layout-svg${fit ? "" : grab === undefined ? " zoomed" : " zoomed dragging"}`}
+        ref={attach}
+        className={`layout-svg${fit ? "" : dragging ? " zoomed dragging" : " zoomed"}`}
         viewBox={viewBoxOf(zoomBox(box, zoom))}
         tabIndex={0}
-        onKeyDown={(event) => {
-          const step = ZOOM_KEYS[event.key];
-          if (step === undefined) {
-            return;
-          }
-          event.preventDefault();
-          dispatch({ type: step });
-        }}
-        onDoubleClick={(event) => {
-          dispatch({
-            type: "zoom",
-            factor: UI.zoom.step,
-            at: fractionOf(event, event.currentTarget),
-          });
-        }}
-        onPointerDown={(event) => {
-          if (fit || event.button !== 0) {
-            return;
-          }
-          event.currentTarget.setPointerCapture(event.pointerId);
-          setGrab({ clientX: event.clientX, clientY: event.clientY });
-        }}
-        onPointerMove={(event) => {
-          if (grab === undefined) {
-            return;
-          }
-          const from = fractionOf(grab, event.currentTarget);
-          const to = fractionOf(event, event.currentTarget);
-          dispatch({ type: "pan", by: [to[0] - from[0], to[1] - from[1]] });
-          setGrab({ clientX: event.clientX, clientY: event.clientY });
-        }}
-        onPointerUp={() => {
-          setGrab(undefined);
-        }}
-        onPointerCancel={() => {
-          setGrab(undefined);
-        }}
+        {...handlers}
         role="img"
         aria-label={figureLabel(figure)}
       >
