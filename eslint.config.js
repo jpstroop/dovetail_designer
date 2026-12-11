@@ -136,6 +136,11 @@ export default defineConfig(
     },
   },
   {
+    name: "error boundaries, which React offers only as classes",
+    files: ["src/ui/workspace/DesignBoundary.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...importRules, noDefaultImport] },
+  },
+  {
     name: "state set in effects, until the components move to reducers",
     files: ["src/ui/view3d/CornerView.tsx"],
     rules: { "react-hooks/set-state-in-effect": "off" },
