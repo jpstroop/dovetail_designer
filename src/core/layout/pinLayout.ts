@@ -43,7 +43,7 @@ export interface PinLayout {
    * along the edge and sloped beside the pin, but mitered through instead of dovetailed. Empty
    * for every other joint.
    */
-  readonly bands: ReadonlyArray<Part>;
+  readonly plainMiters: ReadonlyArray<Part>;
   /**
    * How far each sloped side moves inward from the baseline to the pins' narrow face, which is
    * also how much each tail widens on each sloped side from its baseline to its end.
@@ -158,6 +158,6 @@ export function resolvePins(
   }
   const above = top ? [halfTail(edge, end, false, below.length + tails.length)] : [];
   return mitered
-    ? { pins, tails, bands: [...below, ...above], inset }
-    : { pins, tails: [...below, ...tails, ...above], bands: [], inset };
+    ? { pins, tails, plainMiters: [...below, ...above], inset }
+    : { pins, tails: [...below, ...tails, ...above], plainMiters: [], inset };
 }

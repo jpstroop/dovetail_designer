@@ -36,7 +36,7 @@ export interface CountedPart {
 
 /** A plain miter, by the edge it is at. */
 export interface PlainMiter {
-  readonly kind: "miter";
+  readonly kind: "plainMiter";
   readonly edge: Edge;
 }
 
@@ -145,8 +145,8 @@ export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const rows = [
     ...layout.pins.map(counted("pin", layout.inset)),
     ...layout.tails.map(counted("tail", -layout.inset)),
-    ...layout.bands.map((part): SummaryRow => ({
-      kind: "miter",
+    ...layout.plainMiters.map((part): SummaryRow => ({
+      kind: "plainMiter",
       edge: part.straightLow ? "bottom" : "top",
       ...measured(part, -layout.inset),
     })),

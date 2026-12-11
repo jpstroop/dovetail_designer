@@ -14,7 +14,7 @@ import { localStorageArea } from "dtaw-storage";
 import type { DesignRecord } from "dtaw-storage";
 import type { Design } from "../../src/core/design/design";
 import { serializeDocument } from "../../src/core/document/writeDocument";
-import { App } from "../../src/ui/App";
+import { DovetailDesigner } from "../../src/ui/DovetailDesigner";
 import { DESIGN_APP } from "../../src/ui/designs/designApp";
 
 /** Unmounts the app and clears what it stored, after each test. */
@@ -40,7 +40,7 @@ export function startDialog(): HTMLDialogElement {
 
 /** Renders the app and waits for its controls. */
 export async function renderApp(): Promise<ReturnType<typeof render>> {
-  const rendered = render(<App />);
+  const rendered = render(<DovetailDesigner />);
   await screen.findByRole("complementary", { name: "Controls" });
   return rendered;
 }

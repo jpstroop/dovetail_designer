@@ -52,14 +52,14 @@ export function extraViews(
   const pinEnd = names.includes("pin_end");
   const end = (section: Section): Face => section.map(([y, z]): Point2 => [shift - y, z]);
   const sloped = frame.tailMiter ? sections.tails.map(end) : [];
-  const endBands = pinEnd
-    ? sections.miters.map((band) => rectangle([shift - pin, shift], band))
+  const endMiters = pinEnd
+    ? sections.miters.map((miter) => rectangle([shift - pin, shift], miter))
     : [];
   const depth = tail + stub;
   const { above, below, rebated } = cornerEnds(design, frame, placement, names.includes("rebated"));
   const main = [
-    ...sections.miters.map((band) => rectangle([-pin, 0], band)),
-    ...sections.bands.map(faceOf),
+    ...sections.miters.map((miter) => rectangle([-pin, 0], miter)),
+    ...sections.plainMiters.map(faceOf),
   ];
   const middle = edge - (pin + stub) / 2;
   const top = width + 2 * spacing;
@@ -69,13 +69,13 @@ export function extraViews(
     pins: [
       ...(pinEnd ? sections.pins.map(end) : []),
       ...sloped,
-      ...endBands,
+      ...endMiters,
       above.pin,
       below.pin,
       ...rebated.map((view) => view.pin),
     ],
     hidden: [...above.hidden, ...below.hidden],
-    hatched: [...main, ...sloped, ...endBands],
+    hatched: [...main, ...sloped, ...endMiters],
     titles: [
       {
         position: [-reach, top],

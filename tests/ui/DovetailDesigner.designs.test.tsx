@@ -31,7 +31,7 @@ import { width } from "../support/app";
 
 afterEach(cleanUpApp);
 
-describe("App with saved designs", () => {
+describe("DovetailDesigner with saved designs", () => {
   it("opens straight to the design open on the last visit", async () => {
     await keep(newDesign(100, "mm"));
     await renderApp();

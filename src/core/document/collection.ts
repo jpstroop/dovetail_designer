@@ -5,7 +5,7 @@ import { COLLECTION_FORMAT } from "./documentFormat";
 import { COLLECTION_SCHEMA } from "./documentFormat";
 import { COLLECTION_VERSION } from "./documentFormat";
 import type { Fields } from "./fields";
-import type { Place } from "./fields";
+import type { FieldPlace } from "./fields";
 import { fail } from "./fields";
 import { inner } from "./fields";
 import { object } from "./fields";
@@ -40,7 +40,7 @@ function time(value: unknown): string {
 }
 
 function readEntry(fields: Fields, path: string): CollectionEntry {
-  const place: Place = { fields, path };
+  const place: FieldPlace = { fields, path };
   onlyKnown(place, ENTRY_KEYS);
   const name = required(place, "name", text);
   const saved = required(place, "updated", time);

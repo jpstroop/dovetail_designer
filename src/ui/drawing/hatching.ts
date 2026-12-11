@@ -8,9 +8,9 @@ const {
   dotClearance: DOT_CLEARANCE,
 } = UI.hatching;
 
-type Edge = readonly [Point2, Point2];
+type EdgeSegment = readonly [Point2, Point2];
 
-function crossing([from, to]: Edge, level: number): ReadonlyArray<number> {
+function crossing([from, to]: EdgeSegment, level: number): ReadonlyArray<number> {
   const a = from[0] - from[1] - level;
   const b = to[0] - to[1] - level;
   if (a * b > 0 || a === b) {
@@ -46,7 +46,7 @@ export function hatchLines(face: ReadonlyArray<Point2>): ReadonlyArray<readonly 
   return lines;
 }
 
-function distance([u, v]: Point2, [from, to]: Edge): number {
+function distance([u, v]: Point2, [from, to]: EdgeSegment): number {
   const du = to[0] - from[0];
   const dv = to[1] - from[1];
   const length = du * du + dv * dv;
@@ -55,7 +55,7 @@ function distance([u, v]: Point2, [from, to]: Edge): number {
   return Math.hypot(u - from[0] - t * du, v - from[1] - t * dv);
 }
 
-function inside(edges: ReadonlyArray<Edge>, point: Point2): boolean {
+function inside(edges: ReadonlyArray<EdgeSegment>, point: Point2): boolean {
   const [u, v] = point;
   let crossings = 0;
   for (const edge of edges) {

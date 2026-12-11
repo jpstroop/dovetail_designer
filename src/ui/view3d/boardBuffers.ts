@@ -23,7 +23,7 @@ export interface BoardBuffers {
   readonly edges: Float32Array;
 }
 
-interface Face {
+interface MeshFace {
   readonly points: Polygon;
   readonly normal: Point3;
 }
@@ -77,10 +77,10 @@ function polygons(solid: Solid): ReadonlyArray<Polygon> {
   }
 }
 
-function outwardFaces(solid: Solid): ReadonlyArray<Face> {
+function outwardFaces(solid: Solid): ReadonlyArray<MeshFace> {
   const all = polygons(solid);
   const middle = centroid(all.flat());
-  return all.flatMap((points): ReadonlyArray<Face> => {
+  return all.flatMap((points): ReadonlyArray<MeshFace> => {
     const [x, y, z] = newell(points);
     const length = Math.hypot(x, y, z);
     if (length < FLAT) {
@@ -129,7 +129,7 @@ interface Split {
 
 type Corners = ReadonlyMap<number, ReadonlyArray<Point3>>;
 
-function corners(faces: ReadonlyArray<Face>): Corners {
+function corners(faces: ReadonlyArray<MeshFace>): Corners {
   const unique = new Map<string, Point3>();
   for (const { points } of faces) {
     for (const point of points) {
@@ -178,8 +178,8 @@ function plane(normal: Point3, points: Polygon): string {
   return `${key(normal, NORMAL_SNAP)}|${offset}`;
 }
 
-function exposed(faces: ReadonlyArray<Face>): ReadonlyArray<Face> {
-  const planes = new Map<string, Array<Face>>();
+function exposed(faces: ReadonlyArray<MeshFace>): ReadonlyArray<MeshFace> {
+  const planes = new Map<string, Array<MeshFace>>();
   for (const face of faces) {
     const id = plane(face.normal, face.points);
     const bucket = planes.get(id);
@@ -195,7 +195,7 @@ function exposed(faces: ReadonlyArray<Face>): ReadonlyArray<Face> {
         (parts, hole) => parts.flatMap((part) => difference(part, hole.points, hole.normal)),
         [points],
       )
-      .map((part): Face => ({ points: part, normal })),
+      .map((part): MeshFace => ({ points: part, normal })),
   );
 }
 

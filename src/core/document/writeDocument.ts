@@ -24,12 +24,12 @@ function compact(entries: ReadonlyArray<Entry>): JSONObject {
   );
 }
 
-interface Write {
+interface LengthWriter {
   readonly length: (length: number) => JSONValue;
   readonly optional: (length: number | undefined) => JSONValue | undefined;
 }
 
-function writer(units: Units): Write {
+function lengthWriter(units: Units): LengthWriter {
   const length = (value: number): JSONValue => {
     const written = lengthText(value, units);
     return units === "mm" ? Number(written) : written;
@@ -37,7 +37,7 @@ function writer(units: Units): Write {
   return { length, optional: (value) => (value === undefined ? undefined : length(value)) };
 }
 
-function board({ thickness, species }: Board, write: Write): JSONObject | undefined {
+function board({ thickness, species }: Board, write: LengthWriter): JSONObject | undefined {
   const fields = compact([
     ["thickness", write.optional(thickness)],
     ["species", species],
@@ -45,7 +45,7 @@ function board({ thickness, species }: Board, write: Write): JSONObject | undefi
   return Object.keys(fields).length > 0 ? fields : undefined;
 }
 
-function joint(value: Joint, write: Write): JSONObject {
+function joint(value: Joint, write: LengthWriter): JSONObject {
   switch (value.type) {
     case "through":
       return { type: value.type };
@@ -78,7 +78,11 @@ function joint(value: Joint, write: Write): JSONObject {
   }
 }
 
-function spaced(value: SpacedLayout, write: Write, own: ReadonlyArray<Entry>): JSONObject {
+function writeSpaced(
+  value: SpacedLayout,
+  write: LengthWriter,
+  own: ReadonlyArray<Entry>,
+): JSONObject {
   return compact([
     ["type", value.type],
     ["tails", value.tails],
@@ -88,17 +92,17 @@ function spaced(value: SpacedLayout, write: Write, own: ReadonlyArray<Entry>): J
   ]);
 }
 
-function layout(value: Layout, write: Write): JSONObject {
+function layout(value: Layout, write: LengthWriter): JSONObject {
   switch (value.type) {
     case "even":
-      return spaced(value, write, [["pin_width", write.optional(value.pinWidth)]]);
+      return writeSpaced(value, write, [["pin_width", write.optional(value.pinWidth)]]);
     case "graduated":
-      return spaced(value, write, [
+      return writeSpaced(value, write, [
         ["pin_width", write.optional(value.pinWidth)],
         ["ratio", value.ratio],
       ]);
     case "random":
-      return spaced(value, write, [
+      return writeSpaced(value, write, [
         ["seed", value.seed],
         ["pin_width_min", write.optional(value.pinWidthMin)],
         ["pin_width_max", write.optional(value.pinWidthMax)],
@@ -119,7 +123,7 @@ function layout(value: Layout, write: Write): JSONObject {
  * written only when it isn't the default, `half_pin`.
  */
 export function writeDocument(design: Design): JSONObject {
-  const write = writer(design.units);
+  const write = lengthWriter(design.units);
   return compact([
     ["format", DOCUMENT_FORMAT],
     ["version", DOCUMENT_VERSION],

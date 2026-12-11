@@ -77,7 +77,7 @@ describe("jointFrame", () => {
     });
   });
 
-  it("suggests a miter band of a quarter of the width the other leaves, at most the pin board", () => {
+  it("suggests a miter of a quarter of the width the other leaves, at most the pin board", () => {
     const design = settle(makeDesign());
     expect(suggestedMiter(design, 0)).toBeCloseTo(inches(0.75), 9);
     expect(suggestedMiter(design, inches(4))).toBeCloseTo(inches(0.5), 9);
