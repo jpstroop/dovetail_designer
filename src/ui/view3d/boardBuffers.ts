@@ -2,10 +2,15 @@ import type { CornerBoard } from "../../core/geometry/corner";
 import type { Point3 } from "../../core/geometry/point";
 import type { Solid } from "../../core/geometry/solid";
 import { UI } from "../uiConfig";
+import { centroid } from "../../core/geometry/vector";
+import { dot } from "../../core/geometry/vector";
+import { minus } from "../../core/geometry/vector";
+import { plus } from "../../core/geometry/vector";
+import { ring } from "../../core/geometry/vector";
+import { scale } from "../../core/geometry/vector";
 import type { Polygon } from "./polygon";
 import { difference } from "./polygon";
 import { newell } from "./polygon";
-import { ring } from "./polygon";
 
 /** One board as flat arrays ready for the GPU, in millimeters. */
 export interface BoardBuffers {
@@ -31,36 +36,19 @@ const {
 } = UI.mesh;
 const SNAP = 1 / TOLERANCE;
 
-function plus(a: Point3, b: Point3): Point3 {
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-}
-
-function at<T>(items: ReadonlyArray<T>, index: number): ReadonlyArray<T> {
-  return items.slice(index, index + 1);
-}
-
-function rotated<T>(items: ReadonlyArray<T>): ReadonlyArray<T> {
-  return [...items.slice(1), ...items.slice(0, 1)];
-}
-
 function sides(near: Polygon, far: Polygon): ReadonlyArray<Polygon> {
-  const nearNext = rotated(near);
-  const farNext = rotated(far);
-  return near.flatMap((a, index) =>
-    at(nearNext, index).flatMap((b) =>
-      at(farNext, index).flatMap((c) => at(far, index).map((d): Polygon => [a, b, c, d])),
-    ),
+  const across = near.flatMap((a, index) =>
+    far.slice(index, index + 1).map((d) => [a, d] as const),
   );
+  return ring(across).map(([[a, d], [b, c]]): Polygon => [a, b, c, d]);
 }
 
 function fan(points: Polygon): ReadonlyArray<Point3> {
-  return points
-    .slice(0, 1)
-    .flatMap((first) =>
-      points
-        .slice(1, -1)
-        .flatMap((b, index) => at(points, index + 2).flatMap((c) => [first, b, c])),
-    );
+  return points.slice(0, 1).flatMap((first) =>
+    ring(points.slice(1))
+      .slice(0, -1)
+      .flatMap(([b, c]) => [first, b, c]),
+  );
 }
 
 function polygons(solid: Solid): ReadonlyArray<Polygon> {
@@ -86,11 +74,6 @@ function polygons(solid: Solid): ReadonlyArray<Polygon> {
   }
 }
 
-function centroid(points: Polygon): Point3 {
-  const sum = points.reduce(plus, [0, 0, 0]);
-  return [sum[0] / points.length, sum[1] / points.length, sum[2] / points.length];
-}
-
 function outwardFaces(solid: Solid): ReadonlyArray<Face> {
   const all = polygons(solid);
   const middle = centroid(all.flat());
@@ -100,9 +83,7 @@ function outwardFaces(solid: Solid): ReadonlyArray<Face> {
     if (length < FLAT) {
       return [];
     }
-    const center = centroid(points);
-    const outward =
-      x * (center[0] - middle[0]) + y * (center[1] - middle[1]) + z * (center[2] - middle[2]) >= 0;
+    const outward = dot([x, y, z], minus(centroid(points), middle)) >= 0;
     const sign = outward ? 1 : -1;
     return [
       {
@@ -121,10 +102,6 @@ function key(point: Point3, snap: number): string {
   return `${snapped(point[0], snap)},${snapped(point[1], snap)},${snapped(point[2], snap)}`;
 }
 
-function negated(point: Point3): Point3 {
-  return [-point[0], -point[1], -point[2]];
-}
-
 interface Segment {
   readonly from: Point3;
   readonly to: Point3;
@@ -139,7 +116,7 @@ interface Facing {
 function shows(segment: Segment): boolean {
   const left = [...segment.facing.values()].filter(({ count }) => count % 2 === 1);
   const keys = new Set(left.map(({ normal }) => key(normal, NORMAL_SNAP)));
-  return left.some(({ normal }) => !keys.has(key(negated(normal), NORMAL_SNAP)));
+  return left.some(({ normal }) => !keys.has(key(scale(normal, -1), NORMAL_SNAP)));
 }
 
 interface Split {
@@ -170,27 +147,21 @@ function corners(faces: ReadonlyArray<Face>): Corners {
 }
 
 function stops(from: Point3, to: Point3, vertices: Corners): ReadonlyArray<Point3> {
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  const dz = to[2] - from[2];
-  const squared = dx * dx + dy * dy + dz * dz;
+  const direction = minus(to, from);
+  const squared = dot(direction, direction);
   const length = Math.sqrt(squared);
   const margin = TOLERANCE / length;
   const splits: Array<Split> = [];
   const last = Math.floor((Math.max(from[0], to[0]) + TOLERANCE) / CELL);
   for (let cell = Math.floor((Math.min(from[0], to[0]) - TOLERANCE) / CELL); cell <= last; cell++) {
     for (const point of vertices.get(cell) ?? []) {
-      const px = point[0] - from[0];
-      const py = point[1] - from[1];
-      const pz = point[2] - from[2];
-      const along = (px * dx + py * dy + pz * dz) / squared;
+      const offset = minus(point, from);
+      const along = dot(offset, direction) / squared;
       if (along <= margin || along >= 1 - margin) {
         continue;
       }
-      const ox = px - along * dx;
-      const oy = py - along * dy;
-      const oz = pz - along * dz;
-      if (ox * ox + oy * oy + oz * oz < TOLERANCE * TOLERANCE) {
+      const off = minus(offset, scale(direction, along));
+      if (dot(off, off) < TOLERANCE * TOLERANCE) {
         splits.push({ at: along, point });
       }
     }
@@ -200,8 +171,7 @@ function stops(from: Point3, to: Point3, vertices: Corners): ReadonlyArray<Point
 }
 
 function plane(normal: Point3, points: Polygon): string {
-  const [x, y, z] = centroid(points);
-  const offset = snapped(normal[0] * x + normal[1] * y + normal[2] * z, SNAP);
+  const offset = snapped(dot(normal, centroid(points)), SNAP);
   return `${key(normal, NORMAL_SNAP)}|${offset}`;
 }
 
@@ -212,7 +182,7 @@ function exposed(faces: ReadonlyArray<Face>): ReadonlyArray<Face> {
     planes.set(id, [...(planes.get(id) ?? []), face]);
   }
   return faces.flatMap(({ points, normal }) =>
-    (planes.get(plane(negated(normal), points)) ?? [])
+    (planes.get(plane(scale(normal, -1), points)) ?? [])
       .reduce<ReadonlyArray<Polygon>>(
         (parts, hole) => parts.flatMap((part) => difference(part, hole.points, hole.normal)),
         [points],

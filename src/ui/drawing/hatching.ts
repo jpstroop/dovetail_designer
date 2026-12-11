@@ -1,4 +1,5 @@
 import type { Point2 } from "../../core/geometry/point";
+import { ring } from "../../core/geometry/vector";
 import { UI } from "../uiConfig";
 
 const {
@@ -8,20 +9,6 @@ const {
 } = UI.hatching;
 
 type Edge = readonly [Point2, Point2];
-
-function edgesOf(face: ReadonlyArray<Point2>): ReadonlyArray<Edge> {
-  const [head, ...rest] = face;
-  if (head === undefined) {
-    return [];
-  }
-  const edges: Array<Edge> = [];
-  let from = head;
-  for (const to of [...rest, head]) {
-    edges.push([from, to]);
-    from = to;
-  }
-  return edges;
-}
 
 function crossing([from, to]: Edge, level: number): ReadonlyArray<number> {
   const a = from[0] - from[1] - level;
@@ -38,7 +25,7 @@ function crossing([from, to]: Edge, level: number): ReadonlyArray<number> {
  * clipped to the face's outline. A line that only touches a corner is left out.
  */
 export function hatchLines(face: ReadonlyArray<Point2>): ReadonlyArray<readonly [Point2, Point2]> {
-  const edges = edgesOf(face);
+  const edges = ring(face);
   const levels = face.map(([u, v]) => u - v);
   const high = Math.max(...levels);
   const lines: Array<readonly [Point2, Point2]> = [];
@@ -93,7 +80,7 @@ function inside(edges: ReadonlyArray<Edge>, point: Point2): boolean {
  * `UI.hatching.dotClearance` to the outline is left out.
  */
 export function stippleDots(face: ReadonlyArray<Point2>): ReadonlyArray<Point2> {
-  const edges = edgesOf(face);
+  const edges = ring(face);
   const us = face.map(([u]) => u);
   const vs = face.map(([, v]) => v);
   const dots: Array<Point2> = [];

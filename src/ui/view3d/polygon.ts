@@ -1,18 +1,16 @@
 import type { Point3 } from "../../core/geometry/point";
+import { cross } from "../../core/geometry/vector";
+import { dot } from "../../core/geometry/vector";
+import { minus } from "../../core/geometry/vector";
+import { plus } from "../../core/geometry/vector";
+import { ring } from "../../core/geometry/vector";
+import { scale } from "../../core/geometry/vector";
 import { UI } from "../uiConfig";
 
 /** A convex polygon in space, its corners in order. */
 export type Polygon = ReadonlyArray<Point3>;
 
 const { tolerance: TOLERANCE, flat: FLAT } = UI.mesh;
-
-/** Each side of a polygon as its two ends, in order, the last closing back to the first corner. */
-export function ring(points: Polygon): ReadonlyArray<readonly [Point3, Point3]> {
-  const next = [...points.slice(1), ...points.slice(0, 1)];
-  return points.flatMap((from, index) =>
-    next.slice(index, index + 1).map((to) => [from, to] as const),
-  );
-}
 
 /**
  * A polygon's normal by Newell's method: it points the way the corners turn counterclockwise, and
@@ -37,16 +35,14 @@ function solid(points: Polygon): boolean {
 function cut(points: Polygon, from: Point3, across: Point3): Polygon {
   const kept: Array<Point3> = [];
   for (const [a, b] of ring(points)) {
-    const da =
-      across[0] * (a[0] - from[0]) + across[1] * (a[1] - from[1]) + across[2] * (a[2] - from[2]);
-    const db =
-      across[0] * (b[0] - from[0]) + across[1] * (b[1] - from[1]) + across[2] * (b[2] - from[2]);
+    const da = dot(across, minus(a, from));
+    const db = dot(across, minus(b, from));
     if (da >= -TOLERANCE) {
       kept.push(a);
     }
     if ((da > TOLERANCE && db < -TOLERANCE) || (da < -TOLERANCE && db > TOLERANCE)) {
       const t = da / (da - db);
-      kept.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])]);
+      kept.push(plus(a, scale(minus(b, a), t)));
     }
   }
   return kept;
@@ -83,9 +79,7 @@ export function difference(points: Polygon, hole: Polygon, normal: Point3): Read
   const parts: Array<Polygon> = [];
   let rest = points;
   for (const [a, b] of ring(hole)) {
-    const x = normal[1] * (b[2] - a[2]) - normal[2] * (b[1] - a[1]);
-    const y = normal[2] * (b[0] - a[0]) - normal[0] * (b[2] - a[2]);
-    const z = normal[0] * (b[1] - a[1]) - normal[1] * (b[0] - a[0]);
+    const [x, y, z] = cross(normal, minus(b, a));
     const length = Math.hypot(x, y, z);
     if (length < FLAT) {
       continue;

@@ -1,10 +1,10 @@
 import type { Point3 } from "../../src/core/geometry/point";
 import type { BoardBuffers } from "../../src/ui/view3d/boardBuffers";
-import { cross } from "./vectors";
-import { dot } from "./vectors";
-import { minus } from "./vectors";
-import { plus } from "./vectors";
-import { scaled } from "./vectors";
+import { cross } from "../../src/core/geometry/vector";
+import { dot } from "../../src/core/geometry/vector";
+import { minus } from "../../src/core/geometry/vector";
+import { plus } from "../../src/core/geometry/vector";
+import { scale } from "../../src/core/geometry/vector";
 
 const NEAR = 1e-3;
 
@@ -70,9 +70,9 @@ export function strayEdges(buffers: BoardBuffers): ReadonlyArray<Point3> {
   for (let at = 0; at < buffers.edges.length; at += 6) {
     const from = vertex(buffers.edges, at);
     const to = vertex(buffers.edges, at + 3);
-    const middle = scaled(plus(from, to), 0.5);
+    const middle = scale(plus(from, to), 0.5);
     const along = minus(to, from);
-    const unit = scaled(along, 1 / Math.hypot(...along));
+    const unit = scale(along, 1 / Math.hypot(...along));
     const normals = new Map(
       all
         .filter(({ corners, normal }) => onTriangle(middle, ...corners, normal))
@@ -81,16 +81,16 @@ export function strayEdges(buffers: BoardBuffers): ReadonlyArray<Point3> {
     const sheets = new Map<string, { readonly normal: Point3; readonly side: Point3 }>();
     for (const normal of normals.values()) {
       const across = cross(normal, unit);
-      const side = scaled(across, 1 / Math.hypot(...across));
+      const side = scale(across, 1 / Math.hypot(...across));
       for (const sign of [1, -1]) {
-        const toward = scaled(side, sign);
-        if (covered(plus(middle, scaled(toward, 10 * NEAR)), normal, all)) {
+        const toward = scale(side, sign);
+        if (covered(plus(middle, scale(toward, 10 * NEAR)), normal, all)) {
           sheets.set(`${direction(normal)}|${direction(toward)}`, { normal, side: toward });
         }
       }
     }
     const shown = [...sheets.values()].filter(
-      ({ normal, side }) => !sheets.has(`${direction(scaled(normal, -1))}|${direction(side)}`),
+      ({ normal, side }) => !sheets.has(`${direction(scale(normal, -1))}|${direction(side)}`),
     );
     const flat =
       shown.length === 0 ||
@@ -109,7 +109,7 @@ export function tJunctions(buffers: BoardBuffers): ReadonlyArray<Point3> {
   const corners = [
     ...new Map(
       all.flatMap((triangle) =>
-        triangle.corners.map((point) => [direction(scaled(point, 10)), point] as const),
+        triangle.corners.map((point) => [direction(scale(point, 10)), point] as const),
       ),
     ).values(),
   ];
@@ -130,7 +130,7 @@ export function tJunctions(buffers: BoardBuffers): ReadonlyArray<Point3> {
         if (at * Math.sqrt(squared) < NEAR || (1 - at) * Math.sqrt(squared) < NEAR) {
           continue;
         }
-        const off = minus(offset, scaled(along, at));
+        const off = minus(offset, scale(along, at));
         if (Math.hypot(...off) < NEAR) {
           found.push(point);
         }
@@ -145,9 +145,9 @@ export function backToBack(buffers: BoardBuffers): ReadonlyArray<Point3> {
   const all = triangles(buffers);
   return all
     .map(({ corners: [a, b, c], normal }) => ({
-      middle: scaled(plus(plus(a, b), c), 1 / 3),
+      middle: scale(plus(plus(a, b), c), 1 / 3),
       normal,
     }))
-    .filter(({ middle, normal }) => covered(middle, scaled(normal, -1), all))
+    .filter(({ middle, normal }) => covered(middle, scale(normal, -1), all))
     .map(({ middle }) => middle);
 }
