@@ -44,6 +44,34 @@ function headLinks(): ReadonlyArray<HeadLink> {
   });
 }
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function packageField(name: string): unknown {
+  const parsed: unknown = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  if (!isRecord(parsed)) {
+    throw new Error("package.json is not an object");
+  }
+  return parsed[name];
+}
+
+function exportsMap(): Readonly<Record<string, unknown>> {
+  const exported = packageField("exports");
+  if (!isRecord(exported)) {
+    throw new Error("package.json has no exports map");
+  }
+  return exported;
+}
+
+function shippedFolders(): ReadonlyArray<string> {
+  const files = packageField("files");
+  if (!Array.isArray(files) || !files.every((entry) => typeof entry === "string")) {
+    throw new Error("package.json has no files list");
+  }
+  return files;
+}
+
 describe("the mark and icons", () => {
   it("are the files in public/, with no other favicon", () => {
     expect(readdirSync(PUBLIC).sort()).toEqual(ICONS);
@@ -59,5 +87,16 @@ describe("the mark and icons", () => {
     for (const { href } of icons) {
       expect(existsSync(join(PUBLIC, href))).toBe(true);
     }
+  });
+
+  it("are each exported by name from the package", () => {
+    const exported = exportsMap();
+    for (const icon of ICONS) {
+      expect(exported[`./${icon}`]).toBe(`./public/${icon}`);
+    }
+  });
+
+  it("ship in the package", () => {
+    expect(shippedFolders()).toContain("public");
   });
 });
