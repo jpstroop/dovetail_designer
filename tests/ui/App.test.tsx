@@ -111,6 +111,34 @@ async function savedNames(): Promise<ReadonlyArray<string>> {
   return (await store.list()).map(({ name }) => name);
 }
 
+async function createInWizard(name: string): Promise<HTMLDialogElement> {
+  click("New");
+  const shown = await screen.findByRole<HTMLDialogElement>("dialog", { name: "New design" });
+  expect(shown.open).toBe(true);
+  const wizard = within(shown);
+  fireEvent.click(wizard.getByRole("button", { name: "Next" }));
+  fireEvent.click(wizard.getByRole("radio", { name: "Millimeters" }));
+  fireEvent.click(wizard.getByRole("button", { name: "Next" }));
+  fireEvent.click(wizard.getByRole("button", { name: "Next" }));
+  expect(wizard.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toMatch(
+    /^Through, \d+ tails$/,
+  );
+  fireEvent.change(wizard.getByRole("textbox", { name: "Name" }), { target: { value: name } });
+  fireEvent.click(wizard.getByRole("button", { name: "Create design" }));
+  return shown;
+}
+
+async function answerTaken(choice: string): Promise<void> {
+  const prompt = await waitFor(() => {
+    const found = document.querySelector("dialog.dtaw-name-dialog");
+    if (!(found instanceof HTMLElement)) {
+      throw new Error("No name prompt.");
+    }
+    return found;
+  });
+  fireEvent.click(within(prompt).getByRole("button", { name: choice }));
+}
+
 describe("App", () => {
   it("shows every view of the starting design inside the scoped root", async () => {
     const { container } = await renderApp();
@@ -310,27 +338,49 @@ describe("App", () => {
   it("starts a new design in the wizard from the header, under the name given", async () => {
     await keep(START);
     await renderApp();
-    click("New");
-    const shown = await screen.findByRole<HTMLDialogElement>("dialog", { name: "New design" });
-    expect(shown.open).toBe(true);
-    const wizard = within(shown);
-    fireEvent.click(wizard.getByRole("button", { name: "Next" }));
-    fireEvent.click(wizard.getByRole("radio", { name: "Millimeters" }));
-    fireEvent.click(wizard.getByRole("button", { name: "Next" }));
-    fireEvent.click(wizard.getByRole("button", { name: "Next" }));
-    expect(wizard.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toMatch(
-      /^Through, \d+ tails$/,
-    );
-    fireEvent.change(wizard.getByRole("textbox", { name: "Name" }), {
-      target: { value: "Kept" },
-    });
-    fireEvent.click(wizard.getByRole("button", { name: "Create design" }));
-    await choose("New design", "Keep both");
+    const wizard = await createInWizard("Kept");
+    await answerTaken("Keep both");
     expect(await header().findByRole("button", { name: "Rename Kept (2)" })).toBeTruthy();
+    expect(wizard.open).toBe(false);
     expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     expect(await savedNames()).toEqual(["Kept (2)", "Kept"]);
+  });
+
+  it("replaces a design of the same name from the wizard and closes it", async () => {
+    await keep(START);
+    await renderApp();
+    const wizard = await createInWizard("Kept");
+    await answerTaken("Replace");
+    await waitFor(() => {
+      expect(wizard.open).toBe(false);
+    });
+    expect(header().getByRole("button", { name: "Rename Kept" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(await savedNames()).toEqual(["Kept"]);
+  });
+
+  it("keeps the wizard open with its choices when a taken name is answered with Cancel", async () => {
+    await keep(START);
+    await renderApp();
+    const wizard = await createInWizard("Kept");
+    await answerTaken("Cancel");
+    await waitFor(() => {
+      expect(document.querySelector("dialog.dtaw-name-dialog")).toBeNull();
+    });
+    expect(wizard.open).toBe(true);
+    const shown = within(wizard);
+    expect(shown.getByText("Step 4 of 4: Name")).toBeTruthy();
+    expect(shown.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Kept");
+    fireEvent.click(shown.getByRole("button", { name: "Back" }));
+    fireEvent.click(shown.getByRole("button", { name: "Back" }));
+    expect(shown.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(await savedNames()).toEqual(["Kept"]);
   });
 
   it("asks before losing changes to start a new design", async () => {
