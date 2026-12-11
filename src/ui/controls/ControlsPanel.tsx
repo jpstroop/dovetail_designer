@@ -3,7 +3,7 @@ import type { FieldPath } from "../../core/document/fieldPath";
 import { failsWithin } from "../problem";
 import { BoardFields } from "./BoardFields";
 import { ControlSection } from "./ControlSection";
-import type { DesignFieldsProps } from "./designFields";
+import type { DesignFieldsProps } from "./designFieldsProps";
 import { JointControls } from "./JointControls";
 import { LayoutControls } from "./LayoutControls";
 import { ProudFields } from "./SizeFields";

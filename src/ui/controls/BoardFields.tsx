@@ -3,7 +3,7 @@ import type { Board } from "../../core/design/design";
 import type { BoardRole } from "../../core/design/design";
 import type { Design } from "../../core/design/design";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./designFields";
+import type { DesignFieldsProps } from "./designFieldsProps";
 import { NumberField } from "./NumberField";
 import { SpeciesField } from "./SpeciesField";
 import { lengthScale } from "./scales";

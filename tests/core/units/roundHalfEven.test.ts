@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { roundHalfEven } from "../../src/core/roundHalfEven";
+import { roundHalfEven } from "../../../src/core/units/roundHalfEven";
 
 describe("roundHalfEven", () => {
   it("rounds to the nearest whole number", () => {

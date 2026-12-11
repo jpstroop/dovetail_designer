@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DesignError } from "../../src/core/designError";
+import { DesignError } from "../../../src/core/design/designError";
 
 describe("DesignError", () => {
   it("keeps the field at fault apart from its message", () => {

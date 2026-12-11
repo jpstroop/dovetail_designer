@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
-import type { MiterEdges } from "../../../src/core/joint/halfTails";
+import type { MiterEdges } from "../../../src/core/joint/miterEdges";
 import type { LayoutPlan } from "../../../src/core/layout/layoutPlan";
 import type { Part } from "../../../src/core/layout/pinLayout";
 import { edgesAt } from "../../../src/core/layout/pinLayout";

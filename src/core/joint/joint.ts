@@ -161,7 +161,7 @@ export function evenOnly(joint: Joint): boolean {
   }
 }
 
-/** Each joint type's label, as the controls show it. */
+/** Each joint type's label, as the controls and messages give it. */
 export const JOINT_LABELS: Readonly<Record<JointType, string>> = {
   through: "Through",
   half_blind: "Half-blind",

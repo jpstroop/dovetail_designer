@@ -4,8 +4,8 @@ import { rectangle } from "../geometry/point";
 import type { Joint } from "../joint/joint";
 import { edgeMitered } from "../joint/joint";
 import type { JointFrame } from "../joint/jointFrame";
-import type { Face } from "./jointViews";
-import type { ViewPlacement } from "./jointViews";
+import type { Face } from "../geometry/face";
+import type { ViewPlacement } from "./viewPlacement";
 
 type Place = (x: number, y: number) => Point2;
 

@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import type { Span } from "../geometry/point";
-import { DesignError } from "../designError";
+import { DesignError } from "../design/designError";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
 import { roundedUp } from "../units/length";

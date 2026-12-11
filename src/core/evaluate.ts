@@ -2,7 +2,7 @@ import { attempt } from "./attempt";
 import { checkDesign } from "./design/checkDesign";
 import type { Design } from "./design/design";
 import type { SettledDesign } from "./design/design";
-import { DesignError } from "./designError";
+import { DesignError } from "./design/designError";
 import type { FieldPath } from "./document/fieldPath";
 import type { DimensionPlan } from "./drawing/dimensionPlan";
 import { dimensionPlan } from "./drawing/dimensionPlan";

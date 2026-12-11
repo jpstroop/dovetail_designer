@@ -13,7 +13,9 @@ import type { Ordinate } from "./ordinates";
 import type { Run } from "./ordinates";
 import type { OrdinateSpec } from "./ordinates";
 import { ordinates } from "./ordinates";
-import { viewPlacement } from "./jointViews";
+import type { Anchor } from "./note";
+import type { Note } from "./note";
+import { viewPlacement } from "./viewPlacement";
 
 /**
  * A labeled measurement between two points of the layout drawing. The drawing's u axis runs
@@ -30,16 +32,6 @@ export interface Dimension {
   readonly offset: number;
   /** Text on the dimension line; empty when the label sits beside it as a note. */
   readonly label: string;
-}
-
-/** Which part of a note's text is at its position. */
-export type Anchor = "start" | "middle" | "end";
-
-/** A line of text on the layout drawing; vertically, its position is the text's center. */
-export interface Note {
-  readonly position: Point2;
-  readonly text: string;
-  readonly anchor: Anchor;
 }
 
 /** Every dimension, note and running distance of a joint's layout drawing. */

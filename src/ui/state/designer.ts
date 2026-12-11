@@ -1,7 +1,7 @@
 import type { Design } from "../../core/design/design";
 import { newDesign } from "../../core/design/design";
 import { CONFIG } from "../../core/config";
-import type { Marking } from "../drawing/layoutFigure";
+import type { Marking } from "../drawing/marks";
 import type { Theme } from "../theme/theme";
 
 /** A status line shown under the page, green or red. */

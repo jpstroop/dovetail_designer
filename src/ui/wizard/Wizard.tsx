@@ -6,7 +6,7 @@ import type { Design } from "../../core/design/design";
 import { designName } from "../../core/design/designName";
 import { suggestions } from "../../core/design/suggestions";
 import { evaluate } from "../../core/evaluate";
-import type { DesignFieldsProps } from "../controls/designFields";
+import type { DesignFieldsProps } from "../controls/designFieldsProps";
 import { JointScreen } from "./JointScreen";
 import { LayoutScreen } from "./LayoutScreen";
 import { NameScreen } from "./NameScreen";

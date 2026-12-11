@@ -1,4 +1,4 @@
-import type { FieldPath } from "./document/fieldPath";
+import type { FieldPath } from "../document/fieldPath";
 
 /**
  * A design that breaks a rule, so it can't be drawn, with a message for the user and the

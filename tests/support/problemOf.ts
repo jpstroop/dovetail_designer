@@ -1,4 +1,4 @@
-import { DesignError } from "../../src/core/designError";
+import { DesignError } from "../../src/core/design/designError";
 import { DocumentError } from "../../src/core/document/documentError";
 import { problemText } from "../../src/core/fieldProblem";
 import { ParseError } from "../../src/core/parseError";

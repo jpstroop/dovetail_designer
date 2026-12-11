@@ -1,19 +1,14 @@
 import { attempt } from "../attempt";
 import { CONFIG } from "../config";
-import { DesignError } from "../designError";
+import { DesignError } from "./designError";
 import type { Evaluation } from "../evaluate";
 import { fitJoint } from "../joint/fitJoint";
 import { jointLayoutDefaults } from "../joint/fitJoint";
 import type { Edge } from "../joint/joint";
-import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";
 import { edgeMitered } from "../joint/joint";
-import { jointFrame } from "../joint/jointFrame";
 import { suggestedMiter } from "../joint/jointFrame";
 import type { EndPins } from "../layout/layout";
-import type { Layout } from "../layout/layout";
-import type { LayoutType } from "../layout/layout";
-import type { LayoutDefaults } from "../layout/layoutDefaults";
 import type { SpacedLayout } from "../layout/layout";
 import { endPinWidthOf } from "../layout/layoutDefaults";
 import { pinRange } from "../layout/layoutDefaults";
@@ -80,18 +75,21 @@ export interface Suggestions {
   readonly tailWeights: ReadonlyArray<number>;
 }
 
-function defaultsOf(design: SettledDesign): LayoutDefaults {
-  return jointLayoutDefaults(design, jointFrame(design));
-}
-
-function suggestedLap(design: SettledDesign, type: JointType): number {
+/**
+ * The lap suggested for a joint of the given type: `CONFIG.secretLapRatio` of the pin board's
+ * thickness for each of a secret mitered joint's laps, `CONFIG.lapRatio` for a half-blind lap.
+ */
+export function suggestedLap(design: SettledDesign, type: JointType): number {
   const ratio = type === "secret_mitered" ? CONFIG.secretLapRatio : CONFIG.lapRatio;
   return design.pinBoard.thickness * ratio;
 }
 
 function halfTailEdge(design: SettledDesign, layout: SpacedLayout): number {
   const type = "secret_mitered";
-  const defaults = defaultsOf({ ...design, joint: { type, lap: suggestedLap(design, type) } });
+  const defaults = jointLayoutDefaults({
+    ...design,
+    joint: { type, lap: suggestedLap(design, type) },
+  });
   const shares = spacedTailCount(layout, defaults) + 1;
   const pins = shares * pinWidthOf(layout, defaults);
   return Math.max(0, design.width - pins) / (2 * shares);
@@ -108,16 +106,16 @@ function fittedChamfer(design: Design, evaluation: Evaluation): number | undefin
 
 /** The number of tails suggested for a design: the {@link Suggestions} `tails`. */
 export function suggestedTails(design: Design): number {
-  return defaultsOf(settle(design)).tails;
+  return jointLayoutDefaults(settle(design)).tails;
 }
 
 /**
  * The suggested value of every optional field of a design, given the rest of it and its
- * `evaluation`.
+ * `evaluation`, which must be `evaluate(design)`.
  */
 export function suggestions(design: Design, evaluation: Evaluation): Suggestions {
   const settled = settle(design);
-  const defaults = defaultsOf(settled);
+  const defaults = jointLayoutDefaults(settled);
   const { joint, layout } = settled;
   const spaced: SpacedLayout = layout.type === "custom" ? { type: "even" } : layout;
   return {
@@ -156,39 +154,4 @@ export function suggestions(design: Design, evaluation: Evaluation): Suggestions
         ? customTailWeights(layout.pinWidths.length, defaults.halfTails)
         : [],
   };
-}
-
-/** A joint of the given kind for a design, its required sizes set to their suggestions. */
-export function jointOfType(design: Design, type: JointType): Joint {
-  switch (type) {
-    case "through":
-      return { type };
-    case "half_blind":
-      return { type, lap: suggestedLap(settle(design), type) };
-    case "mitered":
-      return { type, bottom: suggestedMiter(settle(design), 0) };
-    case "mitered_half_blind":
-      return { type };
-    case "secret_mitered":
-      return { type, lap: suggestedLap(settle(design), type) };
-  }
-}
-
-/**
- * A custom layout's suggested pin widths for `tails` full tails: half the pin board's thickness,
- * or half that for an end pin. A pin beside a half tail is a full pin.
- */
-function customPinWidths(design: Design, tails: number): ReadonlyArray<number> {
-  const { pinWidth, halfTails: ends } = defaultsOf(settle(design));
-  const interior = Array.from({ length: tails - 1 }, () => pinWidth);
-  const end = (half: boolean): number => (half ? pinWidth : pinWidth / 2);
-  return [end(ends.bottom), ...interior, end(ends.top)];
-}
-
-/** A layout of the given kind for a design, a custom layout's pins set to their suggestions. */
-export function layoutOfType(design: Design, type: LayoutType): Layout {
-  if (type !== "custom") {
-    return { type, endPins: undefined };
-  }
-  return { type, pinWidths: customPinWidths(design, defaultsOf(settle(design)).tails) };
 }

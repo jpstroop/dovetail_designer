@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { attempt } from "../../src/core/attempt";
-import { DesignError } from "../../src/core/designError";
+import { DesignError } from "../../src/core/design/designError";
 
 describe("attempt", () => {
   it("returns the result when nothing is thrown", () => {

@@ -6,7 +6,7 @@ import { suggestions } from "../../core/design/suggestions";
 import { evaluate } from "../../core/evaluate";
 import { ControlsPanel } from "../controls/ControlsPanel";
 import { LayoutDrawing } from "../drawing/LayoutDrawing";
-import type { Marking } from "../drawing/layoutFigure";
+import type { Marking } from "../drawing/marks";
 import { layoutFigure } from "../drawing/layoutFigure";
 import { PrintTemplate } from "../export/PrintTemplate";
 import { generalProblem } from "../problem";

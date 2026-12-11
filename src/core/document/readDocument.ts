@@ -3,7 +3,7 @@ import { CONFIG } from "../config";
 import type { Board } from "../design/design";
 import type { Design } from "../design/design";
 import { checkFields } from "../design/checkDesign";
-import { DesignError } from "../designError";
+import { DesignError } from "../design/designError";
 import { joinPath } from "../fieldProblem";
 import type { Joint } from "../joint/joint";
 import type { JointType } from "../joint/joint";

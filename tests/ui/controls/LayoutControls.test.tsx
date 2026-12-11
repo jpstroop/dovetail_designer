@@ -119,6 +119,30 @@ describe("LayoutControls", () => {
     expect(last()?.layout).toMatchObject({ seed: 6 });
   });
 
+  it("shows each spaced layout's fields in order, each with its reset", () => {
+    const last = setUp();
+    const labels = (): ReadonlyArray<string> =>
+      screen
+        .getAllByRole("slider")
+        .map((slider) => slider.getAttribute("aria-labelledby") ?? "")
+        .map((id) => document.getElementById(id)?.textContent ?? "");
+    expect(labels()).toEqual(expect.arrayContaining(["Tails", PIN]));
+    expect(labels().indexOf("Tails")).toBe(labels().indexOf(PIN) - 1);
+    fireEvent.click(screen.getByRole("radio", { name: "Random" }));
+    const random = [
+      "Tails",
+      "Seed",
+      "Narrowest pin at baseline",
+      "Widest pin at baseline",
+      "Variation",
+    ];
+    expect(labels().filter((label) => random.includes(label))).toEqual(random);
+    type("Variation", "0.2");
+    expect(last()?.layout).toEqual({ type: "random", variation: 0.2 });
+    fireEvent.click(screen.getByRole("button", { name: "Use the suggested variation" }));
+    expect(last()?.layout).toEqual({ type: "random", variation: undefined });
+  });
+
   it("switches to a custom layout", () => {
     const last = setUp();
     const types = screen.getByRole("radiogroup", { name: "Layout type" });

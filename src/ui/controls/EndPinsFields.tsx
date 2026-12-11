@@ -1,19 +1,12 @@
 import type { JSX } from "react";
 import type { Suggestions } from "../../core/design/suggestions";
 import type { Evaluation } from "../../core/evaluate";
-import type { EndPins } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
 import { problemAt } from "../problem";
+import { END_PIN_CHOICES } from "./labels";
 import { NumberField } from "./NumberField";
 import type { Scale } from "./scales";
-import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
-
-const END_PIN_CHOICES: ReadonlyArray<Segment<EndPins>> = [
-  { value: "half", label: "Half" },
-  { value: "full", label: "Full" },
-  { value: "custom", label: "Custom" },
-];
 
 /**
  * A spaced layout's end pins: half or all of an interior pin, or a width given, with the width

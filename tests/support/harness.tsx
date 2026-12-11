@@ -5,7 +5,7 @@ import type { Design } from "../../src/core/design/design";
 import { suggestions } from "../../src/core/design/suggestions";
 import { evaluate } from "../../src/core/evaluate";
 import { ControlsPanel } from "../../src/ui/controls/ControlsPanel";
-import type { DesignFieldsProps } from "../../src/ui/controls/designFields";
+import type { DesignFieldsProps } from "../../src/ui/controls/designFieldsProps";
 
 /** The controls panel over a design it keeps, reporting each change. */
 export function Harness({

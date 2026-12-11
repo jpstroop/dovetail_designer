@@ -1,8 +1,8 @@
 import { CONFIG } from "../config";
 import type { HalfTails } from "../joint/halfTails";
-import type { MiterEdges } from "../joint/halfTails";
+import type { MiterEdges } from "../joint/miterEdges";
 import { halfTailCount } from "../joint/halfTails";
-import { roundHalfEven } from "../roundHalfEven";
+import { roundHalfEven } from "../units/roundHalfEven";
 import type { RandomLayout } from "./layout";
 import type { SpacedLayout } from "./layout";
 

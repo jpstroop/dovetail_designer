@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import { ParseError } from "../parseError";
-import { roundHalfEven } from "../roundHalfEven";
+import { roundHalfEven } from "./roundHalfEven";
 
 /** The unit system a design is written and shown in. */
 export type Units = (typeof UNITS)[number];

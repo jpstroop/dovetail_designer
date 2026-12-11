@@ -1,9 +1,7 @@
 import type { JSX } from "react";
-import type { ViewName } from "../../core/drawing/jointViews";
-import type { Box } from "./layoutFigure";
 import type { LayoutFigure } from "./layoutFigure";
-import type { Marks } from "./layoutFigure";
-import { EMPTY_MARKS } from "./layoutFigure";
+import type { Marks } from "./marks";
+import { EMPTY_MARKS } from "./marks";
 import { UI } from "../uiConfig";
 
 const {
@@ -107,36 +105,4 @@ export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX
       )}
     </>
   );
-}
-
-/** A box as an SVG view box. */
-export function viewBoxOf(box: Box): string {
-  return `${box.x} ${box.y} ${box.width} ${box.height}`;
-}
-
-function viewPhrase(view: ViewName): ReadonlyArray<string> {
-  switch (view) {
-    case "face":
-      return ["the tail board’s outside face"];
-    case "inside":
-      return ["the tail board’s inside face"];
-    case "pin_end":
-      return ["the pin board’s end"];
-    case "rebated":
-      return ["the rebated ends"];
-    case "top_end":
-      return ["both ends"];
-    case "bottom_end":
-      return [];
-  }
-}
-
-/** Items as a list in prose, the last after `and`, with a comma before it when `serial`. */
-export function listed(items: ReadonlyArray<string>, serial: boolean): string {
-  return items.join(", ").replace(/, ([^,]+)$/, serial ? ", and $1" : " and $1");
-}
-
-/** What a layout figure shows, for its accessible name. */
-export function figureLabel(figure: LayoutFigure): string {
-  return `Layout of ${listed(figure.views.flatMap(viewPhrase), false)}`;
 }

@@ -12,7 +12,7 @@ import { ProudFields } from "../../../src/ui/controls/SizeFields";
 import { SlopeField } from "../../../src/ui/controls/SizeFields";
 import { UnitsField } from "../../../src/ui/controls/SizeFields";
 import { WidthField } from "../../../src/ui/controls/SizeFields";
-import type { DesignFieldsProps } from "../../../src/ui/controls/designFields";
+import type { DesignFieldsProps } from "../../../src/ui/controls/designFieldsProps";
 import { inches } from "../../support/makeDesign";
 import { FieldsHost } from "../../support/harness";
 

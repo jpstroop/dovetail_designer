@@ -2,8 +2,8 @@ import { CONFIG } from "../config";
 import type { Point2 } from "../geometry/point";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
-import type { Anchor } from "./dimensionPlan";
-import type { Note } from "./dimensionPlan";
+import type { Anchor } from "./note";
+import type { Note } from "./note";
 
 const SIZES = CONFIG.dimensions;
 

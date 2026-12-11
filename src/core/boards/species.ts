@@ -1,4 +1,4 @@
-import { DesignError } from "../designError";
+import { DesignError } from "../design/designError";
 
 /** A named wood: what it is called on screen and the color it is drawn in. */
 export interface Wood {

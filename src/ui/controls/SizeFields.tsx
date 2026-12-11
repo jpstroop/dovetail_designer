@@ -1,19 +1,13 @@
 import type { JSX } from "react";
 import { nothingProud } from "../../core/joint/joint";
-import type { Units } from "../../core/units/length";
 import { problemAt } from "../problem";
-import type { DesignFieldsProps } from "./designFields";
+import type { DesignFieldsProps } from "./designFieldsProps";
+import { UNIT_CHOICES } from "./labels";
 import { NumberField } from "./NumberField";
-import type { Segment } from "./Segmented";
 import { Segmented } from "./Segmented";
 import { lengthScale } from "./scales";
 import { slopeScale } from "./scales";
 import { SLIDERS } from "./sliders";
-
-const UNIT_CHOICES: ReadonlyArray<Segment<Units>> = [
-  { value: "in", label: "Inches" },
-  { value: "mm", label: "Millimeters" },
-];
 
 /** Inches or millimeters, for reading and showing lengths. */
 export function UnitsField({

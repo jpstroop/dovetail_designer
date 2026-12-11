@@ -5,13 +5,13 @@ import { rectangle } from "../geometry/point";
 import type { JointFrame } from "../joint/jointFrame";
 import type { JointSections } from "../joint/jointSections";
 import type { Section } from "../joint/jointSections";
-import type { Note } from "./dimensionPlan";
-import type { Face } from "./jointViews";
-import type { ViewName } from "./jointViews";
-import { extraViews } from "./jointViews";
-import { faceOf } from "./jointViews";
-import { jointViewNames } from "./jointViews";
-import { viewPlacement } from "./jointViews";
+import type { Note } from "./note";
+import type { Face } from "../geometry/face";
+import type { ViewName } from "./viewPlacement";
+import { extraViews } from "./extraViews";
+import { faceOf } from "../geometry/face";
+import { jointViewNames } from "./viewPlacement";
+import { viewPlacement } from "./viewPlacement";
 
 /**
  * The true-scale views of the pattern marked out, in the drawing's coordinates: u runs across the

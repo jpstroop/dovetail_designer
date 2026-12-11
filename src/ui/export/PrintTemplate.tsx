@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { CONFIG } from "../../core/config";
 import type { Units } from "../../core/units/length";
 import { FigureShapes } from "../drawing/FigureShapes";
-import { viewBoxOf } from "../drawing/FigureShapes";
+import { viewBoxOf } from "../drawing/figureBounds";
 import type { LayoutFigure } from "../drawing/layoutFigure";
 import { shortNumber } from "../drawing/shortNumber";
 import { UI } from "../uiConfig";
