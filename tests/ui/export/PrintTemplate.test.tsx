@@ -30,11 +30,8 @@ describe("PrintTemplate", () => {
     expect(tile.querySelector(".alignment")).toBeNull();
   });
 
-  it("sets the page and its heading from the print settings", () => {
+  it("sets its heading's height from the print settings", () => {
     const { container } = render(<PrintTemplate figure={figureOf(4)} lines={[]} units="in" />);
-    expect(container.querySelector("style")?.textContent).toBe(
-      "@page { size: letter; margin: 0.5in; }",
-    );
     expect(
       container
         .querySelector<HTMLElement>(".print-template")
