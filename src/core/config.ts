@@ -17,6 +17,10 @@ export const CONFIG = {
   mostTails: 1000,
   /** The flattest slope run N of 1:N a design can work out, so its sloped sides stay finite. */
   flattestSlope: 0.001,
+  /** The units a design is written and shown in when none are given. */
+  units: "in",
+  /** The width of the design a first visit starts with: 6″. */
+  startWidth: 6 * INCH,
   /** Board thickness when none is given: 3⁄4″. */
   boardThickness: 0.75 * INCH,
   /** Tail board species when none is given. */
@@ -25,6 +29,8 @@ export const CONFIG = {
   pinSpecies: "walnut",
   /** Slope run N of 1:N when none is given. */
   slope: 7,
+  /** How far exposed pins and tails stand proud when none is given. */
+  proud: 0,
   /** Suggested half-blind lap: this fraction of the pin board's thickness. */
   lapRatio: 0.25,
   /**
@@ -41,6 +47,12 @@ export const CONFIG = {
   minGap: INCH / 64,
   /** The narrowest half tail at the baseline, leaving room to saw and chop its socket: 1⁄16″. */
   halfTailMinWidth: INCH / 16,
+  /** The fewest tails a spaced layout works out to. */
+  fewestTails: 1,
+  /** The fewest pins a custom layout takes. */
+  fewestPins: 2,
+  /** A custom layout's tail weight when none is given. */
+  tailWeight: 1,
   /** About one tail for every this much dovetailed width: 1 1⁄2″. */
   tailSpacing: 1.5 * INCH,
   /** A half tail's share of the width, as a fraction of the tail beside it. */
@@ -73,6 +85,24 @@ export const CONFIG = {
   explodeRatio: 0.25,
   /** The layout drawing shows this fraction of the width of the tail board beyond the joint. */
   reachRatio: 0.35,
+  /** The smallest length shown, as parts of each unit: 1⁄64″, or 0.1 mm. */
+  shownParts: { in: 64, mm: 10 },
+  /** Where the layout drawing's views beside the main one sit. */
+  views: {
+    /** Room for the pin board's end view's dimensions, in dimension column spacings. */
+    pinEndSpacings: 2,
+    /** How far right of the main view's dimensions the column of end views starts, in spacings. */
+    columnSpacings: 6,
+    /** Space between the column of end views and the rebated ends, in spacings. */
+    rebatedSpacings: 2,
+    /** How far each board runs past the corner in the end views: this fraction of the pin board. */
+    stubRatio: 0.5,
+    /**
+     * How far the rebated ends draw the tail board from the pin board: this fraction of the
+     * thicker board, plus the stub.
+     */
+    apartRatio: 0.5,
+  },
   /** Zooming the layout drawing on screen. */
   layoutZoom: {
     /** Each step of the zoom buttons and keys, and a double-click, zooms by this factor. */

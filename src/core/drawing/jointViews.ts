@@ -18,12 +18,6 @@ export type Face = ReadonlyArray<Point2>;
  */
 export type ViewName = "face" | "inside" | "pin_end" | "rebated" | "top_end" | "bottom_end";
 
-/** How far right of the main view's dimensions the column of end views starts, in spacings. */
-const COLUMN_SPACINGS = 6;
-
-/** Space between the column of end views and the rebated ends, in dimension spacings. */
-const REBATED_SPACINGS = 2;
-
 /** The views a joint's layout drawing shows, the main one first. */
 export function jointViewNames(joint: Joint): ReadonlyArray<ViewName> {
   switch (joint.type) {
@@ -70,19 +64,20 @@ export function viewPlacement(design: SettledDesign): ViewPlacement | undefined 
     return undefined;
   }
   const sizes = CONFIG.dimensions;
+  const views = CONFIG.views;
   const spacing = design.width * sizes.fontRatio * sizes.columnSpacing;
   const pin = design.pinBoard.thickness;
   const tail = design.tailBoard.thickness;
   const width = design.width;
-  const stub = pin / 2;
-  const shift = names.includes("pin_end") ? 2 * spacing + pin : 0;
-  const edge = shift + COLUMN_SPACINGS * spacing + pin + stub;
-  const apart = Math.max(pin, tail) / 2 + stub;
+  const stub = pin * views.stubRatio;
+  const shift = names.includes("pin_end") ? views.pinEndSpacings * spacing + pin : 0;
+  const edge = shift + views.columnSpacings * spacing + pin + stub;
+  const apart = Math.max(pin, tail) * views.apartRatio + stub;
   const depth = tail + stub;
   const rebated: Point2 =
-    width - 2 * depth >= depth + apart + REBATED_SPACINGS * 2 * spacing
+    width - 2 * depth >= depth + apart + views.rebatedSpacings * 2 * spacing
       ? [edge + apart, (width - spacing - depth + apart) / 2]
-      : [edge + REBATED_SPACINGS * spacing + pin + stub + apart, width - depth];
+      : [edge + views.rebatedSpacings * spacing + pin + stub + apart, width - depth];
   return { shift, edge, rebated, apart, stub, spacing };
 }
 

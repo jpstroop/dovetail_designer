@@ -36,9 +36,10 @@ function narrowest(design: SettledDesign, frame: JointFrame, layout: PinLayout):
 
 /**
  * The chamfer around each proud end, sized to fit every one of them. Chamfers on the two sides of
- * a proud end mustn't meet, so none can be more than 0.45 of the narrowest proud end's width, and
- * a chamfer as deep as the proud would leave nothing to cut from, so none can be more than 0.9 of
- * it. Left out, the chamfer is half the proud, made smaller if a narrow end needs it and rounded
+ * a proud end mustn't meet, so none can be more than `CONFIG.chamferFitRatio` of the narrowest
+ * proud end's width, and a chamfer as deep as the proud would leave nothing to cut from, so none
+ * can be more than `CONFIG.chamferProudRatio` of it. Left out, the chamfer is
+ * `CONFIG.chamferDefaultRatio` of the proud, made smaller if a narrow end needs it and rounded
  * down to a size that prints exactly; given, it must fit within both limits, or this throws a
  * {@link DesignError}. Nothing proud means no chamfer.
  */

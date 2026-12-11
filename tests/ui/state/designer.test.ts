@@ -11,6 +11,7 @@ describe("INITIAL_STATE", () => {
     expect(INITIAL_STATE.design).toBe(START);
     expect(INITIAL_STATE.shown).toBe(0);
     expect(START.width).toBeCloseTo(152.4);
+    expect(START.units).toBe("in");
     expect(INITIAL_STATE.marking).toBe("dimensions");
     expect(INITIAL_STATE.message).toBeUndefined();
   });

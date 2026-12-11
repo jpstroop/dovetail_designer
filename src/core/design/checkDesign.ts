@@ -117,8 +117,8 @@ function weightsWanted(pins: number, ends: HalfTails): string {
 
 function checkCustom(layout: CustomLayout, ends: HalfTails, bounds: Bounds): void {
   const pins = layout.pinWidths.length;
-  if (pins < 2) {
-    throw new DesignError("needs at least 2 pins", "layout.pin_widths");
+  if (pins < CONFIG.fewestPins) {
+    throw new DesignError(`needs at least ${CONFIG.fewestPins} pins`, "layout.pin_widths");
   }
   if (pins > bounds.mostTails + 1) {
     throw new DesignError(`must have at most ${bounds.mostTails + 1} pins`, "layout.pin_widths");
