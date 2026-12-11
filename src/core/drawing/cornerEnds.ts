@@ -1,5 +1,6 @@
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
+import { rectangle } from "../geometry/point";
 import type { Joint } from "../joint/joint";
 import { edgeMitered } from "../joint/joint";
 import type { JointFrame } from "../joint/jointFrame";
@@ -65,18 +66,8 @@ function endView(design: SettledDesign, frame: JointFrame, { how, place, stub }:
         hidden: [],
       }
     : {
-        tail: board([
-          [0, pin],
-          [tail, pin],
-          [tail, pin + stub],
-          [0, pin + stub],
-        ]),
-        pin: board([
-          [0, 0],
-          [tail + stub, 0],
-          [tail + stub, pin],
-          [0, pin],
-        ]),
+        tail: board(rectangle([0, tail], [pin, pin + stub])),
+        pin: board(rectangle([0, tail + stub], [0, pin])),
         hidden: how === "pin" ? [board([...lapEdge, [tail, frame.tailStart], [tail, pin]])] : [],
       };
 }

@@ -7,15 +7,19 @@ import { tailFlare } from "../joint/jointSections";
 import type { Span } from "../layout/pinLayout";
 import { edgesAt } from "../layout/pinLayout";
 import type { InsetPolygon } from "./insetPolygon";
-import type { Lift } from "./bevel";
 import { bevel } from "./bevel";
-import { alongX } from "./miterWedge";
+import { acrossY } from "./lift";
+import { alongX } from "./lift";
+import { alongZ } from "./lift";
 import { pinSideWedge } from "./miterWedge";
 import { tailSideWedge } from "./miterWedge";
+import type { Point2 } from "./point";
 import type { Point3 } from "./point";
 import type { Quad } from "./point";
+import { rectangle } from "./point";
 import type { Prism } from "./solid";
 import type { Solid } from "./solid";
+import { prism } from "./solid";
 
 /** One board of the corner: convex pieces that together make its shape, and its wood's color. */
 export interface CornerBoard {
@@ -35,27 +39,18 @@ export interface Corner {
   readonly explode: Point3;
 }
 
-const acrossY: Lift = ([x, z], y) => [x, y, z];
-
-function box(x: Span, y: Span, z: Span): Prism {
-  return {
-    kind: "prism",
-    outline: [
-      [x[0], y[0], z[0]],
-      [x[1], y[0], z[0]],
-      [x[1], y[1], z[0]],
-      [x[0], y[1], z[0]],
-    ],
-    extrusion: [0, 0, z[1] - z[0]],
-  };
+function acrossWidth(outline: ReadonlyArray<Point2>, [from, to]: Span): Prism {
+  return prism(
+    outline.map((point) => alongZ(point, from)),
+    [0, 0, to - from],
+  );
 }
 
 function acrossTailBoard(section: Quad, from: number, to: number): Prism {
-  return {
-    kind: "prism",
-    outline: section.map((point) => alongX(point, from)),
-    extrusion: [to - from, 0, 0],
-  };
+  return prism(
+    section.map((point) => alongX(point, from)),
+    [to - from, 0, 0],
+  );
 }
 
 function proudPiece(
@@ -94,23 +89,18 @@ function lapPieces(
   tailThickness: number,
 ): ReadonlyArray<Solid> {
   const bands: Array<LapBand> = [];
-  const narrow = layout.pins.map((pin) => edgesAt(pin, layout.inset));
-  narrow.forEach(([low, high], index) => {
-    const below = narrow[index - 1];
+  let below: number | undefined;
+  for (const pin of layout.pins) {
+    const [low, high] = edgesAt(pin, layout.inset);
     if (below !== undefined) {
-      bands.push({ low: below[1], high: low, under: false });
+      bands.push({ low: below, high: low, under: false });
     }
     bands.push({ low, high, under: true });
-  });
+    below = high;
+  }
   const last = bands.length - 1;
-  const lap = frame.lap;
   return bands.flatMap(({ low, high, under }, index) => {
-    const section: Quad = [
-      [0, low],
-      [lap, low],
-      [lap, high],
-      [0, high],
-    ];
+    const section = rectangle([0, frame.lap], [low, high]);
     const face: InsetPolygon = [
       [section[0], index === 0 ? chamfer : 0],
       [section[1], under ? 0 : chamfer],
@@ -145,18 +135,8 @@ function tailPieces(
       [depth, high],
       [depth, low],
     ];
-    const endFace: Quad = [
-      [0, endLow],
-      [thickness, endLow],
-      [thickness, endHigh],
-      [0, endHigh],
-    ];
-    const baseFace: Quad = [
-      [0, low],
-      [thickness, low],
-      [thickness, high],
-      [0, high],
-    ];
+    const endFace = rectangle([0, thickness], [endLow, endHigh]);
+    const baseFace = rectangle([0, thickness], [low, high]);
     return [
       bevel(insetAll(endFace, chamfer), baseFace, acrossY, end, depth),
       acrossTailBoard(body, 0, thickness),
@@ -186,10 +166,6 @@ function pinPieces(
   );
 }
 
-function lapPrism(outline: ReadonlyArray<Point3>, width: number): Prism {
-  return { kind: "prism", outline, extrusion: [0, 0, width] };
-}
-
 interface JointPieces {
   readonly tail: ReadonlyArray<Solid>;
   readonly pin: ReadonlyArray<Solid>;
@@ -209,27 +185,27 @@ function hiddenPieces(
   const across = (section: Quad): Prism => acrossTailBoard(section, lap, tail);
   return {
     tail: [
-      lapPrism(
+      acrossWidth(
         [
-          [0, 0, 0],
-          [0, pin, 0],
-          [lap, pin, 0],
-          [lap, lap, 0],
+          [0, 0],
+          [0, pin],
+          [lap, pin],
+          [lap, lap],
         ],
-        width,
+        [0, width],
       ),
       ...sections.tails.map(across),
       ...sections.bands.map((section) => tailSideWedge(section, lap, tail)),
     ],
     pin: [
-      lapPrism(
+      acrossWidth(
         [
-          [0, 0, 0],
-          [tail, 0, 0],
-          [tail, lap, 0],
-          [lap, lap, 0],
+          [0, 0],
+          [tail, 0],
+          [tail, lap],
+          [lap, lap],
         ],
-        width,
+        [0, width],
       ),
       ...sections.pins.map(across),
       ...sections.bands.map((section) => pinSideWedge(section, lap, tail)),
@@ -239,13 +215,9 @@ function hiddenPieces(
 
 function bandMiters(
   miters: ReadonlyArray<Span>,
-  corner: (from: number) => ReadonlyArray<Point3>,
+  corner: ReadonlyArray<Point2>,
 ): ReadonlyArray<Prism> {
-  return miters.map(([from, to]): Prism => ({
-    kind: "prism",
-    outline: corner(from),
-    extrusion: [0, 0, to - from],
-  }));
+  return miters.map((band) => acrossWidth(corner, band));
 }
 
 function jointPieces(
@@ -260,15 +232,15 @@ function jointPieces(
   if (frame.tailLap > 0) {
     return hiddenPieces(sections, { lap: frame.tailLap, tail, pin, width });
   }
-  const pinSide = (from: number): ReadonlyArray<Point3> => [
-    [0, 0, from],
-    [tail, 0, from],
-    [tail, pin, from],
+  const pinSide: ReadonlyArray<Point2> = [
+    [0, 0],
+    [tail, 0],
+    [tail, pin],
   ];
-  const tailSide = (from: number): ReadonlyArray<Point3> => [
-    [0, 0, from],
-    [0, pin, from],
-    [tail, pin, from],
+  const tailSide: ReadonlyArray<Point2> = [
+    [0, 0],
+    [0, pin],
+    [tail, pin],
   ];
   const tailMiters = bandMiters(sections.miters, tailSide);
   if (frame.tailMiter) {
@@ -304,11 +276,11 @@ export function buildCorner(
   const joint = jointPieces(design, fitted, sections);
   return {
     tailBoard: {
-      solids: [box([0, tail], [pin, pin + reach], [0, width]), ...joint.tail],
+      solids: [acrossWidth(rectangle([0, tail], [pin, pin + reach]), [0, width]), ...joint.tail],
       color: speciesColor(design.tailBoard.species),
     },
     pinBoard: {
-      solids: [box([tail, tail + reach], [0, pin], [0, width]), ...joint.pin],
+      solids: [acrossWidth(rectangle([tail, tail + reach], [0, pin]), [0, width]), ...joint.pin],
       color: speciesColor(design.pinBoard.species),
     },
     explode: [-width * CONFIG.explodeRatio, 0, 0],
