@@ -137,7 +137,12 @@ export const createCornerScene: SceneFactory = (canvas) => {
   const framed = new Vector3();
   const center = new Vector3();
   const toward = new Vector3();
+  const homeTarget = new Vector3();
+  const homePosition = new Vector3();
+  const fromTarget = new Vector3();
+  const fromDirection = new Vector3();
   const spin = new Quaternion();
+  const turn = new Quaternion();
   const reach = new Box3();
   const tailReach = new Box3();
   const sphere = new Sphere();
@@ -232,22 +237,22 @@ export const createCornerScene: SceneFactory = (canvas) => {
       render();
     },
     resetView: (): void => {
+      stopCamera();
       const around = bounds();
-      const target = around.center.clone();
-      const position = home(around, new Vector3());
+      const target = homeTarget.copy(around.center);
+      const position = home(around, homePosition);
       radius = around.radius;
       if (window.matchMedia(UI.reducedMotion).matches) {
-        stopCamera();
         look(target, position);
         render();
         return;
       }
-      const fromTarget = controls.target.clone();
-      const offset = camera.position.clone().sub(fromTarget);
-      const fromDistance = offset.length();
+      fromTarget.copy(controls.target);
+      fromDirection.copy(camera.position).sub(fromTarget);
+      const fromDistance = fromDirection.length();
       const toDistance = position.distanceTo(target);
-      const fromDirection = offset.normalize();
-      const turn = new Quaternion().setFromUnitVectors(fromDirection, EYE);
+      fromDirection.normalize();
+      turn.setFromUnitVectors(fromDirection, EYE);
       cameraMotion.run((t) => {
         if (t === 1) {
           look(target, position);

@@ -113,7 +113,7 @@ export function suggestedTails(design: Design): number {
 
 /**
  * The suggested value of every optional field of a design, given the rest of it and its
- * `evaluation`.
+ * `evaluation`, which must be `evaluate(design)`.
  */
 export function suggestions(design: Design, evaluation: Evaluation): Suggestions {
   const settled = settle(design);
