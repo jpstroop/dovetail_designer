@@ -9,13 +9,16 @@ import { halfTails } from "./halfTails";
 import { miterEdgesOf } from "./halfTails";
 import type { JointFrame } from "./jointFrame";
 import { jointFrame } from "./jointFrame";
+import type { ProudChamfer } from "./proudChamfer";
 import { proudChamfer } from "./proudChamfer";
 
-/** A joint's frame with its layout fitted into it and its proud ends' chamfer. */
-export interface FittedJoint {
+/**
+ * A joint's frame with its layout fitted into it, and its proud ends' chamfer with the one
+ * suggested for them.
+ */
+export interface FittedJoint extends ProudChamfer {
   readonly frame: JointFrame;
   readonly layout: PinLayout;
-  readonly chamfer: number;
 }
 
 /**
@@ -52,5 +55,5 @@ export function fitJoint(design: SettledDesign): FittedJoint {
     },
     design.units,
   );
-  return { frame, layout, chamfer: proudChamfer(design, frame, layout) };
+  return { frame, layout, ...proudChamfer(design, frame, layout) };
 }

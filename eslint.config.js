@@ -141,17 +141,11 @@ export default defineConfig(
     rules: { "no-restricted-syntax": ["error", ...importRules, noDefaultImport] },
   },
   {
-    name: "state set in effects, until the components move to reducers",
-    files: ["src/ui/view3d/CornerView.tsx"],
-    rules: { "react-hooks/set-state-in-effect": "off" },
-  },
-  {
     name: "long functions, until they are split",
     files: [
       "src/ui/App.tsx",
       "src/ui/controls/LayoutControls.tsx",
       "src/ui/drawing/LayoutDrawing.tsx",
-      "src/ui/view3d/CornerView.tsx",
       "src/ui/view3d/cornerScene.ts",
     ],
     rules: { "max-lines-per-function": "off" },

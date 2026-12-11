@@ -98,17 +98,46 @@ function svgPoint([u, v]: Point2): Point2 {
   return [shortNumber(u), shortNumber(-v)];
 }
 
-function pathOf(points: ReadonlyArray<Point2>, closed: boolean): string {
-  const text = points.map((point) => svgPoint(point).join(",")).join(" L ");
-  return `M ${text}${closed ? " Z" : ""}`;
+interface Reach {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
 }
 
-function arrowHead(tip: Point2, back: Point2, fontSize: number): string {
+function emptyReach(): Reach {
+  return { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+}
+
+function widen(reach: Reach, [x, y]: Point2): void {
+  reach.left = Math.min(reach.left, x);
+  reach.top = Math.min(reach.top, y);
+  reach.right = Math.max(reach.right, x);
+  reach.bottom = Math.max(reach.bottom, y);
+}
+
+function pathText(points: ReadonlyArray<Point2>, closed: boolean): string {
+  return `M ${points.map(([x, y]) => `${x},${y}`).join(" L ")}${closed ? " Z" : ""}`;
+}
+
+function pathOf(points: ReadonlyArray<Point2>, closed: boolean): string {
+  return pathText(points.map(svgPoint), closed);
+}
+
+function tracedPath(points: ReadonlyArray<Point2>, closed: boolean, reach: Reach): string {
+  const shown = points.map(svgPoint);
+  for (const point of shown) {
+    widen(reach, point);
+  }
+  return pathText(shown, closed);
+}
+
+function arrowHead(tip: Point2, back: Point2, fontSize: number, reach: Reach): string {
   const arrow = fontSize * ARROW_RATIO;
   const half = arrow * ARROW_WIDTH;
   const normal: Point2 = [back[1], -back[0]];
   const base = along(tip, back, arrow);
-  return pathOf([tip, along(base, normal, half), along(base, normal, -half)], true);
+  return tracedPath([tip, along(base, normal, half), along(base, normal, -half)], true, reach);
 }
 
 const DOWN_BACK: Point2 = [0, 1];
@@ -117,7 +146,7 @@ function readingDown({ start, end, offset }: Dimension): readonly [Point2, Point
   return end[1] > start[1] ? [end, start, -offset] : [start, end, offset];
 }
 
-function dimensionMarks(dimension: Dimension, fontSize: number): Marks {
+function dimensionMarks(dimension: Dimension, fontSize: number, reach: Reach): Marks {
   const [start, end, offset] = readingDown(dimension);
   const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
   const t: Point2 = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
@@ -129,13 +158,13 @@ function dimensionMarks(dimension: Dimension, fontSize: number): Marks {
   const extensions = [
     [along(start, out, gap), along(from, out, gap)],
     [along(end, out, gap), along(to, out, gap)],
-  ].map((points) => pathOf(points, false));
+  ].map((points) => tracedPath(points, false, reach));
   const middle: Point2 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
   const room = dimension.label === "" ? 0 : textWidth(dimension.label, fontSize) / 2;
   const clear = Math.min(room + (room > 0 ? fontSize * PAD_RATIO : 0), length / 2);
   const line = [
-    pathOf([from, along(middle, t, -clear)], false),
-    pathOf([along(middle, t, clear), to], false),
+    tracedPath([from, along(middle, t, -clear)], false, reach),
+    tracedPath([along(middle, t, clear), to], false, reach),
   ];
   const [x, y] = svgPoint(middle);
   const labels: ReadonlyArray<Label> =
@@ -152,7 +181,7 @@ function dimensionMarks(dimension: Dimension, fontSize: number): Marks {
         ];
   return {
     lines: [...extensions, ...line],
-    arrows: [arrowHead(from, t, fontSize), arrowHead(to, [-t[0], -t[1]], fontSize)],
+    arrows: [arrowHead(from, t, fontSize, reach), arrowHead(to, [-t[0], -t[1]], fontSize, reach)],
     labels,
   };
 }
@@ -183,24 +212,23 @@ function labelCorners(label: Label, fontSize: number): ReadonlyArray<Point2> {
   ]);
 }
 
-function pathPoints(path: string): ReadonlyArray<Point2> {
-  return [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((match): Point2 => [
-    Number(match[1]),
-    Number(match[2]),
-  ]);
-}
-
-function extent(points: ReadonlyArray<Point2>, pad: number): readonly [Point2, Point2] {
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
+function padded({ left, top, right, bottom }: Reach, pad: number): readonly [Point2, Point2] {
   return [
-    [Math.min(...xs) - pad, Math.min(...ys) - pad],
-    [Math.max(...xs) + pad, Math.max(...ys) + pad],
+    [left - pad, top - pad],
+    [right + pad, bottom + pad],
   ];
 }
 
-function bounds(points: ReadonlyArray<Point2>): Box {
-  const [[x, y], [right, bottom]] = extent(points, MARGIN);
+function extent(points: ReadonlyArray<Point2>, pad: number): readonly [Point2, Point2] {
+  const reach = emptyReach();
+  for (const point of points) {
+    widen(reach, point);
+  }
+  return padded(reach, pad);
+}
+
+function bounds(reach: Reach): Box {
+  const [[x, y], [right, bottom]] = padded(reach, MARGIN);
   return {
     x: shortNumber(x),
     y: shortNumber(y),
@@ -209,23 +237,23 @@ function bounds(points: ReadonlyArray<Point2>): Box {
   };
 }
 
-function marksOf(plan: DimensionPlan, marking: Marking): Marks {
+function marksOf(plan: DimensionPlan, marking: Marking, reach: Reach): Marks {
   switch (marking) {
     case "none":
       return EMPTY_MARKS;
     case "dimensions":
       return merged([
-        ...plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize)),
+        ...plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
         { ...EMPTY_MARKS, labels: plan.notes.map(noteLabel) },
       ]);
     case "distances":
       return {
         lines: [
-          ...plan.ordinates.map((ordinate) => pathOf(ordinate.leader, false)),
-          ...plan.runs.map((run) => pathOf(run.line, false)),
+          ...plan.ordinates.map((ordinate) => tracedPath(ordinate.leader, false, reach)),
+          ...plan.runs.map((run) => tracedPath(run.line, false, reach)),
         ],
         arrows: plan.runs.flatMap((run) =>
-          run.arrows.map((tip) => arrowHead(tip, DOWN_BACK, plan.fontSize)),
+          run.arrows.map((tip) => arrowHead(tip, DOWN_BACK, plan.fontSize, reach)),
         ),
         labels: plan.ordinates.map((ordinate) => noteLabel(ordinate.note)),
       };
@@ -281,18 +309,22 @@ export function layoutFigure(
   marking: Marking,
 ): LayoutFigure {
   const { fontSize } = plan;
-  const marks = marksOf(plan, marking);
-  const tails = view.tails.map((face) => pathOf(face, true));
-  const pins = view.pins.map((face) => pathOf(face, true));
-  const dotted = view.dotted.map((face) => pathOf(face, true));
+  const reach = emptyReach();
+  const marks = marksOf(plan, marking, reach);
+  const tails = view.tails.map((face) => tracedPath(face, true, reach));
+  const pins = view.pins.map((face) => tracedPath(face, true, reach));
+  const dotted = view.dotted.map((face) => tracedPath(face, true, reach));
   const lapLabels = view.lapNotes.map((note): Label => ({ ...noteLabel(note), angle: 90 }));
   const titles = [...view.titles, ...keyNotes(view.keys, plan.key, marking)].map(noteLabel);
-  const points = [
-    ...[...tails, ...pins, ...dotted, ...marks.lines, ...marks.arrows].flatMap(pathPoints),
-    ...[...marks.labels, ...titles, ...lapLabels].flatMap((label) => labelCorners(label, fontSize)),
-  ];
+  for (const labels of [marks.labels, titles, lapLabels]) {
+    for (const label of labels) {
+      for (const corner of labelCorners(label, fontSize)) {
+        widen(reach, corner);
+      }
+    }
+  }
   return {
-    box: bounds(points),
+    box: bounds(reach),
     fontSize: shortNumber(fontSize),
     lineWidth: shortNumber(fontSize * LINE_RATIO),
     tails,

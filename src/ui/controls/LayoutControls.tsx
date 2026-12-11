@@ -272,10 +272,20 @@ export function LayoutFields({
 }
 
 /** The layout's fields in the controls' Layout section. */
-export function LayoutControls(props: DesignFieldsProps): JSX.Element {
+export function LayoutControls({
+  design,
+  suggestions,
+  evaluation,
+  onChange,
+}: DesignFieldsProps): JSX.Element {
   return (
-    <ControlSection title="Layout" failing={failsWithin(props.evaluation, ["layout"])}>
-      <LayoutFields {...props} />
+    <ControlSection title="Layout" failing={failsWithin(evaluation, ["layout"])}>
+      <LayoutFields
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+      />
     </ControlSection>
   );
 }

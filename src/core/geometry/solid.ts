@@ -52,8 +52,12 @@ export function sides(
   near: ReadonlyArray<Point3>,
   far: ReadonlyArray<Point3>,
 ): ReadonlyArray<ReadonlyArray<Point3>> {
-  const across = near.flatMap((a, index) =>
-    far.slice(index, index + 1).map((d) => [a, d] as const),
-  );
+  const across: Array<readonly [Point3, Point3]> = [];
+  for (const [index, a] of near.entries()) {
+    const d = far[index];
+    if (d !== undefined) {
+      across.push([a, d]);
+    }
+  }
   return ring(across).map(([[a, d], [b, c]]) => [a, b, c, d]);
 }

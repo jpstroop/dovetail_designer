@@ -1,6 +1,7 @@
 import { attempt } from "../attempt";
 import { CONFIG } from "../config";
 import { DesignError } from "../designError";
+import type { Evaluation } from "../evaluate";
 import { fitJoint } from "../joint/fitJoint";
 import { jointLayoutDefaults } from "../joint/fitJoint";
 import type { Edge } from "../joint/joint";
@@ -96,17 +97,25 @@ function halfTailEdge(design: SettledDesign, layout: SpacedLayout): number {
   return Math.max(0, design.width - pins) / (2 * shares);
 }
 
-function fittedChamfer(design: Design): number | undefined {
+function fittedChamfer(design: Design, evaluation: Evaluation): number | undefined {
+  if (evaluation.kind === "fitted") {
+    return evaluation.suggestedChamfer;
+  }
   const unset: Design = { ...design, chamfer: undefined };
-  const chamfer = attempt(() => {
-    checkDesign(unset);
-    return fitJoint(settle(unset)).chamfer;
-  }, DesignError);
+  const chamfer = attempt(() => fitJoint(checkDesign(unset)).chamfer, DesignError);
   return chamfer instanceof DesignError ? undefined : chamfer;
 }
 
-/** The suggested value of every optional field of a design, given the rest of it. */
-export function suggestions(design: Design): Suggestions {
+/** The number of tails suggested for a design: the {@link Suggestions} `tails`. */
+export function suggestedTails(design: Design): number {
+  return defaultsOf(settle(design)).tails;
+}
+
+/**
+ * The suggested value of every optional field of a design, given the rest of it and its
+ * `evaluation`.
+ */
+export function suggestions(design: Design, evaluation: Evaluation): Suggestions {
   const settled = settle(design);
   const defaults = defaultsOf(settled);
   const { joint, layout } = settled;
@@ -114,7 +123,7 @@ export function suggestions(design: Design): Suggestions {
   return {
     slope: CONFIG.slope,
     proud: CONFIG.proud,
-    chamfer: settled.proud > 0 ? fittedChamfer(design) : 0,
+    chamfer: settled.proud > 0 ? fittedChamfer(design, evaluation) : 0,
     thickness: {
       tail: suggestedThickness(design, design.pinBoard),
       pin: suggestedThickness(design, design.tailBoard),

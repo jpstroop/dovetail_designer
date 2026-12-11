@@ -43,51 +43,53 @@ const ENDS: ReadonlyArray<Segment<JointEnd>> = JOINT_ENDS.map((value) => ({
   label: capitalize(JOINT_END_NAMES[value]),
 }));
 
-function MiterField({
-  edge,
-  joint,
-  design,
-  suggestion,
-  evaluation,
-  check,
-  onChange,
-}: {
+interface MiterProps {
   readonly edge: Edge;
   readonly joint: EdgeMiteredJoint;
   readonly design: Design;
-  readonly suggestion: number;
   readonly evaluation: Evaluation;
-  readonly check: boolean;
   readonly onChange: (joint: Joint) => void;
-}): JSX.Element {
+}
+
+function MiterWidth({ edge, joint, design, evaluation, onChange }: MiterProps): JSX.Element | null {
   const value = joint[edge];
-  const label = edge === "top" ? "Top miter" : "Bottom miter";
-  const set = (width: number | undefined): void => {
-    onChange({ ...joint, [edge]: width });
-  };
+  if (value === undefined) {
+    return null;
+  }
+  return (
+    <NumberField
+      label={edge === "top" ? "Top miter" : "Bottom miter"}
+      scale={lengthScale(design.units, SLIDERS.miter)}
+      value={value}
+      onChange={(width) => {
+        onChange({ ...joint, [edge]: width });
+      }}
+      problem={problemAt(evaluation, `joint.${edge}`)}
+    />
+  );
+}
+
+function CheckedMiter(props: MiterProps & { readonly suggestion: number }): JSX.Element {
+  const { edge, joint, suggestion, onChange } = props;
   return (
     <div className="miter">
-      {check && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={value !== undefined}
-            onChange={(ev) => {
-              set(ev.target.checked ? suggestion : undefined);
-            }}
-          />
-          Miter the {edge} corner
-        </label>
-      )}
-      {value !== undefined && (
-        <NumberField
-          label={label}
-          scale={lengthScale(design.units, SLIDERS.miter)}
-          value={value}
-          onChange={set}
-          problem={problemAt(evaluation, `joint.${edge}`)}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={joint[edge] !== undefined}
+          onChange={(ev) => {
+            onChange({ ...joint, [edge]: ev.target.checked ? suggestion : undefined });
+          }}
         />
-      )}
+        Miter the {edge} corner
+      </label>
+      <MiterWidth
+        edge={edge}
+        joint={joint}
+        design={props.design}
+        evaluation={props.evaluation}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -117,46 +119,62 @@ type EdgeProps<J> = Omit<DesignFieldsProps, "onChange"> & {
 };
 
 /**
- * A mitered joint's miters, each sized on its own and chosen with a check box for each corner, or
- * with `corners`, one choice of Bottom, Top or Both, and whether a half pin or a half tail sits
- * beside them.
+ * How a mitered joint's corners are chosen: a check box for each corner, or one choice of Bottom,
+ * Top or Both.
+ */
+export type MiterChoice = "checkBoxes" | "corners";
+
+/**
+ * A mitered joint's miters, each sized on its own and chosen by its {@link MiterChoice}, and
+ * whether a half pin or a half tail sits beside them.
  */
 export function MiteredEdges({
   joint,
   design,
   suggestions,
   evaluation,
-  corners,
+  choice,
   onChange,
-}: EdgeProps<MiteredJoint> & { readonly corners: boolean }): JSX.Element {
+}: EdgeProps<MiteredJoint> & { readonly choice: MiterChoice }): JSX.Element {
   return (
     <>
-      {corners && (
+      {choice === "corners" && (
         <Segmented
           label="Mitered corners"
           options={CORNERS}
           value={miteredCorners(joint)}
-          onChange={(choice) => {
+          onChange={(corners) => {
             onChange({
               ...joint,
-              top: choice === "bottom" ? undefined : (joint.top ?? suggestions.miter.top),
-              bottom: choice === "top" ? undefined : (joint.bottom ?? suggestions.miter.bottom),
+              top: corners === "bottom" ? undefined : (joint.top ?? suggestions.miter.top),
+              bottom: corners === "top" ? undefined : (joint.bottom ?? suggestions.miter.bottom),
             });
           }}
         />
       )}
-      {EDGES.map((edge) => (
-        <MiterField
-          key={edge}
-          edge={edge}
-          joint={joint}
-          design={design}
-          suggestion={suggestions.miter[edge]}
-          evaluation={evaluation}
-          check={!corners}
-          onChange={onChange}
-        />
-      ))}
+      {EDGES.map((edge) =>
+        choice === "corners" ? (
+          <div key={edge} className="miter">
+            <MiterWidth
+              edge={edge}
+              joint={joint}
+              design={design}
+              evaluation={evaluation}
+              onChange={onChange}
+            />
+          </div>
+        ) : (
+          <CheckedMiter
+            key={edge}
+            edge={edge}
+            joint={joint}
+            design={design}
+            suggestion={suggestions.miter[edge]}
+            evaluation={evaluation}
+            onChange={onChange}
+          />
+        ),
+      )}
       <StyleField joint={joint} onChange={onChange} />
     </>
   );
@@ -187,15 +205,15 @@ export function HalfBlindEnds({
                 onChange(withEnd(joint, edge, end, suggestion));
               }}
             />
-            <MiterField
-              edge={edge}
-              joint={joint}
-              design={design}
-              suggestion={suggestion}
-              evaluation={evaluation}
-              check={false}
-              onChange={onChange}
-            />
+            <div className="miter">
+              <MiterWidth
+                edge={edge}
+                joint={joint}
+                design={design}
+                evaluation={evaluation}
+                onChange={onChange}
+              />
+            </div>
           </div>
         );
       })}

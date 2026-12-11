@@ -1,54 +1,104 @@
 import type { JSX } from "react";
+import { useCallback } from "react";
+import { useContext } from "react";
 import { useEffect } from "react";
-import { useState } from "react";
+import { useReducer } from "react";
 import type { Corner } from "../../core/geometry/corner";
 import type { BoardRole } from "../../core/design/design";
-import type { CornerScene } from "./cornerScene";
-import type { SceneFactory } from "./cornerScene";
-import { createCornerScene } from "./cornerScene";
+import type { CornerViewAction } from "./cornerViewState";
+import type { CornerViewState } from "./cornerViewState";
+import { CORNER_VIEW_START } from "./cornerViewState";
+import { cornerViewReducer } from "./cornerViewState";
+import { SceneFactoryContext } from "./sceneFactory";
 import { ProblemText } from "../ProblemText";
 
 const BOARDS: ReadonlyArray<BoardRole> = ["pin", "tail"];
 
-const SHOWN: Readonly<Record<BoardRole, boolean>> = { pin: false, tail: false };
+function ViewActions({
+  state,
+  dispatch,
+}: {
+  readonly state: CornerViewState;
+  readonly dispatch: (action: CornerViewAction) => void;
+}): JSX.Element {
+  const { scene, unsupported, apart, hidden } = state;
+  return (
+    <div className="actions">
+      {BOARDS.map((board) => (
+        <button
+          key={board}
+          type="button"
+          className="button"
+          aria-pressed={hidden[board]}
+          disabled={unsupported}
+          onClick={() => {
+            dispatch({ type: "hidden", board });
+          }}
+        >
+          {hidden[board] ? `Show ${board} board` : `Hide ${board} board`}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="button"
+        disabled={unsupported}
+        onClick={() => {
+          dispatch({ type: "apart" });
+        }}
+      >
+        {apart ? "Put together" : "Take apart"}
+      </button>
+      <button
+        type="button"
+        className="button"
+        disabled={unsupported}
+        onClick={() => {
+          scene?.resetView();
+        }}
+      >
+        Reset view
+      </button>
+    </div>
+  );
+}
 
 /**
  * The corner in 3D, in the woods' colors with its edges drawn. Drag to orbit, right-drag to pan
  * and scroll to zoom; Take apart moves the tail board out and Put together brings it back, and
  * either board can be hidden to see the other alone. Reset view brings the camera back to where it
  * starts, leaving the boards as they are. A problem with the design shows across the top of the
- * view, staying in sight while any of the view is.
+ * view, staying in sight while any of the view is. The scene comes from the
+ * {@link SceneFactoryContext}.
  */
 export function CornerView({
   corner,
   problem,
-  createScene = createCornerScene,
 }: {
   readonly corner: Corner;
   readonly problem?: string | undefined;
-  readonly createScene?: SceneFactory | undefined;
 }): JSX.Element {
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
-  const [scene, setScene] = useState<CornerScene | undefined>(undefined);
-  const [unsupported, setUnsupported] = useState(false);
-  const [apart, setApart] = useState(false);
-  const [hidden, setHidden] = useState(SHOWN);
+  const createScene = useContext(SceneFactoryContext);
+  const [state, dispatch] = useReducer(cornerViewReducer, CORNER_VIEW_START);
+  const { scene, unsupported, apart, hidden } = state;
 
-  useEffect(() => {
-    if (canvas === null) {
-      return;
-    }
-    const made = createScene(canvas);
-    if (made === undefined) {
-      setUnsupported(true);
-      return;
-    }
-    setScene(made);
-    return (): void => {
-      made.dispose();
-      setScene(undefined);
-    };
-  }, [canvas, createScene]);
+  const attach = useCallback(
+    (canvas: HTMLCanvasElement | null): (() => void) | undefined => {
+      if (canvas === null) {
+        return undefined;
+      }
+      const made = createScene(canvas);
+      if (made === undefined) {
+        dispatch({ type: "unsupported" });
+        return undefined;
+      }
+      dispatch({ type: "attached", scene: made });
+      return (): void => {
+        made.dispose();
+        dispatch({ type: "detached" });
+      };
+    },
+    [createScene],
+  );
 
   useEffect(() => {
     scene?.show(corner);
@@ -68,42 +118,7 @@ export function CornerView({
     <section className="panel view3d" aria-label="3D view">
       <div className="bar">
         <h2 className="heading">3D view</h2>
-        <div className="actions">
-          {BOARDS.map((board) => (
-            <button
-              key={board}
-              type="button"
-              className="button"
-              aria-pressed={hidden[board]}
-              disabled={unsupported}
-              onClick={() => {
-                setHidden({ ...hidden, [board]: !hidden[board] });
-              }}
-            >
-              {hidden[board] ? `Show ${board} board` : `Hide ${board} board`}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="button"
-            disabled={unsupported}
-            onClick={() => {
-              setApart(!apart);
-            }}
-          >
-            {apart ? "Put together" : "Take apart"}
-          </button>
-          <button
-            type="button"
-            className="button"
-            disabled={unsupported}
-            onClick={() => {
-              scene?.resetView();
-            }}
-          >
-            Reset view
-          </button>
-        </div>
+        <ViewActions state={state} dispatch={dispatch} />
       </div>
       <div className="stage">
         {problem !== undefined && (
@@ -112,7 +127,7 @@ export function CornerView({
           </div>
         )}
         <canvas
-          ref={setCanvas}
+          ref={attach}
           className="corner-canvas"
           hidden={unsupported}
           aria-label="The corner in 3D: drag to turn it, scroll to zoom"

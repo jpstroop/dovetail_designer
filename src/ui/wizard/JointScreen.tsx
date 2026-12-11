@@ -26,8 +26,12 @@ const DETAILS: Readonly<Record<JointType, string>> = {
  * The wizard's first screen: the joint type, each with what it looks like, then only the sizes
  * that type takes, and the proud and chamfer where something can stand proud.
  */
-export function JointScreen(props: DesignFieldsProps): JSX.Element {
-  const { design, onChange } = props;
+export function JointScreen({
+  design,
+  suggestions,
+  evaluation,
+  onChange,
+}: DesignFieldsProps): JSX.Element {
   const name = useId();
   return (
     <>
@@ -49,8 +53,20 @@ export function JointScreen(props: DesignFieldsProps): JSX.Element {
           </label>
         ))}
       </fieldset>
-      <JointFields {...props} corners />
-      <ProudFields {...props} chamferNeedsProud />
+      <JointFields
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+        miters="corners"
+      />
+      <ProudFields
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+        chamferRule="needsProud"
+      />
     </>
   );
 }

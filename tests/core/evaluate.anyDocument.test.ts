@@ -118,7 +118,7 @@ function holdsUp(source: JSONValue): void {
     return;
   }
   const evaluation = evaluate(design);
-  suggestions(design);
+  suggestions(design, evaluation);
   expect(finiteThroughout(evaluation), text).toBe(true);
 }
 

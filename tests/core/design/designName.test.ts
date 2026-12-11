@@ -4,13 +4,13 @@ import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { designName } from "../../../src/core/design/designName";
 import { fullTails } from "../../../src/core/design/designName";
-import { suggestions } from "../../../src/core/design/suggestions";
+import { suggestedTails } from "../../../src/core/design/suggestions";
 import { inches } from "../../support/makeDesign";
 
 describe("designName", () => {
   it("names a design after its joint and its suggested tails", () => {
     const design = newDesign(inches(6), "in");
-    expect(designName(design)).toBe(`Through, ${suggestions(design).tails} tails`);
+    expect(designName(design)).toBe(`Through, ${suggestedTails(design)} tails`);
   });
 
   it("uses the tails set, and one tail is singular", () => {
@@ -35,7 +35,7 @@ describe("designName", () => {
 describe("fullTails", () => {
   it("counts the tails set, a custom layout's, or the suggested number", () => {
     const design = newDesign(inches(6), "in");
-    expect(fullTails(design)).toBe(suggestions(design).tails);
+    expect(fullTails(design)).toBe(suggestedTails(design));
     expect(fullTails({ ...design, layout: { type: "random", tails: 2 } })).toBe(2);
     expect(fullTails({ ...design, layout: { type: "custom", pinWidths: [5, 5] } })).toBe(1);
   });

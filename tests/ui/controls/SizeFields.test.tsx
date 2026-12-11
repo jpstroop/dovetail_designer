@@ -45,7 +45,7 @@ describe("size fields", () => {
 describe("ProudFields", () => {
   it("shows the chamfer while something stands proud, or while it is set", () => {
     const start = { ...newDesign(inches(6), "in"), chamfer: inches(1 / 32) };
-    const last = setUp((props) => <ProudFields {...props} />, start);
+    const last = setUp((props) => <ProudFields {...props} chamferRule="keptWhileSet" />, start);
     screen.getByRole("textbox", { name: "Chamfer" });
     fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), {
       target: { value: "1/16" },
@@ -56,7 +56,7 @@ describe("ProudFields", () => {
   });
 
   it("drops the chamfer with the proud when the chamfer needs one", () => {
-    const last = setUp((props) => <ProudFields {...props} chamferNeedsProud />, {
+    const last = setUp((props) => <ProudFields {...props} chamferRule="needsProud" />, {
       ...newDesign(inches(6), "in"),
       chamfer: inches(1 / 32),
     });
@@ -79,7 +79,7 @@ describe("ProudFields", () => {
   });
 
   it("shows nothing for a joint where nothing stands proud", () => {
-    setUp((props) => <ProudFields {...props} />, {
+    setUp((props) => <ProudFields {...props} chamferRule="keptWhileSet" />, {
       ...newDesign(inches(6), "in"),
       joint: { type: "mitered_half_blind" },
     });

@@ -133,11 +133,20 @@ export const createCornerScene: SceneFactory = (canvas) => {
   scene.add(tail, pin);
   const controls = new OrbitControls(camera, canvas);
   const explode = new Vector3();
+  const shift = new Vector3();
+  const framed = new Vector3();
+  const center = new Vector3();
+  const toward = new Vector3();
+  const spin = new Quaternion();
+  const reach = new Box3();
+  const tailReach = new Box3();
+  const sphere = new Sphere();
   let progress = 0;
   let radius = 0;
 
   const render = (): void => {
-    light.position.copy(camera.position).add(new Vector3(0, 0, radius));
+    light.position.copy(camera.position);
+    light.position.z += radius;
     light.target.position.copy(controls.target);
     renderer.render(scene, camera);
   };
@@ -171,29 +180,30 @@ export const createCornerScene: SceneFactory = (canvas) => {
   };
 
   const bounds = (): Sphere => {
-    const box = new Box3().setFromObject(pin).union(new Box3().setFromObject(tail));
-    const other = explode.clone().multiplyScalar(1 - 2 * ease(progress));
-    const moved = new Box3().setFromObject(tail).translate(other);
-    return box.union(moved).getBoundingSphere(new Sphere());
+    tailReach.setFromObject(tail);
+    reach.setFromObject(pin).union(tailReach);
+    shift.copy(explode).multiplyScalar(1 - 2 * ease(progress));
+    return reach.union(tailReach.translate(shift)).getBoundingSphere(sphere);
   };
 
-  const home = (sphere: Sphere): Vector3 =>
-    EYE.clone()
-      .multiplyScalar((sphere.radius * VIEW.margin) / Math.sin((VIEW.fieldOfView * Math.PI) / 360))
-      .add(sphere.center);
+  const home = (around: Sphere, into: Vector3): Vector3 =>
+    into
+      .copy(EYE)
+      .multiplyScalar((around.radius * VIEW.margin) / Math.sin((VIEW.fieldOfView * Math.PI) / 360))
+      .add(around.center);
 
   const frameCorner = (): void => {
-    const sphere = bounds();
+    const around = bounds();
     const position =
       radius === 0
-        ? home(sphere)
-        : camera.position
-            .clone()
+        ? home(around, framed)
+        : framed
+            .copy(camera.position)
             .sub(controls.target)
-            .multiplyScalar(sphere.radius / radius)
-            .add(sphere.center);
-    radius = sphere.radius;
-    look(sphere.center, position);
+            .multiplyScalar(around.radius / radius)
+            .add(around.center);
+    radius = around.radius;
+    look(around.center, position);
   };
 
   const place = (): void => {
@@ -222,10 +232,10 @@ export const createCornerScene: SceneFactory = (canvas) => {
       render();
     },
     resetView: (): void => {
-      const sphere = bounds();
-      const target = sphere.center;
-      const position = home(sphere);
-      radius = sphere.radius;
+      const around = bounds();
+      const target = around.center.clone();
+      const position = home(around, new Vector3());
+      radius = around.radius;
       if (window.matchMedia(UI.reducedMotion).matches) {
         stopCamera();
         look(target, position);
@@ -244,10 +254,10 @@ export const createCornerScene: SceneFactory = (canvas) => {
           return;
         }
         const k = ease(t);
-        const center = fromTarget.clone().lerp(target, k);
-        const toward = fromDirection
-          .clone()
-          .applyQuaternion(new Quaternion().slerp(turn, k))
+        center.copy(fromTarget).lerp(target, k);
+        toward
+          .copy(fromDirection)
+          .applyQuaternion(spin.identity().slerp(turn, k))
           .multiplyScalar(fromDistance + (toDistance - fromDistance) * k);
         look(center, toward.add(center));
       });

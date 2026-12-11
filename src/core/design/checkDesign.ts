@@ -21,6 +21,7 @@ import { formatLength } from "../units/length";
 import { formatSlope } from "../units/slope";
 import type { Board } from "./design";
 import type { Design } from "./design";
+import type { SettledDesign } from "./design";
 import { settle } from "./design";
 import { NO_DOVETAIL_WIDTH } from "./jointRules";
 import { edgeProblem } from "./jointRules";
@@ -194,15 +195,16 @@ export function checkFields(design: Design): void {
 }
 
 /**
- * Checks a design's fields and the rules between them. Beyond {@link checkFields}, it holds the
- * design to what can be worked out: no length over 1000″, no more than 1000 tails (1001 pins in a
- * custom layout) and no slope flatter than 1:0.001. Then a random layout's range the right way up,
- * a lap thinner than the pin board, or for a secret mitered joint than both boards, both boards
- * the same thickness for a joint with a miter, miters that leave room for the dovetails, nothing
- * proud on a mitered half-blind or a secret mitered joint, and a chamfer less than the proud and
- * only with a proud. Throws a {@link DesignError} for the first problem.
+ * Checks a design's fields and the rules between them, giving the design with its defaults filled
+ * in. Beyond {@link checkFields}, it holds the design to what can be worked out: no length over
+ * 1000″, no more than 1000 tails (1001 pins in a custom layout) and no slope flatter than 1:0.001.
+ * Then a random layout's range the right way up, a lap thinner than the pin board, or for a secret
+ * mitered joint than both boards, both boards the same thickness for a joint with a miter, miters
+ * that leave room for the dovetails, nothing proud on a mitered half-blind or a secret mitered
+ * joint, and a chamfer less than the proud and only with a proud. Throws a {@link DesignError} for
+ * the first problem.
  */
-export function checkDesign(design: Design): void {
+export function checkDesign(design: Design): SettledDesign {
   checkWithin(design, {
     units: design.units,
     longest: CONFIG.longest,
@@ -250,4 +252,5 @@ export function checkDesign(design: Design): void {
   if (chamfer !== undefined && chamfer > 0 && proud <= 0) {
     throw new DesignError("chamfer needs proud: only ends that stand proud are chamfered");
   }
+  return settled;
 }

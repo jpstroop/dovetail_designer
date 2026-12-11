@@ -55,7 +55,7 @@ describe("App with saved designs", () => {
       target: { files: [file] },
     });
     await header().findByRole("button", { name: "Rename box" });
-    expect(startDialog().open).toBe(false);
+    expect(document.querySelector("dialog.start")).toBeNull();
     expect(width()).toBe("100 mm");
     expect(await savedNames()).toEqual(["box"]);
   });
@@ -232,6 +232,20 @@ describe("App with saved designs", () => {
     expect(width()).toBe("6″");
     expect(document.querySelector("dialog.start")).toBeNull();
     expect(await store.list()).toEqual([]);
+  });
+
+  it("doesn't offer the start dialog again when a design saved from the sample is deleted", async () => {
+    await renderApp();
+    fireEvent.click(within(startDialog()).getByRole("button", { name: "Close" }));
+    type("Width", "8");
+    click("Save");
+    await named("Save design as", "Drawer", "Save");
+    await header().findByRole("button", { name: "Rename Drawer" });
+    expect(document.querySelector("dialog.start")).toBeNull();
+    click("Delete");
+    await choose("Delete design", "Delete");
+    await header().findByRole("button", { name: "Rename Untitled" });
+    expect(document.querySelector("dialog.start")).toBeNull();
   });
 
   it("renames the open design in place, or with Rename", async () => {

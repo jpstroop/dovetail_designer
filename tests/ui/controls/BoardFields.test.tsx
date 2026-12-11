@@ -9,6 +9,7 @@ import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { evaluate } from "../../../src/core/evaluate";
 import { BoardFields } from "../../../src/ui/controls/BoardFields";
+import { BoardWoodField } from "../../../src/ui/controls/BoardFields";
 import { SharedThicknessField } from "../../../src/ui/controls/BoardFields";
 import { inches } from "../../support/makeDesign";
 import { FieldsHost } from "../../support/harness";
@@ -16,7 +17,7 @@ import { FieldsHost } from "../../support/harness";
 const MITERED: Design = { ...newDesign(inches(6), "in"), joint: { type: "mitered_half_blind" } };
 
 describe("BoardFields", () => {
-  it("sets a board's thickness and wood, or just its wood", () => {
+  it("sets a board's thickness and wood, beside a board with just its wood", () => {
     const onDesign = vi.fn<(design: Design) => void>();
     render(
       <FieldsHost
@@ -25,7 +26,7 @@ describe("BoardFields", () => {
         fields={(props) => (
           <>
             <BoardFields role="tail" {...props} />
-            <BoardFields role="pin" thickness={false} {...props} />
+            <BoardWoodField role="pin" {...props} />
           </>
         )}
       />,

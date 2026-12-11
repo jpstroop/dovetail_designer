@@ -38,5 +38,10 @@ describe("SizeScreen", () => {
   it("asks for one thickness for both boards when the joint has a miter", () => {
     const mitered: Design = { ...newDesign(inches(6), "in"), joint: { type: "mitered", top: 10 } };
     expect(labels(mitered)).toEqual(["Width", "Board thickness (both boards)", "Slope"]);
+    const shared = screen.getByRole("textbox", { name: "Board thickness (both boards)" });
+    const tail = screen.getByRole("combobox", { name: "Tail board wood" });
+    const pin = screen.getByRole("combobox", { name: "Pin board wood" });
+    expect(shared.compareDocumentPosition(tail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tail.compareDocumentPosition(pin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

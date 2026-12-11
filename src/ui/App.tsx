@@ -3,7 +3,6 @@ import { useCallback } from "react";
 import { useEffect } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
-import { useState } from "react";
 import { DesignStatus } from "dtaw-storage";
 import { localStorageArea } from "dtaw-storage";
 import { Toolbar } from "dtaw-storage";
@@ -14,11 +13,11 @@ import { DESIGN_APP } from "./designs/designApp";
 import { printTitle } from "./export/printTitle";
 import { Help } from "./help/Help";
 import { designerReducer } from "./state/designer";
-import { INITIAL_STATE } from "./state/designer";
+import { designerStart } from "./state/designer";
+import { welcomes } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
 import { StartDialog } from "./start/StartDialog";
 import { MessageBar } from "./status/MessageBar";
-import type { Theme } from "./theme/theme";
 import { loadTheme } from "./theme/theme";
 import { saveTheme } from "./theme/theme";
 import { ThemeToggle } from "./theme/ThemeToggle";
@@ -35,11 +34,11 @@ import type { NewDesignHandle } from "./wizard/NewDesign";
  * fail to render says so instead of blanking the page, leaving the header to open another.
  */
 export function App(): JSX.Element {
-  const [theme, setTheme] = useState<Theme>(() => loadTheme(localStorageArea));
-  const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
-  const [welcome, setWelcome] = useState<boolean | undefined>(undefined);
+  const [state, dispatch] = useReducer(designerReducer, localStorageArea, (area) =>
+    designerStart(loadTheme(area)),
+  );
   const wizard = useRef<NewDesignHandle>(null);
-  const { design, shown, message, marking } = state;
+  const { design, shown, message, marking, theme } = state;
   const storage = useDesignStorage({
     app: DESIGN_APP,
     document: design,
@@ -47,9 +46,6 @@ export function App(): JSX.Element {
       dispatch({ type: "open", design: next });
     },
   });
-  if (storage.ready && welcome === undefined) {
-    setWelcome(storage.id === undefined);
-  }
   const report = (next: StatusMessage): void => {
     dispatch({ type: "message", message: next });
   };
@@ -103,7 +99,7 @@ export function App(): JSX.Element {
           <ThemeToggle
             theme={theme}
             onChange={(next) => {
-              setTheme(next);
+              dispatch({ type: "theme", theme: next });
               saveTheme(localStorageArea, next);
             }}
           />
@@ -129,7 +125,9 @@ export function App(): JSX.Element {
         design={design}
         onFinish={(next, name) => storage.create(name, next)}
       />
-      {welcome === true && <StartDialog storage={storage} onNew={startNew} onMessage={report} />}
+      {welcomes(state, storage.ready, storage.id) && (
+        <StartDialog storage={storage} onNew={startNew} onMessage={report} />
+      )}
       <MessageBar message={message} onDismiss={dismiss} />
     </div>
   );

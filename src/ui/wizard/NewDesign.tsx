@@ -2,14 +2,12 @@ import type { JSX } from "react";
 import type { Ref } from "react";
 import { useImperativeHandle } from "react";
 import { useRef } from "react";
-import { useState } from "react";
+import { useReducer } from "react";
 import type { Design } from "../../core/design/design";
 import type { DialogHint } from "../dialog/Dialog";
 import { Dialog } from "../dialog/Dialog";
 import { Wizard } from "./Wizard";
-import type { WizardState } from "./wizardState";
-import { startWizard } from "./wizardState";
-import { wizardReducer } from "./wizardState";
+import { newDesignReducer } from "./wizardState";
 
 const HINT: DialogHint = {
   text: "Note: this dialog will help you get started. Everything can be changed later.",
@@ -37,9 +35,9 @@ export function NewDesign({
   readonly ref?: Ref<NewDesignHandle> | undefined;
 }): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [state, setState] = useState<WizardState | undefined>(undefined);
+  const [state, dispatch] = useReducer(newDesignReducer, undefined);
   const open = (): void => {
-    setState(startWizard(design));
+    dispatch({ type: "start", design });
     dialog.current?.showModal();
   };
   useImperativeHandle(ref, () => ({ open }));
@@ -55,13 +53,11 @@ export function NewDesign({
       {state !== undefined && (
         <Wizard
           state={state}
-          dispatch={(action) => {
-            setState(wizardReducer(state, action));
-          }}
+          dispatch={dispatch}
           onFinish={(next, name) => {
             void onFinish(next, name).then((created) => {
               if (!created) return;
-              setState(undefined);
+              dispatch({ type: "close" });
               dialog.current?.close();
             });
           }}

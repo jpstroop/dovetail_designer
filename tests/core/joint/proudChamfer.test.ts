@@ -6,6 +6,7 @@ import { settle } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import { jointFrame } from "../../../src/core/joint/jointFrame";
 import { jointLayoutDefaults } from "../../../src/core/joint/fitJoint";
+import type { ProudChamfer } from "../../../src/core/joint/proudChamfer";
 import { proudChamfer } from "../../../src/core/joint/proudChamfer";
 import type { Layout } from "../../../src/core/layout/layout";
 import { planLayout } from "../../../src/core/layout/layoutPlan";
@@ -19,7 +20,7 @@ const WIDE: Layout = { type: "even", pinWidth: inches(0.5), endPins: "full" };
 const NARROW: Layout = { type: "even", pinWidth: inches(0.375) };
 const LAP: Joint = { type: "half_blind", lap: inches(0.1875) };
 
-function chamfer(design: Design): number {
+function chamfered(design: Design): ProudChamfer {
   const settled = settle(design);
   const frame = jointFrame(settled);
   const defaults = jointLayoutDefaults(settled, frame);
@@ -36,9 +37,21 @@ function chamfer(design: Design): number {
   return proudChamfer(settled, frame, layout);
 }
 
+function chamfer(design: Design): number {
+  return chamfered(design).chamfer;
+}
+
 describe("proudChamfer", () => {
-  it("is nothing when nothing stands proud", () => {
-    expect(chamfer(makeDesign())).toBe(0);
+  it("is nothing when nothing stands proud, and suggests nothing", () => {
+    expect(chamfered(makeDesign())).toEqual({ chamfer: 0, suggestedChamfer: 0 });
+  });
+
+  it("suggests the chamfer that fits, whether one is given or not", () => {
+    const left = chamfered(makeDesign({ proud: 0.125, layout: NARROW }));
+    expect(left.chamfer).toBe(left.suggestedChamfer);
+    const given = chamfered(makeDesign({ proud: 0.125, layout: NARROW, chamfer: 1 / 64 }));
+    expect(given.chamfer).toBeCloseTo(inches(1 / 64), 9);
+    expect(given.suggestedChamfer).toBe(left.suggestedChamfer);
   });
 
   it("is half the proud when that fits", () => {

@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { checkDesign } from "../../../src/core/design/checkDesign";
 import type { Design } from "../../../src/core/design/design";
+import { settle } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { inches } from "../../support/makeDesign";
@@ -15,10 +16,9 @@ function withLayout(layout: Layout): Design {
 }
 
 describe("checkDesign", () => {
-  it("accepts a design that keeps the rules between fields", () => {
-    expect(() => {
-      checkDesign(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) }, proud: 0.125 }));
-    }).not.toThrow();
+  it("accepts a design that keeps the rules between fields, filling in its defaults", () => {
+    const design = makeDesign({ joint: { type: "half_blind", lap: inches(0.25) }, proud: 0.125 });
+    expect(checkDesign(design)).toEqual(settle(design));
   });
 
   it("checks each field", () => {
