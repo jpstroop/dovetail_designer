@@ -1,107 +1,13 @@
-import type { Locator } from "@playwright/test";
-import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
-
-/** A pixel counts as changed when any channel moves by more than this, out of 255. */
-const CHANNEL_THRESHOLD = 16;
-
-/** The 3D view shows the same picture when under this share of its pixels changed. */
-const SAME_SHARE = 0.005;
-
-/** The 3D view shows a different picture when over this share of its pixels changed. */
-const CHANGED_SHARE = 0.03;
-
-function pinsTable(page: Page): Locator {
-  return page.getByRole("table", { name: "Pins and tails" });
-}
-
-function cornerCanvas(page: Page): Locator {
-  return page.getByLabel(/^The corner in 3D/);
-}
-
-async function changedShare(canvas: Locator, before: Buffer, after: Buffer): Promise<number> {
-  return canvas.page().evaluate(
-    async ({ shots, threshold }) => {
-      const [a, b] = await Promise.all(
-        shots.map(async (base64) => {
-          const image = new Image();
-          image.src = `data:image/png;base64,${base64}`;
-          await image.decode();
-          const board = document.createElement("canvas");
-          board.width = image.naturalWidth;
-          board.height = image.naturalHeight;
-          const context = board.getContext("2d");
-          if (context === null) {
-            throw new Error("No 2D canvas to decode a screenshot in");
-          }
-          context.drawImage(image, 0, 0);
-          return context.getImageData(0, 0, board.width, board.height);
-        }),
-      );
-      if (a === undefined || b === undefined) {
-        throw new Error("Two screenshots are needed");
-      }
-      if (a.width !== b.width || a.height !== b.height) {
-        return 1;
-      }
-      let changed = 0;
-      for (let pixel = 0; pixel < a.data.length; pixel += 4) {
-        for (let channel = pixel; channel < pixel + 4; channel += 1) {
-          if (Math.abs((a.data[channel] ?? 0) - (b.data[channel] ?? 0)) > threshold) {
-            changed += 1;
-            break;
-          }
-        }
-      }
-      return changed / (a.width * a.height);
-    },
-    { shots: [before.toString("base64"), after.toString("base64")], threshold: CHANNEL_THRESHOLD },
-  );
-}
-
-async function stableShot(canvas: Locator): Promise<Buffer> {
-  let shot = await canvas.screenshot();
-  await expect
-    .poll(async () => {
-      const next = await canvas.screenshot();
-      const share = await changedShare(canvas, shot, next);
-      shot = next;
-      return share;
-    })
-    .toBe(0);
-  return shot;
-}
-
-async function expectSame(canvas: Locator, baseline: Buffer): Promise<void> {
-  await expect
-    .poll(async () => changedShare(canvas, baseline, await canvas.screenshot()))
-    .toBeLessThan(SAME_SHARE);
-}
-
-async function expectChanged(canvas: Locator, baseline: Buffer): Promise<void> {
-  await expect
-    .poll(async () => changedShare(canvas, baseline, await canvas.screenshot()))
-    .toBeGreaterThan(CHANGED_SHARE);
-}
+import { cornerCanvas } from "../support/browser";
+import { expectChanged } from "../support/browser";
+import { openSample } from "../support/browser";
+import { pinsTable } from "../support/browser";
+import { stableShot } from "../support/browser";
 
 test.beforeEach(async ({ page }) => {
-  const errors: Array<string> = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  page.on("console", (msg) => {
-    if (msg.type() === "error") {
-      errors.push(msg.text());
-    }
-  });
-  await page.goto("/");
-  const start = page.getByRole("dialog", { name: "Start a design" });
-  await expect(start).toBeVisible();
-  await expect(start.getByRole("button", { name: "New design" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(start).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Dovetail Designer" })).toBeVisible();
-  await expect(pinsTable(page).getByRole("row")).toHaveCount(10);
-  expect(errors).toEqual([]);
+  await openSample(page);
 });
 
 test("opens straight to the saved design, without the start dialog", async ({ page }) => {
@@ -334,88 +240,6 @@ test("makes a secret mitered joint hidden on both faces, mitered at the edges", 
   await expectChanged(canvas, together);
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await expect(page).toHaveTitle("secret-mitered-even-6in-layout");
-});
-
-test("takes the corner apart in a canvas that renders", async ({ page }) => {
-  const canvas = cornerCanvas(page);
-  await expect(canvas).toBeVisible();
-  const box = await canvas.boundingBox();
-  expect(box?.height).toBeGreaterThan(100);
-  const together = await stableShot(canvas);
-  await page.getByRole("button", { name: "Take apart" }).click();
-  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
-  await expectChanged(canvas, together);
-});
-
-test("hides each board and shows it again", async ({ page }) => {
-  const canvas = cornerCanvas(page);
-  await expect(canvas).toBeVisible();
-  for (const board of ["pin", "tail"]) {
-    const both = await stableShot(canvas);
-    const hide = page.getByRole("button", { name: `Hide ${board} board` });
-    await expect(hide).toHaveAttribute("aria-pressed", "false");
-    await hide.click();
-    const show = page.getByRole("button", { name: `Show ${board} board` });
-    await expect(show).toHaveAttribute("aria-pressed", "true");
-    await expectChanged(canvas, both);
-    await show.click();
-    await expect(page.getByRole("button", { name: `Hide ${board} board` })).toBeVisible();
-    await expectSame(canvas, both);
-  }
-});
-
-test("turns the corner and resets the view, leaving the boards apart", async ({ page }) => {
-  const canvas = cornerCanvas(page);
-  await expect(canvas).toBeVisible();
-  await page.getByRole("button", { name: "Take apart" }).click();
-  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
-  const apart = await stableShot(canvas);
-  const box = await canvas.boundingBox();
-  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
-  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 150, y + 40, { steps: 6 });
-  await page.mouse.up();
-  await expectChanged(canvas, apart);
-  await page.getByRole("button", { name: "Reset view" }).click();
-  await expectSame(canvas, apart);
-  await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
-});
-
-test("keeps the 3D view's buttons on one row beside its heading", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const view = page.getByRole("region", { name: "3D view" });
-  const tops = await Promise.all(
-    [
-      view.getByRole("heading", { name: "3D view" }),
-      view.getByRole("button", { name: "Hide pin board" }),
-      view.getByRole("button", { name: "Hide tail board" }),
-      view.getByRole("button", { name: "Take apart" }),
-      view.getByRole("button", { name: "Reset view" }),
-    ].map(async (item) => {
-      const box = await item.boundingBox();
-      return (box?.y ?? 0) + (box?.height ?? 0) / 2;
-    }),
-  );
-  for (const top of tops) {
-    expect(Math.abs(top - (tops[0] ?? 0))).toBeLessThan(2);
-  }
-});
-
-test("keeps a problem that names no field in sight over the 3D view", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const width = page.getByRole("textbox", { name: "Width", exact: true });
-  await width.fill("1/4");
-  await width.press("Enter");
-  const problem = page.getByRole("region", { name: "3D view" }).getByRole("alert");
-  await expect(problem).toHaveText(/^Pins add up to/);
-  await expect(
-    page.getByRole("complementary", { name: "Controls" }).getByRole("alert"),
-  ).toHaveCount(0);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(async () => (await problem.boundingBox())?.y).toBeLessThan(20);
-  await expect(problem).toBeInViewport();
 });
 
 test("marks the drawing with the dimensions, the distances or nothing", async ({ page }) => {

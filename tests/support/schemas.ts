@@ -4,6 +4,7 @@ import type { SchemaObject } from "ajv/dist/2020";
 import { Ajv2020 } from "ajv/dist/2020";
 import { attempt } from "../../src/core/attempt";
 import { DocumentError } from "../../src/core/document/documentError";
+import { parseDocument } from "../../src/core/document/readDocument";
 
 const SCHEMA = join(import.meta.dirname, "../../schema");
 
@@ -37,4 +38,9 @@ export const validBackup = ajv.compile(BACKUP_SCHEMA);
 /** Whether `read` takes a document's text without a {@link DocumentError}. */
 export function readerTakes(read: (source: string) => unknown, document: unknown): boolean {
   return !(attempt(() => read(JSON.stringify(document)), DocumentError) instanceof DocumentError);
+}
+
+/** Whether the reader takes a value as a design document. */
+export function readerTakesDesign(value: unknown): boolean {
+  return readerTakes(parseDocument, value);
 }
