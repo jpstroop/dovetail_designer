@@ -126,9 +126,7 @@ export function App(): JSX.Element {
       <NewDesign
         ref={wizard}
         design={design}
-        onFinish={(next, name) => {
-          void storage.create(name, next);
-        }}
+        onFinish={(next, name) => storage.create(name, next)}
       />
       {welcome === true && <StartDialog storage={storage} onNew={startNew} onMessage={report} />}
       <MessageBar message={message} onDismiss={dismiss} />

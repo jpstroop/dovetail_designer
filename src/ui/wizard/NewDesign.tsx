@@ -16,8 +16,9 @@ export interface NewDesignHandle {
 
 /**
  * The New design wizard in a dialog, opened through its handle and starting from the current
- * design. Finishing gives the new design and its name to `onFinish`; Cancel or Escape leaves
- * things as they were.
+ * design. Finishing gives the new design and its name to `onFinish`, and closes the wizard once
+ * that resolves true; when it resolves false the wizard stays on its last screen with every choice
+ * kept. Cancel or Escape leaves things as they were.
  */
 export function NewDesign({
   design,
@@ -25,7 +26,7 @@ export function NewDesign({
   ref,
 }: {
   readonly design: Design;
-  readonly onFinish: (design: Design, name: string) => void;
+  readonly onFinish: (design: Design, name: string) => Promise<boolean>;
   readonly ref?: Ref<NewDesignHandle>;
 }): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -60,9 +61,11 @@ export function NewDesign({
               setState(wizardReducer(state, action));
             }}
             onFinish={(next, name) => {
-              onFinish(next, name);
-              setState(undefined);
-              dialog.current?.close();
+              void onFinish(next, name).then((created) => {
+                if (!created) return;
+                setState(undefined);
+                dialog.current?.close();
+              });
             }}
           />
         )}
