@@ -1,5 +1,4 @@
 import type { Point2 } from "../../core/geometry/point";
-
 import { UI } from "../uiConfig";
 
 const {

@@ -28,7 +28,7 @@ export const UI = {
     margin: 0.5 * CONFIG.inch,
     /** The height of each page's heading, above the drawing. */
     head: 0.85 * CONFIG.inch,
-    /** The part of each page the drawing fills: the page within its margins, less the heading. */
+    /** The most of each page the drawing fills, within the margins and below the heading. */
     area: { width: 7.5 * CONFIG.inch, height: 9 * CONFIG.inch },
     /** How much neighboring pages share, to tape them together. */
     overlap: 0.75 * CONFIG.inch,
