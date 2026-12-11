@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { DovetailDesigner } from "./ui/DovetailDesigner";
+import "dtaw-common/tokens.css";
+import "dtaw-common/components.css";
 import "./ui/styles.css";
 import "./page.css";
 

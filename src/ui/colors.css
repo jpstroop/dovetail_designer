@@ -1,0 +1,11 @@
+.dovetail-designer {
+  --figure-ink: #000000;
+  --figure-light: #ffffff;
+  --print-ink: #000000;
+  --print-label: #333333;
+  --print-guide: #555555;
+  --print-paper: #ffffff;
+  --paper: light-dark(var(--panel), #f4f1ea);
+  --paper-ink: #1a1a1a;
+  --err-tint: light-dark(#fdecea, #3a1f1d);
+}

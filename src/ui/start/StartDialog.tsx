@@ -8,7 +8,7 @@ import type { Design } from "../../core/design/design";
 import { documentKind } from "../../core/document/documentKind";
 import type { DialogHint } from "../dialog/Dialog";
 import { Dialog } from "../dialog/Dialog";
-import type { StatusMessage } from "../state/designer";
+import type { StatusMessage } from "dtaw-common";
 
 const WRONG_FILE = "That file isn’t a dovetail design or backup.";
 

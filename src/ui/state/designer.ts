@@ -2,13 +2,7 @@ import type { Design } from "../../core/design/design";
 import { newDesign } from "../../core/design/design";
 import { CONFIG } from "../../core/config";
 import type { Marking } from "../drawing/marks";
-import type { Theme } from "../theme/theme";
-
-/** A status line shown under the page, green or red. */
-export interface StatusMessage {
-  readonly text: string;
-  readonly error: boolean;
-}
+import type { StatusMessage } from "dtaw-common";
 
 /** Everything the designer remembers; the rest is derived through the core. */
 export interface DesignerState {
@@ -18,29 +12,30 @@ export interface DesignerState {
   readonly message: StatusMessage | undefined;
   /** What the layout drawing marks on the boards. */
   readonly marking: Marking;
-  readonly theme: Theme;
 }
 
 /**
- * A change to the designer's state: the design changed or another design opened, a message, a
- * marking or a theme.
+ * A change to the designer's state: the design changed or another design opened, a message or a
+ * marking.
  */
 export type DesignerAction =
   | { readonly type: "design"; readonly design: Design }
   | { readonly type: "open"; readonly design: Design }
   | { readonly type: "message"; readonly message: StatusMessage | undefined }
-  | { readonly type: "marking"; readonly marking: Marking }
-  | { readonly type: "theme"; readonly theme: Theme };
+  | { readonly type: "marking"; readonly marking: Marking };
 
 /** The design a first visit starts with: a 6″ through joint with every default. */
 export const START: Design = newDesign(CONFIG.startWidth, CONFIG.units);
 
 const STARTED = 1;
 
-/** The starting state in a theme: the starting design, until storage opens one. */
-export function designerStart(theme: Theme): DesignerState {
-  return { design: START, shown: 0, message: undefined, marking: "dimensions", theme };
-}
+/** The starting state: the starting design, until storage opens one. */
+export const DESIGNER_START: DesignerState = {
+  design: START,
+  shown: 0,
+  message: undefined,
+  marking: "dimensions",
+};
 
 /**
  * Whether to welcome the user with the start dialog: once storage is `ready`, while the design it
@@ -55,8 +50,7 @@ export function welcomes(
 }
 
 /**
- * The designer's state after an action: a changed or opened design, a message, a marking or a
- * theme.
+ * The designer's state after an action: a changed or opened design, a message or a marking.
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   switch (action.type) {
@@ -68,7 +62,5 @@ export function designerReducer(state: DesignerState, action: DesignerAction): D
       return { ...state, message: action.message };
     case "marking":
       return { ...state, marking: action.marking };
-    case "theme":
-      return { ...state, theme: action.theme };
   }
 }

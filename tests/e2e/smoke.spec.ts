@@ -321,6 +321,26 @@ test("prints only the full-size layout", async ({ page }) => {
   await expect(page).toHaveTitle("through-even-6in-layout");
 });
 
+test("sets the site's saved theme before the page draws", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem("dtaw-theme", "light");
+  });
+  await page.addInitScript(() => {
+    const watcher = new MutationObserver(() => {
+      const body = document.querySelector("body");
+      if (body !== null) {
+        watcher.disconnect();
+        body.dataset["themeAtStart"] =
+          document.documentElement.getAttribute("data-theme") ?? "none";
+      }
+    });
+    watcher.observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(page.locator("body")).toHaveAttribute("data-theme-at-start", "light");
+  await expect(page.getByRole("button", { name: "Dark mode" })).toBeVisible();
+});
+
 test("prints the dimensions black in either theme, keeping them soft on screen", async ({
   page,
 }) => {
@@ -332,10 +352,13 @@ test("prints the dimensions black in either theme, keeping them soft on screen",
       .evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
   for (const theme of ["dark", "light"]) {
     await page.emulateMedia({ media: "screen" });
-    if (theme === "light") {
-      await page.getByRole("button", { name: "Light mode" }).click();
+    const html = page.locator("html");
+    if ((await html.getAttribute("data-theme")) !== theme) {
+      await page
+        .getByRole("button", { name: theme === "light" ? "Light mode" : "Dark mode" })
+        .click();
     }
-    await expect(page.locator(".dovetail-designer")).toHaveAttribute("data-theme", theme);
+    await expect(html).toHaveAttribute("data-theme", theme);
     expect(await ink("Layout drawing", ".mark-text", "fill")).toBe("rgb(26, 26, 26)");
     await page.emulateMedia({ media: "print" });
     expect(await ink("Printable layout", ".mark-text", "fill")).toBe("rgb(0, 0, 0)");

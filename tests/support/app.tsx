@@ -24,6 +24,7 @@ export async function cleanUpApp(): Promise<void> {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 0));
   window.localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
 }
 
 /** The design store the app saves to. */
@@ -81,7 +82,7 @@ export function saveStatus(): HTMLElement {
 
 /** The message line at the top of the page. */
 export function messageLine(): HTMLElement {
-  const found = document.querySelector("p.status");
+  const found = document.querySelector("p.dtaw-message");
   if (!(found instanceof HTMLElement)) {
     throw new Error("No message line.");
   }

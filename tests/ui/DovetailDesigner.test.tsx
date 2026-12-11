@@ -9,7 +9,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../src/core/design/design";
 import { START } from "../../src/ui/state/designer";
-import { UI } from "../../src/ui/uiConfig";
 import { inches } from "../support/makeDesign";
 import { cleanUpApp } from "../support/app";
 import { header } from "../support/app";
@@ -28,7 +27,8 @@ describe("DovetailDesigner", () => {
     screen.getByRole("heading", { name: "Dovetail Designer" });
     const root = container.firstElementChild;
     expect(root?.className).toBe("dovetail-designer");
-    expect(root?.getAttribute("data-theme")).toBe("dark");
+    expect(root?.hasAttribute("data-theme")).toBe(false);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     screen.getByRole("complementary", { name: "Controls" });
     screen.getByRole("region", { name: "3D view" });
     screen.getByRole("region", { name: "Layout drawing" });
@@ -86,11 +86,18 @@ describe("DovetailDesigner", () => {
     expect(screen.getByRole("alert").textContent).toBe("Must be at most 1000");
   });
 
-  it("switches and keeps the theme", async () => {
-    const { container } = await renderApp();
+  it("switches and keeps the site's theme", async () => {
+    await renderApp();
     fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
-    expect(container.firstElementChild?.getAttribute("data-theme")).toBe("light");
-    expect(window.localStorage.getItem(UI.themeStorageKey)).toBe("light");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(window.localStorage.getItem("dtaw-theme")).toBe("light");
+  });
+
+  it("follows the theme the site saved", async () => {
+    window.localStorage.setItem("dtaw-theme", "light");
+    await renderApp();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    screen.getByRole("button", { name: "Dark mode" });
   });
 
   it("marks the drawing with the dimensions, the running distances or nothing", async () => {
@@ -127,7 +134,7 @@ describe("DovetailDesigner", () => {
     await waitFor(() => {
       expect(messageLine().textContent).toBe("That file isn’t a dovetail design or backup.");
     });
-    expect(messageLine().className).toBe("status level-err");
+    expect(messageLine().className).toBe("dtaw-message dtaw-level-err");
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(messageLine().textContent).toBe("");
   });
@@ -154,7 +161,7 @@ describe("DovetailDesigner", () => {
     });
     try {
       await renderApp();
-      expect(document.querySelector(".dovetail-designer")?.getAttribute("data-theme")).toBe("dark");
+      expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
       header().getByText(
         /^This browser blocks storage for this site, so your designs can’t be saved\.$/,
       );

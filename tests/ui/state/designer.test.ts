@@ -3,25 +3,24 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { designerReducer } from "../../../src/ui/state/designer";
-import { designerStart } from "../../../src/ui/state/designer";
+import { DESIGNER_START } from "../../../src/ui/state/designer";
 import { START } from "../../../src/ui/state/designer";
 import { welcomes } from "../../../src/ui/state/designer";
 
-describe("designerStart", () => {
-  it("starts from a 6″ through joint in the theme given", () => {
-    const start = designerStart("light");
+describe("DESIGNER_START", () => {
+  it("starts from a 6″ through joint", () => {
+    const start = DESIGNER_START;
     expect(start.design).toBe(START);
     expect(start.shown).toBe(0);
     expect(START.width).toBeCloseTo(152.4);
     expect(START.units).toBe("in");
     expect(start.marking).toBe("dimensions");
     expect(start.message).toBeUndefined();
-    expect(start.theme).toBe("light");
   });
 });
 
 describe("welcomes", () => {
-  const started = designerReducer(designerStart("dark"), { type: "open", design: START });
+  const started = designerReducer(DESIGNER_START, { type: "open", design: START });
 
   it("welcomes once storage is ready with the untitled design it started with", () => {
     expect(welcomes(started, true, undefined)).toBe(true);
@@ -33,7 +32,7 @@ describe("welcomes", () => {
   });
 
   it("doesn't welcome before storage opens a design, or after another opens", () => {
-    expect(welcomes(designerStart("dark"), true, undefined)).toBe(false);
+    expect(welcomes(DESIGNER_START, true, undefined)).toBe(false);
     const again = designerReducer(started, { type: "open", design: START });
     expect(welcomes(again, true, undefined)).toBe(false);
   });
@@ -45,7 +44,7 @@ describe("welcomes", () => {
 });
 
 describe("designerReducer", () => {
-  const state = designerStart("dark");
+  const state = DESIGNER_START;
 
   it("replaces the design", () => {
     const design = newDesign(100, "mm");
@@ -72,11 +71,5 @@ describe("designerReducer", () => {
     const distances = designerReducer(state, { type: "marking", marking: "distances" });
     expect(distances.marking).toBe("distances");
     expect(designerReducer(distances, { type: "marking", marking: "none" }).marking).toBe("none");
-  });
-
-  it("switches the theme", () => {
-    const light = designerReducer(state, { type: "theme", theme: "light" });
-    expect(light.theme).toBe("light");
-    expect(designerReducer(light, { type: "theme", theme: "dark" }).theme).toBe("dark");
   });
 });

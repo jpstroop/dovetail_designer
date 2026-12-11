@@ -26,6 +26,15 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
   configurable: true,
 });
 
+/** jsdom has no media queries; none match, as on a screen with no preferences. */
+Object.defineProperty(window, "matchMedia", {
+  value: (query: string): Pick<MediaQueryList, "matches" | "media"> => ({
+    matches: false,
+    media: query,
+  }),
+  configurable: true,
+});
+
 /** An in-memory local storage; Node's own global would otherwise shadow jsdom's. */
 class MemoryStorage implements Storage {
   readonly #items = new Map<string, string>();

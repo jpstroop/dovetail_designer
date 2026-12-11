@@ -9,7 +9,7 @@ import { vi } from "vitest";
 import type { JSX } from "react";
 import { useState } from "react";
 import { useDesignStorage } from "dtaw-common";
-import type { StatusMessage } from "../../../src/ui/state/designer";
+import type { StatusMessage } from "dtaw-common";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { serializeCollection } from "../../../src/core/document/collection";
