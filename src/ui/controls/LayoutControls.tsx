@@ -1,175 +1,69 @@
 import type { JSX } from "react";
-import type { Design } from "../../core/design/design";
-import type { Suggestions } from "../../core/design/suggestions";
 import { layoutOfType } from "../../core/design/designOfType";
-import type { LayoutKey } from "../../core/document/fieldPath";
 import type { Evaluation } from "../../core/evaluate";
 import { endPinsApply } from "../../core/joint/halfTails";
 import { evenOnly } from "../../core/joint/joint";
-import type { EvenLayout } from "../../core/layout/layout";
-import type { GraduatedLayout } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { CustomLayoutControls } from "./CustomLayoutControls";
 import { EndPinsFields } from "./EndPinsFields";
 import { ControlSection } from "./ControlSection";
+import type { SpacedField } from "./spacedFields";
+import { spacedFields } from "./spacedFields";
 import { LAYOUT_CHOICES } from "./labels";
 import type { DesignFieldsProps } from "./designFieldsProps";
 import { NumberField } from "./NumberField";
-import type { Scale } from "./scales";
-import { nextSeed } from "./seed";
-import { countScale } from "./scales";
 import { lengthScale } from "./scales";
-import { numberScale } from "./scales";
 import { Segmented } from "./Segmented";
 import { SLIDERS } from "./sliders";
 import { ProblemText } from "../ProblemText";
 
-interface FieldProps {
-  readonly label: string;
-  readonly scale: Scale;
-  readonly value: number | undefined;
-  readonly suggestion: number;
-  /** The layout field set, which also names the field's id. */
-  readonly field: Exclude<LayoutKey, "type" | "end_pin_width">;
-  readonly set: (value: number | undefined) => void;
-  readonly evaluation: Evaluation;
-}
-
 function LayoutField({
-  label,
-  scale,
-  value,
-  suggestion,
   field,
-  set,
   evaluation,
-}: FieldProps): JSX.Element {
-  return (
+  put,
+}: {
+  readonly field: SpacedField;
+  readonly evaluation: Evaluation;
+  readonly put: (layout: SpacedLayout) => void;
+}): JSX.Element {
+  const set = (value: number | undefined): void => {
+    put(field.next(value));
+  };
+  const { action } = field;
+  const shown = (
     <NumberField
-      label={label}
-      scale={scale}
-      value={value}
+      label={field.label}
+      scale={field.scale}
+      value={field.value}
       optional={{
-        suggestion,
+        suggestion: field.suggestion,
         onReset: () => {
           set(undefined);
         },
       }}
       onChange={set}
-      problem={problemAt(evaluation, `layout.${field}`)}
+      problem={problemAt(evaluation, `layout.${field.key}`)}
     />
   );
-}
-
-function typeFields({
-  layout,
-  length,
-  suggestions,
-  evaluation,
-  put,
-}: {
-  readonly layout: SpacedLayout;
-  readonly length: Scale;
-  readonly suggestions: Suggestions;
-  readonly evaluation: Evaluation;
-  readonly put: (layout: SpacedLayout) => void;
-}): JSX.Element {
-  const pinWidthField = (pinned: EvenLayout | GraduatedLayout): JSX.Element => (
-    <LayoutField
-      evaluation={evaluation}
-      label="Pin width at baseline"
-      scale={length}
-      value={pinned.pinWidth}
-      suggestion={suggestions.pinWidth}
-      field="pin_width"
-      set={(pinWidth) => {
-        put({ ...pinned, pinWidth });
-      }}
-    />
-  );
-  switch (layout.type) {
-    case "even":
-      return <>{pinWidthField(layout)}</>;
-    case "graduated":
-      return (
-        <>
-          {pinWidthField(layout)}
-          <LayoutField
-            evaluation={evaluation}
-            label="Ratio"
-            scale={numberScale(SLIDERS.ratio)}
-            value={layout.ratio}
-            suggestion={suggestions.ratio}
-            field="ratio"
-            set={(ratio) => {
-              put({ ...layout, ratio });
-            }}
-          />
-        </>
-      );
-    case "random":
-      return (
-        <>
-          <div className="with-action">
-            <LayoutField
-              evaluation={evaluation}
-              label="Seed"
-              scale={countScale(SLIDERS.seed)}
-              value={layout.seed}
-              suggestion={suggestions.seed}
-              field="seed"
-              set={(seed) => {
-                put({ ...layout, seed });
-              }}
-            />
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                put({ ...layout, seed: nextSeed(layout.seed ?? suggestions.seed, Math.random()) });
-              }}
-            >
-              New seed
-            </button>
-          </div>
-          <LayoutField
-            evaluation={evaluation}
-            label="Narrowest pin at baseline"
-            scale={length}
-            value={layout.pinWidthMin}
-            suggestion={suggestions.pinWidthMin}
-            field="pin_width_min"
-            set={(pinWidthMin) => {
-              put({ ...layout, pinWidthMin });
-            }}
-          />
-          <LayoutField
-            evaluation={evaluation}
-            label="Widest pin at baseline"
-            scale={length}
-            value={layout.pinWidthMax}
-            suggestion={suggestions.pinWidthMax}
-            field="pin_width_max"
-            set={(pinWidthMax) => {
-              put({ ...layout, pinWidthMax });
-            }}
-          />
-          <LayoutField
-            evaluation={evaluation}
-            label="Variation"
-            scale={numberScale(SLIDERS.variation)}
-            value={layout.variation}
-            suggestion={suggestions.variation}
-            field="variation"
-            set={(variation) => {
-              put({ ...layout, variation });
-            }}
-          />
-        </>
-      );
+  if (action === undefined) {
+    return shown;
   }
+  return (
+    <div className="with-action">
+      {shown}
+      <button
+        type="button"
+        className="button"
+        onClick={() => {
+          put(action.next());
+        }}
+      >
+        {action.text}
+      </button>
+    </div>
+  );
 }
 
 function SpacedControls({
@@ -178,31 +72,16 @@ function SpacedControls({
   suggestions,
   evaluation,
   onChange,
-}: {
-  readonly design: Design;
-  readonly layout: SpacedLayout;
-  readonly suggestions: Suggestions;
-  readonly evaluation: Evaluation;
-  readonly onChange: (design: Design) => void;
-}): JSX.Element {
+}: DesignFieldsProps & { readonly layout: SpacedLayout }): JSX.Element {
   const length = lengthScale(design.units, SLIDERS.pinWidth);
   const put = (next: SpacedLayout): void => {
     onChange({ ...design, layout: next });
   };
   return (
     <>
-      <LayoutField
-        evaluation={evaluation}
-        label="Tails"
-        scale={countScale(SLIDERS.tails)}
-        value={layout.tails}
-        suggestion={suggestions.tails}
-        field="tails"
-        set={(tails) => {
-          put({ ...layout, tails });
-        }}
-      />
-      {typeFields({ layout, length, suggestions, evaluation, put })}
+      {spacedFields(layout, length, suggestions).map((field) => (
+        <LayoutField key={field.key} field={field} evaluation={evaluation} put={put} />
+      ))}
       {endPinsApply(design.joint) && (
         <EndPinsFields
           layout={layout}

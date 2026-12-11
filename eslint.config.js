@@ -142,12 +142,7 @@ export default defineConfig(
   },
   {
     name: "long functions, until they are split",
-    files: [
-      "src/ui/App.tsx",
-      "src/ui/controls/LayoutControls.tsx",
-      "src/ui/drawing/LayoutDrawing.tsx",
-      "src/ui/view3d/cornerScene.ts",
-    ],
+    files: ["src/ui/App.tsx", "src/ui/drawing/LayoutDrawing.tsx", "src/ui/view3d/cornerScene.ts"],
     rules: { "max-lines-per-function": "off" },
   },
 );
