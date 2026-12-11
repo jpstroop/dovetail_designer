@@ -128,7 +128,10 @@ describe("figureLabel", () => {
       </svg>,
     );
     const lines = [...container.querySelectorAll(".hidden-lines path")];
-    expect(lines.map((line) => line.getAttribute("stroke"))).toEqual(["#ffffff", "#000000"]);
+    expect(lines.map((line) => line.getAttribute("class"))).toEqual([
+      "hidden-backing",
+      "hidden-dashes",
+    ]);
     expect(lines[1]?.getAttribute("stroke-dasharray")).not.toBeNull();
     expect(lines[1]?.getAttribute("d")).toBe(figure.hiddenLines);
   });

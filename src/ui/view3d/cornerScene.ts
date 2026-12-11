@@ -40,6 +40,8 @@ export interface CornerScene {
 export type SceneFactory = (canvas: HTMLCanvasElement) => CornerScene | undefined;
 
 const EDGE_COLOR = 0x1f1a16;
+const CLEAR_COLOR = 0x000000;
+const LIGHT_COLOR = 0xffffff;
 const FIELD_OF_VIEW = 35;
 const ANIMATION_MS = 450;
 const EYE = new Vector3(-1, -1, 0.9).normalize();
@@ -125,12 +127,12 @@ export const createCornerScene: SceneFactory = (canvas) => {
   }
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
   renderer.setPixelRatio(window.devicePixelRatio);
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(CLEAR_COLOR, 0);
   const scene = new Scene();
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 100000);
   camera.up.set(0, 0, 1);
-  const light = new DirectionalLight(0xffffff, 2.4);
-  scene.add(new AmbientLight(0xffffff, 1.1), light, light.target);
+  const light = new DirectionalLight(LIGHT_COLOR, 2.4);
+  scene.add(new AmbientLight(LIGHT_COLOR, 1.1), light, light.target);
   const tailBoard: Board = { group: new Group(), owned: [] };
   const pinBoard: Board = { group: new Group(), owned: [] };
   const tail = tailBoard.group;

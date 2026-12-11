@@ -253,6 +253,27 @@ test("marks the drawing with the dimensions, the distances or nothing", async ({
   await expect(drawing.locator("text")).toHaveText(["Dotted areas are the pin board"]);
 });
 
+test("draws the layout's lines black, over white where they cross the wood", async ({ page }) => {
+  const drawing = page.getByRole("region", { name: "Layout drawing" });
+  const color = (selector: string, property: string): Promise<string> =>
+    drawing
+      .locator(selector)
+      .first()
+      .evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+  const black = "rgb(0, 0, 0)";
+  const white = "rgb(255, 255, 255)";
+  await page.getByRole("radio", { name: "Half-blind", exact: true }).click();
+  expect(await color(".tail-board", "stroke")).toBe(black);
+  expect(await color(".pin-board", "stroke")).toBe(black);
+  expect(await color(".pin-outline", "stroke")).toBe(black);
+  expect(await color(".stipple", "fill")).toBe(black);
+  expect(await color(".hidden-backing", "stroke")).toBe(white);
+  expect(await color(".hidden-dashes", "stroke")).toBe(black);
+  await page.getByRole("radio", { name: "Secret mitered" }).click();
+  expect(await color(".sloped-face", "fill")).toBe(white);
+  expect(await color(".hatching", "stroke")).toBe(black);
+});
+
 test("zooms the drawing in, pans it and fits it again", async ({ page }) => {
   const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
   const viewBox = async (): Promise<ReadonlyArray<number>> =>
@@ -286,6 +307,16 @@ test("prints only the full-size layout", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Dovetail Designer" })).toBeHidden();
   const bar = await page.getByRole("img", { name: "Calibration bar, 2 inches" }).boundingBox();
   expect(bar?.width).toBeCloseTo(2.2 * 96, 0);
+  const printed = page.getByRole("region", { name: "Printable layout" });
+  const color = (selector: string, property: string): Promise<string> =>
+    printed
+      .locator(selector)
+      .first()
+      .evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+  expect(await color(".print-head", "color")).toBe("rgb(0, 0, 0)");
+  expect(await color(".cal-bar", "fill")).toBe("rgb(0, 0, 0)");
+  expect(await color(".cal-tick", "stroke")).toBe("rgb(0, 0, 0)");
+  expect(await color(".cal-label", "fill")).toBe("rgb(51, 51, 51)");
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await expect(page).toHaveTitle("through-even-6in-layout");
 });

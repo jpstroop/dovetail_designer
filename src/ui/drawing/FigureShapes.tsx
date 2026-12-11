@@ -46,17 +46,12 @@ function MarksGroup({
 export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX.Element {
   return (
     <>
-      <g
-        className="tail-board"
-        fill={figure.tailColor}
-        stroke="#000000"
-        strokeWidth={OUTLINE_WIDTH}
-      >
+      <g className="tail-board" fill={figure.tailColor} strokeWidth={OUTLINE_WIDTH}>
         {figure.tails.map((d, index) => (
           <path key={index} d={d} />
         ))}
       </g>
-      <g className="pin-board" fill={figure.pinColor} stroke="#000000" strokeWidth={OUTLINE_WIDTH}>
+      <g className="pin-board" fill={figure.pinColor} strokeWidth={OUTLINE_WIDTH}>
         {figure.pins.map((d, index) => (
           <path key={index} d={d} />
         ))}
@@ -64,9 +59,15 @@ export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX
       {figure.dotted.length > 0 && (
         <g className="pin-area">
           {figure.dotted.map((d, index) => (
-            <path key={index} d={d} fill="none" stroke="#000000" strokeWidth={OUTLINE_WIDTH} />
+            <path
+              key={index}
+              className="pin-outline"
+              d={d}
+              fill="none"
+              strokeWidth={OUTLINE_WIDTH}
+            />
           ))}
-          <path className="stipple" d={figure.dots} fill="#000000" />
+          <path className="stipple" d={figure.dots} />
           {figure.lapLabels.length > 0 && (
             <MarksGroup
               className="lap-labels"
@@ -78,22 +79,16 @@ export function FigureShapes({ figure }: { readonly figure: LayoutFigure }): JSX
       )}
       {figure.hiddenLines !== "" && (
         <g className="hidden-lines" fill="none" strokeWidth={OUTLINE_WIDTH}>
-          <path d={figure.hiddenLines} stroke="#ffffff" />
-          <path d={figure.hiddenLines} stroke="#000000" strokeDasharray={HIDDEN_DASHES} />
+          <path className="hidden-backing" d={figure.hiddenLines} />
+          <path className="hidden-dashes" d={figure.hiddenLines} strokeDasharray={HIDDEN_DASHES} />
         </g>
       )}
       {figure.hatched.length > 0 && (
         <g className="sloped">
           {figure.hatched.map((d, index) => (
-            <path key={index} d={d} fill="#ffffff" fillOpacity={SLOPED_LIGHTEN} />
+            <path key={index} className="sloped-face" d={d} fillOpacity={SLOPED_LIGHTEN} />
           ))}
-          <path
-            className="hatching"
-            d={figure.hatching}
-            fill="none"
-            stroke="#000000"
-            strokeWidth={HATCH_WIDTH}
-          />
+          <path className="hatching" d={figure.hatching} fill="none" strokeWidth={HATCH_WIDTH} />
         </g>
       )}
       {figure.titles.length > 0 && (

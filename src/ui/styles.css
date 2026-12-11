@@ -6,6 +6,12 @@
 .dovetail-designer {
   & {
     --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --figure-ink: #000000;
+    --figure-light: #ffffff;
+    --print-ink: #000000;
+    --print-label: #333333;
+    --print-guide: #555555;
+    --print-paper: #ffffff;
   }
 
   &,
@@ -589,6 +595,22 @@
   .view-titles .mark-text {
     font-weight: 600;
   }
+  .tail-board,
+  .pin-board,
+  .pin-outline,
+  .hidden-dashes,
+  .hatching {
+    stroke: var(--figure-ink);
+  }
+  .stipple {
+    fill: var(--figure-ink);
+  }
+  .hidden-backing {
+    stroke: var(--figure-light);
+  }
+  .sloped-face {
+    fill: var(--figure-light);
+  }
 
   .pin-table {
     display: flex;
@@ -1006,8 +1028,8 @@
 
   @media print {
     & {
-      --paper-ink: #000000;
-      background: #ffffff;
+      --paper-ink: var(--print-ink);
+      background: var(--print-paper);
       padding: 0;
       min-height: 0;
       display: block;
@@ -1017,7 +1039,7 @@
     }
     .print-template {
       display: block;
-      color: #000000;
+      color: var(--print-ink);
     }
     .print-page {
       break-after: page;
@@ -1051,14 +1073,14 @@
       max-width: 2.2in;
     }
     .cal-bar {
-      fill: #000000;
+      fill: var(--print-ink);
     }
     .cal-tick {
-      stroke: #000000;
+      stroke: var(--print-ink);
     }
     .cal-label {
       font-family: var(--sans);
-      fill: #333333;
+      fill: var(--print-label);
     }
     .print-tile {
       display: block;
@@ -1068,7 +1090,7 @@
     }
     .alignment {
       fill: none;
-      stroke: #555555;
+      stroke: var(--print-guide);
     }
     .alignment .seam {
       stroke-dasharray: 2 2;
