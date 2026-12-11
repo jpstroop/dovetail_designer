@@ -102,7 +102,7 @@ describe("layoutView", () => {
     expect(note?.position[1]).not.toBeCloseTo(3 * CONFIG.inch, 3);
   });
 
-  it("adds the miter bands to the tail board", () => {
+  it("adds the miters to the tail board", () => {
     const result = view(makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } }));
     expect(result.tails[1]).toEqual([
       [-0.75 * CONFIG.inch, 0],

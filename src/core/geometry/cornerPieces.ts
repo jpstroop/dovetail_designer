@@ -58,7 +58,7 @@ function insetAll(quad: Quad, inset: number): InsetPolygon {
   ];
 }
 
-interface LapBand {
+interface LapSpan {
   readonly low: number;
   readonly high: number;
   readonly under: boolean;
@@ -68,18 +68,18 @@ function lapPieces(
   { frame, layout, chamfer }: FittedJoint,
   tailThickness: number,
 ): ReadonlyArray<Solid> {
-  const bands: Array<LapBand> = [];
+  const spans: Array<LapSpan> = [];
   let below: number | undefined;
   for (const pin of layout.pins) {
     const [low, high] = edgesAt(pin, layout.inset);
     if (below !== undefined) {
-      bands.push({ low: below, high: low, under: false });
+      spans.push({ low: below, high: low, under: false });
     }
-    bands.push({ low, high, under: true });
+    spans.push({ low, high, under: true });
     below = high;
   }
-  const last = bands.length - 1;
-  return bands.flatMap(({ low, high, under }, index) => {
+  const last = spans.length - 1;
+  return spans.flatMap(({ low, high, under }, index) => {
     const section = rectangle([0, frame.lap], [low, high]);
     const face: InsetPolygon = [
       [section[0], index === 0 ? chamfer : 0],
@@ -176,7 +176,7 @@ function hiddenPieces(
         [0, width],
       ),
       ...sections.tails.map(across),
-      ...sections.bands.map((section) => tailSideWedge(section, lap, tail)),
+      ...sections.plainMiters.map((section) => tailSideWedge(section, lap, tail)),
     ],
     pin: [
       acrossWidth(
@@ -189,16 +189,16 @@ function hiddenPieces(
         [0, width],
       ),
       ...sections.pins.map(across),
-      ...sections.bands.map((section) => pinSideWedge(section, lap, tail)),
+      ...sections.plainMiters.map((section) => pinSideWedge(section, lap, tail)),
     ],
   };
 }
 
-function bandMiters(
+function miterPrisms(
   miters: ReadonlyArray<Span>,
   corner: ReadonlyArray<Point2>,
 ): ReadonlyArray<Prism> {
-  return miters.map((band) => acrossWidth(corner, band));
+  return miters.map((span) => acrossWidth(corner, span));
 }
 
 /**
@@ -228,14 +228,14 @@ export function jointPieces(
     [0, pin],
     [tail, pin],
   ];
-  const tailMiters = bandMiters(sections.miters, tailSide);
+  const tailMiters = miterPrisms(sections.miters, tailSide);
   if (frame.tailMiter) {
     return {
       tail: [...sections.tails.map((section) => tailSideWedge(section, 0, tail)), ...tailMiters],
       pin: [
         ...pinPieces(fitted, sections, tail),
         ...sections.tails.map((section) => pinSideWedge(section, 0, tail)),
-        ...bandMiters(sections.miters, pinSide),
+        ...miterPrisms(sections.miters, pinSide),
       ],
     };
   }
@@ -244,7 +244,7 @@ export function jointPieces(
     pin: [
       ...pinPieces(fitted, sections, tail),
       ...(frame.lap > 0 ? lapPieces(fitted, tail) : []),
-      ...bandMiters(sections.miters, pinSide),
+      ...miterPrisms(sections.miters, pinSide),
     ],
   };
 }

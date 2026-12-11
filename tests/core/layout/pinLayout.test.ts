@@ -149,7 +149,7 @@ describe("resolvePins", () => {
       { start: 0, end: 100, inset: 2, cutInset: 2 },
       "mm",
     );
-    expect(layout.bands).toEqual([pin(0, 20, true), pin(80, 100, false, true)]);
+    expect(layout.plainMiters).toEqual([pin(0, 20, true), pin(80, 100, false, true)]);
     expect(layout.tails).toEqual([pin(30, 70)]);
     expect(layout.pins).toEqual([pin(20, 30), pin(70, 80)]);
   });
@@ -161,7 +161,7 @@ describe("resolvePins", () => {
       { start: 0, end: 100, inset: 2, cutInset: 2 },
       "mm",
     );
-    expect(layout.bands).toEqual([pin(0, 1, true), pin(99, 100, false, true)]);
+    expect(layout.plainMiters).toEqual([pin(0, 1, true), pin(99, 100, false, true)]);
     expect(layout.tails).toEqual([pin(11, 89)]);
     expect(() =>
       resolvePins(

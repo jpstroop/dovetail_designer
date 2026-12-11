@@ -36,7 +36,7 @@ export interface JointFrame {
 }
 
 /**
- * The suggested width of a miter band: a quarter of the width the other band leaves, at most the
+ * The suggested width of a miter: a quarter of the width the other miter leaves, at most the
  * pin board's thickness.
  */
 export function suggestedMiter(design: SettledDesign, other: number): number {

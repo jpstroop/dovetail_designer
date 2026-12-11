@@ -145,7 +145,7 @@ export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const rows = [
     ...layout.pins.map(counted("pin", layout.inset)),
     ...layout.tails.map(counted("tail", -layout.inset)),
-    ...layout.bands.map((part): SummaryRow => ({
+    ...layout.plainMiters.map((part): SummaryRow => ({
       kind: "miter",
       edge: part.straightLow ? "bottom" : "top",
       ...measured(part, -layout.inset),

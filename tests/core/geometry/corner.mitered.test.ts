@@ -56,14 +56,14 @@ describe("buildCorner for mitered half-blind and secret mitered joints", () => {
           const from = outline[0]?.[2] ?? 0;
           return [from, from + extrusion[2]];
         });
-      const bands = [
+      const miters = [
         ...(joint.bottom === undefined ? [] : [[0, joint.bottom]]),
         ...(joint.top === undefined ? [] : [[width - joint.top, width]]),
       ];
-      expect(spans(triangles(corner.tailBoard))).toEqual(bands);
-      expect(spans(triangles(corner.pinBoard))).toEqual(bands);
-      for (const band of triangles(corner.tailBoard)) {
-        expect(band.outline.map(([x, y]) => [x, y])).toEqual([
+      expect(spans(triangles(corner.tailBoard))).toEqual(miters);
+      expect(spans(triangles(corner.pinBoard))).toEqual(miters);
+      for (const miter of triangles(corner.tailBoard)) {
+        expect(miter.outline.map(([x, y]) => [x, y])).toEqual([
           [0, 0],
           [0, thickness],
           [thickness, thickness],

@@ -28,8 +28,8 @@ export interface JointSections {
    * A secret mitered joint's plain miters at the edges, bottom then top, outlined like half
    * tails: square along the edge and sloped beside the pin; empty for every other joint.
    */
-  readonly bands: ReadonlyArray<Section>;
-  /** The z bands at the edges taken by a mitered joint's square-sided miters. */
+  readonly plainMiters: ReadonlyArray<Section>;
+  /** The z spans at the edges taken by a mitered joint's square-sided miters. */
   readonly miters: ReadonlyArray<Span>;
 }
 
@@ -77,7 +77,7 @@ export function jointSections(
       [tailEnd, low],
     ];
   };
-  const bands: ReadonlyArray<Span> = [
+  const edgeSpans: ReadonlyArray<Span> = [
     [0, frame.spanStart],
     [frame.spanEnd, width],
   ];
@@ -85,7 +85,7 @@ export function jointSections(
     pins,
     lap,
     tails: layout.tails.map(tailSection),
-    bands: layout.bands.map(tailSection),
-    miters: bands.filter(([low, high]) => high > low),
+    plainMiters: layout.plainMiters.map(tailSection),
+    miters: edgeSpans.filter(([low, high]) => high > low),
   };
 }

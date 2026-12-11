@@ -101,7 +101,7 @@ export function layoutView(
 ): LayoutView {
   const baseline = design.pinBoard.thickness;
   const hidden = frame.tailLap > 0;
-  const miters = sections.miters.map((band) => rectangle([-baseline, 0], band));
+  const miters = sections.miters.map((miter) => rectangle([-baseline, 0], miter));
   const { lap } = sections;
   const placement = viewPlacement(design);
   const extra =
@@ -113,7 +113,7 @@ export function layoutView(
     tails: [
       outline(design, sections.tails),
       ...miters,
-      ...sections.bands.map(faceOf),
+      ...sections.plainMiters.map(faceOf),
       ...extra.tails,
     ],
     pins: extra.pins,

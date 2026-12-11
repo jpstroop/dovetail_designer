@@ -26,9 +26,9 @@ export const MITER_STYLES = ["half_pin", "half_tail"] as const;
 /** A through dovetail whose top or bottom corner, or both, is mitered. */
 export interface MiteredJoint {
   readonly type: "mitered";
-  /** Width of the top miter band, in millimeters; none when left out. */
+  /** Width of the top miter, in millimeters; none when left out. */
   readonly top?: number | undefined;
-  /** Width of the bottom miter band, in millimeters; none when left out. */
+  /** Width of the bottom miter, in millimeters; none when left out. */
   readonly bottom?: number | undefined;
   /** What each mitered edge has beside its miter; a half pin when left out. */
   readonly miterStyle?: MiterStyle | undefined;

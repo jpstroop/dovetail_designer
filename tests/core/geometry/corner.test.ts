@@ -78,7 +78,7 @@ describe("buildCorner", () => {
     },
   );
 
-  it("splits a mitered band diagonally between the boards", () => {
+  it("splits a miter diagonally between the boards", () => {
     const corner = cornerOf(makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } }));
     const half = (inches(0.75) * inches(0.75) * inches(0.5)) / 2;
     const triangles = (board: CornerBoard): ReadonlyArray<Solid> =>

@@ -42,7 +42,7 @@ describe("extraViews", () => {
     expect(result.hatched).toHaveLength(layout.tails.length);
   });
 
-  it("draws a mitered end's 45° line through both boards, and hatches its bands", () => {
+  it("draws a mitered end's 45° line through both boards, and hatches its miters", () => {
     const design = makeDesign({
       joint: { type: "mitered_half_blind", top: inches(0.5), topStyle: "half_pin" },
     });
@@ -54,10 +54,10 @@ describe("extraViews", () => {
     expect(top?.[1]?.[0]).toBeCloseTo(edge - pin, 9);
     expect(top?.[1]?.[1]).toBeCloseTo((top?.[0]?.[1] ?? 0) + 0.75 * CONFIG.inch, 9);
     expect(us(result.tails[1])[0]).toBeCloseTo(edge - pin, 9);
-    const bands = result.hatched.filter(
+    const miters = result.hatched.filter(
       (face) => face.length === 4 && face[0]?.[1] === 5.5 * CONFIG.inch,
     );
-    expect(bands.map(us)).toEqual([
+    expect(miters.map(us)).toEqual([
       [-pin, 0, 0, -pin],
       [shift - pin, shift, shift, shift - pin],
     ]);
