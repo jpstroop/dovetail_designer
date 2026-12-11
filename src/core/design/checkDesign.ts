@@ -11,11 +11,21 @@ import { hasMiter } from "../joint/joint";
 import { jointName } from "../joint/joint";
 import { nothingProud } from "../joint/joint";
 import { jointFrame } from "../joint/jointFrame";
+import type { CustomLayout } from "../layout/layout";
 import type { Layout } from "../layout/layout";
+import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
+import { formatSlope } from "../units/slope";
 import type { Board } from "./design";
 import type { Design } from "./design";
 import { settle } from "./design";
+
+interface Bounds {
+  readonly units: Units;
+  readonly longest: number;
+  readonly mostTails: number;
+  readonly flattestSlope: number;
+}
 
 function positive(value: number | undefined, field: string): void {
   if (value !== undefined && !(value > 0 && Number.isFinite(value))) {
@@ -23,20 +33,42 @@ function positive(value: number | undefined, field: string): void {
   }
 }
 
-function notNegative(value: number | undefined, field: string): void {
+function notTooLong(value: number | undefined, field: string, bounds: Bounds): void {
+  if (value !== undefined && value > bounds.longest) {
+    throw new DesignError(`must be at most ${formatLength(bounds.longest, bounds.units)}`, field);
+  }
+}
+
+function positiveLength(value: number | undefined, field: string, bounds: Bounds): void {
+  positive(value, field);
+  notTooLong(value, field, bounds);
+}
+
+function notNegativeLength(value: number | undefined, field: string, bounds: Bounds): void {
   if (value !== undefined && !(value >= 0 && Number.isFinite(value))) {
     throw new DesignError("must not be negative", field);
   }
+  notTooLong(value, field, bounds);
 }
 
-function whole(value: number | undefined, least: number, field: string): void {
+function whole(value: number | undefined, least: number, most: number, field: string): void {
   if (value !== undefined && !(Number.isSafeInteger(value) && value >= least)) {
     throw new DesignError(`must be a whole number of at least ${least}`, field);
   }
+  if (value !== undefined && value > most) {
+    throw new DesignError(`must be at most ${most}`, field);
+  }
 }
 
-function checkBoard(board: Board, field: string): void {
-  positive(board.thickness, `${field}.thickness`);
+function checkSlope(slope: number | undefined, bounds: Bounds): void {
+  positive(slope, "slope");
+  if (slope !== undefined && slope < bounds.flattestSlope) {
+    throw new DesignError(`must be no flatter than ${formatSlope(bounds.flattestSlope)}`, "slope");
+  }
+}
+
+function checkBoard(board: Board, field: string, bounds: Bounds): void {
+  positiveLength(board.thickness, `${field}.thickness`, bounds);
   const species = board.species;
   if (species === undefined) {
     return;
@@ -47,27 +79,27 @@ function checkBoard(board: Board, field: string): void {
   }
 }
 
-function checkJoint(joint: Joint): void {
+function checkJoint(joint: Joint, bounds: Bounds): void {
   switch (joint.type) {
     case "through":
       return;
     case "mitered_half_blind":
-      positive(joint.top, "joint.top");
-      positive(joint.bottom, "joint.bottom");
+      positiveLength(joint.top, "joint.top", bounds);
+      positiveLength(joint.bottom, "joint.bottom", bounds);
       return;
     case "half_blind":
-      positive(joint.lap, "joint.lap");
+      positiveLength(joint.lap, "joint.lap", bounds);
       return;
     case "secret_mitered":
-      positive(joint.lap, "joint.lap");
-      positive(joint.edge, "joint.edge");
+      positiveLength(joint.lap, "joint.lap", bounds);
+      positiveLength(joint.edge, "joint.edge", bounds);
       return;
     case "mitered":
       if (joint.top === undefined && joint.bottom === undefined) {
         throw new DesignError("a mitered joint needs a top miter, a bottom miter or both", "joint");
       }
-      positive(joint.top, "joint.top");
-      positive(joint.bottom, "joint.bottom");
+      positiveLength(joint.top, "joint.top", bounds);
+      positiveLength(joint.bottom, "joint.bottom", bounds);
   }
 }
 
@@ -80,46 +112,68 @@ function weightsWanted(pins: number, ends: HalfTails): string {
   return `needs ${pins - 1 + halves} entries, one for each tail: one fewer than pin_widths, plus ${extra}`;
 }
 
-function checkLayout(layout: Layout, ends: HalfTails): void {
-  if (layout.type === "custom") {
-    if (layout.pinWidths.length < 2) {
-      throw new DesignError("needs at least 2 pins", "layout.pin_widths");
-    }
-    layout.pinWidths.forEach((width, index) => {
-      positive(width, `layout.pin_widths.${index}`);
-    });
-    const weights = layout.tailWeights;
-    if (weights === undefined) {
-      return;
-    }
-    if (weights.length !== layout.pinWidths.length - 1 + halfTailCount(ends)) {
-      throw new DesignError(weightsWanted(layout.pinWidths.length, ends), "layout.tail_weights");
-    }
-    weights.forEach((weight, index) => {
-      positive(weight, `layout.tail_weights.${index}`);
-    });
+function checkCustom(layout: CustomLayout, ends: HalfTails, bounds: Bounds): void {
+  const pins = layout.pinWidths.length;
+  if (pins < 2) {
+    throw new DesignError("needs at least 2 pins", "layout.pin_widths");
+  }
+  if (pins > bounds.mostTails + 1) {
+    throw new DesignError(`must have at most ${bounds.mostTails + 1} pins`, "layout.pin_widths");
+  }
+  layout.pinWidths.forEach((width, index) => {
+    positiveLength(width, `layout.pin_widths.${index}`, bounds);
+  });
+  const weights = layout.tailWeights;
+  if (weights === undefined) {
     return;
   }
-  whole(layout.tails, 1, "layout.tails");
-  positive(layout.endPinWidth, "layout.end_pin_width");
+  if (weights.length !== pins - 1 + halfTailCount(ends)) {
+    throw new DesignError(weightsWanted(pins, ends), "layout.tail_weights");
+  }
+  weights.forEach((weight, index) => {
+    positive(weight, `layout.tail_weights.${index}`);
+  });
+}
+
+function checkLayout(layout: Layout, ends: HalfTails, bounds: Bounds): void {
+  if (layout.type === "custom") {
+    checkCustom(layout, ends, bounds);
+    return;
+  }
+  whole(layout.tails, 1, bounds.mostTails, "layout.tails");
+  positiveLength(layout.endPinWidth, "layout.end_pin_width", bounds);
   switch (layout.type) {
     case "even":
-      positive(layout.pinWidth, "layout.pin_width");
+      positiveLength(layout.pinWidth, "layout.pin_width", bounds);
       return;
     case "graduated":
-      positive(layout.pinWidth, "layout.pin_width");
+      positiveLength(layout.pinWidth, "layout.pin_width", bounds);
       positive(layout.ratio, "layout.ratio");
       return;
     case "random": {
-      whole(layout.seed, 0, "layout.seed");
-      positive(layout.pinWidthMin, "layout.pin_width_min");
-      positive(layout.pinWidthMax, "layout.pin_width_max");
+      whole(layout.seed, 0, Number.POSITIVE_INFINITY, "layout.seed");
+      positiveLength(layout.pinWidthMin, "layout.pin_width_min", bounds);
+      positiveLength(layout.pinWidthMax, "layout.pin_width_max", bounds);
       const variation = layout.variation;
       if (variation !== undefined && !(variation >= 0 && variation < 1)) {
         throw new DesignError("must be at least 0 and less than 1", "layout.variation");
       }
     }
   }
+}
+
+function checkWithin(design: Design, bounds: Bounds): void {
+  positiveLength(design.width, "width", bounds);
+  checkSlope(design.slope, bounds);
+  notNegativeLength(design.proud, "proud", bounds);
+  notNegativeLength(design.chamfer, "chamfer", bounds);
+  checkBoard(design.tailBoard, "tail_board", bounds);
+  checkBoard(design.pinBoard, "pin_board", bounds);
+  checkJoint(design.joint, bounds);
+  if (evenOnly(design.joint) && design.layout.type !== "even") {
+    throw new DesignError(`${jointName(design.joint)} uses the even layout`, "layout.type");
+  }
+  checkLayout(design.layout, halfTails(design.joint), bounds);
 }
 
 /**
@@ -129,28 +183,30 @@ function checkLayout(layout: Layout, ends: HalfTails): void {
  * fault.
  */
 export function checkFields(design: Design): void {
-  positive(design.width, "width");
-  positive(design.slope, "slope");
-  notNegative(design.proud, "proud");
-  notNegative(design.chamfer, "chamfer");
-  checkBoard(design.tailBoard, "tail_board");
-  checkBoard(design.pinBoard, "pin_board");
-  checkJoint(design.joint);
-  if (evenOnly(design.joint) && design.layout.type !== "even") {
-    throw new DesignError(`${jointName(design.joint)} uses the even layout`, "layout.type");
-  }
-  checkLayout(design.layout, halfTails(design.joint));
+  checkWithin(design, {
+    units: design.units,
+    longest: Number.POSITIVE_INFINITY,
+    mostTails: Number.POSITIVE_INFINITY,
+    flattestSlope: 0,
+  });
 }
 
 /**
- * Checks a design's fields and the rules between them: a random layout's range the right way up,
+ * Checks a design's fields and the rules between them. Beyond {@link checkFields}, it holds the
+ * design to what can be worked out: no length over 1000″, no more than 1000 tails (1001 pins in a
+ * custom layout) and no slope flatter than 1:0.001. Then a random layout's range the right way up,
  * a lap thinner than the pin board, or for a secret mitered joint than both boards, both boards
  * the same thickness for a joint with a miter, miters that leave room for the dovetails, nothing
  * proud on a mitered half-blind or a secret mitered joint, and a chamfer less than the proud and
  * only with a proud. Throws a {@link DesignError} for the first problem.
  */
 export function checkDesign(design: Design): void {
-  checkFields(design);
+  checkWithin(design, {
+    units: design.units,
+    longest: CONFIG.longest,
+    mostTails: CONFIG.mostTails,
+    flattestSlope: CONFIG.flattestSlope,
+  });
   const settled = settle(design);
   const { units, joint, layout, proud, chamfer, tailBoard, pinBoard } = settled;
   if (

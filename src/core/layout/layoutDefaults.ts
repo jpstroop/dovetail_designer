@@ -10,8 +10,8 @@ import type { SpacedLayout } from "./layout";
 /** Sizes a layout falls back on for those it leaves out. */
 export interface LayoutDefaults {
   /**
-   * About one tail per 1 1⁄2″ of dovetailed width, at least one, counting each half tail as half
-   * a tail, or each plain miter of a set width as the width it takes.
+   * About one tail per 1 1⁄2″ of dovetailed width, at least one and at most 1000, counting each
+   * half tail as half a tail, or each plain miter of a set width as the width it takes.
    */
   readonly tails: number;
   /** Half the pin board's thickness. */
@@ -50,7 +50,7 @@ export function layoutDefaults(
       ? span / CONFIG.tailSpacing - edges * CONFIG.halfTailShare
       : (span - edges * set) / CONFIG.tailSpacing;
   return {
-    tails: Math.max(1, roundHalfEven(room)),
+    tails: Math.min(CONFIG.mostTails, Math.max(1, roundHalfEven(room))),
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
     cutInset,
     halfTails,

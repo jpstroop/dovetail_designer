@@ -145,6 +145,13 @@ describe("checkFields", () => {
     }
   });
 
+  it("leaves what can be worked out to evaluation", () => {
+    expect(() => {
+      checkFields({ ...makeDesign({ width: 2000 }), slope: 1e-9 });
+      checkFields(withLayout({ type: "even", tails: 4294967296 }));
+    }).not.toThrow();
+  });
+
   it("leaves the rules between fields alone", () => {
     expect(() => {
       checkFields(makeDesign({ joint: { type: "half_blind", lap: inches(1) } }));
@@ -163,6 +170,47 @@ describe("checkDesign", () => {
     expect(() => {
       checkDesign(makeDesign({ width: 0 }));
     }).toThrow(/^width/);
+  });
+
+  const longPins = Array.from({ length: 1002 }, () => 1);
+
+  it.each<[string, Design, RegExp]>([
+    ["a width over 1000″", makeDesign({ width: 1000.5 }), /^width: must be at most 1000″$/],
+    [
+      "a lap over 25400 mm",
+      makeDesign({ units: "mm", joint: { type: "half_blind", lap: inches(1001) } }),
+      /^joint.lap: must be at most 25400 mm$/,
+    ],
+    ["a proud over 1000″", makeDesign({ proud: 1001 }), /^proud: must be at most 1000″$/],
+    [
+      "a slope flatter than 1:0.001",
+      { ...makeDesign(), slope: 0.0009 },
+      /^slope: must be no flatter than 1:0.001$/,
+    ],
+    [
+      "more than 1000 tails",
+      withLayout({ type: "even", tails: 1001 }),
+      /^layout.tails: must be at most 1000$/,
+    ],
+    [
+      "more than 1001 custom pins",
+      withLayout({ type: "custom", pinWidths: longPins }),
+      /^layout.pin_widths: must have at most 1001 pins$/,
+    ],
+  ])("rejects %s, which can't be worked out", (_, design, message) => {
+    expect(() => {
+      checkDesign(design);
+    }).toThrow(message);
+  });
+
+  it("accepts the largest design that can be worked out", () => {
+    expect(() => {
+      checkDesign({
+        ...withLayout({ type: "even", tails: 1000 }),
+        width: inches(1000),
+        slope: 0.001,
+      });
+    }).not.toThrow();
   });
 
   it("rejects an upside-down random range", () => {

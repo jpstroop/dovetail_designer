@@ -242,6 +242,13 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: "Layout drawing" })).toBeTruthy();
   });
 
+  it("opens a saved design with too many tails, saying why it doesn't work", async () => {
+    await keep({ ...START, layout: { type: "even", tails: 4294967296 } });
+    await renderApp();
+    expect(screen.getByText("Nothing to show until the design works.")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Must be at most 1000");
+  });
+
   it("switches and keeps the theme", async () => {
     const { container } = await renderApp();
     fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
