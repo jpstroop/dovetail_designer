@@ -5,7 +5,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { CONFIG } from "../../../src/core/config";
+import { UI } from "../../../src/ui/uiConfig";
 import { LayoutDrawing } from "../../../src/ui/drawing/LayoutDrawing";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
@@ -137,8 +137,8 @@ describe("LayoutDrawing", () => {
     expect(fitButton).toHaveProperty("disabled", true);
     fireEvent.click(zoomIn);
     const once = viewBox();
-    expect(once[2]).toBeCloseTo((fit[2] ?? 0) / CONFIG.layoutZoom.step);
-    expect(once[3]).toBeCloseTo((fit[3] ?? 0) / CONFIG.layoutZoom.step);
+    expect(once[2]).toBeCloseTo((fit[2] ?? 0) / UI.zoom.step);
+    expect(once[3]).toBeCloseTo((fit[3] ?? 0) / UI.zoom.step);
     expect(zoomOut).toHaveProperty("disabled", false);
     fireEvent.click(zoomIn);
     fireEvent.click(zoomOut);
@@ -147,7 +147,7 @@ describe("LayoutDrawing", () => {
       fireEvent.click(zoomIn);
     }
     expect(zoomIn).toHaveProperty("disabled", true);
-    expect(viewBox()[2]).toBeCloseTo((fit[2] ?? 0) / CONFIG.layoutZoom.max);
+    expect(viewBox()[2]).toBeCloseTo((fit[2] ?? 0) / UI.zoom.max);
     fireEvent.click(fitButton);
     expect(viewBox()).toEqual(fit);
     expect(fitButton).toHaveProperty("disabled", true);
@@ -218,7 +218,7 @@ describe("LayoutDrawing", () => {
     const fit = viewBox();
     fireEvent.doubleClick(svg, { clientX: 0, clientY: 0 });
     const zoomed = viewBox();
-    expect(zoomed[2]).toBeCloseTo((fit[2] ?? 0) / CONFIG.layoutZoom.step);
+    expect(zoomed[2]).toBeCloseTo((fit[2] ?? 0) / UI.zoom.step);
     expect(zoomed[0]).toBeCloseTo(fit[0] ?? 0);
     expect(zoomed[1]).toBeCloseTo(fit[1] ?? 0);
   });
@@ -230,6 +230,6 @@ describe("LayoutDrawing", () => {
     expect(screen.getByRole("button", { name: "Fit" })).toHaveProperty("disabled", false);
     const fitted = fittedOf(makeDesign());
     const { box } = layoutFigure(fitted.view, fitted.dimensions, "none");
-    expect(viewBox()[2]).toBeCloseTo(box.width / CONFIG.layoutZoom.step);
+    expect(viewBox()[2]).toBeCloseTo(box.width / UI.zoom.step);
   });
 });

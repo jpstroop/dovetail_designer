@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { CONFIG } from "../../../src/core/config";
+import { UI } from "../../../src/ui/uiConfig";
 import type { Zoom } from "../../../src/ui/drawing/zoom";
 import { FIT } from "../../../src/ui/drawing/zoom";
 import { isClosest } from "../../../src/ui/drawing/zoom";
@@ -11,7 +11,7 @@ import { wheelFactor } from "../../../src/ui/drawing/zoom";
 import { zoomBox } from "../../../src/ui/drawing/zoom";
 import { zoomed } from "../../../src/ui/drawing/zoom";
 
-const { step, max } = CONFIG.layoutZoom;
+const { step, max } = UI.zoom;
 const BOX = { x: -10, y: -40, width: 200, height: 100 };
 
 function stepsIn(count: number): Zoom {
@@ -102,6 +102,6 @@ describe("wheelFactor", () => {
     expect(wheelFactor(0, false)).toBe(1);
     expect(wheelFactor(-100, false)).toBeGreaterThan(1);
     expect(wheelFactor(100, false)).toBeLessThan(1);
-    expect(wheelFactor(-3, true)).toBeCloseTo(wheelFactor(-3 * CONFIG.layoutZoom.wheelLine, false));
+    expect(wheelFactor(-3, true)).toBeCloseTo(wheelFactor(-3 * UI.zoom.wheelLine, false));
   });
 });

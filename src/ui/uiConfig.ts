@@ -15,6 +15,17 @@ export const UI = {
   messageMs: 6000,
   /** Where the chosen theme is kept between visits. */
   themeStorageKey: "dovetail-designer-theme",
+  /** Zooming the layout drawing on screen. */
+  zoom: {
+    /** Each step of the zoom buttons and keys, and a double-click, zooms by this factor. */
+    step: 1.5,
+    /** The closest zoom, as a multiple of fitting the whole drawing. */
+    max: 8,
+    /** A pinch or Ctrl-scroll zooms by e to the power of this rate times its pixels. */
+    wheelRate: 0.002,
+    /** Pixels in a line, for a wheel that scrolls by lines. */
+    wheelLine: 16,
+  },
   /** The layout drawing's hatching and stipple, the same on screen and in print. */
   hatching: {
     /** Space between hatching lines. */
