@@ -21,26 +21,49 @@ import { SCREENS } from "./wizardState";
 
 function ScreenFields({
   screen,
-  props,
+  design,
+  suggestions: offered,
+  evaluation,
+  onChange,
   name,
   dispatch,
-}: {
+}: DesignFieldsProps & {
   readonly screen: Screen;
-  readonly props: DesignFieldsProps;
   readonly name: string;
   readonly dispatch: (action: WizardAction) => void;
 }): JSX.Element {
   switch (screen) {
     case "joint":
-      return <JointScreen {...props} />;
+      return (
+        <JointScreen
+          design={design}
+          suggestions={offered}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+      );
     case "size":
-      return <SizeScreen {...props} />;
+      return (
+        <SizeScreen
+          design={design}
+          suggestions={offered}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+      );
     case "layout":
-      return <LayoutScreen {...props} />;
+      return (
+        <LayoutScreen
+          design={design}
+          suggestions={offered}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+      );
     case "name":
       return (
         <NameScreen
-          design={props.design}
+          design={design}
           name={name}
           onName={(next) => {
             dispatch({ type: "name", name: next });
@@ -126,14 +149,6 @@ export function Wizard({
       heading.current?.focus();
     }
   }, [screen]);
-  const props: DesignFieldsProps = {
-    design,
-    suggestions: offered,
-    evaluation,
-    onChange: (next) => {
-      dispatch({ type: "design", design: next });
-    },
-  };
   const blocked = screen === "layout" && evaluation.kind === "failed";
   return (
     <div className="wizard">
@@ -148,7 +163,17 @@ export function Wizard({
         Step {number} of {SCREENS.length}: {SCREEN_TITLES[screen]}
       </h3>
       <div className="wizard-step group">
-        <ScreenFields screen={screen} props={props} name={name} dispatch={dispatch} />
+        <ScreenFields
+          screen={screen}
+          design={design}
+          suggestions={offered}
+          evaluation={evaluation}
+          onChange={(next) => {
+            dispatch({ type: "design", design: next });
+          }}
+          name={name}
+          dispatch={dispatch}
+        />
       </div>
       <WizardActions
         screen={screen}

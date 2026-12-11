@@ -20,22 +20,59 @@ const BOARD_FIELDS: ReadonlyArray<FieldPath> = ["tail_board", "pin_board"];
  * boards and layout. The proud and chamfer are left out for a mitered half-blind or secret mitered
  * joint, where nothing stands proud. A problem shows beside the field it names, opening its panel.
  */
-export function ControlsPanel(props: DesignFieldsProps): JSX.Element {
-  const { evaluation } = props;
+export function ControlsPanel({
+  design,
+  suggestions,
+  evaluation,
+  onChange,
+}: DesignFieldsProps): JSX.Element {
   return (
     <aside className="controls" aria-label="Controls">
-      <JointControls {...props} />
+      <JointControls
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+      />
       <ControlSection title="Size" failing={failsWithin(evaluation, SIZE_FIELDS)}>
-        <UnitsField {...props} />
-        <WidthField {...props} />
-        <SlopeField {...props} />
-        <ProudFields {...props} />
+        <UnitsField design={design} onChange={onChange} />
+        <WidthField design={design} evaluation={evaluation} onChange={onChange} />
+        <SlopeField
+          design={design}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+        <ProudFields
+          design={design}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={onChange}
+          chamferRule="keptWhileSet"
+        />
       </ControlSection>
       <ControlSection title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
-        <BoardFields role="tail" {...props} />
-        <BoardFields role="pin" {...props} />
+        <BoardFields
+          role="tail"
+          design={design}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+        <BoardFields
+          role="pin"
+          design={design}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
       </ControlSection>
-      <LayoutControls {...props} />
+      <LayoutControls
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+      />
     </aside>
   );
 }

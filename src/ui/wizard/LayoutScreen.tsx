@@ -11,8 +11,12 @@ import { ProblemText } from "../ProblemText";
  * The wizard's third screen: the layout's fields beside a drawing of the layout as it stands, or,
  * while the design doesn't work, why not.
  */
-export function LayoutScreen(props: DesignFieldsProps): JSX.Element {
-  const { evaluation } = props;
+export function LayoutScreen({
+  design,
+  suggestions,
+  evaluation,
+  onChange,
+}: DesignFieldsProps): JSX.Element {
   const shown = useMemo(
     () =>
       evaluation.kind === "fitted"
@@ -23,7 +27,12 @@ export function LayoutScreen(props: DesignFieldsProps): JSX.Element {
   return (
     <div className="wizard-layout">
       <div className="wizard-fields">
-        <LayoutFields {...props} />
+        <LayoutFields
+          design={design}
+          suggestions={suggestions}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
       </div>
       <div className="wizard-preview">
         {typeof shown === "string" ? (

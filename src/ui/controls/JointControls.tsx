@@ -17,6 +17,7 @@ import { Segmented } from "./Segmented";
 import { lengthScale } from "./scales";
 import { SLIDERS } from "./sliders";
 import { HalfBlindEnds } from "./MiterFields";
+import type { MiterChoice } from "./MiterFields";
 import { MiteredEdges } from "./MiterFields";
 import { ProblemText } from "../ProblemText";
 
@@ -29,10 +30,10 @@ function typeFields({
   design,
   suggestions,
   evaluation,
-  corners,
+  miters,
   setJoint,
 }: Omit<DesignFieldsProps, "onChange"> & {
-  readonly corners: boolean;
+  readonly miters: MiterChoice;
   readonly setJoint: (joint: Joint) => void;
 }): JSX.Element | null {
   const { joint } = design;
@@ -80,7 +81,7 @@ function typeFields({
           design={design}
           suggestions={suggestions}
           evaluation={evaluation}
-          corners={corners}
+          choice={miters}
           onChange={setJoint}
         />
       );
@@ -99,36 +100,38 @@ function typeFields({
 
 /**
  * The sizes a joint's type takes: a lap, a secret mitered joint's laps and the distance from each
- * edge to its first pin, a mitered joint's miters and whether a half pin or a half tail sits
- * beside them, or a mitered half-blind joint's two ends, each a butt, a half-pin miter or a
- * half-tail miter with its width. A mitered joint's miters are chosen with a check box for each
- * corner, or with `corners`, one choice of Bottom, Top or Both. A problem with the joint as a
- * whole shows under them.
+ * edge to its first pin, a mitered joint's miters, chosen by `miters`, and whether a half pin or a
+ * half tail sits beside them, or a mitered half-blind joint's two ends, each a butt, a half-pin
+ * miter or a half-tail miter with its width. A problem with the joint as a whole shows under them.
  */
 export function JointFields({
   design,
   suggestions,
   evaluation,
   onChange,
-  corners = false,
-}: DesignFieldsProps & { readonly corners?: boolean | undefined }): JSX.Element {
+  miters,
+}: DesignFieldsProps & { readonly miters: MiterChoice }): JSX.Element {
   const problem = problemAt(evaluation, "joint");
   const setJoint = (next: Joint): void => {
     onChange(withJoint(design, next));
   };
   return (
     <>
-      {typeFields({ design, suggestions, evaluation, corners, setJoint })}
+      {typeFields({ design, suggestions, evaluation, miters, setJoint })}
       <ProblemText text={problem} />
     </>
   );
 }
 
 /** The joint's type and its sizes, in the controls' Joint section. */
-export function JointControls(props: DesignFieldsProps): JSX.Element {
-  const { design, onChange } = props;
+export function JointControls({
+  design,
+  suggestions,
+  evaluation,
+  onChange,
+}: DesignFieldsProps): JSX.Element {
   return (
-    <ControlSection title="Joint" failing={failsWithin(props.evaluation, ["joint"])}>
+    <ControlSection title="Joint" failing={failsWithin(evaluation, ["joint"])}>
       <Segmented
         label="Joint type"
         options={JOINTS}
@@ -137,7 +140,13 @@ export function JointControls(props: DesignFieldsProps): JSX.Element {
           onChange(withJoint(design, jointOfType(design, type)));
         }}
       />
-      <JointFields {...props} />
+      <JointFields
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+        miters="checkBoxes"
+      />
     </ControlSection>
   );
 }

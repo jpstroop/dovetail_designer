@@ -109,7 +109,7 @@ describe("MiterFields with a choice of corners", () => {
       <FieldsHost
         start={start}
         onDesign={vi.fn()}
-        fields={(props) => <JointFields {...props} corners />}
+        fields={(props) => <JointFields {...props} miters="corners" />}
       />,
     );
     expect(screen.queryByRole("radiogroup", { name: "Mitered corners" })).toBeNull();
@@ -124,7 +124,7 @@ describe("MiterFields with a choice of corners", () => {
       <FieldsHost
         start={start}
         onDesign={onDesign}
-        fields={(props) => <JointFields {...props} corners />}
+        fields={(props) => <JointFields {...props} miters="corners" />}
       />,
     );
     const last = (): Design | undefined => onDesign.mock.lastCall?.[0];

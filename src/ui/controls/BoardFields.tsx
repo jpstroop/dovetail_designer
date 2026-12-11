@@ -20,53 +20,58 @@ function withBoard(design: Design, role: BoardRole, board: Board): Design {
   return { ...design, [KEYS[role]]: board };
 }
 
-/**
- * One board's fields: its thickness, unless `thickness` is false, and its wood, with a color field
- * for a color of its own.
- */
+/** One board's wood, with a color field for a color of its own. */
+export function BoardWoodField({
+  role,
+  design,
+  suggestions,
+  onChange,
+}: Pick<DesignFieldsProps, "design" | "suggestions" | "onChange"> & {
+  readonly role: BoardRole;
+}): JSX.Element {
+  const board = design[KEYS[role]];
+  return (
+    <SpeciesField
+      label={`${NAMES[role]} wood`}
+      value={board.species}
+      suggestion={suggestions.species[role]}
+      onChange={(species) => {
+        onChange(withBoard(design, role, { ...board, species }));
+      }}
+    />
+  );
+}
+
+/** One board's fields: its thickness and its wood. */
 export function BoardFields({
   role,
   design,
   suggestions,
   evaluation,
   onChange,
-  thickness = true,
-}: DesignFieldsProps & {
-  readonly role: BoardRole;
-  readonly thickness?: boolean | undefined;
-}): JSX.Element {
+}: DesignFieldsProps & { readonly role: BoardRole }): JSX.Element {
   const board = design[KEYS[role]];
-  const name = NAMES[role];
   const set = (next: Board): void => {
     onChange(withBoard(design, role, next));
   };
   return (
     <>
-      {thickness && (
-        <NumberField
-          label={`${name} thickness`}
-          scale={lengthScale(design.units, SLIDERS.thickness)}
-          value={board.thickness}
-          optional={{
-            suggestion: suggestions.thickness[role],
-            onReset: () => {
-              set({ ...board, thickness: undefined });
-            },
-          }}
-          onChange={(value) => {
-            set({ ...board, thickness: value });
-          }}
-          problem={problemAt(evaluation, `${role}_board.thickness`)}
-        />
-      )}
-      <SpeciesField
-        label={`${name} wood`}
-        value={board.species}
-        suggestion={suggestions.species[role]}
-        onChange={(value) => {
-          set({ ...board, species: value });
+      <NumberField
+        label={`${NAMES[role]} thickness`}
+        scale={lengthScale(design.units, SLIDERS.thickness)}
+        value={board.thickness}
+        optional={{
+          suggestion: suggestions.thickness[role],
+          onReset: () => {
+            set({ ...board, thickness: undefined });
+          },
         }}
+        onChange={(value) => {
+          set({ ...board, thickness: value });
+        }}
+        problem={problemAt(evaluation, `${role}_board.thickness`)}
       />
+      <BoardWoodField role={role} design={design} suggestions={suggestions} onChange={onChange} />
     </>
   );
 }

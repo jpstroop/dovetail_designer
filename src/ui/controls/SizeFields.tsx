@@ -16,7 +16,10 @@ const UNIT_CHOICES: ReadonlyArray<Segment<Units>> = [
 ];
 
 /** Inches or millimeters, for reading and showing lengths. */
-export function UnitsField({ design, onChange }: DesignFieldsProps): JSX.Element {
+export function UnitsField({
+  design,
+  onChange,
+}: Pick<DesignFieldsProps, "design" | "onChange">): JSX.Element {
   return (
     <Segmented
       label="Units"
@@ -30,7 +33,11 @@ export function UnitsField({ design, onChange }: DesignFieldsProps): JSX.Element
 }
 
 /** The joint's width, across the boards. */
-export function WidthField({ design, evaluation, onChange }: DesignFieldsProps): JSX.Element {
+export function WidthField({
+  design,
+  evaluation,
+  onChange,
+}: Pick<DesignFieldsProps, "design" | "evaluation" | "onChange">): JSX.Element {
   return (
     <NumberField
       label="Width"
@@ -65,22 +72,28 @@ export function SlopeField({
 }
 
 /**
+ * When the chamfer field shows: `needsProud` only while anything stands proud, setting the proud
+ * to 0 dropping the chamfer; `keptWhileSet` also while the chamfer is set, whatever the proud.
+ */
+export type ChamferRule = "needsProud" | "keptWhileSet";
+
+/**
  * How far the pins and tails stand proud, and the chamfer around their ends, for a joint where
- * something can stand proud. The chamfer shows while anything stands proud, and in the controls
- * also while it is set. With `chamferNeedsProud`, setting the proud to 0 drops the chamfer.
+ * something can stand proud, the chamfer shown by its {@link ChamferRule}.
  */
 export function ProudFields({
   design,
   suggestions,
   evaluation,
   onChange,
-  chamferNeedsProud = false,
-}: DesignFieldsProps & { readonly chamferNeedsProud?: boolean | undefined }): JSX.Element | null {
+  chamferRule,
+}: DesignFieldsProps & { readonly chamferRule: ChamferRule }): JSX.Element | null {
   if (nothingProud(design.joint)) {
     return null;
   }
   const { units } = design;
   const proud = design.proud ?? suggestions.proud;
+  const chamferNeedsProud = chamferRule === "needsProud";
   const chamfered = !chamferNeedsProud && design.chamfer !== undefined;
   return (
     <>
