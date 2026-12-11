@@ -1,86 +1,16 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
+import type { Face } from "../geometry/face";
+import { faceOf } from "../geometry/face";
 import type { Point2 } from "../geometry/point";
 import { rectangle } from "../geometry/point";
-import type { Joint } from "../joint/joint";
 import type { JointFrame } from "../joint/jointFrame";
 import type { JointSections } from "../joint/jointSections";
 import type { Section } from "../joint/jointSections";
 import { cornerEnds } from "./cornerEnds";
-import type { Note } from "./dimensionPlan";
-
-/** A filled outline of the layout drawing. */
-export type Face = ReadonlyArray<Point2>;
-
-/**
- * One view of the layout drawing: the tail board's outside face, or its inside face for a joint
- * hidden on both faces, the pin board's end, both boards' rebated ends drawn apart, or the
- * top or bottom end of the corner.
- */
-export type ViewName = "face" | "inside" | "pin_end" | "rebated" | "top_end" | "bottom_end";
-
-/** The views a joint's layout drawing shows, the main one first. */
-export function jointViewNames(joint: Joint): ReadonlyArray<ViewName> {
-  switch (joint.type) {
-    case "through":
-      return ["face"];
-    case "half_blind":
-      return ["face", "top_end", "bottom_end"];
-    case "mitered":
-      return joint.top === undefined && joint.bottom === undefined
-        ? ["face", "top_end", "bottom_end"]
-        : ["face", "pin_end", "top_end", "bottom_end"];
-    case "mitered_half_blind":
-      return ["face", "pin_end", "top_end", "bottom_end"];
-    case "secret_mitered":
-      return ["inside", "top_end", "bottom_end", "rebated"];
-  }
-}
-
-/** Where the views beside the main one sit, in the drawing's millimeters. */
-export interface ViewPlacement {
-  /** Where the pin board's end view has its outside face, along u; 0 without that view. */
-  readonly shift: number;
-  /** Where the end views have the pin board's outside face, along u. */
-  readonly edge: number;
-  /** Where the rebated ends put the pin board's outside face (u) and the tail board's (v). */
-  readonly rebated: Point2;
-  /** How far the rebated ends draw the tail board from the pin board, along both axes. */
-  readonly apart: number;
-  /** How far each board runs past the corner in the end views. */
-  readonly stub: number;
-  /** The spacing of the dimension columns, which sets the room left for titles. */
-  readonly spacing: number;
-}
-
-/**
- * Where a design's extra views sit, or undefined when its drawing has only the main view: any pin
- * board's end to the right of the main view; to the right of that, clear of its dimensions, a
- * column with the top end at the top and the bottom end at the bottom; and any rebated ends, in
- * the middle of the column when there is room, or right of it.
- */
-export function viewPlacement(design: SettledDesign): ViewPlacement | undefined {
-  const names = jointViewNames(design.joint);
-  if (names.length === 1) {
-    return undefined;
-  }
-  const sizes = CONFIG.dimensions;
-  const views = CONFIG.views;
-  const spacing = design.width * sizes.fontRatio * sizes.columnSpacing;
-  const pin = design.pinBoard.thickness;
-  const tail = design.tailBoard.thickness;
-  const width = design.width;
-  const stub = pin * views.stubRatio;
-  const shift = names.includes("pin_end") ? views.pinEndSpacings * spacing + pin : 0;
-  const edge = shift + views.columnSpacings * spacing + pin + stub;
-  const apart = Math.max(pin, tail) * views.apartRatio + stub;
-  const depth = tail + stub;
-  const rebated: Point2 =
-    width - 2 * depth >= depth + apart + views.rebatedSpacings * 2 * spacing
-      ? [edge + apart, (width - spacing - depth + apart) / 2]
-      : [edge + views.rebatedSpacings * spacing + pin + stub + apart, width - depth];
-  return { shift, edge, rebated, apart, stub, spacing };
-}
+import type { Note } from "./note";
+import type { ViewPlacement } from "./viewPlacement";
+import { jointViewNames } from "./viewPlacement";
 
 /** The faces of extra views and the titles naming every view. */
 export interface ExtraViews {
@@ -91,11 +21,6 @@ export interface ExtraViews {
   /** Faces that slope, as the views show them, to hatch. */
   readonly hatched: ReadonlyArray<Face>;
   readonly titles: ReadonlyArray<Note>;
-}
-
-/** An outline in the tail board's face plane, as (y, z) points, as the main view draws it. */
-export function faceOf(section: ReadonlyArray<Point2>): Face {
-  return section.map(([y, z]) => [-y, z]);
 }
 
 function titled(shown: boolean, position: Point2, text: string): ReadonlyArray<Note> {

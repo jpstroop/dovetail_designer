@@ -1,11 +1,11 @@
 import { UI } from "../uiConfig";
-import type { Anchor } from "../../core/drawing/dimensionPlan";
+import type { Anchor } from "../../core/drawing/note";
 import type { Dimension } from "../../core/drawing/dimensionPlan";
 import type { DimensionPlan } from "../../core/drawing/dimensionPlan";
 import type { KeyPlace } from "../../core/drawing/dimensionPlan";
-import type { Note } from "../../core/drawing/dimensionPlan";
+import type { Note } from "../../core/drawing/note";
 import { textWidth } from "../../core/drawing/dimensionPlan";
-import type { ViewName } from "../../core/drawing/jointViews";
+import type { ViewName } from "../../core/drawing/viewPlacement";
 import type { LayoutView } from "../../core/drawing/layoutView";
 import type { Point2 } from "../../core/geometry/point";
 import { rectangle } from "../../core/geometry/point";

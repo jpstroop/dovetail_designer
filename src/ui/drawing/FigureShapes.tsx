@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import type { ViewName } from "../../core/drawing/jointViews";
+import type { ViewName } from "../../core/drawing/viewPlacement";
 import type { Box } from "./layoutFigure";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marks } from "./layoutFigure";

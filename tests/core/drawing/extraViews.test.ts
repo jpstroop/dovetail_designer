@@ -2,11 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { settle } from "../../../src/core/design/design";
-import { extraViews } from "../../../src/core/drawing/jointViews";
-import type { ExtraViews } from "../../../src/core/drawing/jointViews";
-import { faceOf } from "../../../src/core/drawing/jointViews";
-import { jointViewNames } from "../../../src/core/drawing/jointViews";
-import { viewPlacement } from "../../../src/core/drawing/jointViews";
+import { extraViews } from "../../../src/core/drawing/extraViews";
+import type { ExtraViews } from "../../../src/core/drawing/extraViews";
 import type { Design } from "../../../src/core/design/design";
 import type { Point2 } from "../../../src/core/geometry/point";
 import { CONFIG } from "../../../src/core/config";
@@ -26,64 +23,6 @@ function views(design: Design): ExtraViews {
 function us(face: ReadonlyArray<Point2> | undefined): ReadonlyArray<number> {
   return (face ?? []).map(([u]) => u);
 }
-
-describe("jointViewNames", () => {
-  it("gives every joint but a through one its ends, and mitered ones the pin board's end", () => {
-    expect(jointViewNames({ type: "mitered_half_blind" })).toEqual([
-      "face",
-      "pin_end",
-      "top_end",
-      "bottom_end",
-    ]);
-    expect(jointViewNames({ type: "through" })).toEqual(["face"]);
-    expect(jointViewNames({ type: "half_blind", lap: inches(0.5) })).toEqual([
-      "face",
-      "top_end",
-      "bottom_end",
-    ]);
-    expect(jointViewNames({ type: "mitered" })).toEqual(["face", "top_end", "bottom_end"]);
-    expect(jointViewNames({ type: "mitered", bottom: inches(0.5) })).toEqual([
-      "face",
-      "pin_end",
-      "top_end",
-      "bottom_end",
-    ]);
-    expect(jointViewNames(secretJoint())).toEqual(["inside", "top_end", "bottom_end", "rebated"]);
-  });
-});
-
-describe("viewPlacement", () => {
-  it("places the pin board's end right of the face and the end views right of that", () => {
-    const placement = placed(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    expect(placement.shift).toBeGreaterThan(0.75 * CONFIG.inch);
-    expect(placement.edge).toBeGreaterThan(placement.shift + 0.75 * CONFIG.inch);
-    expect(placement.stub).toBeCloseTo(0.375 * CONFIG.inch, 9);
-    expect(viewPlacement(settle(makeDesign()))).toBeUndefined();
-  });
-
-  it("places the end views right of the face without the pin board's end", () => {
-    const placement = placed(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    const beside = placed(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    expect(placement.shift).toBe(0);
-    expect(placement.edge).toBeCloseTo(beside.edge - beside.shift, 9);
-  });
-
-  it("puts the rebated ends in the middle of the column when they fit, else right of it", () => {
-    const wide = placed(makeDesign({ joint: secretJoint() }));
-    expect(wide.rebated[0]).toBeCloseTo(wide.edge + wide.apart, 9);
-    expect(wide.rebated[1]).toBeGreaterThan(1.125 * CONFIG.inch);
-    expect(wide.rebated[1]).toBeLessThan(3 * CONFIG.inch);
-    const narrow = placed(makeDesign({ joint: secretJoint(), width: 3 }));
-    expect(narrow.rebated[0]).toBeGreaterThan(narrow.edge + narrow.apart + 0.75 * CONFIG.inch);
-    expect(narrow.rebated[1]).toBeCloseTo(3 * CONFIG.inch - 1.125 * CONFIG.inch, 9);
-  });
-});
-
-describe("faceOf", () => {
-  it("turns a section's depth into the drawing's u, leftward", () => {
-    expect(faceOf([[2, 3]])).toEqual([[-2, 3]]);
-  });
-});
 
 describe("extraViews", () => {
   it("draws butt ends with the pin board across the corner and nothing mitered at the ends", () => {
