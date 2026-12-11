@@ -57,6 +57,36 @@ describe("proudChamfer", () => {
     expect(chamfer(design)).toBeCloseTo(inches(3 / 64), 9);
   });
 
+  const deepLap = (given?: number): Design =>
+    makeDesign({
+      joint: { type: "half_blind", lap: inches(0.7) },
+      tailThickness: 0.75,
+      proud: 0.25,
+      ...(given === undefined ? {} : { chamfer: given }),
+    });
+
+  it("fits the pins' ends behind a deep lap", () => {
+    expect(chamfer(deepLap())).toBeCloseTo(inches(1 / 64), 9);
+  });
+
+  it("names the pin board behind a deep lap a given chamfer doesn't fit", () => {
+    expect(() => chamfer(deepLap(5 / 64))).toThrow(
+      /^a 5⁄64″ chamfer doesn't fit the proud end of the pin board, which is ~3⁄64″ at its narrowest; use at most 1⁄64″$/,
+    );
+  });
+
+  it("names a shallow lap a given chamfer doesn't fit", () => {
+    const design = makeDesign({
+      joint: { type: "half_blind", lap: inches(0.0625) },
+      tailThickness: 0.75,
+      proud: 0.25,
+      chamfer: 1 / 16,
+    });
+    expect(() => chamfer(design)).toThrow(
+      /^a 1⁄16″ chamfer doesn't fit the proud end of the lap, which is 1⁄16″ at its narrowest; use at most 1⁄64″$/,
+    );
+  });
+
   it("uses a given chamfer that fits", () => {
     const design = makeDesign({ proud: 0.125, layout: WIDE, chamfer: 3 / 32 });
     expect(chamfer(design)).toBeCloseTo(inches(3 / 32), 9);
