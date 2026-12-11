@@ -1,7 +1,7 @@
 import { isSpecies } from "../boards/species";
 import { unknownSpecies } from "../boards/species";
 import { CONFIG } from "../config";
-import { DesignError } from "../designError";
+import { DesignError } from "./designError";
 import type { BoardPath } from "../document/fieldPath";
 import type { FieldPath } from "../document/fieldPath";
 import type { HalfTails } from "../joint/halfTails";

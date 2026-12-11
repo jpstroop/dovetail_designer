@@ -5,7 +5,7 @@ import { settle } from "../../../src/core/design/design";
 import { edgeProblem } from "../../../src/core/design/jointRules";
 import { jointLengths } from "../../../src/core/design/jointRules";
 import { lapProblem } from "../../../src/core/design/jointRules";
-import { DesignError } from "../../../src/core/designError";
+import { DesignError } from "../../../src/core/design/designError";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";

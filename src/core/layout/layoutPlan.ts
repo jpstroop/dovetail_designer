@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import type { HalfTails } from "../joint/halfTails";
-import type { MiterEdges } from "../joint/halfTails";
+import type { MiterEdges } from "../joint/miterEdges";
 import { halfTailCount } from "../joint/halfTails";
 import type { Layout } from "./layout";
 import type { LayoutDefaults } from "./layoutDefaults";

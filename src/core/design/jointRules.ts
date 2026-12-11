@@ -1,4 +1,4 @@
-import { DesignError } from "../designError";
+import { DesignError } from "./designError";
 import type { FieldPath } from "../document/fieldPath";
 import type { Joint } from "../joint/joint";
 import { formatLength } from "../units/length";

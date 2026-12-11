@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { jointOfType } from "../../core/design/suggestions";
+import { jointOfType } from "../../core/design/designOfType";
 import { withJoint } from "../../core/design/withJoint";
 import type { HalfBlindJoint } from "../../core/joint/joint";
 import type { Joint } from "../../core/joint/joint";

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { useId } from "react";
-import { jointOfType } from "../../core/design/suggestions";
+import { jointOfType } from "../../core/design/designOfType";
 import { withJoint } from "../../core/design/withJoint";
 import type { JointType } from "../../core/joint/joint";
 import { JOINT_LABELS } from "../../core/joint/joint";

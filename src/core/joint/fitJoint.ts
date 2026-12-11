@@ -6,7 +6,7 @@ import type { PinLayout } from "../layout/pinLayout";
 import { resolvePins } from "../layout/pinLayout";
 import { slopeInset } from "../units/slope";
 import { halfTails } from "./halfTails";
-import { miterEdgesOf } from "./halfTails";
+import { miterEdgesOf } from "./miterEdges";
 import type { JointFrame } from "./jointFrame";
 import { jointFrame } from "./jointFrame";
 import type { ProudChamfer } from "./proudChamfer";
@@ -22,10 +22,13 @@ export interface FittedJoint extends ProudChamfer {
 }
 
 /**
- * The layout defaults for a design's joint in its frame, with each sloped side's inset from the
- * baseline to the end of the tail board, proud included.
+ * The layout defaults for a design's joint in its frame, its own frame unless one is given, with
+ * each sloped side's inset from the baseline to the end of the tail board, proud included.
  */
-export function jointLayoutDefaults(design: SettledDesign, frame: JointFrame): LayoutDefaults {
+export function jointLayoutDefaults(
+  design: SettledDesign,
+  frame: JointFrame = jointFrame(design),
+): LayoutDefaults {
   return layoutDefaults({
     span: frame.spanEnd - frame.spanStart,
     pinThickness: design.pinBoard.thickness,

@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
-import { DesignError } from "../designError";
+import { DesignError } from "../design/designError";
 import type { PinLayout } from "../layout/pinLayout";
 import { edgesAt } from "../layout/pinLayout";
 import { formatLength } from "../units/length";

@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import type { Design } from "../../core/design/design";
 import type { Suggestions } from "../../core/design/suggestions";
-import { layoutOfType } from "../../core/design/suggestions";
+import { layoutOfType } from "../../core/design/designOfType";
 import type { LayoutKey } from "../../core/document/fieldPath";
 import type { Evaluation } from "../../core/evaluate";
 import { endPinsApply } from "../../core/joint/halfTails";
