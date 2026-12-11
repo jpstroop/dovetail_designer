@@ -3,11 +3,14 @@ import type { ViewName } from "../../core/drawing/jointViews";
 import type { Box } from "./layoutFigure";
 import type { LayoutFigure } from "./layoutFigure";
 import type { Marks } from "./layoutFigure";
+import { UI } from "../uiConfig";
 
-const OUTLINE_WIDTH = 0.2;
-const HATCH_WIDTH = 0.12;
-const HIDDEN_DASHES = "1 0.6";
-const SLOPED_LIGHTEN = 0.55;
+const {
+  outlineWidth: OUTLINE_WIDTH,
+  hatchWidth: HATCH_WIDTH,
+  hiddenDashes: HIDDEN_DASHES,
+  slopedLighten: SLOPED_LIGHTEN,
+} = UI.figure;
 
 function MarksGroup({
   className,

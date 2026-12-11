@@ -1,4 +1,3 @@
-import { CONFIG } from "../../core/config";
 import type { Box } from "../drawing/layoutFigure";
 import { UI } from "../uiConfig";
 
@@ -25,9 +24,7 @@ export interface Tiling {
   readonly marks: AlignmentMarks;
 }
 
-const { area: PAGE, overlap: OVERLAP } = UI.print;
-
-const CROSS_SPACING = 2 * CONFIG.inch;
+const { area: PAGE, overlap: OVERLAP, crossSpacing: CROSS_SPACING } = UI.print;
 
 function count(length: number, page: number): number {
   return length <= page ? 1 : Math.ceil((length - OVERLAP) / (page - OVERLAP));
@@ -48,8 +45,8 @@ function stations(start: number, length: number): ReadonlyArray<number> {
 
 /**
  * Cuts a figure into pages that overlap by `UI.print.overlap`, or leaves it on one page when it
- * fits. Marks run along the middle of every overlap, with crosses every 2″ or so, so the pages
- * line up when one is laid over the next.
+ * fits. Marks run along the middle of every overlap, with crosses about `UI.print.crossSpacing`
+ * apart, so the pages line up when one is laid over the next.
  */
 export function printTiles(box: Box): Tiling {
   const columns = count(box.width, PAGE.width);
