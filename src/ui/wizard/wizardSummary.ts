@@ -1,13 +1,16 @@
 import type { Design } from "../../core/design/design";
 import type { SettledDesign } from "../../core/design/design";
 import { settle } from "../../core/design/design";
-import { tailCount } from "../../core/design/designName";
+import { fullTails } from "../../core/design/designName";
 import { JOINT_END_NAMES } from "../../core/joint/joint";
-import type { MiteredJoint } from "../../core/joint/joint";
+import type { MiteredCorners } from "../../core/joint/joint";
 import { JOINT_LABELS } from "../../core/joint/joint";
 import { endOf } from "../../core/joint/joint";
+import { miteredCorners } from "../../core/joint/joint";
 import { LAYOUT_LABELS } from "../../core/layout/layout";
+import { plural } from "../../core/plural";
 import { boardLine } from "../../core/summary";
+import { chamferPhrase } from "../../core/summary";
 import { formatLength } from "../../core/units/length";
 import { formatSlope } from "../../core/units/slope";
 import type { Screen } from "./wizardState";
@@ -19,12 +22,11 @@ export interface SummaryLine {
   readonly text: string;
 }
 
-function cornersOf({ top, bottom }: MiteredJoint): string {
-  if (top === undefined) {
-    return "the bottom corner";
-  }
-  return bottom === undefined ? "the top corner" : "both corners";
-}
+const CORNERS: Readonly<Record<MiteredCorners, string>> = {
+  bottom: "the bottom corner",
+  top: "the top corner",
+  both: "both corners",
+};
 
 function jointKind({ joint, units }: SettledDesign): string {
   const label = JOINT_LABELS[joint.type];
@@ -35,7 +37,7 @@ function jointKind({ joint, units }: SettledDesign): string {
       return `${label}, ${formatLength(joint.lap, units)} lap on each board`;
     case "mitered": {
       const beside = joint.miterStyle === "half_tail" ? ", half tails beside the miters" : "";
-      return `${label} at ${cornersOf(joint)}${beside}`;
+      return `${label} at ${CORNERS[miteredCorners(joint)]}${beside}`;
     }
     case "mitered_half_blind":
       if (joint.top === undefined && joint.bottom === undefined) {
@@ -53,18 +55,13 @@ function jointKind({ joint, units }: SettledDesign): string {
 function jointText(design: Design, settled: SettledDesign): string {
   const { units, proud } = settled;
   const stands = proud > 0 ? `, ${formatLength(proud, units)} proud` : "";
-  const chamfer =
-    design.chamfer !== undefined && design.chamfer > 0
-      ? `, ends chamfered ${formatLength(design.chamfer, units)}`
-      : "";
-  return `${jointKind(settled)}${stands}${chamfer}`;
+  return `${jointKind(settled)}${stands}${chamferPhrase(design.chamfer, units)}`;
 }
 
 /** The wizard's choices in a few lines: the joint, the size, the boards and the layout. */
 export function wizardSummary(design: Design): ReadonlyArray<SummaryLine> {
   const settled = settle(design);
   const { units, width, slope, tailBoard, pinBoard } = settled;
-  const tails = tailCount(design);
   return [
     { screen: "joint", label: "Joint", text: jointText(design, settled) },
     {
@@ -83,7 +80,7 @@ export function wizardSummary(design: Design): ReadonlyArray<SummaryLine> {
     {
       screen: "layout",
       label: "Layout",
-      text: `${LAYOUT_LABELS[design.layout.type]}, ${tails} ${tails === 1 ? "tail" : "tails"}`,
+      text: `${LAYOUT_LABELS[design.layout.type]}, ${plural(fullTails(design), "tail")}`,
     },
   ];
 }

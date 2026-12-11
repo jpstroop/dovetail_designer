@@ -2,7 +2,7 @@ import { halfTails } from "../joint/halfTails";
 import type { Joint } from "../joint/joint";
 import { evenOnly } from "../joint/joint";
 import { nothingProud } from "../joint/joint";
-import type { Layout } from "../layout/layout";
+import { tailCount } from "../layout/layout";
 import { withHalfTailWeights } from "../layout/layoutPlan";
 import type { Design } from "./design";
 
@@ -11,10 +11,6 @@ function proudCleared(design: Design, joint: Joint): Design {
     return { ...design, joint };
   }
   return { ...design, joint, proud: undefined, chamfer: undefined };
-}
-
-function tailsOf(layout: Layout): number | undefined {
-  return layout.type === "custom" ? layout.pinWidths.length - 1 : layout.tails;
 }
 
 /**
@@ -28,7 +24,7 @@ export function withJoint(design: Design, joint: Joint): Design {
   const next = proudCleared(design, joint);
   const { layout } = design;
   if (evenOnly(joint) && layout.type !== "even") {
-    return { ...next, layout: { type: "even", tails: tailsOf(layout) } };
+    return { ...next, layout: { type: "even", tails: tailCount(layout) } };
   }
   if (layout.type !== "custom" || layout.tailWeights === undefined) {
     return next;

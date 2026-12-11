@@ -72,8 +72,8 @@ export function layoutDefaults({
   };
 }
 
-/** The number of tails a layout gets. */
-export function tailCount(layout: SpacedLayout, defaults: LayoutDefaults): number {
+/** The number of tails a spaced layout gets: its own count, or the default. */
+export function spacedTailCount(layout: SpacedLayout, defaults: LayoutDefaults): number {
   return layout.tails ?? defaults.tails;
 }
 

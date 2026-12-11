@@ -8,7 +8,7 @@ import type { SpacedLayout } from "./layout";
 import { endPinWidthOf } from "./layoutDefaults";
 import { pinRange } from "./layoutDefaults";
 import { pinWidthOf } from "./layoutDefaults";
-import { tailCount } from "./layoutDefaults";
+import { spacedTailCount } from "./layoutDefaults";
 import { seededRandom } from "./seededRandom";
 
 /** Pin widths and relative tail sizes, before they are fitted to the board. */
@@ -88,9 +88,9 @@ function uniform(
 export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan {
   switch (layout.type) {
     case "even":
-      return uniform(layout, defaults, equal(tailCount(layout, defaults)));
+      return uniform(layout, defaults, equal(spacedTailCount(layout, defaults)));
     case "graduated": {
-      const tails = tailCount(layout, defaults);
+      const tails = spacedTailCount(layout, defaults);
       const ratio = layout.ratio ?? CONFIG.graduatedRatio;
       const step = Math.min(ratio, 1 / ratio);
       const weights = Array.from(
@@ -100,7 +100,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
       return uniform(layout, defaults, weights);
     }
     case "random": {
-      const tails = tailCount(layout, defaults);
+      const tails = spacedTailCount(layout, defaults);
       const { low, high } = pinRange(layout, defaults);
       const variation = layout.variation ?? CONFIG.randomVariation;
       const next = seededRandom(layout.seed ?? CONFIG.randomSeed);

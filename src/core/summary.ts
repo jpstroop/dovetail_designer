@@ -105,6 +105,13 @@ function jointLine(design: SettledDesign, fitted: FittedJoint): string {
   return `${kind}, ${formatSlope(slope)} slope (${angle}°), ${formatLength(width, units)} wide`;
 }
 
+/** How far the proud ends are chamfered, to follow a description: ", ends chamfered 1⁄16″". */
+export function chamferPhrase(chamfer: number | undefined, units: Units): string {
+  return chamfer !== undefined && chamfer > 0
+    ? `, ends chamfered ${formatLength(chamfer, units)}`
+    : "";
+}
+
 /** A board described in one line, as in "Tail board: 3⁄4″ thick, ash". */
 export function boardLine(name: string, board: SettledBoard, units: Units): string {
   const species = speciesName(board.species).toLowerCase();
@@ -118,12 +125,11 @@ export function boardLine(name: string, board: SettledBoard, units: Units): stri
 export function summarize(design: SettledDesign, fitted: FittedJoint): Summary {
   const { units, tailBoard, pinBoard, proud } = design;
   const { layout, chamfer } = fitted;
-  const ends = chamfer > 0 ? `, ends chamfered ${formatLength(chamfer, units)}` : "";
   const lines = [
     jointLine(design, fitted),
     boardLine("Tail board", tailBoard, units),
     boardLine("Pin board", pinBoard, units),
-    ...(proud > 0 ? [`Proud: ${formatLength(proud, units)}${ends}`] : []),
+    ...(proud > 0 ? [`Proud: ${formatLength(proud, units)}${chamferPhrase(chamfer, units)}`] : []),
   ];
   const measured = (part: Part, inset: number): SummaryPart => {
     const [low, high] = edgesAt(part, inset);

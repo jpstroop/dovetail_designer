@@ -15,6 +15,7 @@ import { hasMiter } from "../../../src/core/joint/joint";
 import { evenOnly } from "../../../src/core/joint/joint";
 import { jointName } from "../../../src/core/joint/joint";
 import { miterStyleOf } from "../../../src/core/joint/joint";
+import { miteredCorners } from "../../../src/core/joint/joint";
 import { nothingProud } from "../../../src/core/joint/joint";
 
 describe("hasMiter", () => {
@@ -126,5 +127,13 @@ describe("evenOnly", () => {
     expect(evenOnly({ type: "mitered", top: 10 })).toBe(false);
     expect(evenOnly({ type: "mitered_half_blind" })).toBe(false);
     expect(evenOnly({ type: "secret_mitered", lap: 5 })).toBe(true);
+  });
+});
+
+describe("miteredCorners", () => {
+  it("names the corners that carry a miter", () => {
+    expect(miteredCorners({ type: "mitered", bottom: 5 })).toBe("bottom");
+    expect(miteredCorners({ type: "mitered", top: 5 })).toBe("top");
+    expect(miteredCorners({ type: "mitered", top: 5, bottom: 5 })).toBe("both");
   });
 });

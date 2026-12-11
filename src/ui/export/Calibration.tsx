@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { CONFIG } from "../../core/config";
 import type { Units } from "../../core/units/length";
+import { formatLength } from "../../core/units/length";
 import { UI } from "../uiConfig";
 
 interface Bar {
@@ -21,7 +22,7 @@ const SIZES = UI.calibration;
 
 /** The length a calibration bar should measure on paper, as shown to people. */
 export function calibrationLength(units: Units): string {
-  return units === "in" ? "2″" : "50 mm";
+  return formatLength((SIZES.bars[units].length / BARS[units].perInch) * CONFIG.inch, units);
 }
 
 /** A bar of known length with ticks, to check the printer printed at full size. */

@@ -4,6 +4,7 @@ import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { Segment } from "../controls/Segmented";
+import { uncapitalize } from "../capitalize";
 import { UI } from "../uiConfig";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
@@ -25,11 +26,7 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function captionOf(figure: LayoutFigure): string {
   const keys = listed(
-    [
-      "Dotted areas are the pin board",
-      ...(figure.hatched.length > 0 ? ["hatched faces are mitered"] : []),
-      ...(figure.hiddenLines === "" ? [] : ["dashed lines are hidden edges"]),
-    ],
+    figure.keys.map((key, index) => (index === 0 ? key : uncapitalize(key))),
     true,
   );
   if (figure.hidden) {

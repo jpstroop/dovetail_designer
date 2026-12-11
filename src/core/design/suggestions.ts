@@ -16,7 +16,7 @@ import type { SpacedLayout } from "../layout/layout";
 import { endPinWidthOf } from "../layout/layoutDefaults";
 import { pinRange } from "../layout/layoutDefaults";
 import { pinWidthOf } from "../layout/layoutDefaults";
-import { tailCount } from "../layout/layoutDefaults";
+import { spacedTailCount } from "../layout/layoutDefaults";
 import { customTailWeights } from "../layout/layoutPlan";
 import { checkDesign } from "./checkDesign";
 import type { Design } from "./design";
@@ -90,7 +90,7 @@ function suggestedLap(design: SettledDesign, type: JointType): number {
 function halfTailEdge(design: SettledDesign, layout: SpacedLayout): number {
   const type = "secret_mitered";
   const defaults = defaultsOf({ ...design, joint: { type, lap: suggestedLap(design, type) } });
-  const shares = tailCount(layout, defaults) + 1;
+  const shares = spacedTailCount(layout, defaults) + 1;
   const pins = shares * pinWidthOf(layout, defaults);
   return Math.max(0, design.width - pins) / (2 * shares);
 }

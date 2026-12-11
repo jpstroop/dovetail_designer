@@ -69,6 +69,8 @@ export interface LayoutFigure {
   readonly titles: ReadonlyArray<Label>;
   readonly tailColor: string;
   readonly pinColor: string;
+  /** The key to the fills and lines shown, each a sentence. */
+  readonly keys: ReadonlyArray<string>;
   /** The views drawn, the main one first. */
   readonly views: ReadonlyArray<ViewName>;
   /** Whether the joint shows on neither face, so the main view is the view inside the laps. */
@@ -299,6 +301,7 @@ export function layoutFigure(
     titles,
     tailColor: view.tailColor,
     pinColor: view.pinColor,
+    keys: view.keys,
     views: view.views,
     hidden: view.hidden,
     marking,

@@ -105,3 +105,8 @@ export const LAYOUT_LABELS: Readonly<Record<LayoutType, string>> = {
   random: "Random",
   custom: "Custom",
 };
+
+/** How many full tails a layout sets: a custom layout's, or the count given, if any. */
+export function tailCount(layout: Layout): number | undefined {
+  return layout.type === "custom" ? layout.pinWidths.length - 1 : layout.tails;
+}

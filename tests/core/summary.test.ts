@@ -6,6 +6,7 @@ import { settle } from "../../src/core/design/design";
 import type { Summary } from "../../src/core/summary";
 import type { SummaryRow } from "../../src/core/summary";
 import { boardLine } from "../../src/core/summary";
+import { chamferPhrase } from "../../src/core/summary";
 import { summarize } from "../../src/core/summary";
 import { formatLength } from "../../src/core/units/length";
 import { fittedOf } from "../support/makeDesign";
@@ -161,5 +162,13 @@ describe("boardLine", () => {
     expect(boardLine("Pin board", { thickness: 19.05, species: "#123456" }, "in")).toBe(
       "Pin board: 3⁄4″ thick, #123456",
     );
+  });
+});
+
+describe("chamferPhrase", () => {
+  it("says how far the ends are chamfered, or nothing when they aren't", () => {
+    expect(chamferPhrase(inches(1 / 16), "in")).toBe(", ends chamfered 1⁄16″");
+    expect(chamferPhrase(0, "in")).toBe("");
+    expect(chamferPhrase(undefined, "in")).toBe("");
   });
 });

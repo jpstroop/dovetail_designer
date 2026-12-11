@@ -7,6 +7,7 @@ import type { Edge } from "../../core/joint/joint";
 import type { EdgeMiteredJoint } from "../../core/joint/joint";
 import type { JointEnd } from "../../core/joint/joint";
 import type { MiteredHalfBlindJoint } from "../../core/joint/joint";
+import type { MiteredCorners } from "../../core/joint/joint";
 import type { MiteredJoint } from "../../core/joint/joint";
 import { JOINT_END_NAMES } from "../../core/joint/joint";
 import { JOINT_ENDS } from "../../core/joint/joint";
@@ -14,6 +15,8 @@ import { endOf } from "../../core/joint/joint";
 import { keptMiterStyle } from "../../core/joint/joint";
 import { withEnd } from "../../core/joint/joint";
 import { miterStyleOf } from "../../core/joint/joint";
+import { miteredCorners } from "../../core/joint/joint";
+import { capitalize } from "../capitalize";
 import { problemAt } from "../problem";
 import type { DesignFieldsProps } from "./fieldContext";
 import { NumberField } from "./NumberField";
@@ -27,9 +30,7 @@ const BESIDE: ReadonlyArray<Segment<MiterStyle>> = [
   { value: "half_tail", label: "Half-tail" },
 ];
 
-type Corners = "bottom" | "top" | "both";
-
-const CORNERS: ReadonlyArray<Segment<Corners>> = [
+const CORNERS: ReadonlyArray<Segment<MiteredCorners>> = [
   { value: "bottom", label: "Bottom" },
   { value: "top", label: "Top" },
   { value: "both", label: "Both" },
@@ -39,15 +40,8 @@ const EDGES: ReadonlyArray<Edge> = ["top", "bottom"];
 
 const ENDS: ReadonlyArray<Segment<JointEnd>> = JOINT_ENDS.map((value) => ({
   value,
-  label: `${JOINT_END_NAMES[value].charAt(0).toUpperCase()}${JOINT_END_NAMES[value].slice(1)}`,
+  label: capitalize(JOINT_END_NAMES[value]),
 }));
-
-function cornersOf({ top, bottom }: MiteredJoint): Corners {
-  if (top === undefined) {
-    return "bottom";
-  }
-  return bottom === undefined ? "top" : "both";
-}
 
 function MiterField({
   edge,
@@ -142,7 +136,7 @@ export function MiteredEdges({
         <Segmented
           label="Mitered corners"
           options={CORNERS}
-          value={cornersOf(joint)}
+          value={miteredCorners(joint)}
           onChange={(choice) => {
             onChange({
               ...joint,
