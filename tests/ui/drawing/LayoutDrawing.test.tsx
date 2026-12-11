@@ -9,7 +9,7 @@ import { UI } from "../../../src/ui/uiConfig";
 import { LayoutDrawing } from "../../../src/ui/drawing/LayoutDrawing";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
-import type { Marking } from "../../../src/ui/drawing/layoutFigure";
+import type { Marking } from "../../../src/ui/drawing/marks";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";

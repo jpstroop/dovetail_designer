@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { viewBoxOf } from "../../../src/ui/drawing/FigureShapes";
+import { viewBoxOf } from "../../../src/ui/drawing/figureBounds";
 import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
 import { LayoutPreview } from "../../../src/ui/drawing/LayoutPreview";
 import { makeDesign } from "../../support/makeDesign";

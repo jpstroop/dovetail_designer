@@ -1,4 +1,4 @@
-import type { Box } from "../drawing/layoutFigure";
+import type { Box } from "../drawing/figureBounds";
 import { UI } from "../uiConfig";
 
 /** One printed page's window onto the figure, in millimeters. */

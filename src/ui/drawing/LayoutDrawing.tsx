@@ -4,15 +4,14 @@ import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { Segment } from "../controls/Segmented";
-import { uncapitalize } from "../capitalize";
 import { UI } from "../uiConfig";
 import { Segmented } from "../controls/Segmented";
 import { FigureShapes } from "./FigureShapes";
-import { figureLabel } from "./FigureShapes";
-import { listed } from "./FigureShapes";
-import { viewBoxOf } from "./FigureShapes";
+import { figureLabel } from "./figureText";
+import { figureCaption } from "./figureText";
+import { viewBoxOf } from "./figureBounds";
 import type { LayoutFigure } from "./layoutFigure";
-import type { Marking } from "./layoutFigure";
+import type { Marking } from "./marks";
 import type { Fraction } from "./zoom";
 import type { ZoomStep } from "./zoom";
 import { FIT } from "./zoom";
@@ -22,30 +21,6 @@ import { viewFraction } from "./zoom";
 import { wheelFactor } from "./zoom";
 import { zoomBox } from "./zoom";
 import { zoomed } from "./zoom";
-
-function captionOf(figure: LayoutFigure): string {
-  const keys = listed(
-    figure.keys.map((key, index) => (index === 0 ? key : uncapitalize(key))),
-    true,
-  );
-  if (figure.hidden) {
-    return (
-      "The joint is hidden on both faces, so this is the tail board’s inside face, marked " +
-      "after rebating both ends. Beside it are the top and bottom ends " +
-      `of the corner and both boards’ rebated ends, drawn apart. ${keys}.`
-    );
-  }
-  if (figure.views.length === 1) {
-    return (
-      "The tail board’s outside face. The tails are the wood that stays, and the dotted areas " +
-      "are the pin board."
-    );
-  }
-  const beside = figure.views.includes("pin_end")
-    ? ", the pin board’s end to its right, and at the far right,"
-    : ", and at the right,";
-  return `The tail board’s outside face${beside} the top and bottom ends of the corner. ${keys}.`;
-}
 
 const MARKINGS: ReadonlyArray<Segment<Marking>> = [
   { value: "none", label: "None" },
@@ -229,7 +204,7 @@ export function LayoutDrawing({
       >
         <FigureShapes figure={figure} />
       </svg>
-      <p className="note">{captionOf(figure)}</p>
+      <p className="note">{figureCaption(figure)}</p>
     </section>
   );
 }
