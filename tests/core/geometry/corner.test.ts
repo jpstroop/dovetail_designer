@@ -179,11 +179,9 @@ describe("buildCorner", () => {
 
   it("colors the boards by species", () => {
     const corner = cornerOf(makeDesign());
-    expect(corner.tailBoard.color).toBe(SPECIES["ash"]?.color);
-    expect(corner.pinBoard.color).toBe(SPECIES["walnut"]?.color);
-    expect(cornerOf(makeDesign({ species: "cherry" })).tailBoard.color).toBe(
-      SPECIES["cherry"]?.color,
-    );
+    expect(corner.tailBoard.color).toBe(SPECIES.ash.color);
+    expect(corner.pinBoard.color).toBe(SPECIES.walnut.color);
+    expect(cornerOf(makeDesign({ species: "cherry" })).tailBoard.color).toBe(SPECIES.cherry.color);
   });
 
   it("takes the tail board apart by a quarter of the width", () => {

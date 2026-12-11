@@ -1,3 +1,5 @@
+import type { SpeciesKey } from "./boards/species";
+
 const INCH = 25.4;
 
 /**
@@ -24,9 +26,9 @@ export const CONFIG = {
   /** Board thickness when none is given: 3⁄4″. */
   boardThickness: 0.75 * INCH,
   /** Tail board species when none is given. */
-  tailSpecies: "ash",
+  tailSpecies: "ash" satisfies SpeciesKey,
   /** Pin board species when none is given. */
-  pinSpecies: "walnut",
+  pinSpecies: "walnut" satisfies SpeciesKey,
   /** Slope run N of 1:N when none is given. */
   slope: 7,
   /** How far exposed pins and tails stand proud when none is given. */

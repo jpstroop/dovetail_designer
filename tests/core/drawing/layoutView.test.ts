@@ -47,8 +47,8 @@ describe("layoutView", () => {
       [-0.75 * CONFIG.inch, 6 * CONFIG.inch],
       [left, 6 * CONFIG.inch],
     ]);
-    expect(result.tailColor).toBe(SPECIES["ash"]?.color);
-    expect(result.pinColor).toBe(SPECIES["walnut"]?.color);
+    expect(result.tailColor).toBe(SPECIES.ash.color);
+    expect(result.pinColor).toBe(SPECIES.walnut.color);
   });
 
   it("draws a secret mitered joint's inside face with its miters on the tail board", () => {
