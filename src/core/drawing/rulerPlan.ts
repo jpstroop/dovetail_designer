@@ -24,6 +24,8 @@ import { rulerReadings } from "./rulerReadings";
  */
 export interface RulerPlan {
   readonly readings: RulerReadings;
+  /** The left edge of the tail board's outline, past the ruler and its readings. */
+  readonly left: number;
   /** The tail board's outline in the main view, reaching far enough left to take the ruler. */
   readonly outline: Face;
   /** The ruler's edge, from its 0 on the bottom edge to its span on the top edge. */
@@ -101,13 +103,11 @@ export function rulerPlan(
     ...centers.map(({ position, text }) => position[0] - textWidth(text, fontSize)),
   );
   const step = formatLength(CONFIG.ruler.readingStep[units], units);
+  const left = Math.min(outlineLeft(design), leftmost - pad);
   return {
     readings,
-    outline: tailBoardOutline(
-      design,
-      sections.tails,
-      Math.min(outlineLeft(design), leftmost - pad),
-    ),
+    left,
+    outline: tailBoardOutline(design, sections.tails, left),
     ruler: [onRuler(0), far],
     carries: tails.map(({ center }) => [onRuler(center.at), [-frame.tailStart, center.at]]),
     labels: [

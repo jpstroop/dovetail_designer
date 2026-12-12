@@ -132,6 +132,18 @@ describe("layoutFigure", () => {
     expect(first?.[0]).toBeCloseTo(fitted.ruler.outline[0]?.[0] ?? Number.NaN, 3);
   });
 
+  it("starts the tail board's title at the ruler's outline, leaving the other titles", () => {
+    const mitered = fittedOf(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    const ruler = layoutFigure(mitered, "ruler");
+    const bare = layoutFigure(mitered, "none");
+    const [main, ...others] = ruler.titles;
+    expect(main?.text).toBe("Tail board, outside face");
+    expect(main?.x).toBeCloseTo(mitered.ruler.left, 3);
+    expect(main?.x).toBeLessThan(bare.titles[0]?.x ?? Number.NaN);
+    expect(main?.y).toBe(bare.titles[0]?.y);
+    expect(others.slice(0, 2)).toEqual(bare.titles.slice(1, 3));
+  });
+
   it("keys the fills right under the ruler's steps", () => {
     const { key } = fitted.dimensions;
     const ruler = layoutFigure(fitted, "ruler");

@@ -1,5 +1,6 @@
 import { keyLineAt } from "../../core/drawing/dimensionPlan";
 import type { Fitted } from "../../core/evaluate";
+import { outlineLeft } from "../../core/drawing/layoutView";
 import type { Note } from "../../core/drawing/note";
 import type { ViewName } from "../../core/drawing/viewPlacement";
 import type { Point2 } from "../../core/geometry/point";
@@ -118,12 +119,25 @@ function keyNotes(
   }));
 }
 
+function viewTitles(
+  { design, view, ruler }: Pick<Fitted, "design" | "view" | "ruler">,
+  marking: Marking,
+): ReadonlyArray<Note> {
+  if (marking !== "ruler") {
+    return view.titles;
+  }
+  const left = outlineLeft(design);
+  return view.titles.map((note) =>
+    note.position[0] === left ? { ...note, position: [ruler.left, note.position[1]] } : note,
+  );
+}
+
 /**
  * The layout drawing of a fitted joint, with the marks of the marking asked for. With the ruler,
- * the tail board reaches far enough left to take it.
+ * the tail board reaches far enough left to take it, and its title starts at its new left edge.
  */
 export function layoutFigure(
-  drawing: Pick<Fitted, "view" | "dimensions" | "ruler">,
+  drawing: Pick<Fitted, "design" | "view" | "dimensions" | "ruler">,
   marking: Marking,
 ): LayoutFigure {
   const { view } = drawing;
@@ -135,7 +149,9 @@ export function layoutFigure(
   const pins = view.pins.map((face) => tracedPath(face, true, reach));
   const dotted = view.dotted.map((face) => tracedPath(face, true, reach));
   const lapLabels = view.lapNotes.map((note): Label => ({ ...noteLabel(note), angle: 90 }));
-  const titles = [...view.titles, ...keyNotes(view.keys, drawing, marking)].map(noteLabel);
+  const titles = [...viewTitles(drawing, marking), ...keyNotes(view.keys, drawing, marking)].map(
+    noteLabel,
+  );
   for (const labels of [marks.labels, titles, lapLabels]) {
     for (const label of labels) {
       for (const corner of labelCorners(label, fontSize)) {

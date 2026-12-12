@@ -134,6 +134,7 @@ describe("rulerPlan", () => {
       const [fitted, plan] = planOf(design);
       const { fontSize } = fitted.dimensions;
       const left = plan.outline[0]?.[0] ?? Number.NaN;
+      expect(plan.left).toBe(left);
       expect(left).toBeLessThanOrEqual(outlineLeft(fitted.design));
       for (const label of plan.labels) {
         expect(leftOf(label, fontSize)).toBeGreaterThan(left);
