@@ -6,6 +6,8 @@ import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
 import type { LayoutView } from "../../../src/core/drawing/layoutView";
 import { layoutView } from "../../../src/core/drawing/layoutView";
+import { outlineLeft } from "../../../src/core/drawing/layoutView";
+import { tailBoardOutline } from "../../../src/core/drawing/layoutView";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { fittedOf } from "../../support/makeDesign";
 import { CONFIG } from "../../../src/core/config";
@@ -141,6 +143,20 @@ describe("layoutView", () => {
       "Top end",
       "Bottom end",
     ]);
+  });
+
+  it("outlines the tail board from any left edge, by default a share of the width away", () => {
+    const design = makeDesign();
+    const settled = settle(design);
+    const { frame, layout } = fittedOf(design);
+    const sections = jointSections(settled, frame, layout);
+    expect(outlineLeft(settled)).toBeCloseTo(-0.75 * CONFIG.inch - 0.35 * 6 * CONFIG.inch, 9);
+    expect(tailBoardOutline(settled, sections.tails, outlineLeft(settled))).toEqual(
+      view(design).tails[0],
+    );
+    const wide = tailBoardOutline(settled, sections.tails, -500);
+    expect(wide[0]).toEqual([-500, 0]);
+    expect(wide.at(-1)).toEqual([-500, 6 * CONFIG.inch]);
   });
 
   it("draws a through joint in one view, with nothing hatched, dashed or titled", () => {

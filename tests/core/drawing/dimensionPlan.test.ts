@@ -8,6 +8,7 @@ import { viewPlacement } from "../../../src/core/drawing/viewPlacement";
 import type { DimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import type { Note } from "../../../src/core/drawing/note";
 import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
+import { keyLineAt } from "../../../src/core/drawing/dimensionPlan";
 import { textWidth } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
 import { fittedOf } from "../../support/makeDesign";
@@ -318,6 +319,19 @@ describe("dimensionPlan", () => {
     );
     const plain = plan(makeDesign({ proud: 0.125, chamfer: 0 })).notes;
     expect(plain.some(({ text }) => text.startsWith(CHAMFER_NOTE))).toBe(false);
+  });
+});
+
+describe("keyLineAt", () => {
+  it("puts each line of the notes and key a step below the one before", () => {
+    const key = { at: [-3, -4] as const, notes: 2, step: 1.5 };
+    expect(keyLineAt(key, 0)).toEqual([-3, -4]);
+    expect(keyLineAt(key, 2)).toEqual([-3, -7]);
+  });
+
+  it("places the notes on its lines", () => {
+    const result = plan(makeDesign());
+    expect(result.notes.at(-1)?.position).toEqual(keyLineAt(result.key, result.key.notes - 1));
   });
 });
 

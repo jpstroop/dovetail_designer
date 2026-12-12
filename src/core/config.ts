@@ -105,6 +105,19 @@ export const CONFIG = {
      */
     apartRatio: 0.5,
   },
+  /** The ruler laid diagonally across the tail board to find each tail's center and sides. */
+  ruler: {
+    /** The ruler's whole unit in each unit system: an inch, or a centimeter. */
+    unit: { in: INCH, mm: 10 },
+    /** Readings are shown to the nearest of these: 1⁄32″, or 0.5 mm. */
+    readingStep: { in: INCH / 32, mm: 0.5 },
+    /** The longest span, as a multiple of the board's width, so the ruler isn't laid too steeply. */
+    longest: 2,
+    /** Gap between the ruler's lines and their readings, as a fraction of the font size. */
+    gap: 0.5,
+    /** How far above and below its line a tail's side readings sit, as a fraction of the font size. */
+    lift: 0.75,
+  },
   /** Sizes of the layout drawing's dimensions, as fractions of its font size unless noted. */
   dimensions: {
     /** Font size as a fraction of the joint width. */

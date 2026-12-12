@@ -62,6 +62,11 @@ export interface KeyPlace {
 
 const SIZES = CONFIG.dimensions;
 
+/** Where line `line` of the notes and key goes, counting from 0 at the key's first place. */
+export function keyLineAt({ at, step }: KeyPlace, line: number): Point2 {
+  return [at[0], at[1] - line * step];
+}
+
 interface Chain {
   readonly dimensions: ReadonlyArray<Dimension>;
   readonly labels: ReadonlyArray<Note>;
@@ -250,7 +255,7 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
     step: fontSize * SIZES.noteSpacing,
   };
   const noteAt = (text: string, line: number): Note => ({
-    position: [baseline, key.at[1] - line * key.step],
+    position: keyLineAt(key, line),
     text,
     anchor: "middle",
   });
