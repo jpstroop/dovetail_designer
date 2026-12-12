@@ -1,4 +1,4 @@
-import type { ViewName } from "../../core/drawing/viewPlacement";
+import type { ViewName } from "./viewPlacement";
 import { uncapitalize } from "../capitalize";
 import type { LayoutFigure } from "./layoutFigure";
 

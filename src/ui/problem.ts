@@ -1,6 +1,6 @@
 import type { FieldPath } from "../core/document/fieldPath";
 import type { Evaluation } from "../core/evaluate";
-import { capitalize } from "./capitalize";
+import { capitalize } from "../core/capitalize";
 
 /** The message to show beside a field when an evaluation failed because of it. */
 export function problemAt(evaluation: Evaluation, field: FieldPath): string | undefined {

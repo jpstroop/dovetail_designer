@@ -1,12 +1,12 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { boxOf } from "../../../src/ui/drawing/figureBounds";
-import { emptyReach } from "../../../src/ui/drawing/figureBounds";
-import { extent } from "../../../src/ui/drawing/figureBounds";
-import { viewBoxOf } from "../../../src/ui/drawing/figureBounds";
-import { widen } from "../../../src/ui/drawing/figureBounds";
-import { UI } from "../../../src/ui/uiConfig";
+import { boxOf } from "../../../src/core/drawing/figureBounds";
+import { emptyReach } from "../../../src/core/drawing/figureBounds";
+import { extent } from "../../../src/core/drawing/figureBounds";
+import { viewBoxOf } from "../../../src/core/drawing/figureBounds";
+import { widen } from "../../../src/core/drawing/figureBounds";
+import { CONFIG } from "../../../src/core/config";
 
 describe("widen", () => {
   it("grows an empty reach to the points it takes in", () => {
@@ -36,7 +36,7 @@ describe("extent", () => {
 
 describe("boxOf", () => {
   it("keeps a margin around the reach", () => {
-    const margin = UI.figure.margin;
+    const margin = CONFIG.figure.margin;
     expect(boxOf({ left: 0, top: -2, right: 10, bottom: 3 })).toEqual({
       x: -margin,
       y: -2 - margin,

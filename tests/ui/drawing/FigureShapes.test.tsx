@@ -2,11 +2,14 @@ import { render } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { figureMarkup } from "../../../src/core/drawing/figureMarkup";
 import { FigureShapes } from "../../../src/ui/drawing/FigureShapes";
-import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
+import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
+import { markupNodes } from "../../support/markupNodes";
+import { sameElements } from "../../support/markupNodes";
 
 const fitted = fittedOf(makeDesign());
 
@@ -101,6 +104,22 @@ describe("FigureShapes", () => {
       "pin-area",
       "view-titles",
     ]);
+  });
+});
+
+describe("FigureShapes as the core draws it", () => {
+  it("draws exactly the core's markup, so a layout drawn elsewhere matches", () => {
+    for (const joint of [undefined, { type: "mitered_half_blind" } as const]) {
+      const shown = fittedOf(makeDesign({ joint }));
+      const figure = layoutFigure(shown, "dimensions");
+      const { container } = render(
+        <svg>
+          <FigureShapes figure={figure} />
+        </svg>,
+      );
+      const drawn = [...(container.querySelector("svg")?.children ?? [])];
+      expect(sameElements(drawn, markupNodes(figureMarkup(figure)))).toBe(true);
+    }
   });
 });
 

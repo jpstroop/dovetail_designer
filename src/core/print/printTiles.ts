@@ -1,5 +1,5 @@
 import type { Box } from "../drawing/figureBounds";
-import { UI } from "../uiConfig";
+import { CONFIG } from "../config";
 
 /** One printed page's window onto the figure, in millimeters. */
 export interface Tile {
@@ -24,7 +24,7 @@ export interface Tiling {
   readonly marks: AlignmentMarks;
 }
 
-const { area: PAGE, overlap: OVERLAP, crossSpacing: CROSS_SPACING } = UI.print;
+const { area: PAGE, overlap: OVERLAP, crossSpacing: CROSS_SPACING } = CONFIG.print;
 
 function count(length: number, page: number): number {
   return length <= page ? 1 : Math.ceil((length - OVERLAP) / (page - OVERLAP));
@@ -44,8 +44,8 @@ function stations(start: number, length: number): ReadonlyArray<number> {
 }
 
 /**
- * Cuts a figure into pages that overlap by `UI.print.overlap`, or leaves it on one page when it
- * fits. Marks run along the middle of every overlap, with crosses about `UI.print.crossSpacing`
+ * Cuts a figure into pages that overlap by `CONFIG.print.overlap`, or leaves it on one page when it
+ * fits. Marks run along the middle of every overlap, with crosses about `CONFIG.print.crossSpacing`
  * apart, so the pages line up when one is laid over the next.
  */
 export function printTiles(box: Box): Tiling {

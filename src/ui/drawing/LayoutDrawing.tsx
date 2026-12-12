@@ -6,11 +6,11 @@ import { FoldingSection } from "../FoldingSection";
 import { FigureShapes } from "./FigureShapes";
 import { useZoomGestures } from "./useZoomGestures";
 import { ZoomButtons } from "./ZoomButtons";
-import { figureLabel } from "./figureText";
-import { figureCaption } from "./figureText";
-import { viewBoxOf } from "./figureBounds";
-import type { LayoutFigure } from "./layoutFigure";
-import type { Marking } from "./marks";
+import { figureLabel } from "../../core/drawing/figureText";
+import { figureCaption } from "../../core/drawing/figureText";
+import { viewBoxOf } from "../../core/drawing/figureBounds";
+import type { LayoutFigure } from "../../core/drawing/layoutFigure";
+import type { Marking } from "../../core/drawing/marks";
 import { isFit } from "./zoom";
 import { zoomBox } from "./zoom";
 

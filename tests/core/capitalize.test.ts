@@ -1,8 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { capitalize } from "../../src/ui/capitalize";
-import { uncapitalize } from "../../src/ui/capitalize";
+import { capitalize } from "../../src/core/capitalize";
+import { uncapitalize } from "../../src/core/capitalize";
 
 describe("capitalize", () => {
   it("makes the first letter a capital and leaves the rest", () => {

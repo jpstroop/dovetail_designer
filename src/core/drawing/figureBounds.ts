@@ -1,5 +1,5 @@
-import type { Point2 } from "../../core/geometry/point";
-import { UI } from "../uiConfig";
+import type { Point2 } from "../geometry/point";
+import { CONFIG } from "../config";
 import { shortNumber } from "./shortNumber";
 
 /** A rectangle of the figure, in millimeters, y down. */
@@ -18,7 +18,7 @@ export interface Reach {
   bottom: number;
 }
 
-const MARGIN = UI.figure.margin;
+const MARGIN = CONFIG.figure.margin;
 
 /** Bounds that hold nothing yet, which any point widens to itself. */
 export function emptyReach(): Reach {
@@ -49,7 +49,7 @@ export function extent(points: ReadonlyArray<Point2>, pad: number): readonly [Po
   return padded(reach, pad);
 }
 
-/** The box around a reach, `UI.figure.margin` farther out all around. */
+/** The box around a reach, `CONFIG.figure.margin` farther out all around. */
 export function boxOf(reach: Reach): Box {
   const [[x, y], [right, bottom]] = padded(reach, MARGIN);
   return {

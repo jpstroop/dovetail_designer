@@ -1,8 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { printTiles } from "../../../src/ui/export/printTiles";
-import { UI } from "../../../src/ui/uiConfig";
+import { printTiles } from "../../../src/core/print/printTiles";
+import { CONFIG } from "../../../src/core/config";
 
 describe("printTiles", () => {
   it("keeps a figure that fits on one page, without marks", () => {
@@ -22,13 +22,15 @@ describe("printTiles", () => {
     expect(first?.box).toEqual({
       x: 0,
       y: 0,
-      width: UI.print.area.width,
-      height: UI.print.area.height,
+      width: CONFIG.print.area.width,
+      height: CONFIG.print.area.height,
     });
-    expect(second?.box.x).toBeCloseTo(UI.print.area.width - UI.print.overlap);
-    expect(tiling.tiles.at(-1)?.box.y).toBeCloseTo(2 * (UI.print.area.height - UI.print.overlap));
+    expect(second?.box.x).toBeCloseTo(CONFIG.print.area.width - CONFIG.print.overlap);
+    expect(tiling.tiles.at(-1)?.box.y).toBeCloseTo(
+      2 * (CONFIG.print.area.height - CONFIG.print.overlap),
+    );
     expect(tiling.marks.lines).toHaveLength(1 + 2);
-    const seam = UI.print.area.width - UI.print.overlap / 2;
+    const seam = CONFIG.print.area.width - CONFIG.print.overlap / 2;
     expect(tiling.marks.lines[0]?.[0]).toBeCloseTo(seam);
     expect(tiling.marks.crosses.length).toBeGreaterThan(3);
     for (const [x, y] of tiling.marks.crosses) {
@@ -39,6 +41,8 @@ describe("printTiles", () => {
 
   it("puts one cross on each seam of a short figure", () => {
     const tiling = printTiles({ x: 0, y: 0, width: 300, height: 20 });
-    expect(tiling.marks.crosses).toEqual([[UI.print.area.width - UI.print.overlap / 2, 10]]);
+    expect(tiling.marks.crosses).toEqual([
+      [CONFIG.print.area.width - CONFIG.print.overlap / 2, 10],
+    ]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { shortNumber } from "../../../src/ui/drawing/shortNumber";
+import { shortNumber } from "../../../src/core/drawing/shortNumber";
 
 describe("shortNumber", () => {
   it("rounds to ten-thousandths", () => {

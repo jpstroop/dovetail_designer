@@ -1,12 +1,12 @@
-import type { Dimension } from "../../core/drawing/dimensionPlan";
-import { textWidth } from "../../core/drawing/dimensionPlan";
-import type { Anchor } from "../../core/drawing/note";
-import type { Note } from "../../core/drawing/note";
-import type { Fitted } from "../../core/evaluate";
-import type { Point2 } from "../../core/geometry/point";
-import { rectangle } from "../../core/geometry/point";
-import { along } from "../../core/geometry/vector";
-import { UI } from "../uiConfig";
+import type { Dimension } from "./dimensionPlan";
+import { textWidth } from "./dimensionPlan";
+import type { Anchor } from "./note";
+import type { Note } from "./note";
+import type { Fitted } from "../evaluate";
+import type { Point2 } from "../geometry/point";
+import { rectangle } from "../geometry/point";
+import { along } from "../geometry/vector";
+import { CONFIG } from "../config";
 import type { Reach } from "./figureBounds";
 import { shortNumber } from "./shortNumber";
 import { svgPoint } from "./svgPath";
@@ -49,7 +49,7 @@ const {
   arrowWidth: ARROW_WIDTH,
   padRatio: PAD_RATIO,
   gapRatio: GAP_RATIO,
-} = UI.figure;
+} = CONFIG.figure;
 
 const DOWN_BACK: Point2 = [0, 1];
 

@@ -1,4 +1,4 @@
-import type { Point2 } from "../../core/geometry/point";
+import type { Point2 } from "../geometry/point";
 import type { Reach } from "./figureBounds";
 import { widen } from "./figureBounds";
 import { shortNumber } from "./shortNumber";

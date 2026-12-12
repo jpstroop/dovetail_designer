@@ -1,12 +1,12 @@
-import type { Point2 } from "../../core/geometry/point";
-import { ring } from "../../core/geometry/vector";
-import { UI } from "../uiConfig";
+import type { Point2 } from "../geometry/point";
+import { ring } from "../geometry/vector";
+import { CONFIG } from "../config";
 
 const {
   lineSpacing: HATCH_SPACING,
   dotSpacing: DOT_SPACING,
   dotClearance: DOT_CLEARANCE,
-} = UI.hatching;
+} = CONFIG.hatching;
 
 type EdgeSegment = readonly [Point2, Point2];
 
@@ -21,7 +21,7 @@ function crossing([from, to]: EdgeSegment, level: number): ReadonlyArray<number>
 }
 
 /**
- * Lines at 45°, `UI.hatching.lineSpacing` apart, across a convex face: each line as its two ends,
+ * Lines at 45°, `CONFIG.hatching.lineSpacing` apart, across a convex face: each line as its two ends,
  * clipped to the face's outline. A line that only touches a corner is left out.
  */
 export function hatchLines(face: ReadonlyArray<Point2>): ReadonlyArray<readonly [Point2, Point2]> {
@@ -74,10 +74,10 @@ function inside(edges: ReadonlyArray<EdgeSegment>, point: Point2): boolean {
 }
 
 /**
- * Dots `UI.hatching.dotSpacing` apart in staggered rows across a face of any shape, each row
+ * Dots `CONFIG.hatching.dotSpacing` apart in staggered rows across a face of any shape, each row
  * offset by half a spacing from the one below. The rows and dots sit on a grid fixed to the
  * drawing, so a face's dots stay put as it changes, and a dot closer than
- * `UI.hatching.dotClearance` to the outline is left out.
+ * `CONFIG.hatching.dotClearance` to the outline is left out.
  */
 export function stippleDots(face: ReadonlyArray<Point2>): ReadonlyArray<Point2> {
   const edges = ring(face);

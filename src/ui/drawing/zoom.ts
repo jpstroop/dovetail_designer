@@ -1,5 +1,5 @@
 import { UI } from "../uiConfig";
-import type { Box } from "./figureBounds";
+import type { Box } from "../../core/drawing/figureBounds";
 
 /**
  * How far the layout drawing is zoomed and where: `scale` times the fit, centered on the point at

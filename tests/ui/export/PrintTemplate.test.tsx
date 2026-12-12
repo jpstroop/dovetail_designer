@@ -4,11 +4,14 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
-import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
-import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
+import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
+import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
+import { printPages } from "../../../src/core/print/printPages";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
+import { markupNodes } from "../../support/markupNodes";
+import { sameElements } from "../../support/markupNodes";
 
 function figureOf(width: number): LayoutFigure {
   const fitted = fittedOf(makeDesign({ width }));
@@ -59,5 +62,16 @@ describe("PrintTemplate", () => {
     expect(screen.getAllByRole("img", { name: "Calibration bar, 50 millimeters" })).toHaveLength(
       pages.length,
     );
+  });
+
+  it("draws exactly the core's pages and calibration bars, so a print made elsewhere matches", () => {
+    const figure = figureOf(14);
+    render(<PrintTemplate figure={figure} lines={["Big"]} units="in" />);
+    const { pages, calibration, calibrationNote } = printPages(figure, ["Big"], "in");
+    const tiles = screen.getAllByRole("img", { name: /^Full-size layout, page \d+$/ });
+    expect(sameElements(tiles, markupNodes(pages.map(({ drawing }) => drawing)))).toBe(true);
+    const bars = screen.getAllByRole("img", { name: "Calibration bar, 2 inches" });
+    expect(sameElements(bars, markupNodes(pages.map(() => calibration)))).toBe(true);
+    expect(screen.getAllByText(calibrationNote)).toHaveLength(pages.length);
   });
 });

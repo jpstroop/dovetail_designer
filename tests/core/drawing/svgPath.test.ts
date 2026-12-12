@@ -1,10 +1,10 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { emptyReach } from "../../../src/ui/drawing/figureBounds";
-import { pathOf } from "../../../src/ui/drawing/svgPath";
-import { svgPoint } from "../../../src/ui/drawing/svgPath";
-import { tracedPath } from "../../../src/ui/drawing/svgPath";
+import { emptyReach } from "../../../src/core/drawing/figureBounds";
+import { pathOf } from "../../../src/core/drawing/svgPath";
+import { svgPoint } from "../../../src/core/drawing/svgPath";
+import { tracedPath } from "../../../src/core/drawing/svgPath";
 
 describe("svgPoint", () => {
   it("turns y down and shortens the numbers", () => {

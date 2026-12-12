@@ -10,8 +10,8 @@ import type { EndPins } from "../../core/layout/layout";
 import type { LayoutType } from "../../core/layout/layout";
 import { LAYOUT_TYPES } from "../../core/layout/layout";
 import type { Units } from "../../core/units/length";
-import { capitalize } from "../capitalize";
-import type { Marking } from "../drawing/marks";
+import { capitalize } from "../../core/capitalize";
+import type { Marking } from "../../core/drawing/marks";
 import type { Segment } from "./Segmented";
 
 /** Each layout type's label, as the controls show it. */

@@ -3,9 +3,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { Point2 } from "../../../src/core/geometry/point";
-import type { LayoutFigure } from "../../../src/ui/drawing/layoutFigure";
-import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
-import { UI } from "../../../src/ui/uiConfig";
+import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
+import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
@@ -61,7 +60,7 @@ describe("layoutFigure", () => {
   });
 
   it("keeps every face and mark a margin inside its box, touching it on the left", () => {
-    const margin = UI.figure.margin;
+    const margin = CONFIG.figure.margin;
     const shown = [all, distances, layoutFigure(fitted, "none"), layoutFigure(fitted, "ruler")];
     for (const figure of shown) {
       const { box, tails, pins, dotted, marks } = figure;

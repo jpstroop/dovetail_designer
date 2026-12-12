@@ -1,10 +1,10 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { figureCaption } from "../../../src/ui/drawing/figureText";
-import { figureLabel } from "../../../src/ui/drawing/figureText";
-import { listed } from "../../../src/ui/drawing/figureText";
-import { layoutFigure } from "../../../src/ui/drawing/layoutFigure";
+import { figureCaption } from "../../../src/core/drawing/figureText";
+import { figureLabel } from "../../../src/core/drawing/figureText";
+import { listed } from "../../../src/core/drawing/figureText";
+import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";

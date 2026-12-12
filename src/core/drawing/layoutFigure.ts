@@ -1,9 +1,9 @@
-import { keyLineAt } from "../../core/drawing/dimensionPlan";
-import type { Fitted } from "../../core/evaluate";
-import type { Note } from "../../core/drawing/note";
-import type { ViewName } from "../../core/drawing/viewPlacement";
-import type { Point2 } from "../../core/geometry/point";
-import { UI } from "../uiConfig";
+import { keyLineAt } from "./dimensionPlan";
+import type { Fitted } from "../evaluate";
+import type { Note } from "./note";
+import type { ViewName } from "./viewPlacement";
+import type { Point2 } from "../geometry/point";
+import { CONFIG } from "../config";
 import type { Box } from "./figureBounds";
 import { boxOf } from "./figureBounds";
 import { emptyReach } from "./figureBounds";
@@ -61,8 +61,8 @@ export interface LayoutFigure {
   readonly marks: Marks;
 }
 
-const { lineRatio: LINE_RATIO, padRatio: PAD_RATIO } = UI.figure;
-const DOT_RADIUS = UI.hatching.dotRadius;
+const { lineRatio: LINE_RATIO, padRatio: PAD_RATIO } = CONFIG.figure;
+const DOT_RADIUS = CONFIG.hatching.dotRadius;
 
 function hatchingOf(faces: ReadonlyArray<ReadonlyArray<Point2>>): string {
   return faces

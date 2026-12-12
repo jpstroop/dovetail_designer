@@ -2,9 +2,9 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 import type { DesignFieldsProps } from "../controls/designFieldsProps";
 import { LayoutFields } from "../controls/LayoutControls";
-import { layoutFigure } from "../drawing/layoutFigure";
+import { layoutFigure } from "../../core/drawing/layoutFigure";
 import { LayoutPreview } from "../drawing/LayoutPreview";
-import { capitalize } from "../capitalize";
+import { capitalize } from "../../core/capitalize";
 import { ProblemText } from "../ProblemText";
 
 /**
