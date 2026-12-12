@@ -54,10 +54,22 @@ export interface LayoutView {
   readonly pinColor: string;
 }
 
-function outline(design: SettledDesign, tails: ReadonlyArray<Section>): Face {
+/** Where the main view's tail board ends on the left, `CONFIG.reachRatio` of the width away. */
+export function outlineLeft(design: SettledDesign): number {
+  return -design.pinBoard.thickness - CONFIG.reachRatio * design.width;
+}
+
+/**
+ * The tail board's outline in the main view, from `left` across the width, running out around
+ * each tail and back along the baseline between them.
+ */
+export function tailBoardOutline(
+  design: SettledDesign,
+  tails: ReadonlyArray<Section>,
+  left: number,
+): Face {
   const baseline = design.pinBoard.thickness;
   const width = design.width;
-  const left = -baseline - CONFIG.reachRatio * width;
   return [
     [left, 0],
     [-baseline, 0],
@@ -111,7 +123,7 @@ export function layoutView(
   const dotted = lap === undefined ? sections.pins.map(faceOf) : [pinArea(lap, sections.pins)];
   return {
     tails: [
-      outline(design, sections.tails),
+      tailBoardOutline(design, sections.tails, outlineLeft(design)),
       ...miters,
       ...sections.plainMiters.map(faceOf),
       ...extra.tails,

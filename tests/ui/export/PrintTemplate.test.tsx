@@ -12,7 +12,7 @@ import { fittedOf } from "../../support/makeDesign";
 
 function figureOf(width: number): LayoutFigure {
   const fitted = fittedOf(makeDesign({ width }));
-  return layoutFigure(fitted.view, fitted.dimensions, "dimensions");
+  return layoutFigure(fitted, "dimensions");
 }
 
 describe("PrintTemplate", () => {
@@ -28,6 +28,17 @@ describe("PrintTemplate", () => {
     screen.getByText("Full size.");
     screen.getByRole("img", { name: "Calibration bar, 2 inches" });
     expect(tile.querySelector(".alignment")).toBeNull();
+  });
+
+  it("prints the ruler when the layout shows it", () => {
+    const fitted = fittedOf(makeDesign({ width: 4 }));
+    const { container } = render(
+      <PrintTemplate figure={layoutFigure(fitted, "ruler")} lines={[]} units="in" />,
+    );
+    const texts = [...container.querySelectorAll(".print-tile .ruler text")].map(
+      (text) => text.textContent,
+    );
+    expect(texts).toContain(fitted.ruler.steps[0]?.text);
   });
 
   it("sets its heading's height from the print settings", () => {

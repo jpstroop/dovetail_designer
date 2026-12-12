@@ -10,7 +10,8 @@ import { noteLabel } from "../../../src/ui/drawing/marks";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 
-const plan = fittedOf(makeDesign()).dimensions;
+const fitted = fittedOf(makeDesign());
+const plan = fitted.dimensions;
 
 describe("noteLabel", () => {
   it("sets a note level, y down", () => {
@@ -45,17 +46,30 @@ describe("labelCorners", () => {
 describe("marksOf", () => {
   it("marks nothing for none, and leaves the reach empty", () => {
     const reach = emptyReach();
-    expect(marksOf(plan, "none", reach)).toBe(EMPTY_MARKS);
+    expect(marksOf(fitted, "none", reach)).toBe(EMPTY_MARKS);
     expect(reach).toEqual(emptyReach());
   });
 
   it("draws two arrows a dimension and a leader a running distance, widening the reach", () => {
     const reach = emptyReach();
-    const dimensions = marksOf(plan, "dimensions", reach);
+    const dimensions = marksOf(fitted, "dimensions", reach);
     expect(dimensions.arrows).toHaveLength(2 * plan.dimensions.length);
     expect(reach.right).toBeGreaterThan(reach.left);
-    const distances = marksOf(plan, "distances", emptyReach());
+    const distances = marksOf(fitted, "distances", emptyReach());
     expect(distances.labels).toHaveLength(plan.ordinates.length);
     expect(distances.lines).toHaveLength(plan.ordinates.length + plan.runs.length);
+  });
+
+  it("draws the ruler and a line to each tail, with its readings and steps", () => {
+    const reach = emptyReach();
+    const ruler = marksOf(fitted, "ruler", reach);
+    const { carries, labels, steps } = fitted.ruler;
+    expect(ruler.lines).toHaveLength(1 + carries.length);
+    expect(ruler.lines[0]).toMatch(/^M -?[\d.]+,-?[\d.]+ L -?[\d.]+,-?[\d.]+$/);
+    expect(ruler.arrows).toEqual([]);
+    expect(ruler.labels.map(({ text }) => text)).toEqual(
+      [...labels, ...steps].map(({ text }) => text),
+    );
+    expect(reach.left).toBeCloseTo(fitted.ruler.ruler[1][0], 3);
   });
 });

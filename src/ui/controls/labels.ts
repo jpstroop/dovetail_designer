@@ -71,4 +71,5 @@ export const MARKING_CHOICES: ReadonlyArray<Segment<Marking>> = [
   { value: "none", label: "None" },
   { value: "dimensions", label: "Dimensions" },
   { value: "distances", label: "Distances from the top edge" },
+  { value: "ruler", label: "Diagonal ruler" },
 ];
