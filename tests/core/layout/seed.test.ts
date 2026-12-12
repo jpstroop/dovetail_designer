@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { nextSeed } from "../../../src/ui/controls/seed";
+import { nextSeed } from "../../../src/core/layout/seed";
 
 describe("nextSeed", () => {
   it("never gives the current seed", () => {

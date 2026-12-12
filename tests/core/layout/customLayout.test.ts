@@ -3,10 +3,10 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { CustomLayout } from "../../../src/core/layout/layout";
-import { withPinWidth } from "../../../src/ui/controls/customLayout";
-import { withTailAdded } from "../../../src/ui/controls/customLayout";
-import { withTailRemoved } from "../../../src/ui/controls/customLayout";
-import { withTailWeight } from "../../../src/ui/controls/customLayout";
+import { withPinWidth } from "../../../src/core/layout/customLayout";
+import { withTailAdded } from "../../../src/core/layout/customLayout";
+import { withTailRemoved } from "../../../src/core/layout/customLayout";
+import { withTailWeight } from "../../../src/core/layout/customLayout";
 
 const layout: CustomLayout = { type: "custom", pinWidths: [5, 10, 5] };
 const NONE: HalfTails = { bottom: false, top: false };

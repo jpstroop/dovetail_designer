@@ -1,95 +1,48 @@
 import type { JSX } from "react";
-import { Fragment } from "react";
-import { layoutOfType } from "../../core/design/designOfType";
-import type { Evaluation } from "../../core/evaluate";
-import { endPinsApply } from "../../core/joint/halfTails";
-import { evenOnly } from "../../core/joint/joint";
-import type { RandomLayout } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
-import { failsWithin } from "../problem";
-import { problemAt } from "../problem";
-import { CustomLayoutControls } from "./CustomLayoutControls";
-import { EndPinsFields } from "./EndPinsFields";
+import { failsWithin } from "../../core/problem";
+import { problemAt } from "../../core/problem";
+import { layoutTypeQuestion } from "../../core/questions/layoutQuestions";
+import type { SpacedQuestion } from "../../core/questions/spacedQuestions";
+import { spacedQuestions } from "../../core/questions/spacedQuestions";
 import { FoldingSection } from "../FoldingSection";
-import type { SpacedField } from "./spacedFields";
-import { spacedFields } from "./spacedFields";
-import { LAYOUT_CHOICES } from "./labels";
+import { CustomLayoutControls } from "./CustomLayoutControls";
 import type { DesignFieldsProps } from "./designFieldsProps";
-import { NumberField } from "./NumberField";
-import { lengthScale } from "./scales";
-import { Segmented } from "./Segmented";
-import { SLIDERS } from "./sliders";
+import { EndPinsFields } from "./EndPinsFields";
+import { ActionButton } from "./QuestionField";
+import type { QuestionFieldProps } from "./QuestionField";
+import { CheckField } from "./QuestionField";
+import { ChoiceField } from "./QuestionField";
+import { NumberQuestionField } from "./QuestionField";
 import { ProblemText } from "../ProblemText";
 
 function LayoutField({
-  field,
+  spaced,
+  units,
   evaluation,
-  put,
-}: {
-  readonly field: SpacedField;
-  readonly evaluation: Evaluation;
-  readonly put: (layout: SpacedLayout) => void;
-}): JSX.Element {
-  const set = (value: number | undefined): void => {
-    put(field.next(value));
-  };
-  const { action } = field;
+  onChange,
+}: QuestionFieldProps & { readonly spaced: SpacedQuestion }): JSX.Element {
+  const { question, action, check } = spaced;
   const shown = (
-    <NumberField
-      label={field.label}
-      scale={field.scale}
-      value={field.value}
-      optional={{
-        suggestion: field.suggestion,
-        onReset: () => {
-          set(undefined);
-        },
-      }}
-      onChange={set}
-      problem={problemAt(evaluation, `layout.${field.key}`)}
+    <NumberQuestionField
+      question={question}
+      units={units}
+      evaluation={evaluation}
+      onChange={onChange}
     />
   );
-  if (action === undefined) {
-    return shown;
-  }
   return (
-    <div className="with-action">
-      {shown}
-      <button
-        type="button"
-        className="dtaw-button"
-        onClick={() => {
-          put(action.next());
-        }}
-      >
-        {action.text}
-      </button>
-    </div>
-  );
-}
-
-function SamePinsField({
-  layout,
-  put,
-}: {
-  readonly layout: RandomLayout;
-  readonly put: (layout: SpacedLayout) => void;
-}): JSX.Element {
-  return (
-    <label className="dtaw-check">
-      <input
-        type="checkbox"
-        checked={layout.samePins !== false}
-        onChange={(ev) => {
-          put(
-            ev.target.checked
-              ? { ...layout, samePins: undefined, pinWidthMin: undefined, pinWidthMax: undefined }
-              : { ...layout, samePins: false, pinWidth: undefined },
-          );
-        }}
-      />
-      All pins the same width
-    </label>
+    <>
+      {action === undefined ? (
+        shown
+      ) : (
+        <div className="with-action">
+          {shown}
+          <ActionButton action={action} onChange={onChange} />
+        </div>
+      )}
+      {check !== undefined && <CheckField question={check} onChange={onChange} />}
+    </>
   );
 }
 
@@ -100,29 +53,24 @@ function SpacedControls({
   evaluation,
   onChange,
 }: DesignFieldsProps & { readonly layout: SpacedLayout }): JSX.Element {
-  const length = lengthScale(design.units, SLIDERS.pinWidth);
-  const put = (next: SpacedLayout): void => {
-    onChange({ ...design, layout: next });
-  };
   return (
     <>
-      {spacedFields(layout, length, suggestions).map((field) => (
-        <Fragment key={field.key}>
-          <LayoutField field={field} evaluation={evaluation} put={put} />
-          {field.key === "seed" && layout.type === "random" && (
-            <SamePinsField layout={layout} put={put} />
-          )}
-        </Fragment>
-      ))}
-      {endPinsApply(design.joint) && (
-        <EndPinsFields
-          layout={layout}
-          length={length}
-          suggestions={suggestions}
+      {spacedQuestions(design, layout, suggestions).map((spaced) => (
+        <LayoutField
+          key={spaced.key}
+          spaced={spaced}
+          units={design.units}
           evaluation={evaluation}
-          put={put}
+          onChange={onChange}
         />
-      )}
+      ))}
+      <EndPinsFields
+        design={design}
+        layout={layout}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+      />
     </>
   );
 }
@@ -138,19 +86,10 @@ export function LayoutFields({
   onChange,
 }: DesignFieldsProps): JSX.Element {
   const { layout } = design;
-  const problem = problemAt(evaluation, "layout");
+  const type = layoutTypeQuestion(design);
   return (
     <>
-      {!evenOnly(design.joint) && (
-        <Segmented
-          label="Layout type"
-          options={LAYOUT_CHOICES}
-          value={layout.type}
-          onChange={(type) => {
-            onChange({ ...design, layout: layoutOfType(design, type) });
-          }}
-        />
-      )}
+      {type !== undefined && <ChoiceField question={type} onChange={onChange} />}
       {layout.type === "custom" ? (
         <CustomLayoutControls
           design={design}
@@ -169,7 +108,7 @@ export function LayoutFields({
           onChange={onChange}
         />
       )}
-      <ProblemText text={problem} />
+      <ProblemText text={problemAt(evaluation, "layout")} />
     </>
   );
 }

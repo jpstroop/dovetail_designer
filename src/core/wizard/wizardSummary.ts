@@ -1,23 +1,23 @@
-import type { Design } from "../../core/design/design";
-import type { SettledDesign } from "../../core/design/design";
-import { settle } from "../../core/design/design";
-import { fullTails } from "../../core/design/designName";
-import { JOINT_END_NAMES } from "../../core/joint/joint";
-import type { MiteredCorners } from "../../core/joint/joint";
-import { JOINT_LABELS } from "../../core/joint/joint";
-import { endOf } from "../../core/joint/joint";
-import { miteredCorners } from "../../core/joint/joint";
-import { LAYOUT_LABELS } from "../controls/labels";
-import { plural } from "../../core/plural";
-import { boardLine } from "../../core/summary";
-import { chamferPhrase } from "../../core/summary";
-import { formatLength } from "../../core/units/length";
-import { formatSlope } from "../../core/units/slope";
-import type { Screen } from "./wizardState";
+import type { Design } from "../design/design";
+import type { SettledDesign } from "../design/design";
+import { settle } from "../design/design";
+import { fullTails } from "../design/designName";
+import { JOINT_END_NAMES } from "../joint/joint";
+import type { MiteredCorners } from "../joint/joint";
+import { JOINT_LABELS } from "../joint/joint";
+import { endOf } from "../joint/joint";
+import { miteredCorners } from "../joint/joint";
+import { LAYOUT_LABELS } from "../questions/layoutQuestions";
+import { plural } from "../plural";
+import { boardLine } from "../summary";
+import { chamferPhrase } from "../summary";
+import { formatLength } from "../units/length";
+import { formatSlope } from "../units/slope";
+import type { WizardScreen } from "./wizardState";
 
 /** One line of the wizard's summary and the screen that sets what it says. */
 export interface SummaryLine {
-  readonly screen: Screen;
+  readonly screen: WizardScreen;
   readonly label: string;
   readonly text: string;
 }

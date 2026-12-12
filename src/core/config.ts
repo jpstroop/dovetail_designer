@@ -82,6 +82,8 @@ export const CONFIG = {
   graduatedRatio: 1.25,
   /** Random layout seed when none is given. */
   randomSeed: 1,
+  /** How many seeds a random layout is offered, from 0 up. */
+  seeds: 1000,
   /** Narrowest random interior pin when none is given: this fraction of the default pin width. */
   randomLowRatio: 0.5,
   /**

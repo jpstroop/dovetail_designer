@@ -1,68 +1,52 @@
 import type { JSX } from "react";
-import { jointOfType } from "../../core/design/designOfType";
-import { withJoint } from "../../core/design/withJoint";
-import type { HalfBlindJoint } from "../../core/joint/joint";
-import type { Joint } from "../../core/joint/joint";
-import type { SecretMiteredJoint } from "../../core/joint/joint";
-import { failsWithin } from "../problem";
-import { problemAt } from "../problem";
+import { failsWithin } from "../../core/problem";
+import { problemAt } from "../../core/problem";
+import { edgeQuestion } from "../../core/questions/jointQuestions";
+import { jointTypeQuestion } from "../../core/questions/jointQuestions";
+import { lapQuestion } from "../../core/questions/jointQuestions";
 import { FoldingSection } from "../FoldingSection";
-import { JOINT_CHOICES } from "./labels";
 import type { DesignFieldsProps } from "./designFieldsProps";
-import { NumberField } from "./NumberField";
-import { Segmented } from "./Segmented";
-import { lengthScale } from "./scales";
-import { SLIDERS } from "./sliders";
 import { HalfBlindEnds } from "./MiterFields";
 import type { MiterChoice } from "./MiterFields";
 import { MiteredEdges } from "./MiterFields";
+import { ChoiceField } from "./QuestionField";
+import { NumberQuestionField } from "./QuestionField";
 import { ProblemText } from "../ProblemText";
 
-function typeFields({
+function TypeFields({
   design,
   suggestions,
   evaluation,
+  onChange,
   miters,
-  setJoint,
-}: Omit<DesignFieldsProps, "onChange"> & {
-  readonly miters: MiterChoice;
-  readonly setJoint: (joint: Joint) => void;
-}): JSX.Element | null {
-  const { joint } = design;
-  const lapField = (lapped: HalfBlindJoint | SecretMiteredJoint): JSX.Element => (
-    <NumberField
-      label="Lap"
-      scale={lengthScale(design.units, SLIDERS.lap)}
-      value={lapped.lap}
-      onChange={(lap) => {
-        setJoint({ ...lapped, lap });
-      }}
-      problem={problemAt(evaluation, "joint.lap")}
-    />
-  );
+}: DesignFieldsProps & { readonly miters: MiterChoice }): JSX.Element | null {
+  const { joint, units } = design;
   switch (joint.type) {
     case "through":
       return null;
     case "half_blind":
-      return <>{lapField(joint)}</>;
+      return (
+        <NumberQuestionField
+          question={lapQuestion(design, joint)}
+          units={units}
+          evaluation={evaluation}
+          onChange={onChange}
+        />
+      );
     case "secret_mitered":
       return (
         <>
-          {lapField(joint)}
-          <NumberField
-            label="Edge to first pin"
-            scale={lengthScale(design.units, SLIDERS.miter)}
-            value={joint.edge}
-            optional={{
-              suggestion: suggestions.edge,
-              onReset: () => {
-                setJoint({ ...joint, edge: undefined });
-              },
-            }}
-            onChange={(edge) => {
-              setJoint({ ...joint, edge });
-            }}
-            problem={problemAt(evaluation, "joint.edge")}
+          <NumberQuestionField
+            question={lapQuestion(design, joint)}
+            units={units}
+            evaluation={evaluation}
+            onChange={onChange}
+          />
+          <NumberQuestionField
+            question={edgeQuestion(design, joint, suggestions)}
+            units={units}
+            evaluation={evaluation}
+            onChange={onChange}
           />
         </>
       );
@@ -74,7 +58,7 @@ function typeFields({
           suggestions={suggestions}
           evaluation={evaluation}
           choice={miters}
-          onChange={setJoint}
+          onChange={onChange}
         />
       );
     case "mitered_half_blind":
@@ -84,7 +68,7 @@ function typeFields({
           design={design}
           suggestions={suggestions}
           evaluation={evaluation}
-          onChange={setJoint}
+          onChange={onChange}
         />
       );
   }
@@ -103,14 +87,16 @@ export function JointFields({
   onChange,
   miters,
 }: DesignFieldsProps & { readonly miters: MiterChoice }): JSX.Element {
-  const problem = problemAt(evaluation, "joint");
-  const setJoint = (next: Joint): void => {
-    onChange(withJoint(design, next));
-  };
   return (
     <>
-      {typeFields({ design, suggestions, evaluation, miters, setJoint })}
-      <ProblemText text={problem} />
+      <TypeFields
+        design={design}
+        suggestions={suggestions}
+        evaluation={evaluation}
+        onChange={onChange}
+        miters={miters}
+      />
+      <ProblemText text={problemAt(evaluation, "joint")} />
     </>
   );
 }
@@ -124,14 +110,7 @@ export function JointControls({
 }: DesignFieldsProps): JSX.Element {
   return (
     <FoldingSection title="Joint" failing={failsWithin(evaluation, ["joint"])}>
-      <Segmented
-        label="Joint type"
-        options={JOINT_CHOICES}
-        value={design.joint.type}
-        onChange={(type) => {
-          onChange(withJoint(design, jointOfType(design, type)));
-        }}
-      />
+      <ChoiceField question={jointTypeQuestion(design)} onChange={onChange} />
       <JointFields
         design={design}
         suggestions={suggestions}

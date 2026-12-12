@@ -6,17 +6,17 @@ export interface Segment<T extends string> {
   readonly label: string;
 }
 
-/** A row of buttons choosing one value, as a radio group. */
-export function Segmented<T extends string>({
+/** A row of buttons choosing one of the options, as a radio group. */
+export function Segmented<T extends string, O extends Segment<T>>({
   label,
   options,
   value,
   onChange,
 }: {
   readonly label: string;
-  readonly options: ReadonlyArray<Segment<T>>;
+  readonly options: ReadonlyArray<O>;
   readonly value: T;
-  readonly onChange: (value: T) => void;
+  readonly onChange: (option: O) => void;
 }): JSX.Element {
   return (
     <div className="choice">
@@ -30,7 +30,7 @@ export function Segmented<T extends string>({
             aria-checked={option.value === value}
             className="dtaw-segment"
             onClick={() => {
-              onChange(option.value);
+              onChange(option);
             }}
           >
             {option.label}

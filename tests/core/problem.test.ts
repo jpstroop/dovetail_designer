@@ -5,9 +5,9 @@ import { newDesign } from "../../src/core/design/design";
 import type { FieldPath } from "../../src/core/document/fieldPath";
 import type { Failed } from "../../src/core/evaluate";
 import { evaluate } from "../../src/core/evaluate";
-import { failsWithin } from "../../src/ui/problem";
-import { generalProblem } from "../../src/ui/problem";
-import { problemAt } from "../../src/ui/problem";
+import { failsWithin } from "../../src/core/problem";
+import { generalProblem } from "../../src/core/problem";
+import { problemAt } from "../../src/core/problem";
 import { inches } from "../support/makeDesign";
 
 describe("generalProblem", () => {

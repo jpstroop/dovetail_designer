@@ -1,8 +1,9 @@
 import type { JSX } from "react";
 import { useId } from "react";
 import type { Design } from "../../core/design/design";
-import { wizardSummary } from "./wizardSummary";
-import type { Screen } from "./wizardState";
+import { NAME_LABEL } from "../../core/wizard/wizardScreens";
+import type { WizardScreen } from "../../core/wizard/wizardState";
+import { wizardSummary } from "../../core/wizard/wizardSummary";
 
 /**
  * The wizard's last screen: the design's name, offered from the joint, and the choices made, each
@@ -17,14 +18,14 @@ export function NameScreen({
   readonly design: Design;
   readonly name: string;
   readonly onName: (name: string) => void;
-  readonly onGo: (screen: Screen) => void;
+  readonly onGo: (screen: WizardScreen) => void;
 }): JSX.Element {
   const id = useId();
   return (
     <>
       <div className="dtaw-field">
         <label className="dtaw-label" htmlFor={id}>
-          Name
+          {NAME_LABEL}
         </label>
         <input
           id={id}

@@ -1,29 +1,19 @@
 import type { JSX } from "react";
-import { nothingProud } from "../../core/joint/joint";
-import { problemAt } from "../problem";
+import type { ChamferRule } from "../../core/questions/sizeQuestions";
+import { proudQuestions } from "../../core/questions/sizeQuestions";
+import { slopeQuestion } from "../../core/questions/sizeQuestions";
+import { unitsQuestion } from "../../core/questions/sizeQuestions";
+import { widthQuestion } from "../../core/questions/sizeQuestions";
 import type { DesignFieldsProps } from "./designFieldsProps";
-import { UNIT_CHOICES } from "./labels";
-import { NumberField } from "./NumberField";
-import { Segmented } from "./Segmented";
-import { lengthScale } from "./scales";
-import { slopeScale } from "./scales";
-import { SLIDERS } from "./sliders";
+import { ChoiceField } from "./QuestionField";
+import { NumberQuestionField } from "./QuestionField";
 
 /** Inches or millimeters, for reading and showing lengths. */
 export function UnitsField({
   design,
   onChange,
 }: Pick<DesignFieldsProps, "design" | "onChange">): JSX.Element {
-  return (
-    <Segmented
-      label="Units"
-      options={UNIT_CHOICES}
-      value={design.units}
-      onChange={(units) => {
-        onChange({ ...design, units });
-      }}
-    />
-  );
+  return <ChoiceField question={unitsQuestion(design)} onChange={onChange} />;
 }
 
 /** The joint's width, across the boards. */
@@ -33,14 +23,11 @@ export function WidthField({
   onChange,
 }: Pick<DesignFieldsProps, "design" | "evaluation" | "onChange">): JSX.Element {
   return (
-    <NumberField
-      label="Width"
-      scale={lengthScale(design.units, SLIDERS.width)}
-      value={design.width}
-      onChange={(width) => {
-        onChange({ ...design, width });
-      }}
-      problem={problemAt(evaluation, "width")}
+    <NumberQuestionField
+      question={widthQuestion(design)}
+      units={design.units}
+      evaluation={evaluation}
+      onChange={onChange}
     />
   );
 }
@@ -53,23 +40,14 @@ export function SlopeField({
   onChange,
 }: DesignFieldsProps): JSX.Element {
   return (
-    <NumberField
-      label="Slope"
-      scale={slopeScale(SLIDERS.slope)}
-      value={design.slope ?? suggestions.slope}
-      onChange={(slope) => {
-        onChange({ ...design, slope });
-      }}
-      problem={problemAt(evaluation, "slope")}
+    <NumberQuestionField
+      question={slopeQuestion(design, suggestions)}
+      units={design.units}
+      evaluation={evaluation}
+      onChange={onChange}
     />
   );
 }
-
-/**
- * When the chamfer field shows: `needsProud` only while anything stands proud, setting the proud
- * to 0 dropping the chamfer; `keptWhileSet` also while the chamfer is set, whatever the proud.
- */
-export type ChamferRule = "needsProud" | "keptWhileSet";
 
 /**
  * How far the pins and tails stand proud, and the chamfer around their ends, for a joint where
@@ -81,43 +59,18 @@ export function ProudFields({
   evaluation,
   onChange,
   chamferRule,
-}: DesignFieldsProps & { readonly chamferRule: ChamferRule }): JSX.Element | null {
-  if (nothingProud(design.joint)) {
-    return null;
-  }
-  const { units } = design;
-  const proud = design.proud ?? suggestions.proud;
-  const chamferNeedsProud = chamferRule === "needsProud";
-  const chamfered = !chamferNeedsProud && design.chamfer !== undefined;
+}: DesignFieldsProps & { readonly chamferRule: ChamferRule }): JSX.Element {
   return (
     <>
-      <NumberField
-        label="Proud"
-        scale={lengthScale(units, SLIDERS.proud)}
-        value={proud}
-        onChange={(value) => {
-          const dropped = chamferNeedsProud && value === 0;
-          onChange({ ...design, proud: value, ...(dropped ? { chamfer: undefined } : {}) });
-        }}
-        problem={problemAt(evaluation, "proud")}
-      />
-      {(proud > 0 || chamfered) && (
-        <NumberField
-          label="Chamfer"
-          scale={lengthScale(units, SLIDERS.chamfer)}
-          value={design.chamfer}
-          optional={{
-            suggestion: suggestions.chamfer,
-            onReset: () => {
-              onChange({ ...design, chamfer: undefined });
-            },
-          }}
-          onChange={(chamfer) => {
-            onChange({ ...design, chamfer });
-          }}
-          problem={problemAt(evaluation, "chamfer")}
+      {proudQuestions(design, suggestions, chamferRule).map((question) => (
+        <NumberQuestionField
+          key={question.label}
+          question={question}
+          units={design.units}
+          evaluation={evaluation}
+          onChange={onChange}
         />
-      )}
+      ))}
     </>
   );
 }

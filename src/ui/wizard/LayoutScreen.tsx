@@ -1,10 +1,10 @@
 import type { JSX } from "react";
 import { useMemo } from "react";
+import { layoutFigure } from "../../core/drawing/layoutFigure";
+import { layoutProblem } from "../../core/wizard/wizardScreens";
 import type { DesignFieldsProps } from "../controls/designFieldsProps";
 import { LayoutFields } from "../controls/LayoutControls";
-import { layoutFigure } from "../../core/drawing/layoutFigure";
 import { LayoutPreview } from "../drawing/LayoutPreview";
-import { capitalize } from "../../core/capitalize";
 import { ProblemText } from "../ProblemText";
 
 /**
@@ -17,11 +17,8 @@ export function LayoutScreen({
   evaluation,
   onChange,
 }: DesignFieldsProps): JSX.Element {
-  const shown = useMemo(
-    () =>
-      evaluation.kind === "fitted"
-        ? layoutFigure(evaluation, "dimensions")
-        : capitalize(evaluation.message),
+  const figure = useMemo(
+    () => (evaluation.kind === "fitted" ? layoutFigure(evaluation, "dimensions") : undefined),
     [evaluation],
   );
   return (
@@ -35,10 +32,10 @@ export function LayoutScreen({
         />
       </div>
       <div className="wizard-preview">
-        {typeof shown === "string" ? (
-          <ProblemText text={`This design doesn’t work yet: ${shown}.`} />
+        {figure === undefined ? (
+          <ProblemText text={layoutProblem(evaluation)} />
         ) : (
-          <LayoutPreview figure={shown} />
+          <LayoutPreview figure={figure} />
         )}
       </div>
     </div>

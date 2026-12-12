@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
-import { wizardSummary } from "../../../src/ui/wizard/wizardSummary";
+import { wizardSummary } from "../../../src/core/wizard/wizardSummary";
 import { inches } from "../../support/makeDesign";
 
 const START = newDesign(inches(6), "in");

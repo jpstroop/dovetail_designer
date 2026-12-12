@@ -10,9 +10,15 @@ import { vi } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { Wizard } from "../../../src/ui/wizard/Wizard";
-import { startWizard } from "../../../src/ui/wizard/wizardState";
-import { wizardReducer } from "../../../src/ui/wizard/wizardState";
+import { screenQuestions } from "../../../src/core/wizard/wizardScreens";
+import type { WizardScreen } from "../../../src/core/wizard/wizardState";
+import { startWizard } from "../../../src/core/wizard/wizardState";
+import { wizardReducer } from "../../../src/core/wizard/wizardState";
+import { halfTailJoint } from "../../support/makeDesign";
 import { inches } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
+import { labelsOf } from "../../support/offered";
+import { offered } from "../../support/offered";
 
 function Host({
   onFinish,
@@ -98,5 +104,64 @@ describe("Wizard", () => {
     click("Next");
     click("Next");
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Lid");
+  });
+});
+
+const START = newDesign(inches(6), "in");
+
+const DESIGNS: ReadonlyArray<Design> = [
+  START,
+  { ...START, units: "mm", proud: inches(1 / 16), chamfer: inches(1 / 32) },
+  { ...START, joint: { type: "half_blind", lap: inches(1 / 4) }, proud: inches(1 / 16) },
+  { ...START, joint: secretJoint() },
+  { ...START, joint: halfTailJoint(), layout: { type: "custom", pinWidths: [10, 10, 10] } },
+  { ...START, joint: { type: "mitered", bottom: inches(3 / 4) } },
+  {
+    ...START,
+    joint: { type: "mitered_half_blind", top: inches(1 / 2), topStyle: "half_tail" },
+    layout: { type: "random", endPins: "custom", endPinWidth: inches(1 / 4) },
+  },
+  { ...START, layout: { type: "graduated" } },
+  { ...START, layout: { type: "random", samePins: false } },
+];
+
+function labelOf(element: Element): string {
+  if (element instanceof HTMLFieldSetElement) {
+    return element.querySelector("legend")?.textContent ?? "";
+  }
+  if (element instanceof HTMLButtonElement) {
+    return `[${element.textContent}]`;
+  }
+  if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement) {
+    return element.labels?.[0]?.textContent ?? "";
+  }
+  return element.getAttribute("aria-label") ?? "";
+}
+
+function asked(): ReadonlyArray<string> {
+  const step = document.querySelector(".wizard-step");
+  const fields = step?.querySelectorAll(
+    "fieldset, [role='radiogroup'], input.dtaw-input, input[type='checkbox'], select, " +
+      "button.dtaw-button",
+  );
+  return [...(fields ?? [])].map(labelOf);
+}
+
+describe("Wizard and the core's screens", () => {
+  it("asks each screen's questions as the core defines them, in the same order", () => {
+    const screens: ReadonlyArray<WizardScreen> = ["joint", "size", "layout"];
+    for (const design of DESIGNS) {
+      for (const shown of screens) {
+        const { unmount } = render(
+          <Wizard
+            state={{ screen: shown, design, name: undefined }}
+            dispatch={vi.fn()}
+            onFinish={vi.fn()}
+          />,
+        );
+        expect(asked()).toEqual(labelsOf(screenQuestions(shown, design, offered(design))));
+        unmount();
+      }
+    }
   });
 });

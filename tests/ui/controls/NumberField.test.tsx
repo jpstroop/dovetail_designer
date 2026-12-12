@@ -6,10 +6,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { NumberField } from "../../../src/ui/controls/NumberField";
-import { lengthScale } from "../../../src/ui/controls/scales";
-import { SLIDERS } from "../../../src/ui/controls/sliders";
+import { scaleOf } from "../../../src/ui/controls/scales";
 
-const scale = lengthScale("in", SLIDERS.proud);
+const scale = scaleOf("proud", "in");
 
 function text(): HTMLInputElement {
   return screen.getByRole<HTMLInputElement>("textbox", { name: "Proud" });

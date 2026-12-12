@@ -22,6 +22,9 @@ export const SPECIES = {
 /** The key of a named wood, as a design document gives it. */
 export type SpeciesKey = keyof typeof SPECIES;
 
+/** The keys of the named woods, in order. */
+export const SPECIES_KEYS: ReadonlyArray<SpeciesKey> = Object.keys(SPECIES).filter(isSpeciesKey);
+
 /** Whether a key, already in lowercase, names one of the woods. */
 export function isSpeciesKey(key: string): key is SpeciesKey {
   return Object.hasOwn(SPECIES, key);

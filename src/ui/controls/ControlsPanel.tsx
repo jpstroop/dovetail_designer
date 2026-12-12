@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import type { FieldPath } from "../../core/document/fieldPath";
-import { failsWithin } from "../problem";
+import { failsWithin } from "../../core/problem";
 import { BoardFields } from "./BoardFields";
 import { FoldingSection } from "../FoldingSection";
 import type { DesignFieldsProps } from "./designFieldsProps";

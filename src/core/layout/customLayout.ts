@@ -1,5 +1,5 @@
-import type { HalfTails } from "../../core/joint/halfTails";
-import type { CustomLayout } from "../../core/layout/layout";
+import type { HalfTails } from "../joint/halfTails";
+import type { CustomLayout } from "./layout";
 
 /** A custom layout with one pin's width changed. */
 export function withPinWidth(layout: CustomLayout, index: number, width: number): CustomLayout {

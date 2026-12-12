@@ -1,17 +1,15 @@
 import type { JSX } from "react";
 import { useId } from "react";
-import { SPECIES } from "../../core/boards/species";
 import { isSpeciesKey } from "../../core/boards/species";
-import type { SpeciesKey } from "../../core/boards/species";
+import { SPECIES_KEYS } from "../../core/boards/species";
 import { speciesColor } from "../../core/boards/species";
 import { speciesName } from "../../core/boards/species";
 
 const CUSTOM = "custom";
-const NAMES: ReadonlyArray<SpeciesKey> = Object.keys(SPECIES).filter(isSpeciesKey);
 
 /**
- * A board's wood: one of the named woods, or a color of your own. Choosing the suggested wood
- * leaves the field unset.
+ * A board's wood: one of the named woods, or a color of your own, showing the suggested wood
+ * while none is given.
  */
 export function SpeciesField({
   label,
@@ -22,7 +20,7 @@ export function SpeciesField({
   readonly label: string;
   readonly value: string | undefined;
   readonly suggestion: string;
-  readonly onChange: (value: string | undefined) => void;
+  readonly onChange: (value: string) => void;
 }): JSX.Element {
   const id = useId();
   const shown = (value ?? suggestion).toLowerCase();
@@ -38,14 +36,10 @@ export function SpeciesField({
         value={named ? shown : CUSTOM}
         onChange={(ev) => {
           const choice = ev.target.value;
-          if (choice === CUSTOM) {
-            onChange(speciesColor(shown));
-          } else {
-            onChange(choice === suggestion ? undefined : choice);
-          }
+          onChange(choice === CUSTOM ? speciesColor(shown) : choice);
         }}
       >
-        {NAMES.map((name) => (
+        {SPECIES_KEYS.map((name) => (
           <option key={name} value={name}>
             {speciesName(name)}
           </option>

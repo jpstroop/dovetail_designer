@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { useMemo } from "react";
 import { useRef } from "react";
 import type { Design } from "../../core/design/design";
-import { designName } from "../../core/design/designName";
 import { suggestions } from "../../core/design/suggestions";
 import { evaluate } from "../../core/evaluate";
 import type { DesignFieldsProps } from "../controls/designFieldsProps";
@@ -11,13 +10,16 @@ import { JointScreen } from "./JointScreen";
 import { LayoutScreen } from "./LayoutScreen";
 import { NameScreen } from "./NameScreen";
 import { SizeScreen } from "./SizeScreen";
-import type { Screen } from "./wizardState";
-import type { WizardAction } from "./wizardState";
-import type { WizardState } from "./wizardState";
-import { nextScreen } from "./wizardState";
-import { previousScreen } from "./wizardState";
-import { SCREEN_TITLES } from "./wizardState";
-import { SCREENS } from "./wizardState";
+import { canGoOn } from "../../core/wizard/wizardScreens";
+import { screenHeading } from "../../core/wizard/wizardScreens";
+import type { WizardAction } from "../../core/wizard/wizardState";
+import type { WizardScreen } from "../../core/wizard/wizardState";
+import type { WizardState } from "../../core/wizard/wizardState";
+import { nextScreen } from "../../core/wizard/wizardState";
+import { previousScreen } from "../../core/wizard/wizardState";
+import { SCREEN_TITLES } from "../../core/wizard/wizardState";
+import { WIZARD_SCREENS } from "../../core/wizard/wizardState";
+import { wizardName } from "../../core/wizard/wizardState";
 
 function ScreenFields({
   screen,
@@ -28,7 +30,7 @@ function ScreenFields({
   name,
   dispatch,
 }: DesignFieldsProps & {
-  readonly screen: Screen;
+  readonly screen: WizardScreen;
   readonly name: string;
   readonly dispatch: (action: WizardAction) => void;
 }): JSX.Element {
@@ -82,7 +84,7 @@ function WizardActions({
   dispatch,
   onCreate,
 }: {
-  readonly screen: Screen;
+  readonly screen: WizardScreen;
   readonly ready: boolean;
   readonly dispatch: (action: WizardAction) => void;
   readonly onCreate: () => void;
@@ -139,10 +141,9 @@ export function Wizard({
   readonly onFinish: (design: Design, name: string) => void;
 }): JSX.Element {
   const { screen, design } = state;
-  const number = SCREENS.indexOf(screen) + 1;
   const evaluation = useMemo(() => evaluate(design), [design]);
   const offered = useMemo(() => suggestions(design, evaluation), [design, evaluation]);
-  const name = state.name ?? designName(design);
+  const name = wizardName(state);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownScreen = useRef(screen);
   useEffect(() => {
@@ -154,18 +155,17 @@ export function Wizard({
       heading.current?.focus();
     }
   }, [screen]);
-  const blocked = screen === "layout" && evaluation.kind === "failed";
   return (
     <div className="wizard">
       <ol className="wizard-steps" aria-label="Steps">
-        {SCREENS.map((item) => (
+        {WIZARD_SCREENS.map((item) => (
           <li key={item} aria-current={item === screen ? "step" : undefined}>
             {SCREEN_TITLES[item]}
           </li>
         ))}
       </ol>
       <h3 ref={heading} className="wizard-title" tabIndex={-1}>
-        Step {number} of {SCREENS.length}: {SCREEN_TITLES[screen]}
+        {screenHeading(screen)}
       </h3>
       <div className="wizard-step group">
         <ScreenFields
@@ -182,7 +182,7 @@ export function Wizard({
       </div>
       <WizardActions
         screen={screen}
-        ready={screen === "name" ? name.trim() !== "" : !blocked}
+        ready={canGoOn(screen, evaluation, name)}
         dispatch={dispatch}
         onCreate={() => {
           onFinish(design, name.trim());

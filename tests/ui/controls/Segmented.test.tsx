@@ -8,7 +8,7 @@ import { vi } from "vitest";
 import { Segmented } from "../../../src/ui/controls/Segmented";
 
 describe("Segmented", () => {
-  it("is a radio group marking the value and reporting a choice", () => {
+  it("is a radio group marking the value and reporting the option chosen", () => {
     const onChange = vi.fn();
     render(
       <Segmented
@@ -27,6 +27,6 @@ describe("Segmented", () => {
       "false",
     );
     fireEvent.click(screen.getByRole("radio", { name: "Millimeters" }));
-    expect(onChange).toHaveBeenCalledWith("mm");
+    expect(onChange).toHaveBeenCalledWith({ value: "mm", label: "Millimeters" });
   });
 });

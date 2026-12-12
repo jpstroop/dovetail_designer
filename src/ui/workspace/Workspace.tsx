@@ -8,7 +8,7 @@ import { LayoutDrawing } from "../drawing/LayoutDrawing";
 import type { Marking } from "../../core/drawing/marks";
 import { layoutFigure } from "../../core/drawing/layoutFigure";
 import { PrintTemplate } from "../export/PrintTemplate";
-import { generalProblem } from "../problem";
+import { generalProblem } from "../../core/problem";
 import { useLastFitted } from "../state/lastFitted";
 import { PinTable } from "../summary/PinTable";
 import { CornerView } from "../view3d/CornerView";
