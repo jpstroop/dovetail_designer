@@ -67,7 +67,8 @@ export function keyLineAt({ at, step }: KeyPlace, line: number): Point2 {
   return [at[0], at[1] - line * step];
 }
 
-interface Chain {
+/** A chain of dimensions and the labels moved out beside the ones too short to hold them. */
+export interface Chain {
   readonly dimensions: ReadonlyArray<Dimension>;
   readonly labels: ReadonlyArray<Note>;
 }
@@ -108,22 +109,30 @@ function outsideLabel(
   return { position, text: label, anchor };
 }
 
-interface ChainSpec {
+/**
+ * A chain of dimensions: the edges in order, where each edge's point is, the offset of the first
+ * column and of the second beyond it, and how the length from each edge to the next is written.
+ */
+export interface ChainSpec {
   readonly edges: ReadonlyArray<number>;
   readonly place: (value: number) => Point2;
   readonly first: number;
   readonly step: number;
   readonly fontSize: number;
-  readonly units: Units;
+  readonly format: (low: number, high: number) => string;
 }
 
-function chain({ edges, place, first, step, fontSize, units }: ChainSpec): Chain {
+/**
+ * Plans a chain of dimensions between each edge and the next, each in the first column, or in the
+ * second, unlabeled, with its label beside it when the label is too long for its length.
+ */
+export function chain({ edges, place, first, step, fontSize, format }: ChainSpec): Chain {
   const dimensions: Array<Dimension> = [];
   const labels: Array<Note> = [];
   let low: number | undefined;
   for (const high of edges) {
     if (low !== undefined) {
-      const label = formatLength(high - low, units);
+      const label = format(low, high);
       const start = place(low);
       const end = place(high);
       if (high - low >= textWidth(label, fontSize) + fontSize * SIZES.labelAllowance) {
@@ -216,22 +225,26 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   );
   const topEdges = edgesOf([baseline, end, 0, right], units);
   const lettering = { fontSize, units };
+  const format = (low: number, high: number): string => formatLength(high - low, units);
   const baselineChain = chain({
-    ...lettering,
+    fontSize,
+    format,
     edges: baselineEdges,
     place: (v) => [baseline, v],
     first: -spacing,
     step: -spacing,
   });
   const endChain = chain({
-    ...lettering,
+    fontSize,
+    format,
     edges: endEdges,
     place: (v) => [endAt, v],
     first: right - end + spacing,
     step: spacing,
   });
   const topChain = chain({
-    ...lettering,
+    fontSize,
+    format,
     edges: topEdges,
     place: (u) => [u, width],
     first: -spacing,
