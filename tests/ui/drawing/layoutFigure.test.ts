@@ -11,8 +11,8 @@ import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign({ proud: 1 / 16 }));
-const all = layoutFigure(fitted.view, fitted.dimensions, "dimensions");
-const distances = layoutFigure(fitted.view, fitted.dimensions, "distances");
+const all = layoutFigure(fitted, "dimensions");
+const distances = layoutFigure(fitted, "distances");
 
 function pathPoints(paths: ReadonlyArray<string>): ReadonlyArray<Point2> {
   return paths.flatMap((path) =>
@@ -62,7 +62,8 @@ describe("layoutFigure", () => {
 
   it("keeps every face and mark a margin inside its box, touching it on the left", () => {
     const margin = UI.figure.margin;
-    for (const figure of [all, distances, layoutFigure(fitted.view, fitted.dimensions, "none")]) {
+    const shown = [all, distances, layoutFigure(fitted, "none"), layoutFigure(fitted, "ruler")];
+    for (const figure of shown) {
       const { box, tails, pins, dotted, marks } = figure;
       const points = pathPoints([...tails, ...pins, ...dotted, ...marks.lines, ...marks.arrows]);
       for (const [x, y] of points) {
@@ -76,7 +77,7 @@ describe("layoutFigure", () => {
   });
 
   it("draws no marks for none, and fits its box to what is shown", () => {
-    const bare = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const bare = layoutFigure(fitted, "none");
     expect(bare.marks).toEqual({ lines: [], arrows: [], labels: [] });
     expect(bare.box.width).toBeLessThan(distances.box.width);
     expect(distances.box.width).toBeLessThan(all.box.width);
@@ -89,7 +90,7 @@ describe("layoutFigure", () => {
 
   it("dots the pin board unfilled, clear of the lap's label", () => {
     const lapped = fittedOf(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    const figure = layoutFigure(lapped.view, lapped.dimensions, "none");
+    const figure = layoutFigure(lapped, "none");
     expect(figure.dotted).toHaveLength(1);
     expect(figure.dotted[0]).toMatch(/^M .* Z$/);
     const [label] = figure.lapLabels;
@@ -115,14 +116,32 @@ describe("layoutFigure", () => {
     const { key } = fitted.dimensions;
     const at = (figure: LayoutFigure): number | undefined =>
       figure.titles.find(({ text }) => text === "Dotted areas are the pin board")?.y;
-    expect(at(layoutFigure(fitted.view, fitted.dimensions, "none"))).toBeCloseTo(-key.at[1], 3);
+    expect(at(layoutFigure(fitted, "none"))).toBeCloseTo(-key.at[1], 3);
     expect(at(distances)).toBeCloseTo(-key.at[1], 3);
     expect(at(all)).toBeCloseTo(-key.at[1] + key.notes * key.step, 3);
   });
 
+  it("draws the ruler on a tail board reaching far enough left to take it", () => {
+    const ruler = layoutFigure(fitted, "ruler");
+    const bare = layoutFigure(fitted, "none");
+    expect(ruler.marking).toBe("ruler");
+    expect(ruler.tails).toHaveLength(bare.tails.length);
+    expect(ruler.tails[0]).not.toBe(bare.tails[0]);
+    expect(ruler.box.x).toBeLessThan(bare.box.x);
+    const [first] = pathPoints([ruler.tails[0] ?? ""]);
+    expect(first?.[0]).toBeCloseTo(fitted.ruler.outline[0]?.[0] ?? Number.NaN, 3);
+  });
+
+  it("keys the fills right under the ruler's steps", () => {
+    const { key } = fitted.dimensions;
+    const ruler = layoutFigure(fitted, "ruler");
+    const keyLine = ruler.titles.find(({ text }) => text === "Dotted areas are the pin board");
+    expect(keyLine?.y).toBeCloseTo(-key.at[1] + fitted.ruler.steps.length * key.step, 3);
+  });
+
   it("titles every view and keys every fill and dashed line of a half-blind joint", () => {
     const lapped = fittedOf(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    const figure = layoutFigure(lapped.view, lapped.dimensions, "none");
+    const figure = layoutFigure(lapped, "none");
     expect(figure.titles.map(({ text }) => text)).toEqual([
       "Tail board, outside face",
       "Top end",

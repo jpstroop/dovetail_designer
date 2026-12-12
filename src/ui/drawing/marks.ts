@@ -1,8 +1,8 @@
 import type { Dimension } from "../../core/drawing/dimensionPlan";
-import type { DimensionPlan } from "../../core/drawing/dimensionPlan";
 import { textWidth } from "../../core/drawing/dimensionPlan";
 import type { Anchor } from "../../core/drawing/note";
 import type { Note } from "../../core/drawing/note";
+import type { Fitted } from "../../core/evaluate";
 import type { Point2 } from "../../core/geometry/point";
 import { rectangle } from "../../core/geometry/point";
 import { along } from "../../core/geometry/vector";
@@ -21,7 +21,7 @@ export interface Label {
   readonly angle: number;
 }
 
-/** Lines, filled arrowheads and labels: the dimensions, or the running distances. */
+/** Lines, filled arrowheads and labels: the dimensions, the running distances or the ruler. */
 export interface Marks {
   readonly lines: ReadonlyArray<string>;
   readonly arrows: ReadonlyArray<string>;
@@ -32,9 +32,13 @@ export interface Marks {
 export const EMPTY_MARKS: Marks = { lines: [], arrows: [], labels: [] };
 
 /**
- * What the layout drawing marks on the boards: nothing, the dimensions or the running distances.
+ * What the layout drawing marks on the boards: nothing, the dimensions, the running distances or
+ * a ruler laid diagonally across the tail board.
  */
-export type Marking = "none" | "dimensions" | "distances";
+export type Marking = "none" | "dimensions" | "distances" | "ruler";
+
+/** The plans of a fitted joint's markings. */
+export type MarkingPlans = Pick<Fitted, "dimensions" | "ruler">;
 
 const {
   arrowRatio: ARROW_RATIO,
@@ -126,11 +130,15 @@ export function labelCorners(label: Label, fontSize: number): ReadonlyArray<Poin
 }
 
 /**
- * The marks of a marking: the dimensions with their notes, or the running distances with their
- * leaders and the arrows down each column; nothing for none. Widens `reach` to take in every line
- * and arrow drawn.
+ * The marks of a marking: the dimensions with their notes, the running distances with their
+ * leaders and the arrows down each column, or the ruler with its lines, readings and steps;
+ * nothing for none. Widens `reach` to take in every line and arrow drawn.
  */
-export function marksOf(plan: DimensionPlan, marking: Marking, reach: Reach): Marks {
+export function marksOf(
+  { dimensions: plan, ruler }: MarkingPlans,
+  marking: Marking,
+  reach: Reach,
+): Marks {
   switch (marking) {
     case "none":
       return EMPTY_MARKS;
@@ -149,6 +157,12 @@ export function marksOf(plan: DimensionPlan, marking: Marking, reach: Reach): Ma
           run.arrows.map((tip) => arrowHead(tip, DOWN_BACK, plan.fontSize, reach)),
         ),
         labels: plan.ordinates.map((ordinate) => noteLabel(ordinate.note)),
+      };
+    case "ruler":
+      return {
+        lines: [ruler.ruler, ...ruler.carries].map((line) => tracedPath(line, false, reach)),
+        arrows: [],
+        labels: [...ruler.labels, ...ruler.steps].map(noteLabel),
       };
   }
 }

@@ -12,7 +12,7 @@ const fitted = fittedOf(makeDesign());
 
 describe("FigureShapes", () => {
   it("draws the faces in their woods' colors, and the marks shown", () => {
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "dimensions");
+    const figure = layoutFigure(fitted, "dimensions");
     const { container } = render(
       <svg>
         <FigureShapes figure={figure} />
@@ -30,7 +30,7 @@ describe("FigureShapes", () => {
   });
 
   it("groups the running distances by their marking", () => {
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "distances");
+    const figure = layoutFigure(fitted, "distances");
     const { container } = render(
       <svg>
         <FigureShapes figure={figure} />
@@ -42,9 +42,20 @@ describe("FigureShapes", () => {
     expect(container.querySelector(".dimensions")).toBeNull();
   });
 
+  it("groups the ruler by its marking", () => {
+    const figure = layoutFigure(fitted, "ruler");
+    const { container } = render(
+      <svg>
+        <FigureShapes figure={figure} />
+      </svg>,
+    );
+    expect(container.querySelectorAll(".ruler .mark-line")).toHaveLength(figure.marks.lines.length);
+    expect(container.querySelectorAll(".ruler text")).toHaveLength(figure.marks.labels.length);
+  });
+
   it("draws the pin board unfilled with its dots and the lap's label", () => {
     const lapped = fittedOf(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    const figure = layoutFigure(lapped.view, lapped.dimensions, "none");
+    const figure = layoutFigure(lapped, "none");
     const { container } = render(
       <svg>
         <FigureShapes figure={figure} />
@@ -56,7 +67,7 @@ describe("FigureShapes", () => {
   });
 
   it("leaves out the marks for none", () => {
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const figure = layoutFigure(fitted, "none");
     const { container } = render(
       <svg>
         <FigureShapes figure={figure} />
@@ -74,7 +85,7 @@ describe("FigureShapes", () => {
 describe("FigureShapes with several views", () => {
   it("hatches the sloped faces over a lighter fill and titles every view", () => {
     const halfBlind = fittedOf(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    const figure = layoutFigure(halfBlind.view, halfBlind.dimensions, "none");
+    const figure = layoutFigure(halfBlind, "none");
     const { container } = render(
       <svg>
         <FigureShapes figure={figure} />
@@ -93,7 +104,7 @@ describe("FigureShapes with several views", () => {
 describe("FigureShapes hidden edges", () => {
   it("dashes the hidden edges over a white line, so they show on any wood", () => {
     const lapped = fittedOf(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    const figure = layoutFigure(lapped.view, lapped.dimensions, "none");
+    const figure = layoutFigure(lapped, "none");
     const { container } = render(
       <svg>
         <FigureShapes figure={figure} />

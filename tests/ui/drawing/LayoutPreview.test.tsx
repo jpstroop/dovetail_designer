@@ -12,7 +12,7 @@ import { fittedOf } from "../../support/makeDesign";
 describe("LayoutPreview", () => {
   it("draws the whole figure with no controls", () => {
     const fitted = fittedOf(makeDesign());
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "dimensions");
+    const figure = layoutFigure(fitted, "dimensions");
     render(<LayoutPreview figure={figure} />);
     const svg = screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
     expect(svg.getAttribute("viewBox")).toBe(viewBoxOf(figure.box));

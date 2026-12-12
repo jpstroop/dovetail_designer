@@ -1,8 +1,7 @@
-import type { DimensionPlan } from "../../core/drawing/dimensionPlan";
-import type { KeyPlace } from "../../core/drawing/dimensionPlan";
+import { keyLineAt } from "../../core/drawing/dimensionPlan";
+import type { Fitted } from "../../core/evaluate";
 import type { Note } from "../../core/drawing/note";
 import type { ViewName } from "../../core/drawing/viewPlacement";
-import type { LayoutView } from "../../core/drawing/layoutView";
 import type { Point2 } from "../../core/geometry/point";
 import { UI } from "../uiConfig";
 import type { Box } from "./figureBounds";
@@ -14,6 +13,7 @@ import { hatchLines } from "./hatching";
 import { stippleDots } from "./hatching";
 import type { Label } from "./marks";
 import type { Marking } from "./marks";
+import type { MarkingPlans } from "./marks";
 import type { Marks } from "./marks";
 import { labelCorners } from "./marks";
 import { marksOf } from "./marks";
@@ -57,7 +57,7 @@ export interface LayoutFigure {
   /** Whether the joint shows on neither face, so the main view is the view inside the laps. */
   readonly hidden: boolean;
   readonly marking: Marking;
-  /** The dimensions or the running distances; nothing for no marking. */
+  /** The dimensions, the running distances or the ruler; nothing for no marking. */
   readonly marks: Marks;
 }
 
@@ -93,33 +93,49 @@ function stippleOf(
     .join(" ");
 }
 
+function notesShown({ dimensions, ruler }: MarkingPlans, marking: Marking): number {
+  switch (marking) {
+    case "none":
+    case "distances":
+      return 0;
+    case "dimensions":
+      return dimensions.key.notes;
+    case "ruler":
+      return ruler.steps.length;
+  }
+}
+
 function keyNotes(
   texts: ReadonlyArray<string>,
-  { at, notes, step }: KeyPlace,
+  plans: MarkingPlans,
   marking: Marking,
 ): ReadonlyArray<Note> {
-  const skip = marking === "dimensions" ? notes : 0;
+  const skip = notesShown(plans, marking);
   return texts.map((text, index) => ({
-    position: [at[0], at[1] - (skip + index) * step],
+    position: keyLineAt(plans.dimensions.key, skip + index),
     text,
     anchor: "middle",
   }));
 }
 
-/** The layout drawing of a fitted joint, with the marks of the marking asked for. */
+/**
+ * The layout drawing of a fitted joint, with the marks of the marking asked for. With the ruler,
+ * the tail board reaches far enough left to take it.
+ */
 export function layoutFigure(
-  view: LayoutView,
-  plan: DimensionPlan,
+  drawing: Pick<Fitted, "view" | "dimensions" | "ruler">,
   marking: Marking,
 ): LayoutFigure {
-  const { fontSize } = plan;
+  const { view } = drawing;
+  const { fontSize } = drawing.dimensions;
   const reach = emptyReach();
-  const marks = marksOf(plan, marking, reach);
-  const tails = view.tails.map((face) => tracedPath(face, true, reach));
+  const marks = marksOf(drawing, marking, reach);
+  const faces = marking === "ruler" ? [drawing.ruler.outline, ...view.tails.slice(1)] : view.tails;
+  const tails = faces.map((face) => tracedPath(face, true, reach));
   const pins = view.pins.map((face) => tracedPath(face, true, reach));
   const dotted = view.dotted.map((face) => tracedPath(face, true, reach));
   const lapLabels = view.lapNotes.map((note): Label => ({ ...noteLabel(note), angle: 90 }));
-  const titles = [...view.titles, ...keyNotes(view.keys, plan.key, marking)].map(noteLabel);
+  const titles = [...view.titles, ...keyNotes(view.keys, drawing, marking)].map(noteLabel);
   for (const labels of [marks.labels, titles, lapLabels]) {
     for (const label of labels) {
       for (const corner of labelCorners(label, fontSize)) {
