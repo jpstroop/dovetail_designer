@@ -36,7 +36,7 @@ export interface RulerReadings {
 }
 
 function shortest(width: number, grid: number): number {
-  return Math.ceil(width / grid - CONFIG.sameLength) * grid;
+  return Math.max(width, Math.ceil(width / grid - CONFIG.sameLength) * grid);
 }
 
 function evenShares(width: number, centers: ReadonlyArray<number>): boolean {

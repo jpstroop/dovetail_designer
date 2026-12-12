@@ -143,6 +143,24 @@ describe("rulerPlan", () => {
     }
   });
 
+  it("places every point and reading at a finite place, though the span rounds to the width", () => {
+    for (const design of [
+      ...DESIGNS,
+      makeDesign({ width: 9, layout: { type: "even", tails: 3 } }),
+      makeDesign({ width: 15, layout: { type: "even", tails: 3 } }),
+      makeDesign({ width: 18, layout: { type: "even", tails: 6 } }),
+    ]) {
+      const [, plan] = planOf(design);
+      const points = [
+        ...plan.outline,
+        ...plan.ruler,
+        ...plan.carries.flat(),
+        ...plan.labels.map(({ position }) => position),
+      ];
+      expect(points.flat().every(Number.isFinite)).toBe(true);
+    }
+  });
+
   it("keeps the default outline when it already reaches past the ruler", () => {
     const [fitted, plan] = planOf(makeDesign({ width: 1, layout: { type: "even", tails: 1 } }));
     expect(plan.readings.span).toBeCloseTo(inches(1), 9);

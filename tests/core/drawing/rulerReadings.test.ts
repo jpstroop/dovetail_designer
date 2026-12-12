@@ -120,6 +120,18 @@ describe("rulerSpan", () => {
     expect(rulerSpan(4, [1], "mm")).toBeCloseTo(5, 9);
   });
 
+  it("never lays a span shorter than the board, though the shares round below it", () => {
+    for (const [width, tails] of [
+      [9, 3],
+      [15, 3],
+      [18, 6],
+    ] as const) {
+      const span = rulerSpan(inches(width), centersOf(evenShares(inches(width), tails)), "in");
+      expect(span).toBeGreaterThanOrEqual(inches(width));
+      expect(span).toBeCloseTo(inches(width), 9);
+    }
+  });
+
   it("takes the board's own width when no step fits within twice it", () => {
     const width = CONFIG.ruler.readingStep.mm * 0.4;
     expect(rulerSpan(width, [width / 3], "mm")).toBe(width);
@@ -174,7 +186,7 @@ describe("rulerReadings", () => {
       const sides = tailSides(evaluation);
       const result = rulerReadings(width, sides, units);
       const step = CONFIG.ruler.readingStep[units];
-      expect(result.span).toBeGreaterThanOrEqual(width - TOLERANCE);
+      expect(result.span).toBeGreaterThanOrEqual(width);
       expect(result.span).toBeLessThanOrEqual(CONFIG.ruler.longest * width + TOLERANCE);
       expect(result.offBy).toBeLessThanOrEqual(roundedUp(step / 2, units) + TOLERANCE);
       expect(result.tails).toHaveLength(sides.length);

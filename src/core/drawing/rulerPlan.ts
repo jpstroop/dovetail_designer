@@ -77,7 +77,7 @@ export function rulerPlan(
   const shown = ({ reading }: Reading): string => formatLength(reading, units);
   const sides = tails.flatMap((tail) => [tail.low, tail.high].map(shown));
   const zero = baseline - Math.max(...sides.map((text) => textWidth(text, fontSize))) - 2 * pad;
-  const slant = Math.sqrt(span * span - width * width) / width;
+  const slant = Math.sqrt(Math.max(0, span * span - width * width)) / width;
   const onRuler = (v: number): Point2 => [zero - slant * v, v];
   const clear = pad + (slant * fontSize) / 2;
   const spanText = formatLength(span, units);
