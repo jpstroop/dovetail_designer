@@ -119,6 +119,25 @@ describe("cameraRig", () => {
     expectNear(rig.camera.position, new Vector3(0, 0, 50));
   });
 
+  it("stops a glide under way when the view is reset at once", () => {
+    reducedMotion(false);
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    const { rig } = rigged();
+    const around = new Sphere(new Vector3(), 10);
+    rig.frame(around);
+    rig.camera.position.set(0, 0, 50);
+    rig.reset(around);
+    vi.advanceTimersByTime(VIEW.animationMs / 2);
+    expect(rig.camera.position.distanceTo(homeOf(around))).toBeGreaterThan(1e-3);
+    reducedMotion(true);
+    rig.reset(around);
+    expectNear(rig.camera.position, homeOf(around));
+    vi.advanceTimersByTime(VIEW.animationMs / 4);
+    expectNear(rig.camera.position, homeOf(around));
+    vi.advanceTimersByTime(VIEW.animationMs);
+    expectNear(rig.camera.position, homeOf(around));
+  });
+
   it("stops gliding when the view is turned", () => {
     reducedMotion(false);
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
