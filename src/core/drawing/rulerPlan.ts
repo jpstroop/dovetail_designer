@@ -11,7 +11,6 @@ import type { DimensionPlan } from "./dimensionPlan";
 import { chain } from "./dimensionPlan";
 import { keyLineAt } from "./dimensionPlan";
 import { textWidth } from "./dimensionPlan";
-import { outlineLeft } from "./layoutView";
 import { tailBoardOutline } from "./layoutView";
 import type { Note } from "./note";
 import type { RulerReadings } from "./rulerReadings";
@@ -26,7 +25,10 @@ import { viewPlacement } from "./viewPlacement";
  */
 export interface RulerPlan {
   readonly readings: RulerReadings;
-  /** The left edge of the tail board's outline, past the ruler and its readings. */
+  /**
+   * The left edge of the tail board's outline, past the ruler and its readings, which always
+   * reach past the main view's usual outline.
+   */
   readonly left: number;
   /** The tail board's outline in the main view, reaching far enough left to take the ruler. */
   readonly outline: Face;
@@ -103,12 +105,12 @@ export function rulerPlan(
       format: () => formatLength(toSide, units),
     }),
   );
-  const leftmost = Math.min(
-    zero[0] - textWidth(zeroText, fontSize) / 2,
-    ...centers.map(({ position, text }) => position[0] - textWidth(text, fontSize)),
-  );
-  const step = formatLength(CONFIG.ruler.readingStep[units], units);
-  const left = Math.min(outlineLeft(design), leftmost - pad);
+  const left =
+    Math.min(
+      zero[0] - textWidth(zeroText, fontSize) / 2,
+      ...centers.map(({ position, text }) => position[0] - textWidth(text, fontSize)),
+    ) - pad;
+  const step = formatLength(readings.step, units);
   return {
     readings,
     left,

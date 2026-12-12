@@ -8,7 +8,7 @@ import { roundHalfEven } from "../units/roundHalfEven";
 export interface Reading {
   /** Where it is across the board, from the bottom edge. */
   readonly at: number;
-  /** What the ruler reads there, to the nearest `CONFIG.ruler.readingStep`. */
+  /** What the ruler reads there, to the nearest of the span's marks. */
   readonly reading: number;
 }
 
@@ -22,13 +22,19 @@ export interface TailReadings {
   readonly toSide: number;
 }
 
+/** A length of ruler to lay across the board and the marks its center readings round to. */
+export interface RulerSpan {
+  /** The length of ruler laid across the board, from edge to edge. */
+  readonly span: number;
+  /** The marks center readings round to: one of `CONFIG.ruler.marks` or the `readingStep`. */
+  readonly step: number;
+}
+
 /**
  * A ruler laid diagonally across the tail board, its 0 on the bottom edge and its span on the top
  * edge, and what it reads at each tail.
  */
-export interface RulerReadings {
-  /** The length of ruler laid across the board, from edge to edge. */
-  readonly span: number;
+export interface RulerReadings extends RulerSpan {
   /** Each tail, bottom to top, any half tails included. */
   readonly tails: ReadonlyArray<TailReadings>;
   /**
@@ -38,32 +44,53 @@ export interface RulerReadings {
   readonly offBy: number;
 }
 
-function shortest(width: number, grid: number): number {
-  return Math.max(width, Math.ceil(width / grid - CONFIG.sameLength) * grid);
+function nearest(length: number, step: number): number {
+  return roundHalfEven(length / step) * step;
 }
 
-function evenShares(width: number, centers: ReadonlyArray<number>): boolean {
-  const share = width / centers.length;
-  return centers.every(
-    (center, index) => Math.abs(center - (index + 0.5) * share) <= CONFIG.sameLength,
-  );
+function shortestOn(width: number, grid: number): number {
+  return Math.max(1, Math.ceil((CONFIG.ruler.shortest * width) / grid - CONFIG.sameLength)) * grid;
+}
+
+function spans(width: number, units: Units): readonly [number, ...number[]] {
+  const grid = CONFIG.ruler.spanStep[units];
+  const longest = CONFIG.ruler.longest * width + CONFIG.sameLength;
+  const first = shortestOn(width, grid);
+  if (first > longest) {
+    return [shortestOn(width, CONFIG.ruler.readingStep[units])];
+  }
+  const start = Math.round(first / grid);
+  return [
+    first,
+    ...Array.from(
+      { length: Math.floor(longest / grid) - start },
+      (_, index) => (start + index + 1) * grid,
+    ),
+  ];
 }
 
 /**
- * The span of ruler to lay across a board `width` wide: the shortest length at least the width
- * and at most `CONFIG.ruler.longest` times it. When the tails' centers divide the board into even
- * shares, each tail gets a whole number of units (inches or centimeters), so each center lands on
- * a half unit, or failing that, a whole number of half units; otherwise the span is a whole number
- * of units, failing that of half units, failing that of reading steps.
+ * The span of ruler to lay across a board `width` wide for tails centered at `centers`, and the
+ * marks to read them on. The spans tried run in whole `CONFIG.ruler.spanStep`s from
+ * `CONFIG.ruler.shortest` to `CONFIG.ruler.longest` times the width. The marks are the coarsest of
+ * `CONFIG.ruler.marks` at which some span carries every rounded reading back within
+ * `CONFIG.ruler.tolerance` of its center, failing that the `readingStep`; the span is the shortest
+ * that does. A board too narrow for any span tried takes the shortest whole number of reading
+ * steps at least `CONFIG.ruler.shortest` times its width.
  */
-export function rulerSpan(width: number, centers: ReadonlyArray<number>, units: Units): number {
-  const unit = CONFIG.ruler.unit[units];
-  const count = centers.length;
-  const shares = evenShares(width, centers) ? [count * unit, (count * unit) / 2] : [];
-  const grids = [...shares, unit, unit / 2, CONFIG.ruler.readingStep[units]];
-  return grids
-    .map((grid) => shortest(width, grid))
-    .reduceRight((chosen, span) => (span <= CONFIG.ruler.longest * width ? span : chosen), width);
+export function rulerSpan(width: number, centers: ReadonlyArray<number>, units: Units): RulerSpan {
+  const tried = spans(width, units);
+  const tolerance = CONFIG.ruler.tolerance[units] + CONFIG.sameLength;
+  for (const step of CONFIG.ruler.marks[units]) {
+    const span = tried.find((length) => {
+      const scale = length / width;
+      return centers.every((at) => Math.abs(nearest(at * scale, step) / scale - at) <= tolerance);
+    });
+    if (span !== undefined) {
+      return { span, step };
+    }
+  }
+  return { span: tried[0], step: CONFIG.ruler.readingStep[units] };
 }
 
 /**
@@ -78,24 +105,23 @@ export function rulerReadings(
   units: Units,
 ): RulerReadings {
   const centered = tails.map((sides) => ({ sides, at: (sides[0] + sides[1]) / 2 }));
-  const span = rulerSpan(
+  const { span, step } = rulerSpan(
     width,
     centered.map(({ at }) => at),
     units,
   );
-  const step = CONFIG.ruler.readingStep[units];
   const scale = span / width;
-  const nearest = (length: number): number => roundHalfEven(length / step) * step;
   const readings = centered.map(({ sides, at }): TailReadings => ({
     sides,
-    center: { at, reading: nearest(at * scale) },
-    toSide: nearest((sides[1] - sides[0]) / 2),
+    center: { at, reading: nearest(at * scale, step) },
+    toSide: nearest((sides[1] - sides[0]) / 2, CONFIG.ruler.readingStep[units]),
   }));
   const worst = Math.max(
     ...readings.map(({ center }) => Math.abs(center.reading / scale - center.at)),
   );
   return {
     span,
+    step,
     tails: readings,
     offBy: worst > CONFIG.sameLength ? roundedUp(worst, units) : 0,
   };

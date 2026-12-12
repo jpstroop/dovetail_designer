@@ -190,7 +190,7 @@ describe("rulerPlan", () => {
       const { fontSize } = fitted.dimensions;
       const left = plan.outline[0]?.[0] ?? Number.NaN;
       expect(plan.left).toBe(left);
-      expect(left).toBeLessThanOrEqual(outlineLeft(fitted.design));
+      expect(left).toBeLessThan(outlineLeft(fitted.design));
       for (const label of plan.labels) {
         expect(leftOf(label, fontSize)).toBeGreaterThan(left);
       }
@@ -218,23 +218,17 @@ describe("rulerPlan", () => {
     }
   });
 
-  it("keeps the default outline when it already reaches past the ruler", () => {
-    const [fitted, plan] = planOf(makeDesign({ width: 1, layout: { type: "even", tails: 1 } }));
-    expect(plan.readings.span).toBeCloseTo(inches(1), 9);
-    expect(plan.outline).toEqual(fitted.view.tails[0]);
-  });
-
   it("writes the steps where the notes go, saying how far off a rounded reading can be", () => {
     const [fitted, plan] = planOf(
       makeDesign({ width: 6.2, layout: { type: "graduated", tails: 4, pinWidth: inches(0.25) } }),
     );
     const { key } = fitted.dimensions;
     expect(plan.steps.map(({ text }) => text)).toEqual([
-      "Lay a ruler with 0 on the bottom edge and 7″ on the top edge.",
+      "Lay a ruler with 0 on the bottom edge and 9 1⁄2″ on the top edge.",
       "Mark each tail’s center at its reading on the ruler.",
       "Square each mark across to the end.",
       "From each center mark, measure out to each side by the distances shown.",
-      "Readings are to the nearest 1⁄32″, so a center is at most 1⁄64″ off.",
+      "Readings are to the nearest 1⁄16″, so a center is at most 1⁄64″ off.",
     ]);
     plan.steps.forEach(({ position, anchor }, line) => {
       expect(position).toEqual(keyLineAt(key, line));
@@ -248,10 +242,10 @@ describe("rulerPlan", () => {
       }),
     );
     expect(metric.steps.at(-1)?.text).toMatch(
-      /^Readings are to the nearest 0\.5 mm, so a center is at most 0\.\d mm off\.$/,
+      /^Readings are to the nearest 1 mm, so a center is at most 0\.\d mm off\.$/,
     );
     expect(metric.steps[0]?.text).toBe(
-      "Lay a ruler with 0 on the bottom edge and 160 mm on the top edge.",
+      "Lay a ruler with 0 on the bottom edge and 260 mm on the top edge.",
     );
   });
 

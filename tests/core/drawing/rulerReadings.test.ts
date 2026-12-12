@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
+import type { RulerSpan } from "../../../src/core/drawing/rulerReadings";
 import { rulerReadings } from "../../../src/core/drawing/rulerReadings";
 import { rulerSpan } from "../../../src/core/drawing/rulerReadings";
 import { evaluate } from "../../../src/core/evaluate";
@@ -11,6 +12,7 @@ import type { Span } from "../../../src/core/geometry/point";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
+import type { Units } from "../../../src/core/units/length";
 import { roundedUp } from "../../../src/core/units/length";
 import { rounded } from "../../support/rounded";
 import { halfTailJoint } from "../../support/makeDesign";
@@ -21,7 +23,7 @@ import { secretJoint } from "../../support/makeDesign";
 
 const TOLERANCE = 1e-6;
 
-function tailSides({ layout }: Fitted): ReadonlyArray<Span> {
+function tailSides({ layout }: Pick<Fitted, "layout">): ReadonlyArray<Span> {
   return layout.tails.map((tail) => edgesAt(tail, -layout.inset));
 }
 
@@ -60,14 +62,45 @@ function layoutsOf(tails: number): ReadonlyArray<Layout> {
   ];
 }
 
+const UNITS = ["in", "mm"] as const;
+
+function ladder(units: Units): ReadonlyArray<number> {
+  return [...CONFIG.ruler.marks[units], CONFIG.ruler.readingStep[units]];
+}
+
+function candidates(width: number, units: Units): ReadonlyArray<number> {
+  const grid = CONFIG.ruler.spanStep[units];
+  const first = Math.ceil((CONFIG.ruler.shortest * width) / grid - TOLERANCE);
+  const last = Math.floor((CONFIG.ruler.longest * width) / grid + TOLERANCE);
+  return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * grid);
+}
+
+function carriesWithin(
+  width: number,
+  centers: ReadonlyArray<number>,
+  { span, step }: RulerSpan,
+  units: Units,
+): boolean {
+  return centers.every(
+    (at) =>
+      Math.abs((Math.round((at * span) / width / step) * step * width) / span - at) <=
+      CONFIG.ruler.tolerance[units] + TOLERANCE,
+  );
+}
+
+function fittedSweep(): ReadonlyArray<Fitted> {
+  return designs().flatMap((design) => {
+    const evaluation = evaluate(design);
+    return evaluation.kind === "failed" ? [] : [evaluation];
+  });
+}
+
 function designs(): ReadonlyArray<Design> {
   return WIDTHS.flatMap((width) =>
     TAIL_COUNTS.flatMap((tails) =>
       layoutsOf(tails).flatMap((layout) =>
         JOINTS.flatMap((joint) =>
-          (["in", "mm"] as const).map((units) =>
-            makeDesign({ width, layout, joint, units, pinThickness: 0.75 }),
-          ),
+          UNITS.map((units) => makeDesign({ width, layout, joint, units, pinThickness: 0.75 })),
         ),
       ),
     ),
@@ -75,66 +108,117 @@ function designs(): ReadonlyArray<Design> {
 }
 
 describe("rulerSpan", () => {
-  it("gives each of evenly shared tails a whole inch, at least the board's width", () => {
-    expect(rulerSpan(inches(6), centersOf(evenShares(inches(6), 4)), "in")).toBeCloseTo(
-      inches(8),
-      9,
-    );
-    expect(rulerSpan(inches(6), centersOf(evenShares(inches(6), 3)), "in")).toBeCloseTo(
-      inches(6),
-      9,
-    );
-    expect(rulerSpan(inches(5), centersOf(evenShares(inches(5), 2)), "in")).toBeCloseTo(
-      inches(6),
-      9,
-    );
-  });
-
-  it("gives each of evenly shared tails a whole centimeter in millimeters", () => {
-    expect(rulerSpan(145, centersOf(evenShares(145, 3)), "mm")).toBeCloseTo(150, 9);
-    expect(rulerSpan(150, centersOf(evenShares(150, 3)), "mm")).toBeCloseTo(150, 9);
-  });
-
-  it("falls back to half-unit shares when whole ones would lay the ruler too steeply", () => {
-    expect(rulerSpan(inches(2), centersOf(evenShares(inches(2), 5)), "in")).toBeCloseTo(
-      inches(2.5),
-      9,
-    );
-    expect(rulerSpan(32, centersOf(evenShares(32, 7)), "mm")).toBeCloseTo(35, 9);
-    expect(rulerSpan(inches(2), centersOf(evenShares(inches(2), 7)), "in")).toBeCloseTo(
-      inches(3.5),
-      9,
-    );
-  });
-
-  it("takes the shortest whole unit when the tails don't share the board evenly", () => {
-    const uneven: ReadonlyArray<number> = [inches(1), inches(2.5), inches(5)];
-    expect(rulerSpan(inches(6.2), uneven, "in")).toBeCloseTo(inches(7), 9);
-    expect(rulerSpan(inches(6), uneven, "in")).toBeCloseTo(inches(6), 9);
-    expect(rulerSpan(151, [20, 90], "mm")).toBeCloseTo(160, 9);
-  });
-
-  it("takes half units, then reading steps, for a board narrower than a unit", () => {
-    expect(rulerSpan(inches(0.4), [inches(0.1)], "in")).toBeCloseTo(inches(0.5), 9);
-    expect(rulerSpan(inches(0.2), [inches(0.05)], "in")).toBeCloseTo(inches(7 / 32), 9);
-    expect(rulerSpan(4, [1], "mm")).toBeCloseTo(5, 9);
-  });
-
-  it("never lays a span shorter than the board, though the shares round below it", () => {
-    for (const [width, tails] of [
-      [9, 3],
-      [15, 3],
-      [18, 6],
+  it("gives each of evenly shared tails a whole inch, its center on a half-inch mark", () => {
+    const half = CONFIG.ruler.marks.in[0];
+    for (const [width, tails, span] of [
+      [6, 4, 8],
+      [6, 3, 9],
+      [5, 2, 8],
     ] as const) {
-      const span = rulerSpan(inches(width), centersOf(evenShares(inches(width), tails)), "in");
-      expect(span).toBeGreaterThanOrEqual(inches(width));
-      expect(span).toBeCloseTo(inches(width), 9);
+      const chosen = rulerSpan(inches(width), centersOf(evenShares(inches(width), tails)), "in");
+      expect(chosen.span).toBeCloseTo(inches(span), 9);
+      expect(chosen.step).toBe(half);
     }
   });
 
-  it("takes the board's own width when no step fits within twice it", () => {
-    const width = CONFIG.ruler.readingStep.mm * 0.4;
-    expect(rulerSpan(width, [width / 3], "mm")).toBe(width);
+  it("gives each of evenly shared tails a whole centimeter in millimeters", () => {
+    expect(rulerSpan(145, centersOf(evenShares(145, 3)), "mm")).toEqual({ span: 210, step: 5 });
+    expect(rulerSpan(150, centersOf(evenShares(150, 3)), "mm")).toEqual({ span: 210, step: 5 });
+  });
+
+  it("finds whole-unit shares for even tails wherever such a span lies in range", () => {
+    let found = 0;
+    for (const units of UNITS) {
+      const unit = units === "in" ? CONFIG.inch : 10;
+      for (let width = 2 * unit; width <= 20 * unit; width += unit / 4) {
+        for (let tails = 1; tails <= 10; tails += 1) {
+          const shares = candidates(width, units).filter((span) => {
+            const each = span / tails / unit;
+            return Math.abs(each - Math.round(each)) < TOLERANCE;
+          });
+          if (shares.length === 0) {
+            continue;
+          }
+          found += 1;
+          const centers = centersOf(evenShares(width, tails));
+          const chosen = rulerSpan(width, centers, units);
+          expect(chosen.step).toBe(CONFIG.ruler.marks[units][0]);
+          expect(chosen.span).toBeCloseTo(shares[0] ?? Number.NaN, 9);
+          for (const at of centers) {
+            const halves = (2 * at * chosen.span) / width / unit;
+            expect(Math.abs(halves - Math.round(halves))).toBeLessThan(TOLERANCE);
+          }
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(100);
+  });
+
+  it("lays every span from 1¼ to 2 times the board's width, in half inches or centimeters", () => {
+    for (const { design, layout } of fittedSweep()) {
+      const { width, units } = design;
+      const { span } = rulerSpan(width, centersOf(tailSides({ layout })), units);
+      const grids = span / CONFIG.ruler.spanStep[units];
+      expect(span).toBeGreaterThanOrEqual(CONFIG.ruler.shortest * width - TOLERANCE);
+      expect(span).toBeLessThanOrEqual(CONFIG.ruler.longest * width + TOLERANCE);
+      expect(Math.abs(grids - Math.round(grids))).toBeLessThan(TOLERANCE);
+    }
+  });
+
+  it("takes the coarsest marks that carry every center close enough, on the shortest span", () => {
+    const chosenSteps = new Set<number>();
+    for (const { design, layout } of fittedSweep()) {
+      const { width, units } = design;
+      const centers = centersOf(tailSides({ layout }));
+      const chosen = rulerSpan(width, centers, units);
+      chosenSteps.add(chosen.step / CONFIG.ruler.readingStep[units]);
+      expect(carriesWithin(width, centers, chosen, units)).toBe(true);
+      const marks = ladder(units);
+      const rung = marks.indexOf(chosen.step);
+      expect(rung).toBeGreaterThanOrEqual(0);
+      for (const span of candidates(width, units)) {
+        for (const step of marks.slice(0, rung)) {
+          expect(carriesWithin(width, centers, { span, step }, units)).toBe(false);
+        }
+        if (span < chosen.span - TOLERANCE) {
+          expect(carriesWithin(width, centers, { span, step: chosen.step }, units)).toBe(false);
+        }
+      }
+    }
+    expect(chosenSteps.size).toBeGreaterThan(2);
+  });
+
+  it("falls back to 1⁄32″ marks on the shortest span when no coarser marks carry close enough", () => {
+    const width = inches(6.2);
+    const centers = Array.from(
+      { length: 20 },
+      (_, index) => ((index + 0.5) * width) / 20 + inches(0.01) * ((index * 7) % 3),
+    );
+    const chosen = rulerSpan(width, centers, "in");
+    expect(chosen.step).toBe(CONFIG.ruler.readingStep.in);
+    expect(chosen.span).toBeCloseTo(inches(8), 9);
+    expect(carriesWithin(width, centers, chosen, "in")).toBe(true);
+    for (const span of candidates(width, "in")) {
+      for (const step of CONFIG.ruler.marks.in) {
+        expect(carriesWithin(width, centers, { span, step }, "in")).toBe(false);
+      }
+    }
+  });
+
+  it("takes a longer span when it lands the readings on coarser marks", () => {
+    const uneven: ReadonlyArray<number> = [inches(1), inches(2.5), inches(5)];
+    const chosen = rulerSpan(inches(6.2), uneven, "in");
+    expect(chosen.span).toBeCloseTo(inches(11.5), 9);
+    expect(chosen.step).toBe(CONFIG.inch / 8);
+    expect(rulerSpan(151, [20, 90], "mm")).toEqual({ span: 190, step: 1 });
+  });
+
+  it("lays a board too narrow for any span tried in reading steps", () => {
+    const narrow = rulerSpan(inches(0.2), [inches(0.05)], "in");
+    expect(narrow.span).toBeCloseTo(inches(0.25), 9);
+    expect(narrow.step).toBe(CONFIG.inch / 16);
+    expect(rulerSpan(4, [1], "mm")).toEqual({ span: 5, step: 1 });
+    expect(rulerSpan(1e-9, [5e-10], "mm").span).toBe(CONFIG.ruler.readingStep.mm);
   });
 });
 
@@ -143,6 +227,7 @@ describe("rulerReadings", () => {
     const width = inches(6);
     const result = rulerReadings(width, evenShares(width, 4), "in");
     expect(result.span).toBeCloseTo(inches(8), 9);
+    expect(result.step).toBe(CONFIG.ruler.marks.in[0]);
     expect(result.tails.map(({ center }) => rounded(center.reading / CONFIG.inch))).toEqual([
       1, 3, 5, 7,
     ]);
@@ -153,57 +238,55 @@ describe("rulerReadings", () => {
     expect(result.offBy).toBe(0);
   });
 
-  it("rounds to the nearest 1⁄32″ and says how far off the board a center can be", () => {
+  it("rounds centers to the chosen marks, sides to 1⁄32″, and says how far off a center is", () => {
     const result = rulerReadings(inches(6.2), [[inches(1), inches(2.2)]], "in");
-    expect(result.span).toBeCloseTo(inches(7), 9);
+    expect(result.span).toBeCloseTo(inches(12), 9);
+    expect(result.step).toBe(CONFIG.inch / 8);
     const [tail] = result.tails;
-    expect(((tail?.center.reading ?? 0) / CONFIG.inch) * 32).toBeCloseTo(58, 9);
+    expect(((tail?.center.reading ?? 0) / CONFIG.inch) * 8).toBeCloseTo(25, 9);
     expect(((tail?.toSide ?? 0) / CONFIG.inch) * 32).toBeCloseTo(19, 9);
-    const exact = (inches(1.6) * 7) / 6.2;
-    const off = (Math.abs((tail?.center.reading ?? 0) - exact) * 6.2) / 7;
+    const exact = (inches(1.6) * 12) / 6.2;
+    const off = (Math.abs((tail?.center.reading ?? 0) - exact) * 6.2) / 12;
     expect(result.offBy).toBeGreaterThanOrEqual(off);
     expect(result.offBy).toBeCloseTo(inches(1 / 64), 9);
   });
 
-  it("rounds to the nearest 0.5 mm in millimeters", () => {
+  it("rounds centers to the chosen marks and sides to 0.5 mm in millimeters", () => {
     const result = rulerReadings(151, [[20, 34.1]], "mm");
-    expect(result.span).toBe(160);
-    expect(result.tails[0]?.center.reading).toBe(28.5);
+    expect(result.span).toBe(250);
+    expect(result.step).toBe(5);
+    expect(result.tails[0]?.center.reading).toBe(45);
     expect(result.tails[0]?.toSide).toBe(7);
     expect(result.offBy).toBeCloseTo(0.2, 9);
   });
 
   it("carries each center back onto the tail's and gives its sides' distances from it", () => {
-    let fitted = 0;
-    for (const design of designs()) {
-      const evaluation = evaluate(design);
-      if (evaluation.kind === "failed") {
-        continue;
-      }
-      fitted += 1;
+    const sweep = fittedSweep();
+    for (const evaluation of sweep) {
       const { width, units } = evaluation.design;
       const sides = tailSides(evaluation);
       const result = rulerReadings(width, sides, units);
-      const step = CONFIG.ruler.readingStep[units];
-      const onStep = (length: number): boolean =>
+      const onStep = (length: number, step: number): boolean =>
         Math.abs(length / step - Math.round(length / step)) < TOLERANCE;
-      expect(result.span).toBeGreaterThanOrEqual(width);
-      expect(result.span).toBeLessThanOrEqual(CONFIG.ruler.longest * width + TOLERANCE);
-      expect(result.offBy).toBeLessThanOrEqual(roundedUp(step / 2, units) + TOLERANCE);
+      const fine = CONFIG.ruler.readingStep[units];
+      expect(result).toMatchObject(rulerSpan(width, centersOf(sides), units));
+      expect(result.offBy).toBeLessThanOrEqual(
+        roundedUp(CONFIG.ruler.tolerance[units], units) + TOLERANCE,
+      );
       expect(result.tails).toHaveLength(sides.length);
       result.tails.forEach(({ center, toSide }, index) => {
         const [low, high] = sides[index] ?? [Number.NaN, Number.NaN];
         const middle = (low + high) / 2;
         const carried = (center.reading * width) / result.span;
         expect(Math.abs(carried - middle)).toBeLessThanOrEqual(result.offBy + TOLERANCE);
-        expect(onStep(center.reading)).toBe(true);
+        expect(onStep(center.reading, result.step)).toBe(true);
         for (const distance of [middle - low, high - middle]) {
-          expect(Math.abs(toSide - distance)).toBeLessThanOrEqual(step / 2 + TOLERANCE);
+          expect(Math.abs(toSide - distance)).toBeLessThanOrEqual(fine / 2 + TOLERANCE);
         }
-        expect(onStep(toSide)).toBe(true);
+        expect(onStep(toSide, fine)).toBe(true);
       });
     }
-    expect(fitted).toBeGreaterThan(designs().length / 2);
+    expect(sweep.length).toBeGreaterThan(designs().length / 2);
   });
 
   it("reads the even layout's tail centers on half inches, or half centimeters", () => {
@@ -220,19 +303,19 @@ describe("rulerReadings", () => {
       width: 145,
     });
     const metricReadings = rulerReadings(145, tailSides(metric), "mm");
-    expect(metricReadings.span).toBeCloseTo(150, 9);
+    expect(metricReadings.span).toBeCloseTo(210, 9);
     expect(metricReadings.tails.map(({ center }) => rounded(center.reading))).toEqual(
-      [25, 75, 125].map(rounded),
+      [35, 105, 175].map(rounded),
     );
   });
 
-  it("finds every reading exact on a joint whose sides fall on 1⁄32″ marks", () => {
+  it("finds every reading exact on a joint whose centers fall on the chosen marks", () => {
     const fitted = fittedOf({
       ...makeDesign({ width: 8, layout: { type: "even", tails: 4, pinWidth: inches(0.5) } }),
       slope: 6,
     });
     const result = rulerReadings(fitted.design.width, tailSides(fitted), "in");
-    expect(result.span).toBeCloseTo(inches(8), 9);
+    expect(result.span).toBeCloseTo(inches(12), 9);
     expect(result.offBy).toBe(0);
   });
 });
