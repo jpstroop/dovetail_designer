@@ -79,6 +79,8 @@ import { DovetailDesigner } from "dovetail-designer";
 <DovetailDesigner />;
 ```
 
+The package ships the designer's mark and icons too, from `public/`, so the page can link them without copying them: `dovetail-designer/mark.svg` (the color mark) and `dovetail-designer/mark-small.svg` (drawn for 32 px and below, and the one to use as the SVG favicon), `dovetail-designer/mark-mono.svg` (one color), `dovetail-designer/favicon.ico` (16, 32 and 48 px) and `favicon-16.png`, `favicon-32.png` and `favicon-48.png`, `dovetail-designer/apple-touch-icon.png`, and `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` for a web manifest.
+
 ## License
 
 GNU Affero General Public License, `AGPL-3.0-or-later`.
