@@ -131,8 +131,9 @@ export function labelCorners(label: Label, fontSize: number): ReadonlyArray<Poin
 
 /**
  * The marks of a marking: the dimensions with their notes, the running distances with their
- * leaders and the arrows down each column, or the ruler with its lines, readings and steps;
- * nothing for none. Widens `reach` to take in every line and arrow drawn.
+ * leaders and the arrows down each column, or the ruler with its lines, readings, steps and
+ * center-to-side dimensions; nothing for none. Widens `reach` to take in every line and arrow
+ * drawn.
  */
 export function marksOf(
   { dimensions: plan, ruler }: MarkingPlans,
@@ -159,10 +160,13 @@ export function marksOf(
         labels: plan.ordinates.map((ordinate) => noteLabel(ordinate.note)),
       };
     case "ruler":
-      return {
-        lines: [ruler.ruler, ...ruler.carries].map((line) => tracedPath(line, false, reach)),
-        arrows: [],
-        labels: [...ruler.labels, ...ruler.steps].map(noteLabel),
-      };
+      return merged([
+        {
+          lines: [ruler.ruler, ...ruler.carries].map((line) => tracedPath(line, false, reach)),
+          arrows: [],
+          labels: [...ruler.labels, ...ruler.steps].map(noteLabel),
+        },
+        ...ruler.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
+      ]);
   }
 }

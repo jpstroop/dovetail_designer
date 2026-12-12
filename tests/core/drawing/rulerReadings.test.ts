@@ -139,7 +139,7 @@ describe("rulerSpan", () => {
 });
 
 describe("rulerReadings", () => {
-  it("reads evenly shared tails' centers on half inches, and each side to the nearest 1⁄32″", () => {
+  it("reads evenly shared tails' centers on half inches, and their sides' distances from them", () => {
     const width = inches(6);
     const result = rulerReadings(width, evenShares(width, 4), "in");
     expect(result.span).toBeCloseTo(inches(8), 9);
@@ -147,34 +147,33 @@ describe("rulerReadings", () => {
       1, 3, 5, 7,
     ]);
     const [first] = result.tails;
-    expect(first?.low.at).toBeCloseTo(inches(0.375), 9);
-    expect(first?.low.reading).toBeCloseTo(inches(0.5), 9);
-    expect(first?.high.reading).toBeCloseTo(inches(1.5), 9);
+    expect(first?.sides).toEqual(evenShares(width, 4)[0]);
+    expect(first?.center.at).toBeCloseTo(inches(0.75), 9);
+    expect(first?.toSide).toBeCloseTo(inches(0.375), 9);
     expect(result.offBy).toBe(0);
   });
 
-  it("rounds readings to the nearest 1⁄32″ and says how far off the board a mark can be", () => {
-    const result = rulerReadings(inches(6.2), [[inches(1), inches(2.1)]], "in");
+  it("rounds to the nearest 1⁄32″ and says how far off the board a center can be", () => {
+    const result = rulerReadings(inches(6.2), [[inches(1), inches(2.2)]], "in");
     expect(result.span).toBeCloseTo(inches(7), 9);
     const [tail] = result.tails;
-    expect(((tail?.low.reading ?? 0) / CONFIG.inch) * 32).toBe(36);
-    expect(((tail?.high.reading ?? 0) / CONFIG.inch) * 32).toBe(76);
-    const exact = (inches(2.1) * 7) / 6.2;
-    const off = (Math.abs((tail?.high.reading ?? 0) - exact) * 6.2) / 7;
+    expect(((tail?.center.reading ?? 0) / CONFIG.inch) * 32).toBeCloseTo(58, 9);
+    expect(((tail?.toSide ?? 0) / CONFIG.inch) * 32).toBeCloseTo(19, 9);
+    const exact = (inches(1.6) * 7) / 6.2;
+    const off = (Math.abs((tail?.center.reading ?? 0) - exact) * 6.2) / 7;
     expect(result.offBy).toBeGreaterThanOrEqual(off);
     expect(result.offBy).toBeCloseTo(inches(1 / 64), 9);
   });
 
-  it("rounds readings to the nearest 0.5 mm in millimeters", () => {
-    const result = rulerReadings(151, [[20, 33]], "mm");
+  it("rounds to the nearest 0.5 mm in millimeters", () => {
+    const result = rulerReadings(151, [[20, 34.1]], "mm");
     expect(result.span).toBe(160);
-    expect(result.tails[0]?.low.reading).toBe(21);
-    expect(result.tails[0]?.high.reading).toBe(35);
-    expect(result.tails[0]?.center.reading).toBe(28);
+    expect(result.tails[0]?.center.reading).toBe(28.5);
+    expect(result.tails[0]?.toSide).toBe(7);
     expect(result.offBy).toBeCloseTo(0.2, 9);
   });
 
-  it("carries every reading back onto the side or center it reads, within what it says", () => {
+  it("carries each center back onto the tail's and gives its sides' distances from it", () => {
     let fitted = 0;
     for (const design of designs()) {
       const evaluation = evaluate(design);
@@ -186,21 +185,22 @@ describe("rulerReadings", () => {
       const sides = tailSides(evaluation);
       const result = rulerReadings(width, sides, units);
       const step = CONFIG.ruler.readingStep[units];
+      const onStep = (length: number): boolean =>
+        Math.abs(length / step - Math.round(length / step)) < TOLERANCE;
       expect(result.span).toBeGreaterThanOrEqual(width);
       expect(result.span).toBeLessThanOrEqual(CONFIG.ruler.longest * width + TOLERANCE);
       expect(result.offBy).toBeLessThanOrEqual(roundedUp(step / 2, units) + TOLERANCE);
       expect(result.tails).toHaveLength(sides.length);
-      result.tails.forEach(({ low, center, high }, index) => {
-        const [lowSide, highSide] = sides[index] ?? [Number.NaN, Number.NaN];
-        const carried = (reading: number): number => (reading * width) / result.span;
-        for (const [reading, at] of [
-          [low.reading, lowSide],
-          [center.reading, (lowSide + highSide) / 2],
-          [high.reading, highSide],
-        ] as const) {
-          expect(Math.abs(carried(reading) - at)).toBeLessThanOrEqual(result.offBy + TOLERANCE);
-          expect(Math.abs(reading / step - Math.round(reading / step))).toBeLessThan(TOLERANCE);
+      result.tails.forEach(({ center, toSide }, index) => {
+        const [low, high] = sides[index] ?? [Number.NaN, Number.NaN];
+        const middle = (low + high) / 2;
+        const carried = (center.reading * width) / result.span;
+        expect(Math.abs(carried - middle)).toBeLessThanOrEqual(result.offBy + TOLERANCE);
+        expect(onStep(center.reading)).toBe(true);
+        for (const distance of [middle - low, high - middle]) {
+          expect(Math.abs(toSide - distance)).toBeLessThanOrEqual(step / 2 + TOLERANCE);
         }
+        expect(onStep(toSide)).toBe(true);
       });
     }
     expect(fitted).toBeGreaterThan(designs().length / 2);

@@ -6,21 +6,23 @@ import type { FittedJoint } from "../joint/fitJoint";
 import type { JointSections } from "../joint/jointSections";
 import { edgesAt } from "../layout/pinLayout";
 import { formatLength } from "../units/length";
+import type { Dimension } from "./dimensionPlan";
 import type { DimensionPlan } from "./dimensionPlan";
+import { chain } from "./dimensionPlan";
 import { keyLineAt } from "./dimensionPlan";
 import { textWidth } from "./dimensionPlan";
 import { outlineLeft } from "./layoutView";
 import { tailBoardOutline } from "./layoutView";
 import type { Note } from "./note";
-import type { Reading } from "./rulerReadings";
 import type { RulerReadings } from "./rulerReadings";
 import { rulerReadings } from "./rulerReadings";
+import { viewPlacement } from "./viewPlacement";
 
 /**
  * The layout drawing's ruler, drawn instead of the dimensions: a ruler laid diagonally across the
- * tail board's face, its 0 on the bottom edge near the baseline and its span on the top edge, with
- * a line square from it through each tail's center to the end of the tail board, and the readings
- * for each tail's sides beside it.
+ * tail board's face, its 0 on the bottom edge farther from the end of the board and its span on
+ * the top edge nearer it, with a line square from it through each tail's center to the end of the
+ * tail board, and past the end, dimensions from each tail's center out to its sides.
  */
 export interface RulerPlan {
   readonly readings: RulerReadings;
@@ -32,10 +34,11 @@ export interface RulerPlan {
   readonly ruler: readonly [Point2, Point2];
   /** Each tail's line, from the ruler square across to the end of the tail board. */
   readonly carries: ReadonlyArray<readonly [Point2, Point2]>;
+  /** Past the end of the board, from each tail's center to its low side and to its high side. */
+  readonly dimensions: ReadonlyArray<Dimension>;
   /**
-   * The readings: the ruler's 0 and span at its ends, each tail's center beside the ruler, and the
-   * readings for its sides, the upper one above its line and the lower one below, beside the
-   * baseline.
+   * The readings: the ruler's 0 and span at its ends, each tail's center beside the ruler, and
+   * any center-to-side distance too long for its dimension, beside it.
    */
   readonly labels: ReadonlyArray<Note>;
   /** How to use the ruler, a line each, where the dimensions' notes go, so the key follows them. */
@@ -46,19 +49,20 @@ function stepTexts(span: string, step: string, offBy: string | undefined): Reado
   return [
     `Lay a ruler with 0 on the bottom edge and ${span} on the top edge.`,
     "Mark each tail’s center at its reading on the ruler.",
-    "Mark its sides at the readings beside the tail.",
     "Square each mark across to the end.",
+    "From each center mark, measure out to each side by the distances shown.",
     ...(offBy === undefined
       ? []
-      : [`Readings are to the nearest ${step}, so a mark is at most ${offBy} off.`]),
+      : [`Readings are to the nearest ${step}, so a center is at most ${offBy} off.`]),
   ];
 }
 
 /**
  * Plans the ruler of a fitted joint's layout drawing, from the dimension plan's font size and the
- * place of its notes. The readings are for each tail's sides at the end of the tail board, as the
- * pin and tail table gives them. The ruler sits clear of the baseline by the widest side reading,
- * and the tail board's outline reaches past the ruler's far end and its readings.
+ * place of its notes. The ruler's span end sits just clear of the baseline and its 0 end farther
+ * left, and the tail board's outline reaches past the 0 end and the center readings. The
+ * center-to-side dimensions run along the end of the board where the end chain goes, labeled to
+ * the nearest reading step.
  */
 export function rulerPlan(
   design: SettledDesign,
@@ -69,37 +73,38 @@ export function rulerPlan(
   const { width, units } = design;
   const pad = fontSize * CONFIG.ruler.gap;
   const lift = fontSize * CONFIG.ruler.lift;
-  const baseline = -design.pinBoard.thickness;
+  const spacing = fontSize * CONFIG.dimensions.columnSpacing;
   const readings = rulerReadings(
     width,
     layout.tails.map((tail) => edgesAt(tail, -layout.inset)),
     units,
   );
   const { span, tails, offBy } = readings;
-  const shown = ({ reading }: Reading): string => formatLength(reading, units);
-  const sides = tails.flatMap((tail) => [tail.low, tail.high].map(shown));
-  const zero = baseline - Math.max(...sides.map((text) => textWidth(text, fontSize))) - 2 * pad;
+  const top = -design.pinBoard.thickness - pad;
   const slant = Math.sqrt(Math.max(0, span * span - width * width)) / width;
-  const onRuler = (v: number): Point2 => [zero - slant * v, v];
+  const onRuler = (v: number): Point2 => [top - slant * (width - v), v];
   const clear = pad + (slant * fontSize) / 2;
-  const spanText = formatLength(span, units);
-  const far = onRuler(width);
+  const zero = onRuler(0);
+  const zeroText = formatLength(0, units);
   const centers = tails.map(({ center }): Note => ({
     position: [onRuler(center.at)[0] - clear, center.at],
-    text: shown(center),
+    text: formatLength(center.reading, units),
     anchor: "end",
   }));
-  const sideAt = (reading: Reading, v: number): Note => ({
-    position: [baseline - pad, v],
-    text: shown(reading),
-    anchor: "end",
-  });
-  const beside = tails.flatMap(({ low, center, high }) => [
-    sideAt(high, center.at + lift),
-    sideAt(low, center.at - lift),
-  ]);
+  const end = -frame.tailStart;
+  const endAt = end + (viewPlacement(design)?.shift ?? 0);
+  const chains = tails.map(({ sides, center, toSide }) =>
+    chain({
+      edges: [sides[0], center.at, sides[1]],
+      place: (v) => [endAt, v],
+      first: frame.tailProud - end + spacing,
+      step: spacing,
+      fontSize,
+      format: () => formatLength(toSide, units),
+    }),
+  );
   const leftmost = Math.min(
-    far[0] - textWidth(spanText, fontSize) / 2,
+    zero[0] - textWidth(zeroText, fontSize) / 2,
     ...centers.map(({ position, text }) => position[0] - textWidth(text, fontSize)),
   );
   const step = formatLength(CONFIG.ruler.readingStep[units], units);
@@ -108,16 +113,19 @@ export function rulerPlan(
     readings,
     left,
     outline: tailBoardOutline(design, sections.tails, left),
-    ruler: [onRuler(0), far],
-    carries: tails.map(({ center }) => [onRuler(center.at), [-frame.tailStart, center.at]]),
+    ruler: [zero, onRuler(width)],
+    carries: tails.map(({ center }) => [onRuler(center.at), [end, center.at]]),
+    dimensions: chains.flatMap((item) => item.dimensions),
     labels: [
-      { position: [zero, -lift], text: formatLength(0, units), anchor: "middle" },
-      { position: [far[0], width + lift], text: spanText, anchor: "middle" },
+      { position: [zero[0], -lift], text: zeroText, anchor: "middle" },
+      { position: [top, width + lift], text: formatLength(span, units), anchor: "middle" },
       ...centers,
-      ...beside,
+      ...chains.flatMap((item) => item.labels),
     ],
-    steps: stepTexts(spanText, step, offBy > 0 ? formatLength(offBy, units) : undefined).map(
-      (text, line): Note => ({ position: keyLineAt(key, line), text, anchor: "end" }),
-    ),
+    steps: stepTexts(
+      formatLength(span, units),
+      step,
+      offBy > 0 ? formatLength(offBy, units) : undefined,
+    ).map((text, line): Note => ({ position: keyLineAt(key, line), text, anchor: "end" })),
   };
 }

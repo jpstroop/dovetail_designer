@@ -12,11 +12,14 @@ export interface Reading {
   readonly reading: number;
 }
 
-/** The ruler's readings for one tail at the end of the tail board: its sides and its center. */
+/**
+ * One tail at the end of the tail board: its sides, the ruler's reading at its center, and the
+ * distance from its center out to either side, to the nearest `CONFIG.ruler.readingStep`.
+ */
 export interface TailReadings {
-  readonly low: Reading;
+  readonly sides: Span;
   readonly center: Reading;
-  readonly high: Reading;
+  readonly toSide: number;
 }
 
 /**
@@ -29,7 +32,7 @@ export interface RulerReadings {
   /** Each tail, bottom to top, any half tails included. */
   readonly tails: ReadonlyArray<TailReadings>;
   /**
-   * The most a mark made at a rounded reading can land off on the board, rounded up to a size
+   * The most a center marked at a rounded reading can land off on the board, rounded up to a size
    * shown (1⁄64″ or 0.1 mm); 0 when every reading is exact.
    */
   readonly offBy: number;
@@ -64,35 +67,32 @@ export function rulerSpan(width: number, centers: ReadonlyArray<number>, units: 
 }
 
 /**
- * What a ruler laid diagonally across a board `width` wide reads at each tail's sides and center,
- * given each tail's sides at the end of the tail board, bottom to top. A reading carried square
- * across from the ruler to the end lands at `reading × width ÷ span` from the bottom edge.
+ * What a ruler laid diagonally across a board `width` wide reads at each tail's center, and how
+ * far its sides are from it, given each tail's sides at the end of the tail board, bottom to top. A
+ * reading carried square across from the ruler to the end lands at `reading × width ÷ span` from
+ * the bottom edge.
  */
 export function rulerReadings(
   width: number,
   tails: ReadonlyArray<Span>,
   units: Units,
 ): RulerReadings {
+  const centered = tails.map((sides) => ({ sides, at: (sides[0] + sides[1]) / 2 }));
   const span = rulerSpan(
     width,
-    tails.map(([low, high]) => (low + high) / 2),
+    centered.map(({ at }) => at),
     units,
   );
   const step = CONFIG.ruler.readingStep[units];
   const scale = span / width;
-  const read = (at: number): Reading => ({
-    at,
-    reading: roundHalfEven((at * scale) / step) * step,
-  });
-  const readings = tails.map(([low, high]): TailReadings => ({
-    low: read(low),
-    center: read((low + high) / 2),
-    high: read(high),
+  const nearest = (length: number): number => roundHalfEven(length / step) * step;
+  const readings = centered.map(({ sides, at }): TailReadings => ({
+    sides,
+    center: { at, reading: nearest(at * scale) },
+    toSide: nearest((sides[1] - sides[0]) / 2),
   }));
   const worst = Math.max(
-    ...readings.flatMap((tail) =>
-      [tail.low, tail.center, tail.high].map(({ at, reading }) => Math.abs(reading / scale - at)),
-    ),
+    ...readings.map(({ center }) => Math.abs(center.reading / scale - center.at)),
   );
   return {
     span,

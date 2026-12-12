@@ -11,6 +11,8 @@ import type { RulerPlan } from "../../../src/core/drawing/rulerPlan";
 import { rulerPlan } from "../../../src/core/drawing/rulerPlan";
 import type { Fitted } from "../../../src/core/evaluate";
 import type { Point2 } from "../../../src/core/geometry/point";
+import { viewPlacement } from "../../../src/core/drawing/viewPlacement";
+import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { formatLength } from "../../../src/core/units/length";
 import { halfTailJoint } from "../../support/makeDesign";
 import { inches } from "../../support/makeDesign";
@@ -59,16 +61,27 @@ const DESIGNS: ReadonlyArray<Design> = [
   makeDesign({ joint: secretJoint(), pinThickness: 0.75 }),
 ];
 
+const DIMENSIONED: ReadonlyArray<Design> = [
+  ...DESIGNS,
+  makeDesign({ width: 2, layout: { type: "even", tails: 5, pinWidth: inches(0.25) } }),
+  makeDesign({
+    units: "mm",
+    layout: { type: "custom", pinWidths: [8, 6, 10, 6], tailWeights: [1, 3, 2] },
+  }),
+];
+
 describe("rulerPlan", () => {
-  it("lays the ruler from its 0 on the bottom edge to its span on the top edge", () => {
+  it("lays the ruler from its 0 on the bottom edge to its span on the top edge, nearer the end", () => {
     for (const design of DESIGNS) {
       const [fitted, plan] = planOf(design);
       const { width } = fitted.design;
+      const baseline = -fitted.design.pinBoard.thickness;
       const [zero, far] = plan.ruler;
       expect(zero[1]).toBe(0);
       expect(far[1]).toBe(width);
       expect(Math.hypot(far[0] - zero[0], far[1] - zero[1])).toBeCloseTo(plan.readings.span, 9);
-      expect(far[0]).toBeLessThanOrEqual(zero[0]);
+      expect(far[0]).toBeGreaterThanOrEqual(zero[0]);
+      expect(far[0]).toBeLessThan(baseline);
       const ends = plan.labels.slice(0, 2);
       expect(ends.map(({ text }) => text)).toEqual([
         formatLength(0, fitted.design.units),
@@ -79,6 +92,8 @@ describe("rulerPlan", () => {
       expect(ends[1]?.position[0]).toBe(far[0]);
       expect(ends[1]?.position[1]).toBeGreaterThan(width);
     }
+    const [, steep] = planOf(makeDesign({ width: 2, layout: { type: "even", tails: 5 } }));
+    expect(steep.ruler[1][0]).toBeGreaterThan(steep.ruler[0][0]);
   });
 
   it("runs a line square from the ruler through each tail's center to the end", () => {
@@ -99,34 +114,74 @@ describe("rulerPlan", () => {
     }
   });
 
-  it("labels each center left of the ruler and each side between the ruler and the baseline", () => {
+  it("labels each center left of the ruler", () => {
     for (const design of DESIGNS) {
       const [fitted, plan] = planOf(design);
       const { fontSize } = fitted.dimensions;
       const { units } = fitted.design;
-      const baseline = -fitted.design.pinBoard.thickness;
       const count = plan.readings.tails.length;
       const centers = plan.labels.slice(2, 2 + count);
-      const sides = plan.labels.slice(2 + count);
-      expect(sides).toHaveLength(2 * count);
-      plan.readings.tails.forEach(({ low, center, high }, index) => {
+      plan.readings.tails.forEach(({ center }, index) => {
         const centerLabel = centers[index];
         expect(centerLabel?.text).toBe(formatLength(center.reading, units));
         expect(centerLabel?.position[1]).toBe(center.at);
-        const top = center.at + fontSize / 2;
-        expect(rightOf(centerLabel, fontSize)).toBeLessThan(rulerUAt(plan.ruler, top));
-        const [above, below] = [sides[2 * index], sides[2 * index + 1]];
-        expect(above?.text).toBe(formatLength(high.reading, units));
-        expect(below?.text).toBe(formatLength(low.reading, units));
-        expect(above?.position[1]).toBeGreaterThan(center.at + fontSize / 2);
-        expect(below?.position[1]).toBeLessThan(center.at - fontSize / 2);
-        for (const side of [above, below]) {
-          expect(rightOf(side, fontSize)).toBeLessThan(baseline);
-          const bottom = Math.max(0, (side?.position[1] ?? 0) - fontSize / 2);
-          expect(leftOf(side, fontSize)).toBeGreaterThan(rulerUAt(plan.ruler, bottom));
-        }
+        const bottom = center.at - fontSize / 2;
+        expect(rightOf(centerLabel, fontSize)).toBeLessThan(rulerUAt(plan.ruler, bottom));
       });
     }
+  });
+
+  it("dimensions each tail from its center to its sides past the end of the board", () => {
+    const placed = { on: 0, beside: 0 };
+    for (const design of DIMENSIONED) {
+      const [fitted, plan] = planOf(design);
+      const { fontSize } = fitted.dimensions;
+      const { units } = fitted.design;
+      const { layout, frame } = fitted;
+      const end = -frame.tailStart;
+      const endAt = end + (viewPlacement(fitted.design)?.shift ?? 0);
+      expect(plan.dimensions).toHaveLength(2 * layout.tails.length);
+      const outside = plan.labels.slice(2 + layout.tails.length);
+      const texts = [
+        ...plan.dimensions.map(({ label }) => label).filter((label) => label !== ""),
+        ...outside.map(({ text }) => text),
+      ];
+      expect(texts).toHaveLength(plan.dimensions.length);
+      placed.on += plan.dimensions.length - outside.length;
+      placed.beside += outside.length;
+      layout.tails.forEach((tail, index) => {
+        const [low, high] = edgesAt(tail, -layout.inset);
+        const middle = (low + high) / 2;
+        const toSide = plan.readings.tails[index]?.toSide ?? Number.NaN;
+        expect(Math.abs(toSide - (middle - low))).toBeLessThanOrEqual(
+          CONFIG.ruler.readingStep[units] / 2 + TOLERANCE,
+        );
+        expect(Math.abs(toSide - (high - middle))).toBeLessThanOrEqual(
+          CONFIG.ruler.readingStep[units] / 2 + TOLERANCE,
+        );
+        const [below, above] = plan.dimensions.slice(2 * index, 2 * index + 2);
+        expect(below?.start[1]).toBeCloseTo(low, 9);
+        expect(below?.end[1]).toBeCloseTo(middle, 9);
+        expect(above?.start[1]).toBeCloseTo(middle, 9);
+        expect(above?.end[1]).toBeCloseTo(high, 9);
+        expect(texts.filter((text) => text === formatLength(toSide, units)).length).toBeGreaterThan(
+          0,
+        );
+      });
+      for (const { start, end: to, offset } of plan.dimensions) {
+        expect(start[0]).toBe(endAt);
+        expect(to[0]).toBe(endAt);
+        expect(start[0] + offset).toBeGreaterThan(end + frame.tailProud);
+      }
+      for (const note of outside) {
+        expect(leftOf(note, fontSize)).toBeGreaterThan(end + frame.tailProud);
+      }
+      expect(new Set(texts)).toEqual(
+        new Set(plan.readings.tails.map(({ toSide }) => formatLength(toSide, units))),
+      );
+    }
+    expect(placed.on).toBeGreaterThan(0);
+    expect(placed.beside).toBeGreaterThan(0);
   });
 
   it("reaches the tail board's outline past the ruler and every reading", () => {
@@ -156,6 +211,7 @@ describe("rulerPlan", () => {
         ...plan.outline,
         ...plan.ruler,
         ...plan.carries.flat(),
+        ...plan.dimensions.flatMap(({ start, end }) => [start, end]),
         ...plan.labels.map(({ position }) => position),
       ];
       expect(points.flat().every(Number.isFinite)).toBe(true);
@@ -169,22 +225,30 @@ describe("rulerPlan", () => {
   });
 
   it("writes the steps where the notes go, saying how far off a rounded reading can be", () => {
-    const [fitted, plan] = planOf(makeDesign());
+    const [fitted, plan] = planOf(
+      makeDesign({ width: 6.2, layout: { type: "graduated", tails: 4, pinWidth: inches(0.25) } }),
+    );
     const { key } = fitted.dimensions;
     expect(plan.steps.map(({ text }) => text)).toEqual([
-      "Lay a ruler with 0 on the bottom edge and 8″ on the top edge.",
+      "Lay a ruler with 0 on the bottom edge and 7″ on the top edge.",
       "Mark each tail’s center at its reading on the ruler.",
-      "Mark its sides at the readings beside the tail.",
       "Square each mark across to the end.",
-      "Readings are to the nearest 1⁄32″, so a mark is at most 1⁄64″ off.",
+      "From each center mark, measure out to each side by the distances shown.",
+      "Readings are to the nearest 1⁄32″, so a center is at most 1⁄64″ off.",
     ]);
     plan.steps.forEach(({ position, anchor }, line) => {
       expect(position).toEqual(keyLineAt(key, line));
       expect(anchor).toBe("end");
     });
-    const [, metric] = planOf(makeDesign({ units: "mm", width: 151 / CONFIG.inch }));
+    const [, metric] = planOf(
+      makeDesign({
+        units: "mm",
+        width: 151 / CONFIG.inch,
+        layout: { type: "graduated", tails: 4, pinWidth: inches(0.25) },
+      }),
+    );
     expect(metric.steps.at(-1)?.text).toMatch(
-      /^Readings are to the nearest 0\.5 mm, so a mark is at most 0\.\d mm off\.$/,
+      /^Readings are to the nearest 0\.5 mm, so a center is at most 0\.\d mm off\.$/,
     );
     expect(metric.steps[0]?.text).toBe(
       "Lay a ruler with 0 on the bottom edge and 160 mm on the top edge.",

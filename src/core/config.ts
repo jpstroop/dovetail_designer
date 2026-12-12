@@ -115,7 +115,7 @@ export const CONFIG = {
     longest: 2,
     /** Gap between the ruler's lines and their readings, as a fraction of the font size. */
     gap: 0.5,
-    /** How far above and below its line a tail's side readings sit, as a fraction of the font size. */
+    /** How far past the edges the ruler's 0 and span sit, as a fraction of the font size. */
     lift: 0.75,
   },
   /** Sizes of the layout drawing's dimensions, as fractions of its font size unless noted. */

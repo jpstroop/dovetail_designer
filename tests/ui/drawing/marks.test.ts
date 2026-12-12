@@ -60,16 +60,18 @@ describe("marksOf", () => {
     expect(distances.lines).toHaveLength(plan.ordinates.length + plan.runs.length);
   });
 
-  it("draws the ruler and a line to each tail, with its readings and steps", () => {
+  it("draws the ruler, a line to each tail and its dimensions, with its readings and steps", () => {
     const reach = emptyReach();
     const ruler = marksOf(fitted, "ruler", reach);
-    const { carries, labels, steps } = fitted.ruler;
-    expect(ruler.lines).toHaveLength(1 + carries.length);
+    const { carries, dimensions, labels, steps } = fitted.ruler;
+    expect(ruler.lines).toHaveLength(1 + carries.length + 4 * dimensions.length);
     expect(ruler.lines[0]).toMatch(/^M -?[\d.]+,-?[\d.]+ L -?[\d.]+,-?[\d.]+$/);
-    expect(ruler.arrows).toEqual([]);
-    expect(ruler.labels.map(({ text }) => text)).toEqual(
-      [...labels, ...steps].map(({ text }) => text),
-    );
-    expect(reach.left).toBeCloseTo(fitted.ruler.ruler[1][0], 3);
+    expect(ruler.arrows).toHaveLength(2 * dimensions.length);
+    expect(ruler.labels.map(({ text }) => text)).toEqual([
+      ...[...labels, ...steps].map(({ text }) => text),
+      ...dimensions.map(({ label }) => label).filter((label) => label !== ""),
+    ]);
+    expect(reach.left).toBeCloseTo(fitted.ruler.ruler[0][0], 3);
+    expect(reach.right).toBeGreaterThan(-fitted.frame.tailStart);
   });
 });
