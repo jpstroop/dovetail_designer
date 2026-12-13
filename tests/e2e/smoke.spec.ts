@@ -263,14 +263,23 @@ test("makes a secret mitered joint hidden on both faces, mitered at the edges", 
   await expect(page).toHaveTitle("secret-mitered-even-6in-layout");
 });
 
-test("marks the drawing with the dimensions, the distances or nothing", async ({ page }) => {
+test("marks the drawing with the dimensions, the distances, the ruler or nothing", async ({
+  page,
+}) => {
   const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
   await expect(drawing.locator(".dimensions text").first()).toBeVisible();
   await page.getByRole("radio", { name: "Distances from the top edge" }).click();
   await expect(drawing.locator(".dimensions")).toHaveCount(0);
   await expect(drawing.locator(".distances text").first()).toBeVisible();
+  await page.getByRole("radio", { name: "Diagonal ruler" }).click();
+  await expect(drawing.locator(".distances")).toHaveCount(0);
+  const reading = drawing.locator(".ruler text").filter({ hasText: /^8″$/ });
+  await expect(reading).toBeVisible();
+  expect(await reading.evaluate((node) => getComputedStyle(node).stroke)).toBe(
+    "rgb(255, 255, 255)",
+  );
   await page.getByRole("radio", { name: "None" }).click();
-  await expect(drawing.locator(".dimensions, .distances")).toHaveCount(0);
+  await expect(drawing.locator(".dimensions, .distances, .ruler")).toHaveCount(0);
   await expect(drawing.locator("text")).toHaveText(["Dotted areas are the pin board"]);
 });
 

@@ -39,8 +39,7 @@ export function Workspace({
   const offered = useMemo(() => suggestions(design, evaluation), [design, evaluation]);
   const fitted = useLastFitted(evaluation, shown);
   const figure = useMemo(
-    () =>
-      fitted === undefined ? undefined : layoutFigure(fitted.view, fitted.dimensions, marking),
+    () => (fitted === undefined ? undefined : layoutFigure(fitted, marking)),
     [fitted, marking],
   );
   const works = evaluation.kind === "fitted";

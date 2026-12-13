@@ -1,8 +1,8 @@
 import type { Dimension } from "../../core/drawing/dimensionPlan";
-import type { DimensionPlan } from "../../core/drawing/dimensionPlan";
 import { textWidth } from "../../core/drawing/dimensionPlan";
 import type { Anchor } from "../../core/drawing/note";
 import type { Note } from "../../core/drawing/note";
+import type { Fitted } from "../../core/evaluate";
 import type { Point2 } from "../../core/geometry/point";
 import { rectangle } from "../../core/geometry/point";
 import { along } from "../../core/geometry/vector";
@@ -12,16 +12,20 @@ import { shortNumber } from "./shortNumber";
 import { svgPoint } from "./svgPath";
 import { tracedPath } from "./svgPath";
 
-/** A line of text, centered vertically on its position and turned by `angle` degrees. */
+/**
+ * A line of text, centered vertically on its position and turned by `angle` degrees; `onWood`
+ * marks a ruler reading set on the board, drawn with a halo to keep it legible on the wood.
+ */
 export interface Label {
   readonly x: number;
   readonly y: number;
   readonly text: string;
   readonly anchor: Anchor;
   readonly angle: number;
+  readonly onWood: boolean;
 }
 
-/** Lines, filled arrowheads and labels: the dimensions, or the running distances. */
+/** Lines, filled arrowheads and labels: the dimensions, the running distances or the ruler. */
 export interface Marks {
   readonly lines: ReadonlyArray<string>;
   readonly arrows: ReadonlyArray<string>;
@@ -32,9 +36,13 @@ export interface Marks {
 export const EMPTY_MARKS: Marks = { lines: [], arrows: [], labels: [] };
 
 /**
- * What the layout drawing marks on the boards: nothing, the dimensions or the running distances.
+ * What the layout drawing marks on the boards: nothing, the dimensions, the running distances or
+ * a ruler laid diagonally across the tail board.
  */
-export type Marking = "none" | "dimensions" | "distances";
+export type Marking = "none" | "dimensions" | "distances" | "ruler";
+
+/** The plans of a fitted joint's markings. */
+export type MarkingPlans = Pick<Fitted, "dimensions" | "ruler">;
 
 const {
   arrowRatio: ARROW_RATIO,
@@ -88,6 +96,7 @@ function dimensionMarks(dimension: Dimension, fontSize: number, reach: Reach): M
             text: dimension.label,
             anchor: "middle",
             angle: shortNumber((Math.atan2(-t[1], t[0]) * 180) / Math.PI),
+            onWood: false,
           },
         ];
   return {
@@ -100,7 +109,11 @@ function dimensionMarks(dimension: Dimension, fontSize: number, reach: Reach): M
 /** A note of the drawing as a level label, y down. */
 export function noteLabel({ position, text, anchor }: Note): Label {
   const [x, y] = svgPoint(position);
-  return { x, y, text, anchor, angle: 0 };
+  return { x, y, text, anchor, angle: 0, onWood: false };
+}
+
+function readingLabel(note: Note): Label {
+  return { ...noteLabel(note), onWood: true };
 }
 
 function merged(parts: ReadonlyArray<Marks>): Marks {
@@ -126,11 +139,16 @@ export function labelCorners(label: Label, fontSize: number): ReadonlyArray<Poin
 }
 
 /**
- * The marks of a marking: the dimensions with their notes, or the running distances with their
- * leaders and the arrows down each column; nothing for none. Widens `reach` to take in every line
- * and arrow drawn.
+ * The marks of a marking: the dimensions with their notes, the running distances with their
+ * leaders and the arrows down each column, or the ruler with its lines, readings, steps and
+ * center-to-side dimensions; nothing for none. Widens `reach` to take in every line and arrow
+ * drawn.
  */
-export function marksOf(plan: DimensionPlan, marking: Marking, reach: Reach): Marks {
+export function marksOf(
+  { dimensions: plan, ruler }: MarkingPlans,
+  marking: Marking,
+  reach: Reach,
+): Marks {
   switch (marking) {
     case "none":
       return EMPTY_MARKS;
@@ -150,5 +168,17 @@ export function marksOf(plan: DimensionPlan, marking: Marking, reach: Reach): Ma
         ),
         labels: plan.ordinates.map((ordinate) => noteLabel(ordinate.note)),
       };
+    case "ruler":
+      return merged([
+        {
+          lines: [ruler.ruler, ...ruler.carries].map((line) => tracedPath(line, false, reach)),
+          arrows: [],
+          labels: [
+            ...ruler.labels.map(readingLabel),
+            ...[...ruler.beside, ...ruler.steps].map(noteLabel),
+          ],
+        },
+        ...ruler.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
+      ]);
   }
 }

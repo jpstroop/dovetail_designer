@@ -98,6 +98,12 @@
   .mark-text {
     fill: var(--paper-ink);
   }
+  .mark-text.on-wood {
+    paint-order: stroke;
+    stroke: var(--figure-light);
+    stroke-width: 0.3em;
+    stroke-linejoin: round;
+  }
   .view-titles .mark-text {
     font-weight: 600;
   }

@@ -102,6 +102,7 @@ describe("evaluate", () => {
     expect(result.sections.pins).toHaveLength(5);
     expect(result.view.tails).toHaveLength(1);
     expect(result.dimensions.dimensions.at(-1)?.label).toBe("6″");
+    expect(result.ruler.carries).toHaveLength(4);
     expect(result.summary.rows).toHaveLength(9);
     expect(result.corner.pinBoard.solids.length).toBeGreaterThan(5);
   });

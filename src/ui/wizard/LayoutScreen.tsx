@@ -20,7 +20,7 @@ export function LayoutScreen({
   const shown = useMemo(
     () =>
       evaluation.kind === "fitted"
-        ? layoutFigure(evaluation.view, evaluation.dimensions, "dimensions")
+        ? layoutFigure(evaluation, "dimensions")
         : capitalize(evaluation.message),
     [evaluation],
   );

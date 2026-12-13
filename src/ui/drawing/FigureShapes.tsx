@@ -31,7 +31,7 @@ function MarksGroup({
       {marks.labels.map((label, index) => (
         <text
           key={`label-${index}`}
-          className="mark-text"
+          className={label.onWood ? "mark-text on-wood" : "mark-text"}
           transform={`translate(${label.x} ${label.y}) rotate(${label.angle})`}
           textAnchor={label.anchor}
           dy="0.35em"

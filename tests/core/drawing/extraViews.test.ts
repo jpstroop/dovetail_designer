@@ -17,7 +17,7 @@ import { jointSections } from "../../../src/core/joint/jointSections";
 function views(design: Design): ExtraViews {
   const settled = settle(design);
   const { frame, layout } = fittedOf(design);
-  return extraViews(settled, frame, jointSections(settled, frame, layout), placed(design));
+  return extraViews(settled, frame, jointSections(settled, frame, layout), placed(design), -100);
 }
 
 function us(face: ReadonlyArray<Point2> | undefined): ReadonlyArray<number> {
@@ -92,6 +92,8 @@ describe("extraViews", () => {
       "Top end",
       "Bottom end",
     ]);
+    expect(result.titles[0]?.position[0]).toBe(-100);
+    expect(result.titles[0]?.anchor).toBe("start");
     expect(result.tails).toHaveLength(2);
     expect(result.pins).toHaveLength(2);
     expect(result.hidden).toHaveLength(2);

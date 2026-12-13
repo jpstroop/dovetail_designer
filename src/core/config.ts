@@ -105,6 +105,28 @@ export const CONFIG = {
      */
     apartRatio: 0.5,
   },
+  /** The ruler laid diagonally across the tail board to find each tail's center and sides. */
+  ruler: {
+    /** The spans tried are whole numbers of these: half inches, or centimeters. */
+    spanStep: { in: INCH / 2, mm: 10 },
+    /** The shortest span, as a multiple of the board's width, so the ruler lies at a clear slant. */
+    shortest: 1.25,
+    /** The longest span, as a multiple of the board's width, so the ruler isn't laid too steeply. */
+    longest: 2,
+    /** The marks center readings may round to, coarsest first, before the finest `readingStep`. */
+    marks: { in: [INCH / 2, INCH / 4, INCH / 8, INCH / 16], mm: [5, 1] },
+    /**
+     * The finest marks center readings round to, and what center-to-side distances are shown to
+     * the nearest of: 1⁄32″, or 0.5 mm.
+     */
+    readingStep: { in: INCH / 32, mm: 0.5 },
+    /** The farthest a rounded center reading may carry off the true center on the board. */
+    tolerance: { in: INCH / 64, mm: 0.25 },
+    /** Gap between the ruler's lines and their readings, as a fraction of the font size. */
+    gap: 0.5,
+    /** How far past the edges the ruler's 0 and span sit, as a fraction of the font size. */
+    lift: 0.75,
+  },
   /** Sizes of the layout drawing's dimensions, as fractions of its font size unless noted. */
   dimensions: {
     /** Font size as a fraction of the joint width. */

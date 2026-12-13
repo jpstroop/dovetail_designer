@@ -22,8 +22,7 @@ function viewBox(): ReadonlyArray<number> {
 
 function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
   const fitted = fittedOf(makeDesign());
-  const figure = (marking: Marking): LayoutFigure =>
-    layoutFigure(fitted.view, fitted.dimensions, marking);
+  const figure = (marking: Marking): LayoutFigure => layoutFigure(fitted, marking);
   const { rerender } = render(
     <LayoutDrawing figure={figure("dimensions")} printable onMarking={vi.fn()} />,
   );
@@ -43,7 +42,7 @@ function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
 describe("LayoutDrawing", () => {
   it("shows the layout and chooses its marking", () => {
     const fitted = fittedOf(makeDesign());
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "dimensions");
+    const figure = layoutFigure(fitted, "dimensions");
     const onMarking = vi.fn();
     render(<LayoutDrawing figure={figure} printable onMarking={onMarking} />);
     screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
@@ -54,11 +53,13 @@ describe("LayoutDrawing", () => {
     expect(onMarking).toHaveBeenLastCalledWith("none");
     fireEvent.click(screen.getByRole("radio", { name: "Distances from the top edge" }));
     expect(onMarking).toHaveBeenLastCalledWith("distances");
+    fireEvent.click(screen.getByRole("radio", { name: "Diagonal ruler" }));
+    expect(onMarking).toHaveBeenLastCalledWith("ruler");
   });
 
   it("says a secret mitered joint's layout is the tail board's inside face", () => {
     const fitted = fittedOf(makeDesign({ joint: secretJoint() }));
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const figure = layoutFigure(fitted, "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     screen.getByRole("img", {
       name: "Layout of the tail board’s inside face, both ends and the rebated ends",
@@ -70,7 +71,7 @@ describe("LayoutDrawing", () => {
 
   it("says where a half-blind joint's ends are, and what the dots and dashes mean", () => {
     const fitted = fittedOf(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const figure = layoutFigure(fitted, "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     screen.getByText(
       "The tail board’s outside face, and at the right, the top and bottom ends of the " +
@@ -80,7 +81,7 @@ describe("LayoutDrawing", () => {
 
   it("lists every key of a mitered joint's views", () => {
     const fitted = fittedOf(makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } }));
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const figure = layoutFigure(fitted, "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     screen.getByText(
       /Dotted areas are the pin board, hatched faces are mitered, and dashed lines are hidden edges\.$/,
@@ -89,7 +90,7 @@ describe("LayoutDrawing", () => {
 
   it("says where a mitered half-blind joint's views are, and what hatching means", () => {
     const fitted = fittedOf(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const figure = layoutFigure(fitted, "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     screen.getByRole("img", {
       name: "Layout of the tail board’s outside face, the pin board’s end and both ends",
@@ -101,7 +102,7 @@ describe("LayoutDrawing", () => {
 
   it("scrolls the layout into view from its heading, without motion when asked", () => {
     const fitted = fittedOf(makeDesign());
-    const figure = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const figure = layoutFigure(fitted, "none");
     const scroll = vi.fn();
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
       value: scroll,
@@ -236,7 +237,7 @@ describe("LayoutDrawing", () => {
     rerender("none");
     expect(screen.getByRole("button", { name: "Fit" })).toHaveProperty("disabled", false);
     const fitted = fittedOf(makeDesign());
-    const { box } = layoutFigure(fitted.view, fitted.dimensions, "none");
+    const { box } = layoutFigure(fitted, "none");
     expect(viewBox()[2]).toBeCloseTo(box.width / UI.zoom.step);
   });
 });

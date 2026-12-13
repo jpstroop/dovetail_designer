@@ -49,6 +49,7 @@ describe("labels", () => {
       "none: None",
       "dimensions: Dimensions",
       "distances: Distances from the top edge",
+      "ruler: Diagonal ruler",
     ]);
   });
 });

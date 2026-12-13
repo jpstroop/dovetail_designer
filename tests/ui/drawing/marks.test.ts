@@ -7,10 +7,12 @@ import { EMPTY_MARKS } from "../../../src/ui/drawing/marks";
 import { labelCorners } from "../../../src/ui/drawing/marks";
 import { marksOf } from "../../../src/ui/drawing/marks";
 import { noteLabel } from "../../../src/ui/drawing/marks";
+import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 
-const plan = fittedOf(makeDesign()).dimensions;
+const fitted = fittedOf(makeDesign());
+const plan = fitted.dimensions;
 
 describe("noteLabel", () => {
   it("sets a note level, y down", () => {
@@ -20,6 +22,7 @@ describe("noteLabel", () => {
       text: "Slope",
       anchor: "end",
       angle: 0,
+      onWood: false,
     });
   });
 });
@@ -27,17 +30,26 @@ describe("noteLabel", () => {
 describe("labelCorners", () => {
   it("bounds the text from its anchor, turned with the label", () => {
     const width = textWidth("Tail", 2);
-    const level = labelCorners({ x: 0, y: 0, text: "Tail", anchor: "start", angle: 0 }, 2);
+    const level = labelCorners(
+      { x: 0, y: 0, text: "Tail", anchor: "start", angle: 0, onWood: false },
+      2,
+    );
     expect(level).toEqual([
       [0, -1],
       [width, -1],
       [width, 1],
       [0, 1],
     ]);
-    const turned = labelCorners({ x: 0, y: 0, text: "Tail", anchor: "end", angle: 90 }, 2);
+    const turned = labelCorners(
+      { x: 0, y: 0, text: "Tail", anchor: "end", angle: 90, onWood: false },
+      2,
+    );
     expect(turned[0]?.[0]).toBeCloseTo(1, 9);
     expect(turned[0]?.[1]).toBeCloseTo(-width, 9);
-    const middle = labelCorners({ x: 0, y: 0, text: "Tail", anchor: "middle", angle: 0 }, 2);
+    const middle = labelCorners(
+      { x: 0, y: 0, text: "Tail", anchor: "middle", angle: 0, onWood: false },
+      2,
+    );
     expect(middle[0]?.[0]).toBeCloseTo(-width / 2, 9);
   });
 });
@@ -45,17 +57,56 @@ describe("labelCorners", () => {
 describe("marksOf", () => {
   it("marks nothing for none, and leaves the reach empty", () => {
     const reach = emptyReach();
-    expect(marksOf(plan, "none", reach)).toBe(EMPTY_MARKS);
+    expect(marksOf(fitted, "none", reach)).toBe(EMPTY_MARKS);
     expect(reach).toEqual(emptyReach());
   });
 
   it("draws two arrows a dimension and a leader a running distance, widening the reach", () => {
     const reach = emptyReach();
-    const dimensions = marksOf(plan, "dimensions", reach);
+    const dimensions = marksOf(fitted, "dimensions", reach);
     expect(dimensions.arrows).toHaveLength(2 * plan.dimensions.length);
     expect(reach.right).toBeGreaterThan(reach.left);
-    const distances = marksOf(plan, "distances", emptyReach());
+    const distances = marksOf(fitted, "distances", emptyReach());
     expect(distances.labels).toHaveLength(plan.ordinates.length);
     expect(distances.lines).toHaveLength(plan.ordinates.length + plan.runs.length);
+  });
+
+  it("draws the ruler, a line to each tail and its dimensions, with its readings and steps", () => {
+    const reach = emptyReach();
+    const ruler = marksOf(fitted, "ruler", reach);
+    const { carries, dimensions, labels, beside, steps } = fitted.ruler;
+    expect(ruler.lines).toHaveLength(1 + carries.length + 4 * dimensions.length);
+    expect(ruler.lines[0]).toMatch(/^M -?[\d.]+,-?[\d.]+ L -?[\d.]+,-?[\d.]+$/);
+    expect(ruler.arrows).toHaveLength(2 * dimensions.length);
+    expect(ruler.labels.map(({ text }) => text)).toEqual([
+      ...[...labels, ...beside, ...steps].map(({ text }) => text),
+      ...dimensions.map(({ label }) => label).filter((label) => label !== ""),
+    ]);
+    expect(reach.left).toBeCloseTo(fitted.ruler.ruler[0][0], 3);
+    expect(reach.right).toBeGreaterThan(-fitted.frame.tailStart);
+  });
+
+  it("marks only the ruler's readings on the board as on the wood", () => {
+    const crowded = fittedOf(
+      makeDesign({ width: 2, layout: { type: "even", tails: 5, pinWidth: inches(0.25) } }),
+    );
+    for (const joint of [fitted, crowded]) {
+      const { frame } = joint;
+      const boardEnd = -frame.tailStart + frame.tailProud;
+      const ruler = marksOf(joint, "ruler", emptyReach());
+      const readings = ruler.labels.filter((label) => label.onWood);
+      expect(readings.map(({ text }) => text)).toEqual(joint.ruler.labels.map(({ text }) => text));
+      expect(readings.every(({ x }) => x < boardEnd)).toBe(true);
+      expect(ruler.labels.filter(({ x }) => x > boardEnd).every(({ onWood }) => !onWood)).toBe(
+        true,
+      );
+    }
+    expect(crowded.ruler.beside.length).toBeGreaterThan(0);
+    const pastEnd = -crowded.frame.tailStart + crowded.frame.tailProud;
+    const offBoard = marksOf(crowded, "ruler", emptyReach()).labels.filter(({ x }) => x > pastEnd);
+    expect(offBoard.length).toBeGreaterThanOrEqual(crowded.ruler.beside.length);
+    expect(marksOf(fitted, "dimensions", emptyReach()).labels.some(({ onWood }) => onWood)).toBe(
+      false,
+    );
   });
 });
