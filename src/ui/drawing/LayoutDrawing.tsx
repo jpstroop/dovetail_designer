@@ -38,27 +38,34 @@ export function LayoutDrawing({
   const fit = isFit(zoom);
 
   return (
-    <FoldingSection title="Layout" label="Layout drawing" className="drawing" foldedOn={UI.phone}>
-      <div className="actions">
-        <Segmented
-          label="Show"
-          options={MARKING_CHOICES}
-          value={figure.marking}
-          onChange={onMarking}
-        />
-        <ZoomButtons zoom={zoom} onStep={step} />
-        <button
-          type="button"
-          className="dtaw-button"
-          title="Print the layout at full size"
-          disabled={!printable}
-          onClick={() => {
-            window.print();
-          }}
-        >
-          Print
-        </button>
-      </div>
+    <FoldingSection
+      title="Layout"
+      label="Layout drawing"
+      className="drawing"
+      foldedOn={UI.phone}
+      tools={
+        <>
+          <Segmented
+            label="Show"
+            options={MARKING_CHOICES}
+            value={figure.marking}
+            onChange={onMarking}
+          />
+          <ZoomButtons zoom={zoom} onStep={step} />
+          <button
+            type="button"
+            className="dtaw-button"
+            title="Print the layout at full size"
+            disabled={!printable}
+            onClick={() => {
+              window.print();
+            }}
+          >
+            Print
+          </button>
+        </>
+      }
+    >
       <svg
         ref={attach}
         className={`layout-svg${fit ? "" : dragging ? " zoomed dragging" : " zoomed"}`}

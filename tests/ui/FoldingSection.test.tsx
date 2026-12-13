@@ -63,6 +63,42 @@ describe("FoldingSection", () => {
   });
 });
 
+describe("FoldingSection tools", () => {
+  function tooled(): JSX.Element {
+    return (
+      <FoldingSection
+        title="3D view"
+        className="view3d"
+        tools={<button type="button">Reset view</button>}
+      >
+        <canvas aria-label="The corner" />
+      </FoldingSection>
+    );
+  }
+
+  it("sets its tools in a row beside the heading, ahead of the rest", () => {
+    render(tooled());
+    const region = screen.getByRole("region", { name: "3D view" });
+    expect(region.className).toBe("dtaw-panel section with-tools view3d");
+    const reset = screen.getByRole("button", { name: "Reset view" });
+    const row = reset.parentElement;
+    expect(row?.className).toBe("actions");
+    expect(row?.parentElement?.firstElementChild).toBe(row);
+    expect(row?.nextElementSibling).toBe(screen.getByLabelText("The corner"));
+  });
+
+  it("folds its tools away with the rest, keeping them for when it unfolds", () => {
+    render(tooled());
+    const heading = screen.getByRole("button", { name: "3D view" });
+    const canvas = screen.getByLabelText("The corner");
+    fireEvent.click(heading);
+    expect(screen.queryByRole("button", { name: "Reset view" })).toBeNull();
+    fireEvent.click(heading);
+    screen.getByRole("button", { name: "Reset view" });
+    expect(screen.getByLabelText("The corner")).toBe(canvas);
+  });
+});
+
 describe("FoldingSection options", () => {
   function matching(phone: boolean): void {
     Object.defineProperty(window, "matchMedia", {

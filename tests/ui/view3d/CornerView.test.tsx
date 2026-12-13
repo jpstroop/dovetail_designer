@@ -140,6 +140,38 @@ describe("CornerView", () => {
     screen.getByRole("button", { name: "Show pin board" });
   });
 
+  it("folds from its heading with its buttons, keeping the scene and the boards", () => {
+    const scene = fakeScene();
+    const create = vi.fn(() => scene);
+    const { rerender } = render(<View shown={corner} create={create} />);
+    const heading = screen.getByRole("button", { name: "3D view" });
+    const canvas = screen.getByLabelText(/^The corner in 3D/);
+    fireEvent.click(screen.getByRole("button", { name: "Take apart" }));
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Put together" })).toBeNull();
+    expect(canvas.closest("[hidden]")).not.toBeNull();
+    const other = fittedOf(makeDesign({ width: 4 })).corner;
+    rerender(<View shown={other} create={create} />);
+    expect(scene.show).toHaveBeenLastCalledWith(other);
+    fireEvent.click(heading);
+    expect(screen.getByLabelText(/^The corner in 3D/)).toBe(canvas);
+    expect(canvas.closest("[hidden]")).toBeNull();
+    screen.getByRole("button", { name: "Put together" });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(scene.dispose).not.toHaveBeenCalled();
+  });
+
+  it("unfolds when a problem with the design appears", () => {
+    const { rerender } = render(<View shown={corner} create={() => undefined} />);
+    const heading = screen.getByRole("button", { name: "3D view" });
+    fireEvent.click(heading);
+    rerender(<View shown={corner} problem="Pins leave no room" create={() => undefined} />);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    screen.getByRole("alert");
+  });
+
   it("shows a problem with the design across the top of the view", () => {
     const { rerender } = render(
       <View shown={corner} problem="Pins leave no room" create={() => undefined} />,

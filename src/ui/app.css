@@ -60,8 +60,8 @@
     gap: var(--space-7);
     transition: opacity 0.15s;
   }
-  .views.stale > .dtaw-panel > :not(.stage, .dtaw-problem),
-  .views.stale > .dtaw-panel > .section-body > *,
+  .views.stale > .dtaw-panel > :not(.section-body, .dtaw-problem),
+  .views.stale > .dtaw-panel > .section-body > :not(.stage),
   .views.stale .corner-canvas {
     opacity: 0.45;
   }
@@ -109,6 +109,23 @@
   }
   .section-body[hidden] {
     display: none;
+  }
+  .with-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+  .with-tools > h2 {
+    flex: 1 0 auto;
+  }
+  .with-tools > .section-body:not([hidden]) {
+    display: contents;
+  }
+  .with-tools > .section-body > :not(.actions) {
+    flex: 0 0 100%;
+    min-width: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {

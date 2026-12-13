@@ -1,29 +1,4 @@
 .dovetail-designer {
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-5);
-    margin-bottom: var(--space-5);
-  }
-  .drawing {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-5);
-  }
-  .drawing > h2 {
-    flex: 1 0 auto;
-  }
-  .drawing > .section-body:not([hidden]) {
-    display: contents;
-  }
-  .drawing .layout-svg,
-  .drawing .dtaw-note {
-    flex: 0 0 100%;
-  }
   .drawing .choice {
     flex-direction: row;
     align-items: center;
@@ -60,9 +35,6 @@
     background: var(--panel-soft);
     cursor: grab;
     touch-action: none;
-  }
-  .view3d .dtaw-note {
-    margin-top: var(--space-4);
   }
   .layout-svg {
     display: block;

@@ -54,12 +54,19 @@ test("shows the layout open, its heading above the fold, and folds it", async ({
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("starts the layout folded, opens it with Show beside its choices, prints it folded", async ({
+  test("starts only the layout folded, opens it with Show beside its choices, prints it folded", async ({
     page,
   }) => {
-    const heading = page.getByRole("main").getByRole("button", { name: "Layout", exact: true });
+    const main = page.getByRole("main");
+    const heading = main.getByRole("button", { name: "Layout", exact: true });
     const show = page.getByRole("radiogroup", { name: "Show" });
     const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
+    for (const name of ["3D view", "Pins and tails"]) {
+      await expect(main.getByRole("button", { name, exact: true })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    }
     await expect(heading).toHaveAttribute("aria-expanded", "false");
     await expect(show).toBeHidden();
     await expect(drawing).toBeHidden();
@@ -76,6 +83,8 @@ test.describe("on a phone", () => {
     expect(middle).toBeLessThan((choices?.y ?? 0) + (choices?.height ?? 0));
     expect((label?.x ?? 0) + (label?.width ?? 0)).toBeLessThanOrEqual(choices?.x ?? 0);
     await heading.click();
+    await main.getByRole("button", { name: "Pins and tails", exact: true }).click();
+    await expect(pinsTable(page)).toBeHidden();
     await page.emulateMedia({ media: "print" });
     await expect(
       page.getByRole("region", { name: "Printable layout" }).getByRole("img").first(),

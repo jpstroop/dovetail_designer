@@ -57,6 +57,22 @@ test("turns the corner and resets the view, leaving the boards apart", async ({ 
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
 });
 
+test("folds the 3D view with its buttons and brings it back as it was", async ({ page }) => {
+  const canvas = cornerCanvas(page);
+  const heading = page.getByRole("button", { name: "3D view", exact: true });
+  const apart = page.getByRole("button", { name: "Take apart" });
+  await expect(canvas).toBeVisible();
+  const before = await stableShot(canvas);
+  await heading.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(canvas).toBeHidden();
+  await expect(apart).toBeHidden();
+  await heading.press("Enter");
+  await expect(apart).toBeVisible();
+  expect((await canvas.boundingBox())?.height).toBeGreaterThan(100);
+  await expectSame(canvas, before);
+});
+
 test("keeps the 3D view's buttons on one row beside its heading", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const view = page.getByRole("region", { name: "3D view" });
