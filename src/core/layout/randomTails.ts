@@ -67,16 +67,16 @@ function sharesNear(base: number, bottom: BottomTail, marks: ChainMarks): Readon
 
 /**
  * A random layout's interior pins and tails, fitted to a ruler laid diagonally across the board,
- * or with `placement` "free", anywhere. Each full tail is within the layout's variation of one width, the width the tails share when the
- * pins are all the middle of their range, or failing that, the narrowest. Each half tail is within
- * it of half that width, but never narrower than `CONFIG.halfTailMinWidth`. Pins are within their
- * range and each end pin is `end` wide. Of the spans of ruler {@link findRuler}
- * tries, read on `CONFIG.ruler.randomMarks` and at most `CONFIG.ruler.randomSpans` of them, the
- * shortest on whose marks every tail's center can land at the end of the tail board is the one
- * used; when the one width won't do there, the widths that put the bottom tail's center on a mark
- * nearby are tried. The layout's seed picks which of the ways that fit is used. Undefined when the
- * tails don't fit as placed, sharing no more than `CONFIG.sameLength` of width among them, or for
- * a joint with plain miters.
+ * or with `placement` "free", anywhere. Each full tail is within the layout's variation of one
+ * width, the width the tails share when the pins are all the middle of their range, or failing
+ * that, the narrowest. Each half tail is within it of half that width, but never narrower than
+ * `CONFIG.halfTailMinWidth`. Pins are within their range and each end pin is `end` wide. Of the
+ * spans of ruler {@link findRuler} tries, read on `CONFIG.ruler.randomMarks` and at most
+ * `CONFIG.ruler.randomSpans` of them, the shortest on whose marks every tail's center can land at
+ * the end of the tail board is the one used; when the one width won't do there, the widths that
+ * put the bottom tail's center on a mark nearby are tried. The layout's seed picks which of the
+ * ways that fit is used. Undefined when the tails don't fit as placed, sharing no more than
+ * `CONFIG.sameLength` of width among them, or for a joint with plain miters.
  */
 export function randomTails(
   layout: RandomLayout,
