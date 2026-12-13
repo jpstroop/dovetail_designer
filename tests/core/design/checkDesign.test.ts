@@ -75,14 +75,16 @@ describe("checkDesign", () => {
   it("rejects an upside-down random range", () => {
     expect(
       problemOf(() => {
-        checkDesign(withLayout({ type: "random", pinWidthMin: 5, pinWidthMax: 4 }));
+        checkDesign(
+          withLayout({ type: "random", samePins: false, pinWidthMin: 5, pinWidthMax: 4 }),
+        );
       }),
     ).toMatch(/^layout: pin_width_max must not be less than pin_width_min$/);
   });
 
   it("accepts an equal random range", () => {
     expect(() => {
-      checkDesign(withLayout({ type: "random", pinWidthMin: 5, pinWidthMax: 5 }));
+      checkDesign(withLayout({ type: "random", samePins: false, pinWidthMin: 5, pinWidthMax: 5 }));
     }).not.toThrow();
   });
 

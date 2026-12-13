@@ -8,6 +8,7 @@ export type LayoutKey =
   | "pin_width"
   | "ratio"
   | "seed"
+  | "same_pins"
   | "pin_width_min"
   | "pin_width_max"
   | "variation"

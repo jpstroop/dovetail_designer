@@ -98,15 +98,29 @@ describe("LayoutControls", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const last = setUp();
     fireEvent.click(screen.getByRole("radio", { name: "Random" }));
-    expect(screen.queryByRole("textbox", { name: PIN })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Narrowest pin at baseline" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "New seed" }));
     expect(last()?.layout).toEqual({ type: "random", seed: 2 });
+    type(PIN, "3/8");
+    expect(last()?.layout).toEqual({ type: "random", seed: 2, pinWidth: inches(3 / 8) });
+    const same = screen.getByRole("checkbox", { name: "All pins the same width" });
+    expect(same).toHaveProperty("checked", true);
+    fireEvent.click(same);
+    expect(last()?.layout).toEqual({
+      type: "random",
+      seed: 2,
+      samePins: false,
+      pinWidth: undefined,
+    });
+    expect(screen.queryByRole("textbox", { name: PIN })).toBeNull();
     type("Seed", "5");
     type("Narrowest pin at baseline", "1/4");
     type("Widest pin at baseline", "1/8");
     type("Variation", "0.2");
     expect(last()?.layout).toEqual({
       type: "random",
+      samePins: false,
+      pinWidth: undefined,
       seed: 5,
       pinWidthMin: inches(1 / 4),
       pinWidthMax: inches(1 / 8),
@@ -117,6 +131,13 @@ describe("LayoutControls", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "New seed" }));
     expect(last()?.layout).toMatchObject({ seed: 6 });
+    fireEvent.click(screen.getByRole("checkbox", { name: "All pins the same width" }));
+    expect(last()?.layout).toMatchObject({
+      samePins: undefined,
+      pinWidthMin: undefined,
+      pinWidthMax: undefined,
+    });
+    screen.getByRole("textbox", { name: PIN });
   });
 
   it("shows each spaced layout's fields in order, each with its reset", () => {
@@ -129,13 +150,7 @@ describe("LayoutControls", () => {
     expect(labels()).toEqual(expect.arrayContaining(["Tails", PIN]));
     expect(labels().indexOf("Tails")).toBe(labels().indexOf(PIN) - 1);
     fireEvent.click(screen.getByRole("radio", { name: "Random" }));
-    const random = [
-      "Tails",
-      "Seed",
-      "Narrowest pin at baseline",
-      "Widest pin at baseline",
-      "Variation",
-    ];
+    const random = ["Tails", "Seed", PIN, "Variation"];
     expect(labels().filter((label) => random.includes(label))).toEqual(random);
     type("Variation", "0.2");
     expect(last()?.layout).toEqual({ type: "random", variation: 0.2 });

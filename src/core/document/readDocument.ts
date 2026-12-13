@@ -25,6 +25,7 @@ import type { Parse } from "./fields";
 import type { FieldPlace } from "./fields";
 import { choice } from "./fields";
 import { fail } from "./fields";
+import { flag } from "./fields";
 import { inner } from "./fields";
 import { number } from "./fields";
 import { onlyKnown } from "./fields";
@@ -63,7 +64,15 @@ const SPACED_KEYS: ReadonlyArray<string> = ["type", "tails", "end_pins", "end_pi
 const LAYOUT_KEYS: Readonly<Record<LayoutType, ReadonlyArray<string>>> = {
   even: [...SPACED_KEYS, "pin_width"],
   graduated: [...SPACED_KEYS, "pin_width", "ratio"],
-  random: [...SPACED_KEYS, "seed", "pin_width_min", "pin_width_max", "variation"],
+  random: [
+    ...SPACED_KEYS,
+    "seed",
+    "same_pins",
+    "pin_width",
+    "pin_width_min",
+    "pin_width_max",
+    "variation",
+  ],
   custom: ["type", "pin_widths", "tail_weights"],
 };
 
@@ -156,6 +165,8 @@ function readLayout(root: FieldPlace, length: Parse<number>): Layout {
         type,
         ...readSpaced(place, length),
         seed: read(place, "seed", wholeNumber),
+        samePins: read(place, "same_pins", flag),
+        pinWidth: read(place, "pin_width", length),
         pinWidthMin: read(place, "pin_width_min", length),
         pinWidthMax: read(place, "pin_width_max", length),
         variation: read(place, "variation", number),

@@ -127,6 +127,7 @@ describe("parseDocument", () => {
       layout: {
         type: "random",
         seed: 4,
+        same_pins: false,
         pin_width_min: 5,
         pin_width_max: 9,
         variation: 0.2,
@@ -136,14 +137,18 @@ describe("parseDocument", () => {
     });
     expect(random.layout).toEqual({
       type: "random",
+      samePins: false,
       tails: undefined,
       endPins: "custom",
       endPinWidth: 6,
       seed: 4,
+      pinWidth: undefined,
       pinWidthMin: 5,
       pinWidthMax: 9,
       variation: 0.2,
     });
+    const same = readFields({ units: "mm", width: 150, layout: { type: "random", pin_width: 7 } });
+    expect(same.layout).toMatchObject({ type: "random", samePins: undefined, pinWidth: 7 });
     const custom = readFields({
       units: "mm",
       width: 150,

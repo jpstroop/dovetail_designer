@@ -53,7 +53,13 @@ const DESIGNS: ReadonlyArray<Design> = [
   makeDesign({ width: 6.2, layout: { type: "graduated", tails: 4, pinWidth: inches(0.25) } }),
   makeDesign({
     units: "mm",
-    layout: { type: "random", tails: 5, pinWidthMin: inches(0.3), pinWidthMax: inches(0.5) },
+    layout: {
+      type: "random",
+      samePins: false,
+      tails: 5,
+      pinWidthMin: inches(0.3),
+      pinWidthMax: inches(0.5),
+    },
   }),
   makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }),
   makeDesign({ joint: halfTailJoint(), pinThickness: 0.75 }),

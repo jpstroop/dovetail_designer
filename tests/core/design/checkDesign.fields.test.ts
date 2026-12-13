@@ -63,8 +63,16 @@ describe("checkFields", () => {
     ["no graduated pins", withLayout({ type: "graduated", pinWidth: 0 }), /^layout.pin_width/],
     ["a flat grading", withLayout({ type: "graduated", ratio: 0 }), /^layout.ratio: must be/],
     ["a negative seed", withLayout({ type: "random", seed: -1 }), /^layout.seed: must be a whole/],
-    ["no narrowest pin", withLayout({ type: "random", pinWidthMin: 0 }), /^layout.pin_width_min/],
-    ["no widest pin", withLayout({ type: "random", pinWidthMax: 0 }), /^layout.pin_width_max/],
+    [
+      "no narrowest pin",
+      withLayout({ type: "random", samePins: false, pinWidthMin: 0 }),
+      /^layout.pin_width_min/,
+    ],
+    [
+      "no widest pin",
+      withLayout({ type: "random", samePins: false, pinWidthMax: 0 }),
+      /^layout.pin_width_max/,
+    ],
     [
       "too much variation",
       withLayout({ type: "random", variation: 1 }),
@@ -134,7 +142,7 @@ describe("checkFields", () => {
     const layouts: ReadonlyArray<Layout> = [
       { type: "graduated", tails: 3, pinWidth: 9, ratio: 1.5, endPins: "full" },
       { type: "even", endPins: "custom", endPinWidth: 6 },
-      { type: "random", seed: 3, pinWidthMin: 4, pinWidthMax: 9, variation: 0 },
+      { type: "random", samePins: false, seed: 3, pinWidthMin: 4, pinWidthMax: 9, variation: 0 },
       { type: "custom", pinWidths: [4, 8, 4] },
       { type: "custom", pinWidths: [4, 8, 4], tailWeights: [1, 2] },
     ];

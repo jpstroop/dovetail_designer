@@ -87,6 +87,7 @@ describe("planLayout", () => {
 
   const random = (seed: number, variation = 0.5): RandomLayout => ({
     type: "random",
+    samePins: false,
     tails: 4,
     seed,
     pinWidthMin: 6,
@@ -111,16 +112,29 @@ describe("planLayout", () => {
     });
   });
 
-  it("fills a random layout from the defaults, seed 1", () => {
+  it("fills a random layout from the defaults, seed 1, with pins all the same width", () => {
     const plan = planLayout({ type: "random" }, DEFAULTS);
     expect(plan).toEqual(planLayout({ type: "random", seed: 1 }, DEFAULTS));
     expect(plan.tailWeights).toHaveLength(5);
-    expect(plan.pinWidths[0]).toBe(4.25);
+    expect(plan.pinWidths.map((width) => Math.round(width * 1e9) / 1e9)).toEqual([
+      4, 8, 8, 8, 8, 4,
+    ]);
+    expect(new Set(plan.tailWeights).size).toBeGreaterThan(1);
+  });
+
+  it("fills a random layout with varied pins from the defaults", () => {
+    expect(planLayout({ type: "random", samePins: false }, DEFAULTS).pinWidths[0]).toBe(4.25);
   });
 
   it("narrows a random layout's end pins to the rule's where widened ones leave no room", () => {
     const tight: LayoutDefaults = { ...DEFAULTS, span: 13, width: 13 };
-    const layout: RandomLayout = { type: "random", tails: 2, pinWidthMin: 5, pinWidthMax: 6 };
+    const layout: RandomLayout = {
+      type: "random",
+      samePins: false,
+      tails: 2,
+      pinWidthMin: 5,
+      pinWidthMax: 6,
+    };
     expect(randomTails(layout, tight, endPinWidthOf(layout, tight), "free")).toBeUndefined();
     const plan = planLayout(layout, tight);
     expect(plan.pinWidths[0]).toBe(2.75);
@@ -223,7 +237,13 @@ describe("with plain miters at the edges", () => {
 
   it("lays out a random layout like an even one there, with pins the middle of the range", () => {
     const mitered: LayoutDefaults = { ...DEFAULTS, halfTails: BOTH, miterEdges: { width: 5 } };
-    const layout: RandomLayout = { type: "random", tails: 2, pinWidthMin: 6, pinWidthMax: 12 };
+    const layout: RandomLayout = {
+      type: "random",
+      samePins: false,
+      tails: 2,
+      pinWidthMin: 6,
+      pinWidthMax: 12,
+    };
     expect(planLayout(layout, mitered)).toEqual({
       pinWidths: [9, 9, 9],
       tailWeights: [0.5, 1, 1, 0.5],

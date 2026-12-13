@@ -53,7 +53,14 @@ function layoutsOf(tails: number): ReadonlyArray<Layout> {
     { type: "even", tails, pinWidth: inches(0.25) },
     { type: "even", tails, pinWidth: inches(0.25), endPins: "full" },
     { type: "graduated", tails, pinWidth: inches(0.25), ratio: 1.3 },
-    { type: "random", tails, seed: 7, pinWidthMin: inches(0.2), pinWidthMax: inches(0.4) },
+    {
+      type: "random",
+      samePins: false,
+      tails,
+      seed: 7,
+      pinWidthMin: inches(0.2),
+      pinWidthMax: inches(0.4),
+    },
     {
       type: "custom",
       pinWidths: Array.from({ length: tails + 1 }, (_, index) => inches(0.2 + 0.05 * index)),

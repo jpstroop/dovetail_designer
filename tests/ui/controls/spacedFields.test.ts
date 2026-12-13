@@ -30,7 +30,8 @@ describe("spacedFields", () => {
       fieldsOf(layout).map((field) => field.key);
     expect(keys({ type: "even" })).toEqual(["tails", "pin_width"]);
     expect(keys({ type: "graduated" })).toEqual(["tails", "pin_width", "ratio"]);
-    expect(keys({ type: "random" })).toEqual([
+    expect(keys({ type: "random" })).toEqual(["tails", "seed", "pin_width", "variation"]);
+    expect(keys({ type: "random", samePins: false })).toEqual([
       "tails",
       "seed",
       "pin_width_min",

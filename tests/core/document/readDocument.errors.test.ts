@@ -183,6 +183,26 @@ describe("parseDocument on a document it rejects", () => {
       /^layout.end_pin_width: set only when end_pins is "custom"$/,
     ],
     [
+      "same pins as text",
+      { width: "6", layout: { type: "random", same_pins: "yes" } },
+      /^layout.same_pins: expected true or false, got "yes"$/,
+    ],
+    [
+      "a pin width beside varied random pins",
+      { width: "6", layout: { type: "random", same_pins: false, pin_width: "1/4" } },
+      /^layout.pin_width: set only when same_pins is true or left out$/,
+    ],
+    [
+      "a narrowest pin beside random pins all the same width",
+      { width: "6", layout: { type: "random", pin_width_min: "1/4" } },
+      /^layout.pin_width_min: set only when same_pins is false$/,
+    ],
+    [
+      "a widest pin beside random pins all the same width",
+      { width: "6", layout: { type: "random", same_pins: true, pin_width_max: "1/4" } },
+      /^layout.pin_width_max: set only when same_pins is false$/,
+    ],
+    [
       "a ratio as text",
       { width: "6", layout: { type: "graduated", ratio: "1.5" } },
       /^layout.ratio: expected a number, got "1.5"$/,

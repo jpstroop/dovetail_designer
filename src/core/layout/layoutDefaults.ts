@@ -101,19 +101,26 @@ export function narrowestPin(
   return end + slopedSides * cutInset;
 }
 
+function keepingEnd(defaults: LayoutDefaults): number {
+  return narrowestPin(2, defaults.cutInset, CONFIG.randomPinEnd[defaults.units]);
+}
+
 function settingsRange(layout: RandomLayout, defaults: LayoutDefaults): PinRange {
+  if (layout.samePins !== false) {
+    const width = layout.pinWidth ?? Math.max(defaults.pinWidth, keepingEnd(defaults));
+    return { low: width, high: width };
+  }
   const low =
-    layout.pinWidthMin ??
-    Math.max(
-      defaults.pinWidth * CONFIG.randomLowRatio,
-      narrowestPin(2, defaults.cutInset, CONFIG.randomPinEnd[defaults.units]),
-    );
+    layout.pinWidthMin ?? Math.max(defaults.pinWidth * CONFIG.randomLowRatio, keepingEnd(defaults));
   const high = layout.pinWidthMax ?? Math.max(low, defaults.pinWidth * CONFIG.randomHighRatio);
   return { low: layout.pinWidthMin === undefined ? Math.min(low, high) : low, high };
 }
 
 /**
- * The random interior pin range a layout gets. Left out, the narrowest pin is
+ * The random interior pin range a layout gets. With `samePins` on, as it is when left out, both
+ * ends are its pin width:
+ * the width given, or else the default pin width, but at least wide enough to keep
+ * `CONFIG.randomPinEnd` at the end of the tail board. Otherwise, left out, the narrowest pin is
  * `CONFIG.randomLowRatio` of the default pin width, but at least wide enough to keep
  * `CONFIG.randomPinEnd` at the end of the tail board, and the widest is `CONFIG.randomHighRatio`
  * of it. A range end left out follows its default, moved as far as needed to stay on its side of

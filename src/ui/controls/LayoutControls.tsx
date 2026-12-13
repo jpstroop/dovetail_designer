@@ -1,8 +1,10 @@
 import type { JSX } from "react";
+import { Fragment } from "react";
 import { layoutOfType } from "../../core/design/designOfType";
 import type { Evaluation } from "../../core/evaluate";
 import { endPinsApply } from "../../core/joint/halfTails";
 import { evenOnly } from "../../core/joint/joint";
+import type { RandomLayout } from "../../core/layout/layout";
 import type { SpacedLayout } from "../../core/layout/layout";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
@@ -66,6 +68,31 @@ function LayoutField({
   );
 }
 
+function SamePinsField({
+  layout,
+  put,
+}: {
+  readonly layout: RandomLayout;
+  readonly put: (layout: SpacedLayout) => void;
+}): JSX.Element {
+  return (
+    <label className="dtaw-check">
+      <input
+        type="checkbox"
+        checked={layout.samePins !== false}
+        onChange={(ev) => {
+          put(
+            ev.target.checked
+              ? { ...layout, samePins: undefined, pinWidthMin: undefined, pinWidthMax: undefined }
+              : { ...layout, samePins: false, pinWidth: undefined },
+          );
+        }}
+      />
+      All pins the same width
+    </label>
+  );
+}
+
 function SpacedControls({
   design,
   layout,
@@ -80,7 +107,12 @@ function SpacedControls({
   return (
     <>
       {spacedFields(layout, length, suggestions).map((field) => (
-        <LayoutField key={field.key} field={field} evaluation={evaluation} put={put} />
+        <Fragment key={field.key}>
+          <LayoutField field={field} evaluation={evaluation} put={put} />
+          {field.key === "seed" && layout.type === "random" && (
+            <SamePinsField layout={layout} put={put} />
+          )}
+        </Fragment>
       ))}
       {endPinsApply(design.joint) && (
         <EndPinsFields
