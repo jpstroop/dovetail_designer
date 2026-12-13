@@ -4,6 +4,7 @@ import { DesignError } from "../design/designError";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
 import { roundedUp } from "../units/length";
+import { narrowestPin } from "./layoutDefaults";
 import type { LayoutPlan } from "./layoutPlan";
 
 /**
@@ -59,7 +60,7 @@ function tooNarrow(
   units: Units,
 ): DesignError {
   const sloped = 2 - Number(pin.straightLow) - Number(pin.straightHigh);
-  const needed = formatLength(roundedUp(CONFIG.minGap + sloped * cutInset, units), units);
+  const needed = formatLength(roundedUp(narrowestPin(sloped, cutInset), units), units);
   const start = `pin ${index + 1} is ${formatLength(pin.high - pin.low, units)} at the baseline`;
   return new DesignError(
     `${start}, which leaves ${formatLength(Math.max(room, 0), units)} between the tails at the ` +

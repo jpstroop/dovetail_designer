@@ -38,7 +38,7 @@ describe("suggestions", () => {
         endPinWidth: inches(0.25),
         ratio: 1.25,
         seed: 1,
-        pinWidthMin: inches(0.1875),
+        pinWidthMin: inches(1 / 64 + 1.5 / 7),
         pinWidthMax: inches(0.5625),
         variation: 0.5,
         tailWeight: 1,
@@ -137,8 +137,8 @@ describe("suggestions", () => {
     expect(full.endPinWidth).toBe(10);
     const custom = suggested(withLayout({ type: "even", endPins: "custom", endPinWidth: 7 }));
     expect(custom.endPinWidth).toBe(7);
-    const random = suggested(withLayout({ type: "random", pinWidthMin: 4, pinWidthMax: 8 }));
-    expect(random.endPinWidth).toBe(3);
+    const random = suggested(withLayout({ type: "random", pinWidthMin: 6, pinWidthMax: 8 }));
+    expect(random.endPinWidth).toBe(3.5);
     expect(suggested(withLayout({ type: "custom", pinWidths: [4, 4] })).endPinWidth).toBeCloseTo(
       inches(0.1875),
       9,
@@ -146,8 +146,21 @@ describe("suggestions", () => {
   });
 
   it("keeps a random range's suggestions on their sides of the given ends", () => {
-    expect(suggested(withLayout({ type: "random", pinWidthMax: 2 })).pinWidthMin).toBe(2);
+    const joint: Joint = { type: "half_blind", lap: inches(0.5) };
+    const narrow = makeDesign({ joint, layout: { type: "random", pinWidthMax: 3 } });
+    expect(suggested(narrow).pinWidthMin).toBe(3);
     expect(suggested(withLayout({ type: "random", pinWidthMin: 20 })).pinWidthMax).toBe(20);
+  });
+
+  it("suggests random pins no narrower than the joint allows", () => {
+    const narrow = suggested(withLayout({ type: "random", pinWidthMin: 1, pinWidthMax: 2 }));
+    expect(narrow.endPinWidth).toBeCloseTo(inches(1 / 64 + 0.75 / 7), 9);
+    const below = suggested(withLayout({ type: "random", pinWidthMax: 2 }));
+    expect(below.pinWidthMin).toBeCloseTo(inches(1 / 64 + 1.5 / 7), 9);
+    const lap: Joint = { type: "half_blind", lap: inches(0.125) };
+    expect(
+      suggested(makeDesign({ joint: lap, layout: { type: "random" } })).pinWidthMin,
+    ).toBeCloseTo(inches(1 / 64 + 1.25 / 7), 9);
   });
 
   it("suggests the chamfer that fits, whatever was given", () => {

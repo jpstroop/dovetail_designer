@@ -483,7 +483,7 @@
               "end_pin_width": {
                 "$ref": "#/$defs/positiveLength",
                 "title": "End pin width",
-                "description": "Baseline width of each end pin. Set it with \"end_pins\": \"custom\" and only then."
+                "description": "Baseline width of each end pin. Set it with \"end_pins\": \"custom\" and only then. Never narrower than the joint allows: a narrower one is widened to leave room to saw and chop."
               },
               "seed": {
                 "title": "Seed",
@@ -496,12 +496,12 @@
               "pin_width_min": {
                 "$ref": "#/$defs/positiveLength",
                 "title": "Narrowest pin",
-                "description": "Narrowest interior pin at the baseline. A quarter of the pin board's thickness when left out."
+                "description": "Narrowest interior pin at the baseline. A quarter of the pin board's thickness when left out. Never narrower than the joint allows: a narrower one is widened to leave room to saw and chop."
               },
               "pin_width_max": {
                 "$ref": "#/$defs/positiveLength",
                 "title": "Widest pin",
-                "description": "Widest interior pin at the baseline. Three quarters of the pin board's thickness when left out."
+                "description": "Widest interior pin at the baseline. Three quarters of the pin board's thickness when left out. Never narrower than the narrowest pin."
               },
               "variation": {
                 "title": "Variation",
