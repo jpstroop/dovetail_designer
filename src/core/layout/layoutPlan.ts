@@ -83,7 +83,8 @@ function uniform(
 /**
  * The pins and tail weights a layout asks for, with `defaults` filling in what it leaves out. At
  * each edge the defaults name, a half tail takes the end pin's place, and the pin beside it slopes
- * on both sides like the interior pins.
+ * on both sides like the interior pins. A random layout's pins are no narrower than the joint
+ * allows.
  */
 export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan {
   switch (layout.type) {

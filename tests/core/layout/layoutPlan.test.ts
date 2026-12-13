@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { CONFIG } from "../../../src/core/config";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { CustomLayout } from "../../../src/core/layout/layout";
 import type { RandomLayout } from "../../../src/core/layout/layout";
@@ -16,7 +17,7 @@ const TOP: HalfTails = { bottom: false, top: true };
 const DEFAULTS: LayoutDefaults = {
   tails: 5,
   pinWidth: 8,
-  cutInset: 2.7,
+  cutInset: 1,
   halfTails: NONE,
   miterEdges: undefined,
 };
@@ -116,6 +117,19 @@ describe("planLayout", () => {
       expect(width).toBeGreaterThanOrEqual(4);
       expect(width).toBeLessThanOrEqual(12);
     }
+  });
+
+  it("keeps random pins no narrower than the joint allows", () => {
+    const plan = planLayout({ type: "random", pinWidthMin: 1, pinWidthMax: 2 }, DEFAULTS);
+    const least = CONFIG.minGap + 2;
+    expect(plan.pinWidths).toEqual([
+      CONFIG.minGap + 1,
+      least,
+      least,
+      least,
+      least,
+      CONFIG.minGap + 1,
+    ]);
   });
 
   it("makes custom tails equal by default", () => {
