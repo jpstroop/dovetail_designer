@@ -136,7 +136,8 @@ function onMarks(lows: SpanSet, high: number, shift: number, marks: ChainMarks):
  * when they are given. Of all the ways that fit, it picks one by `next`, a source of chances from
  * 0 up to but not including 1: each tail's center and width, and each pin's width, from the top
  * down. Gives each tail's lower and upper edges at the baseline, bottom to top, or undefined when
- * no way fits.
+ * no way fits, or when on the marks the places an edge can be scatter into more than
+ * `CONFIG.ruler.mostStretches` stretches.
  */
 export function fitChain(
   chain: TailChain,

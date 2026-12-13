@@ -123,7 +123,7 @@ export const CONFIG = {
     /**
      * The most separate stretches a random tail's edge may be found in when fitting tails to a
      * ruler's marks, so the search stays quick: past it, that ruler won't do. Boards up to 48″ stay
-     * well under it.
+     * under it.
      */
     mostStretches: 256,
     /** The most spans of ruler, shortest first, that random tails are fitted to the marks of. */

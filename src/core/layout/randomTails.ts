@@ -70,11 +70,11 @@ function sharesNear(base: number, bottom: BottomTail, marks: ChainMarks): Readon
  * it of half that width, but never narrower than `CONFIG.halfTailMinWidth`. Pins are within their
  * range and the end pins are as the layout sets them. Of the spans of ruler {@link findRuler}
  * tries, read on `CONFIG.ruler.randomMarks` and at most `CONFIG.ruler.randomSpans` of them, the
- * shortest on whose marks every tail's center can
- * land at the end of the tail board is the one used; when the one width won't do there,
- * the widths that put the bottom tail's center on a mark nearby are tried. The layout's seed picks
- * which of the ways that fit is used. When no ruler will do, the tails are fitted without one.
- * Undefined when the tails don't fit at all, or for a joint with plain miters.
+ * shortest on whose marks every tail's center can land at the end of the tail board is the one
+ * used; when the one width won't do there, the widths that put the bottom tail's center on a mark
+ * nearby are tried. The layout's seed picks which of the ways that fit is used. When no ruler will
+ * do, the tails are fitted without one. Undefined when the tails don't fit at all, or for a joint
+ * with plain miters.
  */
 export function randomTails(
   layout: RandomLayout,
