@@ -46,12 +46,18 @@ export interface RulerPlan {
   readonly steps: ReadonlyArray<Note>;
 }
 
-function stepTexts(span: string, step: string, offBy: string | undefined): ReadonlyArray<string> {
+function stepTexts(
+  span: string,
+  step: string,
+  offBy: string | undefined,
+  toSide: string | undefined,
+): ReadonlyArray<string> {
   return [
     `Lay a ruler with 0 on the bottom edge and ${span} on the top edge.`,
     "Mark each tail’s center at its reading on the ruler.",
     "Square each mark across to the end.",
     "From each center mark, measure out to each side by the distances shown.",
+    ...(toSide === undefined ? [] : [`Distances to the sides are to the nearest ${toSide}.`]),
     ...(offBy === undefined
       ? []
       : [`Readings are to the nearest ${step}, so a center is at most ${offBy} off.`]),
@@ -63,7 +69,8 @@ function stepTexts(span: string, step: string, offBy: string | undefined): Reado
  * place of its notes. The ruler's span end sits just clear of the baseline and its 0 end farther
  * left, and the tail board's outline reaches past the 0 end and the center readings. The
  * center-to-side dimensions run along the end of the tail board, labeled to the nearest reading
- * step, and any pin board's end moves right, clear of them.
+ * step, with a step saying so whenever one is rounded, and any pin board's end moves right, clear
+ * of them.
  */
 export function rulerPlan(
   design: SettledDesign,
@@ -127,6 +134,11 @@ export function rulerPlan(
       formatLength(span, units),
       step,
       offBy > 0 ? formatLength(offBy, units) : undefined,
+      tails.some(
+        ({ sides, toSide }) => Math.abs(toSide - (sides[1] - sides[0]) / 2) > CONFIG.sameLength,
+      )
+        ? formatLength(CONFIG.ruler.readingStep[units], units)
+        : undefined,
     ).map((text, line): Note => ({ position: keyLineAt(key, line), text, anchor: "end" })),
   };
 }

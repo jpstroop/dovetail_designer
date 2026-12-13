@@ -259,6 +259,7 @@ describe("rulerPlan", () => {
       "Mark each tail’s center at its reading on the ruler.",
       "Square each mark across to the end.",
       "From each center mark, measure out to each side by the distances shown.",
+      "Distances to the sides are to the nearest 1⁄32″.",
       "Readings are to the nearest 1⁄16″, so a center is at most 1⁄64″ off.",
     ]);
     plan.steps.forEach(({ position, anchor }, line) => {
@@ -287,5 +288,28 @@ describe("rulerPlan", () => {
     });
     expect(plan.readings.offBy).toBe(0);
     expect(plan.steps).toHaveLength(4);
+  });
+
+  it("says the distances to the sides are rounded when one is", () => {
+    const [, plan] = planOf(makeDesign());
+    expect(plan.readings.tails[0]?.toSide).toBeCloseTo(inches(19 / 32), 9);
+    expect(plan.steps.map(({ text }) => text)).toContain(
+      "Distances to the sides are to the nearest 1⁄32″.",
+    );
+    const [, metric] = planOf(makeDesign({ units: "mm" }));
+    expect(metric.steps.map(({ text }) => text)).toContain(
+      "Distances to the sides are to the nearest 0.5 mm.",
+    );
+  });
+
+  it("leaves out the distances' rounding when every distance is exact", () => {
+    const [, plan] = planOf({
+      ...makeDesign({ width: 8, layout: { type: "even", tails: 4, pinWidth: inches(0.5) } }),
+      slope: 6,
+    });
+    plan.readings.tails.forEach(({ sides, toSide }) => {
+      expect(toSide).toBeCloseTo((sides[1] - sides[0]) / 2, 9);
+    });
+    expect(plan.steps.map(({ text }) => text).join("\n")).not.toMatch(/Distances to the sides/);
   });
 });
