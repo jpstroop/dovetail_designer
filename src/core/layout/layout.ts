@@ -59,13 +59,29 @@ export type RandomLayout = SpacedFields & {
   /** The seed; `CONFIG.randomSeed` when left out. */
   readonly seed?: number | undefined;
   /**
-   * Narrowest interior pin at the baseline; `CONFIG.randomLowRatio` of the default pin width when
-   * left out. Below the narrowest interior pin the joint allows, it is widened to that pin.
+   * Whether every interior pin is the same width, `pinWidth`, so only the tails vary; on when
+   * left out. Only with it off are `pinWidthMin` and `pinWidthMax` set.
+   */
+  readonly samePins?: boolean | undefined;
+  /**
+   * Every interior pin's width at the baseline when `samePins` is on, and only then. Left out,
+   * `CONFIG.pinWidthRatio` of the pin board, but wide enough to keep `CONFIG.randomPinEnd` at the
+   * end of the tail board. Below the narrowest interior pin the joint allows, it is widened to
+   * that pin.
+   */
+  readonly pinWidth?: number | undefined;
+  /**
+   * Narrowest interior pin at the baseline, when `samePins` is off. Left out,
+   * `CONFIG.randomLowRatio` of the default pin width, but wide enough to keep
+   * `CONFIG.randomPinEnd` at the end of the tail board, and no wider than a widest pin that is set.
+   * Set, it may be narrower, but below the narrowest interior pin the joint allows, it is widened
+   * to that pin.
    */
   readonly pinWidthMin?: number | undefined;
   /**
-   * Widest interior pin at the baseline; `CONFIG.randomHighRatio` of the default pin width when
-   * left out. Never narrower than the narrowest pin: below it, it is raised to that pin.
+   * Widest interior pin at the baseline, when `samePins` is off; `CONFIG.randomHighRatio` of the
+   * default pin width when left out. Never narrower than the narrowest pin: below it, it is raised
+   * to that pin.
    */
   readonly pinWidthMax?: number | undefined;
   /** How much tail widths vary, from 0 up to but not including 1; 0.5 when left out. */

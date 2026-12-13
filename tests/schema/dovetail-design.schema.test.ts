@@ -44,6 +44,7 @@ const LAYOUTS: Readonly<Record<Layout["type"], Layout>> = {
   graduated: { type: "graduated", tails: 4, pinWidth: 6.35, ratio: 1.5, endPins: "full" },
   random: {
     type: "random",
+    samePins: false,
     tails: 5,
     seed: 3,
     pinWidthMin: 6.35,

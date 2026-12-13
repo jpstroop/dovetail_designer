@@ -478,7 +478,8 @@
                 "$ref": "#/$defs/tails"
               },
               "end_pins": {
-                "$ref": "#/$defs/endPins"
+                "$ref": "#/$defs/endPins",
+                "description": "End pins half as wide as the other pins, as wide, or the width in end_pin_width. Half and full end pins are widened, where needed, to keep as much at the end of the tail board as the narrowest pin does, up to 1⁄8″ (3 mm), where the tails can still land on the diagonal ruler's marks, or where no ruler will do, wherever the tails still have room."
               },
               "end_pin_width": {
                 "$ref": "#/$defs/positiveLength",
@@ -493,15 +494,26 @@
                 "maximum": 9007199254740991,
                 "default": 1
               },
+              "same_pins": {
+                "title": "All pins the same width",
+                "description": "Every interior pin the same width, pin_width, so only the tails vary. On when left out; false gives pins of varied widths, from pin_width_min to pin_width_max.",
+                "type": "boolean",
+                "default": true
+              },
+              "pin_width": {
+                "$ref": "#/$defs/positiveLength",
+                "title": "Pin width",
+                "description": "Width of each interior pin at the baseline, with same_pins on, and only then. Left out, half the pin board's thickness, but wide enough to keep 1⁄8″ (3 mm in millimeters) at the end of the tail board. Never narrower than the joint allows: a narrower one is widened to leave room to saw and chop."
+              },
               "pin_width_min": {
                 "$ref": "#/$defs/positiveLength",
                 "title": "Narrowest pin",
-                "description": "Narrowest interior pin at the baseline. A quarter of the pin board's thickness when left out. Never narrower than the joint allows: a narrower one is widened to leave room to saw and chop."
+                "description": "Narrowest interior pin at the baseline, with same_pins false, and only then. Left out, a quarter of the pin board's thickness, but wide enough to keep 1⁄8″ (3 mm in millimeters) at the end of the tail board, so no pin tapers to a needle. A narrower one can be set, but never narrower than the joint allows: below that, it is widened to leave room to saw and chop."
               },
               "pin_width_max": {
                 "$ref": "#/$defs/positiveLength",
                 "title": "Widest pin",
-                "description": "Widest interior pin at the baseline. Three quarters of the pin board's thickness when left out. Never narrower than the narrowest pin."
+                "description": "Widest interior pin at the baseline, with same_pins false, and only then. Three quarters of the pin board's thickness when left out, but never narrower than the narrowest pin. Set narrower than the narrowest pin left out, it brings the narrowest pin down with it."
               },
               "variation": {
                 "title": "Variation",
@@ -512,7 +524,25 @@
                 "default": 0.5
               }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "required": ["same_pins"],
+              "properties": {
+                "same_pins": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["pin_width"]
+              }
+            },
+            "else": {
+              "not": {
+                "anyOf": [{ "required": ["pin_width_min"] }, { "required": ["pin_width_max"] }]
+              }
+            }
           }
         },
         {

@@ -200,8 +200,26 @@ describe("writeDocument", () => {
       { type: "graduated", ratio: 1.5 },
     ],
     [
-      { type: "random", seed: 3, pinWidthMin: 6.35, pinWidthMax: 12.7, variation: 0.2 },
-      { type: "random", seed: 3, pin_width_min: "1/4", pin_width_max: "1/2", variation: 0.2 },
+      {
+        type: "random",
+        samePins: false,
+        seed: 3,
+        pinWidthMin: 6.35,
+        pinWidthMax: 12.7,
+        variation: 0.2,
+      },
+      {
+        type: "random",
+        seed: 3,
+        same_pins: false,
+        pin_width_min: "1/4",
+        pin_width_max: "1/2",
+        variation: 0.2,
+      },
+    ],
+    [
+      { type: "random", seed: 3, pinWidth: 6.35 },
+      { type: "random", seed: 3, pin_width: "1/4" },
     ],
     [
       { type: "custom", pinWidths: [6.35, 12.7] },
@@ -230,8 +248,10 @@ describe("writeDocument", () => {
       pinBoard: {},
       layout: {
         type: "random",
+        samePins: undefined,
         seed: 9,
         tails: 5,
+        pinWidth: undefined,
         endPins: undefined,
         endPinWidth: undefined,
         pinWidthMin: undefined,

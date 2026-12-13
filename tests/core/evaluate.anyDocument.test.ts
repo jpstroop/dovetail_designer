@@ -36,13 +36,30 @@ const JOINTS: ReadonlyArray<JSONObject> = [
 const LAYOUTS: ReadonlyArray<JSONObject> = [
   { type: "even", tails: 4, pin_width: 0.375, end_pins: "custom", end_pin_width: 0.25 },
   { type: "graduated", tails: 4, pin_width: 0.375, ratio: 1.25 },
-  { type: "random", tails: 4, seed: 1, pin_width_min: 0.25, pin_width_max: 0.5, variation: 0.5 },
+  {
+    type: "random",
+    tails: 4,
+    seed: 1,
+    same_pins: false,
+    pin_width_min: 0.25,
+    pin_width_max: 0.5,
+    variation: 0.5,
+  },
+  { type: "random", tails: 4, seed: 1, pin_width: 0.375, variation: 0.5 },
   { type: "custom", pin_widths: [0.25, 0.375, 0.375, 0.25] },
   { type: "custom", pin_widths: [0.25, 0.375, 0.25], tail_weights: [1, 2] },
 ];
 
+function takes(joint: JSONObject, layout: JSONObject): boolean {
+  if (joint["type"] === "secret_mitered") {
+    return layout["type"] === "even";
+  }
+  const halfTails = joint["miter_style"] === "half_tail" || joint["top_style"] === "half_tail";
+  return !(halfTails && layout["tail_weights"] !== undefined);
+}
+
 const BASES: ReadonlyArray<JSONObject> = JOINTS.flatMap((joint) =>
-  LAYOUTS.map((layout) => {
+  LAYOUTS.filter((layout) => takes(joint, layout)).map((layout) => {
     const type = joint["type"];
     const proud = typeof type === "string" && ["through", "half_blind", "mitered"].includes(type);
     return {
@@ -134,6 +151,7 @@ describe("evaluate on any document the reader accepts", () => {
   it.each(units.map((base) => [label(base), base] as const))(
     "never throws with any one field extreme: %s",
     (_, base) => {
+      expect(() => parseDocument(JSON.stringify(base))).not.toThrow();
       for (const path of leaves(base)) {
         for (const extreme of EXTREMES) {
           holdsUp(replaced(base, path, extreme));

@@ -146,6 +146,14 @@ export function wholeNumber(value: unknown): number {
   return number(value);
 }
 
+/** Reads true or false. */
+export function flag(value: unknown): boolean {
+  if (typeof value !== "boolean") {
+    throw new ParseError(`expected true or false, got ${shown(value)}`);
+  }
+  return value;
+}
+
 /** Reads text. */
 export function text(value: unknown): string {
   if (typeof value !== "string") {

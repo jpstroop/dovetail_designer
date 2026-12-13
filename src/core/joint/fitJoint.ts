@@ -23,7 +23,8 @@ export interface FittedJoint extends ProudChamfer {
 
 /**
  * The layout defaults for a design's joint in its frame, its own frame unless one is given, with
- * each sloped side's inset from the baseline to the end of the tail board, proud included.
+ * each sloped side's inset across the joint's depth and from the baseline to the end of the tail
+ * board, proud included.
  */
 export function jointLayoutDefaults(
   design: SettledDesign,
@@ -31,6 +32,10 @@ export function jointLayoutDefaults(
 ): LayoutDefaults {
   return layoutDefaults({
     span: frame.spanEnd - frame.spanStart,
+    width: design.width,
+    spanStart: frame.spanStart,
+    inset: slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart),
+    units: design.units,
     pinThickness: design.pinBoard.thickness,
     cutInset: slopeInset(
       design.slope,
@@ -53,7 +58,7 @@ export function fitJoint(design: SettledDesign): FittedJoint {
     {
       start: frame.spanStart,
       end: frame.spanEnd,
-      inset: slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart),
+      inset: defaults.inset,
       cutInset: defaults.cutInset,
     },
     design.units,

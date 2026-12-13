@@ -118,10 +118,21 @@ describe("dovetail-design.schema.json on fields it rejects", () => {
     ["a negative seed", designDocument({ layout: { type: "random", seed: -1 } })],
     ["a variation of 1", designDocument({ layout: { type: "random", variation: 1 } })],
     [
-      "a pin width on a random layout",
-      designDocument({ layout: { type: "random", pin_width: "1/4" } }),
+      "a pin width on a random layout with varied pins",
+      designDocument({ layout: { type: "random", same_pins: false, pin_width: "1/4" } }),
     ],
-    ["a narrowest pin of zero", designDocument({ layout: { type: "random", pin_width_min: 0 } })],
+    [
+      "a narrowest pin on a random layout with pins all the same width",
+      designDocument({ layout: { type: "random", pin_width_min: "1/4" } }),
+    ],
+    [
+      "a widest pin on a random layout with pins all the same width",
+      designDocument({ layout: { type: "random", same_pins: true, pin_width_max: "1/4" } }),
+    ],
+    [
+      "a narrowest pin of zero",
+      designDocument({ layout: { type: "random", same_pins: false, pin_width_min: 0 } }),
+    ],
     [
       "tails on a custom layout",
       designDocument({ layout: { type: "custom", pin_widths: ["1/4", "1/4"], tails: 1 } }),

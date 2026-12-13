@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
+import type { RulerSpan } from "../../../src/core/ruler/rulerSpan";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { MiterEdges } from "../../../src/core/joint/miterEdges";
 import type { LayoutPlan } from "../../../src/core/layout/layoutPlan";
@@ -21,8 +22,9 @@ function plan(
   tailWeights: ReadonlyArray<number>,
   halfTails: HalfTails = NONE,
   miterEdges?: MiterEdges,
+  ruler?: RulerSpan,
 ): LayoutPlan {
-  return { pinWidths, tailWeights, halfTails, miterEdges };
+  return { pinWidths, tailWeights, halfTails, miterEdges, ruler };
 }
 
 describe("edgesAt", () => {
@@ -48,6 +50,16 @@ describe("resolvePins", () => {
     expect(layout.pins).toEqual([pin(10, 15, true), pin(35, 45), pin(105, 110, false, true)]);
     expect(layout.tails).toEqual([pin(15, 35), pin(45, 105)]);
     expect(layout.inset).toBe(2);
+    expect(layout.ruler).toBeUndefined();
+  });
+
+  it("carries the ruler the plan's tails were fitted to", () => {
+    const ruler: RulerSpan = { span: 150, step: 5 };
+    const given = plan([5, 10, 5], [1, 3], NONE, undefined, ruler);
+    const span = { start: 10, end: 110, inset: 2, cutInset: 2 };
+    expect(resolvePins(given, span, "mm").ruler).toBe(ruler);
+    const mitered = plan([10, 10], [1, 1, 1], BOTH, { width: 5 }, ruler);
+    expect(resolvePins(mitered, span, "mm").ruler).toBe(ruler);
   });
 
   it("shares the width by weight however large the weights", () => {

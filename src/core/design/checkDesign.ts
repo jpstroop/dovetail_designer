@@ -15,6 +15,7 @@ import { nothingProud } from "../joint/joint";
 import { jointFrame } from "../joint/jointFrame";
 import type { CustomLayout } from "../layout/layout";
 import type { Layout } from "../layout/layout";
+import type { RandomLayout } from "../layout/layout";
 import type { SpacedLayout } from "../layout/layout";
 import type { Units } from "../units/length";
 import { formatLength } from "../units/length";
@@ -128,6 +129,21 @@ function checkSpaced(layout: SpacedLayout, bounds: Bounds): void {
   positiveLength(layout.endPinWidth, "layout.end_pin_width", bounds);
 }
 
+function checkSamePins(layout: RandomLayout): void {
+  if (layout.samePins === false) {
+    if (layout.pinWidth !== undefined) {
+      throw new DesignError("set only when same_pins is true or left out", "layout.pin_width");
+    }
+    return;
+  }
+  if (layout.pinWidthMin !== undefined) {
+    throw new DesignError("set only when same_pins is false", "layout.pin_width_min");
+  }
+  if (layout.pinWidthMax !== undefined) {
+    throw new DesignError("set only when same_pins is false", "layout.pin_width_max");
+  }
+}
+
 function layoutCheck(layout: Layout, ends: HalfTails, bounds: Bounds): () => void {
   switch (layout.type) {
     case "custom":
@@ -149,6 +165,8 @@ function layoutCheck(layout: Layout, ends: HalfTails, bounds: Bounds): () => voi
       return () => {
         checkSpaced(layout, bounds);
         whole(layout.seed, 0, Number.POSITIVE_INFINITY, "layout.seed");
+        checkSamePins(layout);
+        positiveLength(layout.pinWidth, "layout.pin_width", bounds);
         positiveLength(layout.pinWidthMin, "layout.pin_width_min", bounds);
         positiveLength(layout.pinWidthMax, "layout.pin_width_max", bounds);
         const variation = layout.variation;
@@ -181,9 +199,10 @@ function raise(problem: DesignError | undefined): void {
 
 /**
  * Checks each of a design's fields on its own: lengths in range, whole numbers whole, species
- * known, the even layout for a joint that takes only that, and a custom layout's lists the right
- * lengths for its joint's half tails. Throws a {@link DesignError} naming the first field at
- * fault.
+ * known, the even layout for a joint that takes only that, a custom layout's lists the right
+ * lengths for its joint's half tails, and a random layout's narrowest and widest pins set only
+ * with `same_pins` false and its pin width only without. Throws a {@link DesignError} naming the
+ * first field at fault.
  */
 export function checkFields(design: Design): void {
   checkWithin(design, {

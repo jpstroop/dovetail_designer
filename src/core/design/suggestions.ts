@@ -53,7 +53,11 @@ export interface Suggestions {
   readonly edge: number;
   /** About one tail per `CONFIG.tailSpacing` of dovetailed width, counting any half tails. */
   readonly tails: number;
-  /** The interior pin width at the baseline: `CONFIG.pinWidthRatio` of the pin board. */
+  /**
+   * The interior pin width at the baseline: `CONFIG.pinWidthRatio` of the pin board, or for a
+   * random layout with its pins all the same width, as they are by default, at least wide enough
+   * to keep `CONFIG.randomPinEnd` at the end of the tail board.
+   */
   readonly pinWidth: number;
   readonly endPins: EndPins;
   /**
@@ -134,17 +138,26 @@ export function suggestions(design: Design, evaluation: Evaluation): Suggestions
     },
     edge: halfTailEdge(settled, spaced),
     tails: defaults.tails,
-    pinWidth: defaults.pinWidth,
+    pinWidth:
+      spaced.type === "random" ? pinRange({ type: "random" }, defaults).low : defaults.pinWidth,
     endPins: CONFIG.endPins,
     endPinWidth: endPinWidthOf(spaced, defaults),
     ratio: CONFIG.graduatedRatio,
     seed: CONFIG.randomSeed,
     pinWidthMin: pinRange(
-      { type: "random", pinWidthMax: spaced.type === "random" ? spaced.pinWidthMax : undefined },
+      {
+        type: "random",
+        samePins: false,
+        pinWidthMax: spaced.type === "random" ? spaced.pinWidthMax : undefined,
+      },
       defaults,
     ).low,
     pinWidthMax: pinRange(
-      { type: "random", pinWidthMin: spaced.type === "random" ? spaced.pinWidthMin : undefined },
+      {
+        type: "random",
+        samePins: false,
+        pinWidthMin: spaced.type === "random" ? spaced.pinWidthMin : undefined,
+      },
       defaults,
     ).high,
     variation: CONFIG.randomVariation,

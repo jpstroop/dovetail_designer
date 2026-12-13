@@ -38,7 +38,7 @@ describe("suggestions", () => {
         endPinWidth: inches(0.25),
         ratio: 1.25,
         seed: 1,
-        pinWidthMin: inches(1 / 64 + 1.5 / 7),
+        pinWidthMin: inches(1 / 8 + 1.5 / 7),
         pinWidthMax: inches(0.5625),
         variation: 0.5,
         tailWeight: 1,
@@ -137,7 +137,9 @@ describe("suggestions", () => {
     expect(full.endPinWidth).toBe(10);
     const custom = suggested(withLayout({ type: "even", endPins: "custom", endPinWidth: 7 }));
     expect(custom.endPinWidth).toBe(7);
-    const random = suggested(withLayout({ type: "random", pinWidthMin: 6, pinWidthMax: 8 }));
+    const random = suggested(
+      withLayout({ type: "random", samePins: false, pinWidthMin: 6, pinWidthMax: 8 }),
+    );
     expect(random.endPinWidth).toBe(3.5);
     expect(suggested(withLayout({ type: "custom", pinWidths: [4, 4] })).endPinWidth).toBeCloseTo(
       inches(0.1875),
@@ -147,20 +149,41 @@ describe("suggestions", () => {
 
   it("keeps a random range's suggestions on their sides of the given ends", () => {
     const joint: Joint = { type: "half_blind", lap: inches(0.5) };
-    const narrow = makeDesign({ joint, layout: { type: "random", pinWidthMax: 3 } });
+    const narrow = makeDesign({
+      joint,
+      layout: { type: "random", samePins: false, pinWidthMax: 3 },
+    });
     expect(suggested(narrow).pinWidthMin).toBe(3);
-    expect(suggested(withLayout({ type: "random", pinWidthMin: 20 })).pinWidthMax).toBe(20);
+    expect(
+      suggested(withLayout({ type: "random", samePins: false, pinWidthMin: 20 })).pinWidthMax,
+    ).toBe(20);
   });
 
   it("suggests random pins no narrower than the joint allows", () => {
-    const narrow = suggested(withLayout({ type: "random", pinWidthMin: 1, pinWidthMax: 2 }));
+    const narrow = suggested(
+      withLayout({ type: "random", samePins: false, pinWidthMin: 1, pinWidthMax: 2 }),
+    );
     expect(narrow.endPinWidth).toBeCloseTo(inches(1 / 64 + 0.75 / 7), 9);
-    const below = suggested(withLayout({ type: "random", pinWidthMax: 2 }));
+    const below = suggested(withLayout({ type: "random", samePins: false, pinWidthMax: 2 }));
     expect(below.pinWidthMin).toBeCloseTo(inches(1 / 64 + 1.5 / 7), 9);
     const lap: Joint = { type: "half_blind", lap: inches(0.125) };
     expect(
       suggested(makeDesign({ joint: lap, layout: { type: "random" } })).pinWidthMin,
-    ).toBeCloseTo(inches(1 / 64 + 1.25 / 7), 9);
+    ).toBeCloseTo(inches(1 / 8 + 1.25 / 7), 9);
+  });
+
+  it("suggests a random pin width that keeps 1⁄8″ at the end on thin boards", () => {
+    const thin = makeDesign({ pinThickness: 3 / 8, layout: { type: "random" } });
+    expect(suggested(thin).pinWidth).toBeCloseTo(inches(1 / 8 + 0.75 / 7), 9);
+    const thick = makeDesign({ layout: { type: "random" } });
+    expect(suggested(thick).pinWidth).toBeCloseTo(inches(3 / 8), 9);
+    const even = makeDesign({ pinThickness: 3 / 8, layout: { type: "even" } });
+    expect(suggested(even).pinWidth).toBeCloseTo(inches(3 / 16), 9);
+  });
+
+  it("suggests a narrowest random pin that keeps 3 mm at the end of the tail board", () => {
+    const metric = makeDesign({ units: "mm", layout: { type: "random" } });
+    expect(suggested(metric).pinWidthMin).toBeCloseTo(3 + inches(1.5 / 7), 9);
   });
 
   it("suggests the chamfer that fits, whatever was given", () => {

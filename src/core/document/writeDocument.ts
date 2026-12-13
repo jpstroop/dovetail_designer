@@ -104,6 +104,8 @@ function layout(value: Layout, write: LengthWriter): JSONObject {
     case "random":
       return writeSpaced(value, write, [
         ["seed", value.seed],
+        ["same_pins", value.samePins],
+        ["pin_width", write.optional(value.pinWidth)],
         ["pin_width_min", write.optional(value.pinWidthMin)],
         ["pin_width_max", write.optional(value.pinWidthMax)],
         ["variation", value.variation],

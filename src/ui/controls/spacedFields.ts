@@ -11,7 +11,7 @@ import { nextSeed } from "./seed";
 import { SLIDERS } from "./sliders";
 
 /** A spaced layout's field that holds one number, which also names the field's id. */
-export type SpacedKey = Exclude<LayoutKey, "type" | "end_pin_width">;
+export type SpacedKey = Exclude<LayoutKey, "type" | "end_pin_width" | "same_pins">;
 
 /** A button beside a field that sets the layout another way. */
 export interface FieldAction {
@@ -52,7 +52,7 @@ const TAILS: FieldSpec<SpacedLayout> = {
   next: (layout, tails) => ({ ...layout, tails }),
 };
 
-const PIN_WIDTH: FieldSpec<EvenLayout | GraduatedLayout> = {
+const PIN_WIDTH: FieldSpec<SpacedLayout> = {
   key: "pin_width",
   label: "Pin width at baseline",
   scale: "length",
@@ -76,20 +76,20 @@ const GRADUATED: ReadonlyArray<FieldSpec<GraduatedLayout>> = [
   },
 ];
 
-const RANDOM: ReadonlyArray<FieldSpec<RandomLayout>> = [
-  TAILS,
-  {
-    key: "seed",
-    label: "Seed",
-    scale: countScale(SLIDERS.seed),
-    value: (layout) => layout.seed,
-    suggestion: (suggestions) => suggestions.seed,
-    next: (layout, seed) => ({ ...layout, seed }),
-    action: (layout, suggestions) => ({
-      text: "New seed",
-      next: () => ({ ...layout, seed: nextSeed(layout.seed ?? suggestions.seed, Math.random()) }),
-    }),
-  },
+const SEED: FieldSpec<RandomLayout> = {
+  key: "seed",
+  label: "Seed",
+  scale: countScale(SLIDERS.seed),
+  value: (layout) => layout.seed,
+  suggestion: (suggestions) => suggestions.seed,
+  next: (layout, seed) => ({ ...layout, seed }),
+  action: (layout, suggestions) => ({
+    text: "New seed",
+    next: () => ({ ...layout, seed: nextSeed(layout.seed ?? suggestions.seed, Math.random()) }),
+  }),
+};
+
+const PIN_RANGE: ReadonlyArray<FieldSpec<RandomLayout>> = [
   {
     key: "pin_width_min",
     label: "Narrowest pin at baseline",
@@ -106,15 +106,25 @@ const RANDOM: ReadonlyArray<FieldSpec<RandomLayout>> = [
     suggestion: (suggestions) => suggestions.pinWidthMax,
     next: (layout, pinWidthMax) => ({ ...layout, pinWidthMax }),
   },
-  {
-    key: "variation",
-    label: "Variation",
-    scale: numberScale(SLIDERS.variation),
-    value: (layout) => layout.variation,
-    suggestion: (suggestions) => suggestions.variation,
-    next: (layout, variation) => ({ ...layout, variation }),
-  },
 ];
+
+const VARIATION: FieldSpec<RandomLayout> = {
+  key: "variation",
+  label: "Variation",
+  scale: numberScale(SLIDERS.variation),
+  value: (layout) => layout.variation,
+  suggestion: (suggestions) => suggestions.variation,
+  next: (layout, variation) => ({ ...layout, variation }),
+};
+
+const RANDOM_RANGED: ReadonlyArray<FieldSpec<RandomLayout>> = [
+  TAILS,
+  SEED,
+  ...PIN_RANGE,
+  VARIATION,
+];
+
+const RANDOM_SAME: ReadonlyArray<FieldSpec<RandomLayout>> = [TAILS, SEED, PIN_WIDTH, VARIATION];
 
 function bound<L extends SpacedLayout>(
   specs: ReadonlyArray<FieldSpec<L>>,
@@ -136,7 +146,8 @@ function bound<L extends SpacedLayout>(
 /**
  * The numeric fields of a spaced layout, in the order shown: the tails, then the pin width for an
  * even layout, and the ratio after it for a graduated one, or a random layout's seed, with a
- * button for a new one, its narrowest and widest pins and its variation. Lengths take `length`.
+ * button for a new one, its narrowest and widest pins, or its one pin width when its pins are all
+ * the same width, and its variation. Lengths take `length`.
  */
 export function spacedFields(
   layout: SpacedLayout,
@@ -149,6 +160,11 @@ export function spacedFields(
     case "graduated":
       return bound(GRADUATED, layout, length, suggestions);
     case "random":
-      return bound(RANDOM, layout, length, suggestions);
+      return bound(
+        layout.samePins === false ? RANDOM_RANGED : RANDOM_SAME,
+        layout,
+        length,
+        suggestions,
+      );
   }
 }
