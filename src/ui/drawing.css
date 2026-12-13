@@ -8,26 +8,30 @@
     margin-bottom: var(--space-5);
   }
   .drawing {
-    scroll-margin-top: var(--space-6);
-  }
-  .heading-button {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-  .heading-button:hover {
-    color: var(--ink);
-  }
-  .bar .choice {
-    flex-direction: row;
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+  .drawing > h2 {
+    flex: 1 0 auto;
+  }
+  .drawing > .section-body:not([hidden]) {
+    display: contents;
+  }
+  .drawing .layout-svg,
+  .drawing .dtaw-note {
+    flex: 0 0 100%;
+  }
+  .drawing .choice {
+    flex-direction: row;
+    align-items: center;
     gap: var(--space-4);
+    min-width: 0;
+  }
+  .drawing .dtaw-segmented {
+    min-width: 0;
   }
   .stage {
     position: relative;
@@ -57,8 +61,7 @@
     cursor: grab;
     touch-action: none;
   }
-  .view3d .dtaw-note,
-  .drawing .dtaw-note {
+  .view3d .dtaw-note {
     margin-top: var(--space-4);
   }
   .layout-svg {

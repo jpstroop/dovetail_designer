@@ -64,4 +64,21 @@ describe("Workspace", () => {
     fireEvent.blur(width);
     expect(onChange).toHaveBeenCalled();
   });
+
+  it("keeps the printed layout while the layout on screen is folded", () => {
+    render(
+      <Workspace
+        design={START}
+        shown={0}
+        marking="dimensions"
+        onChange={vi.fn()}
+        onMarking={vi.fn()}
+      />,
+    );
+    const drawing = screen.getByRole("region", { name: "Layout drawing" });
+    fireEvent.click(within(drawing).getByRole("button", { name: "Layout" }));
+    expect(within(drawing).queryByRole("img")).toBeNull();
+    const printed = screen.getByRole("region", { name: "Printable layout" });
+    expect(within(printed).getAllByRole("img").length).toBeGreaterThan(0);
+  });
 });
