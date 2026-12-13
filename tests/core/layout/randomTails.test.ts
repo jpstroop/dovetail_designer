@@ -296,6 +296,42 @@ describe("random layouts the controls can set", () => {
     expect(marked).toBeGreaterThan(checked * 0.75);
   });
 
+  it("fit wide boards with few tails to the ruler, in both units", () => {
+    const failures: Array<string> = [];
+    for (const width of [18, 24]) {
+      for (const units of ["in", "mm"] as const) {
+        for (const tails of [2, 3, 4]) {
+          for (const [min, max] of SWEEP_RANGES.slice(1)) {
+            for (const variation of [0, 0.5, 0.95]) {
+              for (const seed of [0, 1, 2, 3, 4, 5, 6]) {
+                const layout: RandomLayout = {
+                  type: "random",
+                  tails,
+                  pinWidthMin: min === undefined ? undefined : inches(min),
+                  pinWidthMax: max === undefined ? undefined : inches(max),
+                  variation,
+                  seed,
+                };
+                const design = sweepDesign({ type: "through" }, width, 0, units, layout);
+                const result = evaluate(design);
+                const problem =
+                  result.kind === "failed"
+                    ? result.message
+                    : result.layout.ruler === undefined
+                      ? "no ruler"
+                      : readingProblem(result);
+                if (problem !== undefined) {
+                  failures.push(`${JSON.stringify(design)}: ${problem}`);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
   it("fit a narrow mitered joint with half tails at no variation", () => {
     const layout: RandomLayout = { type: "random", seed: 5, variation: 0 };
     const joint: Joint = {

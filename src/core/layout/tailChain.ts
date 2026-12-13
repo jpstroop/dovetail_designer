@@ -54,22 +54,35 @@ export function marksIn([low, high]: Span, { step, offset }: ChainMarks): Readon
   });
 }
 
-function upperEdges(lows: SpanSet, tail: ChainTail, marks: ChainMarks | undefined): SpanSet {
+function upperEdges(
+  lows: SpanSet,
+  tail: ChainTail,
+  marks: ChainMarks | undefined,
+  window: Span,
+): SpanSet {
   if (marks === undefined) {
-    return widened(lows, tail.widths);
+    return within(widened(lows, tail.widths), window);
   }
   const [least, most] = tail.widths;
-  return spanSet(
-    lows.flatMap(([from, to]) =>
-      marksIn([from + tail.shift + least / 2, to + tail.shift + most / 2], marks).flatMap(
-        (center) => {
+  const [top, bottom] = [window[1] + CONFIG.fitSlack, window[0] - CONFIG.fitSlack];
+  return within(
+    spanSet(
+      lows.flatMap(([from, to]) =>
+        marksIn(
+          [
+            Math.max(from + least / 2, (from + bottom) / 2, bottom - most / 2) + tail.shift,
+            Math.min(to + most / 2, (to + top) / 2, top - least / 2) + tail.shift,
+          ],
+          marks,
+        ).flatMap((center) => {
           const middle = center - tail.shift;
           return within([[from, to]], [middle - most / 2, middle - least / 2]).map(
             ([low, high]): Span => [2 * middle - high, 2 * middle - low],
           );
-        },
+        }),
       ),
     ),
+    window,
   );
 }
 
@@ -97,10 +110,7 @@ function reach(
   let lows: SpanSet = [[chain.first, chain.first]];
   let below: SpanSet = [];
   for (const { tail, rest } of legsOf(chain)) {
-    const highs = within(upperEdges(lows, tail, marks), [
-      chain.last - rest[1],
-      chain.last - rest[0],
-    ]);
+    const highs = upperEdges(lows, tail, marks, [chain.last - rest[1], chain.last - rest[0]]);
     if (highs.length === 0 || highs.length > CONFIG.ruler.mostStretches) {
       return undefined;
     }
@@ -126,8 +136,7 @@ function onMarks(lows: SpanSet, high: number, shift: number, marks: ChainMarks):
  * when they are given. Of all the ways that fit, it picks one by `next`, a source of chances from
  * 0 up to but not including 1: each tail's center and width, and each pin's width, from the top
  * down. Gives each tail's lower and upper edges at the baseline, bottom to top, or undefined when
- * no way fits, or when on the marks the places an edge can be scatter into more than
- * `CONFIG.ruler.mostStretches` stretches.
+ * no way fits.
  */
 export function fitChain(
   chain: TailChain,

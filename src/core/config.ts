@@ -122,9 +122,10 @@ export const CONFIG = {
     marks: { in: [INCH / 2, INCH / 4, INCH / 8, INCH / 16], mm: [5, 1] },
     /**
      * The most separate stretches a random tail's edge may be found in when fitting tails to a
-     * ruler's marks, so the search stays quick: past it, that ruler won't do.
+     * ruler's marks, so the search stays quick: past it, that ruler won't do. Boards up to 48″ stay
+     * well under it.
      */
-    mostStretches: 16,
+    mostStretches: 256,
     /** The most spans of ruler, shortest first, that random tails are fitted to the marks of. */
     randomSpans: 8,
     /** The marks random tails' centers are fitted to: 1⁄4″, which take in the 1⁄2″ ones, or 5 mm. */
