@@ -2,13 +2,13 @@ import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { useState } from "react";
-import { Icon } from "../Icon";
+import { Icon } from "./Icon";
 
 /**
  * One section of the controls in a panel of its own. Its heading is a button that shows and hides
  * the fields. It starts open, and opens again when the design fails on a field inside it.
  */
-export function ControlSection({
+export function FoldingSection({
   title,
   failing,
   children,

@@ -5,16 +5,16 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ControlSection } from "../../../src/ui/controls/ControlSection";
+import { FoldingSection } from "../../src/ui/FoldingSection";
 
 function section(failing: boolean): JSX.Element {
   return (
-    <ControlSection title="Size" failing={failing}>
+    <FoldingSection title="Size" failing={failing}>
       <label>
         Width
         <input type="text" />
       </label>
-    </ControlSection>
+    </FoldingSection>
   );
 }
 
@@ -26,7 +26,7 @@ function body(): HTMLElement | null {
   return document.getElementById(toggle().getAttribute("aria-controls") ?? "");
 }
 
-describe("ControlSection", () => {
+describe("FoldingSection", () => {
   it("starts expanded, a region named by its heading", () => {
     render(section(false));
     screen.getByRole("region", { name: "Size" });

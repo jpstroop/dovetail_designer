@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import type { FieldPath } from "../../core/document/fieldPath";
 import { failsWithin } from "../problem";
 import { BoardFields } from "./BoardFields";
-import { ControlSection } from "./ControlSection";
+import { FoldingSection } from "../FoldingSection";
 import type { DesignFieldsProps } from "./designFieldsProps";
 import { JointControls } from "./JointControls";
 import { LayoutControls } from "./LayoutControls";
@@ -34,7 +34,7 @@ export function ControlsPanel({
         evaluation={evaluation}
         onChange={onChange}
       />
-      <ControlSection title="Size" failing={failsWithin(evaluation, SIZE_FIELDS)}>
+      <FoldingSection title="Size" failing={failsWithin(evaluation, SIZE_FIELDS)}>
         <UnitsField design={design} onChange={onChange} />
         <WidthField design={design} evaluation={evaluation} onChange={onChange} />
         <SlopeField
@@ -50,8 +50,8 @@ export function ControlsPanel({
           onChange={onChange}
           chamferRule="keptWhileSet"
         />
-      </ControlSection>
-      <ControlSection title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
+      </FoldingSection>
+      <FoldingSection title="Boards" failing={failsWithin(evaluation, BOARD_FIELDS)}>
         <BoardFields
           role="tail"
           design={design}
@@ -66,7 +66,7 @@ export function ControlsPanel({
           evaluation={evaluation}
           onChange={onChange}
         />
-      </ControlSection>
+      </FoldingSection>
       <LayoutControls
         design={design}
         suggestions={suggestions}
