@@ -18,9 +18,9 @@ import { zoomBox } from "./zoom";
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
  * inside the laps, as marked on the rebated ends, with a choice of marking it with nothing, its
  * dimensions or the running distances from the top edge. Its heading folds it away with its tools,
- * and it starts folded on a phone, so the controls sit just below the 3D view. It zooms with its
- * buttons, the + and − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by
- * dragging when zoomed in. The zoom is relative to the figure, so it stays when the figure changes.
+ * and it starts folded on a phone, so the controls come sooner. It zooms with its buttons, the +
+ * and − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
+ * zoomed in. The zoom is relative to the figure, so it stays when the figure changes.
  * Print prints the layout at full size.
  */
 export function LayoutDrawing({
