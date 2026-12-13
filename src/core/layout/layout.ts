@@ -57,7 +57,7 @@ export type RandomLayout = SpacedFields & {
   readonly seed?: number | undefined;
   /**
    * Narrowest interior pin at the baseline; `CONFIG.randomLowRatio` of the default pin width when
-   * left out.
+   * left out. Below the narrowest interior pin the joint allows, it is widened to that pin.
    */
   readonly pinWidthMin?: number | undefined;
   /**
