@@ -21,7 +21,7 @@ Lengths are in inches or millimeters.
 
 **Controls.** Every field of the design has a control on the right, and every change shows at once. Type a length as `0.75`, `3/4`, `1-1/2` or `19mm`, or drag its slider. Fields marked "Suggested" follow the rest of the design, and "Use suggested" resets after you've played around. Pin widths are measured at the baseline, where each pin is at its widest, so you can set them to match the width a chisel. When a design doesn't work, an error message explains the problem and the views keep the last design that worked, dimmed.
 
-**Sections.** Click any section's heading, such as 3D view, Layout, Pins and tails or Size, to fold it away with its buttons, and again to open it. Every section starts open, except Layout on a phone, which starts folded so the controls come sooner.
+**Sections.** Click any section's heading, such as 3D view, Layout, Pins and tails or Size, to fold it away with its buttons, and again to open it. Every section starts open, except the Layout drawing on a phone, which starts folded so the controls come sooner.
 
 **End pins.** The pins at the top and bottom edges can be Half, half as wide as the other pins at the baseline, Full, as wide as the other pins, or Custom, a width you give in End pin width at baseline. Choosing Custom starts the width where the choice before it left the end pins; going back to Half or Full drops it. In a design file, `"end_pins"` is `"half"` (the default when left out), `"full"` or `"custom"`, and `"end_pin_width"` goes with `"custom"` only, as in `{"type": "even", "end_pins": "custom", "end_pin_width": "1/2"}`. Joints whose edges end in half tails or full pins have no end pins, so the choice isn't shown.
 
