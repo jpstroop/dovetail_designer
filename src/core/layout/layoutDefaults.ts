@@ -118,14 +118,13 @@ function settingsRange(layout: RandomLayout, defaults: LayoutDefaults): PinRange
 
 /**
  * The random interior pin range a layout gets. With `samePins` on, as it is when left out, both
- * ends are its pin width:
- * the width given, or else the default pin width, but at least wide enough to keep
- * `CONFIG.randomPinEnd` at the end of the tail board. Otherwise, left out, the narrowest pin is
- * `CONFIG.randomLowRatio` of the default pin width, but at least wide enough to keep
- * `CONFIG.randomPinEnd` at the end of the tail board, and the widest is `CONFIG.randomHighRatio`
- * of it. A range end left out follows its default, moved as far as needed to stay on its side of
- * the other end. Neither end is narrower than the narrowest interior pin the joint allows, sloped
- * on both sides.
+ * ends are its pin width: the width given, or else the default pin width, but at least wide
+ * enough to keep `CONFIG.randomPinEnd` at the end of the tail board. Otherwise, left out, the
+ * narrowest pin is `CONFIG.randomLowRatio` of the default pin width, but at least wide enough to
+ * keep `CONFIG.randomPinEnd` at the end of the tail board, and the widest is
+ * `CONFIG.randomHighRatio` of it. A range end left out follows its default, moved as far as needed
+ * to stay on its side of the other end. Neither end is narrower than the narrowest interior pin
+ * the joint allows, sloped on both sides.
  */
 export function pinRange(layout: RandomLayout, defaults: LayoutDefaults): PinRange {
   const { low, high } = settingsRange(layout, defaults);

@@ -55,8 +55,8 @@ export interface Suggestions {
   readonly tails: number;
   /**
    * The interior pin width at the baseline: `CONFIG.pinWidthRatio` of the pin board, or for a
-   * random layout with its pins all the same width, as they are by default, at least wide enough to keep
-   * `CONFIG.randomPinEnd` at the end of the tail board.
+   * random layout with its pins all the same width, as they are by default, at least wide enough
+   * to keep `CONFIG.randomPinEnd` at the end of the tail board.
    */
   readonly pinWidth: number;
   readonly endPins: EndPins;

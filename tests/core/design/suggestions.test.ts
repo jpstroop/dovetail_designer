@@ -172,6 +172,15 @@ describe("suggestions", () => {
     ).toBeCloseTo(inches(1 / 8 + 1.25 / 7), 9);
   });
 
+  it("suggests a random pin width that keeps 1⁄8″ at the end on thin boards", () => {
+    const thin = makeDesign({ pinThickness: 3 / 8, layout: { type: "random" } });
+    expect(suggested(thin).pinWidth).toBeCloseTo(inches(1 / 8 + 0.75 / 7), 9);
+    const thick = makeDesign({ layout: { type: "random" } });
+    expect(suggested(thick).pinWidth).toBeCloseTo(inches(3 / 8), 9);
+    const even = makeDesign({ pinThickness: 3 / 8, layout: { type: "even" } });
+    expect(suggested(even).pinWidth).toBeCloseTo(inches(3 / 16), 9);
+  });
+
   it("suggests a narrowest random pin that keeps 3 mm at the end of the tail board", () => {
     const metric = makeDesign({ units: "mm", layout: { type: "random" } });
     expect(suggested(metric).pinWidthMin).toBeCloseTo(3 + inches(1.5 / 7), 9);

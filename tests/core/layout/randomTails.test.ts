@@ -254,11 +254,12 @@ const RULED_PINS: ReadonlyArray<SweepPins> = [
   {},
   { pinWidth: inches(1 / 4) },
 ];
-const SWEEP_PINS: ReadonlyArray<SweepPins> = [
-  varied(1 / 32, 1 / 32),
-  { pinWidth: inches(1 / 32) },
-  ...RULED_PINS,
-];
+type PinMode = "varied" | "same";
+
+const SWEEP_PINS: Readonly<Record<PinMode, ReadonlyArray<SweepPins>>> = {
+  varied: [varied(1 / 32, 1 / 32), ...RULED_PINS.filter((pins) => pins.samePins === false)],
+  same: [{ pinWidth: inches(1 / 32) }, ...RULED_PINS.filter((pins) => pins.samePins !== false)],
+};
 
 interface SweepBoard {
   readonly width: number;
@@ -371,9 +372,9 @@ const SWEEP_BOARDS: ReadonlyArray<SweepBoard> = [
   { width: 1.5, units: "in", thickness: 1 / 4 },
 ];
 
-function sweepLayouts(variation: number): ReadonlyArray<RandomLayout> {
+function sweepLayouts(variation: number, mode: PinMode): ReadonlyArray<RandomLayout> {
   return [1, 3, 7].flatMap((tails) =>
-    SWEEP_PINS.flatMap((pins) =>
+    SWEEP_PINS[mode].flatMap((pins) =>
       SWEEP_END_PINS.map((ends): RandomLayout => ({
         type: "random",
         tails,
@@ -385,8 +386,8 @@ function sweepLayouts(variation: number): ReadonlyArray<RandomLayout> {
   );
 }
 
-function sweepDesigns(joint: Joint, variation: number): ReadonlyArray<Design> {
-  const layouts = sweepLayouts(variation);
+function sweepDesigns(joint: Joint, variation: number, mode: PinMode): ReadonlyArray<Design> {
+  const layouts = sweepLayouts(variation, mode);
   return SWEEP_BOARDS.flatMap((board) =>
     (nothingProud(joint) ? [0] : [0, 1 / 8]).flatMap((proud) =>
       layouts.map((layout) => sweepDesign(joint, { ...board, proud }, layout)),
@@ -396,20 +397,36 @@ function sweepDesigns(joint: Joint, variation: number): ReadonlyArray<Design> {
 
 const NAMED_JOINTS = SWEEP_JOINTS.map((joint) => [JSON.stringify(joint), joint] as const);
 const SWEEP_VARIATIONS: ReadonlyArray<number> = [0, 0.5, 0.95];
-const MARKED_SHARES: ReadonlyArray<ReadonlyArray<number>> = [
-  [0.55, 0.85, 0.85],
-  [0.6, 0.85, 0.85],
-  [0.55, 0.9, 0.9],
-  [0.2, 0.9, 0.9],
-  [0, 0.25, 0.3],
-  [0.55, 0.85, 0.85],
-  [0.05, 0.5, 0.5],
-];
+const MARKED_SHARES: Readonly<Record<PinMode, ReadonlyArray<ReadonlyArray<number>>>> = {
+  varied: [
+    [0.6, 0.85, 0.85],
+    [0.65, 0.85, 0.85],
+    [0.65, 0.9, 0.9],
+    [0.35, 0.9, 0.9],
+    [0, 0.4, 0.45],
+    [0.65, 0.85, 0.85],
+    [0.15, 0.55, 0.6],
+  ],
+  same: [
+    [0.4, 0.85, 0.85],
+    [0.45, 0.85, 0.85],
+    [0.45, 0.9, 0.9],
+    [0, 0.9, 0.9],
+    [0, 0.05, 0.05],
+    [0.45, 0.85, 0.85],
+    [0, 0.4, 0.4],
+  ],
+};
+const PIN_MODES: ReadonlyArray<PinMode> = ["varied", "same"];
 const MARKED_SWEEPS = NAMED_JOINTS.flatMap(([name, joint], index) =>
-  SWEEP_VARIATIONS.map(
-    (variation, at) => [name, variation, joint, MARKED_SHARES[index]?.[at] ?? 1] as const,
+  PIN_MODES.flatMap((mode) =>
+    SWEEP_VARIATIONS.map(
+      (variation, at) =>
+        [name, mode, variation, joint, MARKED_SHARES[mode][index]?.[at] ?? 1] as const,
+    ),
   ),
 );
+const NARROWED_SHARES: Readonly<Record<PinMode, number>> = { varied: 0.3, same: 0.35 };
 const NEEDLE_SWEEPS = NAMED_JOINTS.flatMap(([name, joint]) =>
   (["in", "mm"] as const).flatMap((units) =>
     [undefined, false].map((samePins) => [name, units, samePins, joint] as const),
@@ -426,12 +443,12 @@ const NEEDLE_BOARDS: ReadonlyArray<SweepBoard> = [2, 6, 12].flatMap((width) =>
 
 describe("random layouts the controls can set", () => {
   it.each(MARKED_SWEEPS)(
-    "fit wherever an even layout at either end of the pin range fits, on the ruler's marks: %s, variation %f",
-    (_, variation, joint, share) => {
+    "fit wherever an even layout at either end of the pin range fits, on the ruler's marks: %s, %s pins, variation %f",
+    (_, mode, variation, joint, share) => {
       const failures: Array<string> = [];
       let checked = 0;
       let marked = 0;
-      for (const design of sweepDesigns(joint, variation)) {
+      for (const design of sweepDesigns(joint, variation, mode)) {
         const result = evaluate(design);
         if (result.kind === "failed") {
           if (design.layout.type === "random" && evenFits(design, design.layout)) {
@@ -447,7 +464,7 @@ describe("random layouts the controls can set", () => {
         marked += Number(result.layout.ruler !== undefined);
       }
       expect(failures).toEqual([]);
-      expect(checked).toBeGreaterThan(100);
+      expect(checked).toBeGreaterThan(75);
       expect(marked).toBeGreaterThanOrEqual(checked * share);
     },
   );
@@ -574,7 +591,7 @@ describe("random layouts the controls can set", () => {
       }
       expect(failures).toEqual([]);
       expect(laid).toBeGreaterThan(100);
-      expect(narrowed).toBeLessThan(laid * 0.35);
+      expect(narrowed).toBeLessThan(laid * NARROWED_SHARES[samePins === false ? "varied" : "same"]);
     },
   );
 
