@@ -3,8 +3,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
-import type { RulerSpan } from "../../../src/core/drawing/rulerReadings";
-import { findRuler } from "../../../src/core/drawing/rulerReadings";
 import { rulerReadings } from "../../../src/core/drawing/rulerReadings";
 import { rulerSpan } from "../../../src/core/drawing/rulerReadings";
 import { evaluate } from "../../../src/core/evaluate";
@@ -14,6 +12,7 @@ import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
 import type { Units } from "../../../src/core/units/length";
+import type { RulerSpan } from "../../../src/core/ruler/rulerSpan";
 import { roundedUp } from "../../../src/core/units/length";
 import { rounded } from "../../support/rounded";
 import { halfTailJoint } from "../../support/makeDesign";
@@ -220,38 +219,6 @@ describe("rulerSpan", () => {
     expect(narrow.step).toBe(CONFIG.inch / 16);
     expect(rulerSpan(4, [1], "mm")).toEqual({ span: 5, step: 1 });
     expect(rulerSpan(1e-9, [5e-10], "mm").span).toBe(CONFIG.ruler.readingStep.mm);
-  });
-});
-
-describe("findRuler", () => {
-  it("tries each step in turn, at each the spans from the shortest, and gives the first found", () => {
-    const tried: Array<RulerSpan> = [];
-    const found = findRuler(100, "mm", [5, 1], (ruler) => {
-      tried.push(ruler);
-      return ruler.span === 140 && ruler.step === 1 ? "found" : undefined;
-    });
-    expect(found).toBe("found");
-    expect(tried.map(({ span, step }) => `${span}/${step}`)).toEqual([
-      ...[130, 140, 150, 160, 170, 180, 190, 200].map((span) => `${span}/5`),
-      "130/1",
-      "140/1",
-    ]);
-  });
-
-  it("tries only the shortest spans when told how many, and gives nothing when none fits", () => {
-    const tried: Array<number> = [];
-    const found = findRuler<string>(
-      100,
-      "mm",
-      [5],
-      ({ span }) => {
-        tried.push(span);
-        return undefined;
-      },
-      2,
-    );
-    expect(found).toBeUndefined();
-    expect(tried).toEqual([130, 140]);
   });
 });
 

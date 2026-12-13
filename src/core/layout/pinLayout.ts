@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import type { RulerSpan } from "../drawing/rulerReadings";
+import type { RulerSpan } from "../ruler/rulerSpan";
 import type { Span } from "../geometry/point";
 import { DesignError } from "../design/designError";
 import type { Units } from "../units/length";

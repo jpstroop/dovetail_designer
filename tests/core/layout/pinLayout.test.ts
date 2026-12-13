@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
-import type { RulerSpan } from "../../../src/core/drawing/rulerReadings";
+import type { RulerSpan } from "../../../src/core/ruler/rulerSpan";
 import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { MiterEdges } from "../../../src/core/joint/miterEdges";
 import type { LayoutPlan } from "../../../src/core/layout/layoutPlan";

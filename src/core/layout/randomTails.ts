@@ -1,8 +1,8 @@
 import { CONFIG } from "../config";
-import type { RulerSpan } from "../drawing/rulerReadings";
-import { findRuler } from "../drawing/rulerReadings";
 import type { Span } from "../geometry/point";
 import { halfTailCount } from "../joint/halfTails";
+import type { RulerSpan } from "../ruler/rulerSpan";
+import { findRuler } from "../ruler/rulerSpan";
 import type { RandomLayout } from "./layout";
 import type { LayoutDefaults } from "./layoutDefaults";
 import { endPinWidthOf } from "./layoutDefaults";

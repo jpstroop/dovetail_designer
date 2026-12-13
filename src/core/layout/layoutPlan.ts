@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import type { RulerSpan } from "../drawing/rulerReadings";
+import type { RulerSpan } from "../ruler/rulerSpan";
 import type { HalfTails } from "../joint/halfTails";
 import type { MiterEdges } from "../joint/miterEdges";
 import { halfTailCount } from "../joint/halfTails";
