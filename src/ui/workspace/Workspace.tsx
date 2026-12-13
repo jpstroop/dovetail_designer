@@ -18,8 +18,9 @@ import { ProblemText } from "../ProblemText";
 /**
  * A design's views and controls: the 3D view, the dimensioned layout and the pin and tail table
  * beside the controls, each folding from its heading, every view derived from the design through
- * the core, and the printed template. While the design doesn't work, the last views that did are dimmed under its problem.
- * `shown` counts the designs opened, so one opened later never shows another's joint.
+ * the core, and the printed template. While the design doesn't work, the last views that did are
+ * dimmed under its problem. `shown` counts the designs opened, so one opened later never shows
+ * another's joint.
  */
 export function Workspace({
   design,
