@@ -85,6 +85,7 @@ export function rulerPlan(
     width,
     layout.tails.map((tail) => edgesAt(tail, -layout.inset)),
     units,
+    undefined,
   );
   const { span, tails, offBy } = readings;
   const top = -design.pinBoard.thickness - pad;

@@ -70,46 +70,78 @@ function spans(width: number, units: Units): readonly [number, ...number[]] {
 }
 
 /**
- * The span of ruler to lay across a board `width` wide for tails centered at `centers`, and the
- * marks to read them on. The spans tried run in whole `CONFIG.ruler.spanStep`s from
- * `CONFIG.ruler.shortest` to `CONFIG.ruler.longest` times the width. The marks are the coarsest of
- * `CONFIG.ruler.marks` at which some span carries every rounded reading back within
- * `CONFIG.ruler.tolerance` of its center, failing that the `readingStep`; the span is the shortest
- * that does. A board too narrow for any span tried takes the shortest whole number of reading
- * steps at least `CONFIG.ruler.shortest` times its width.
+ * The first ruler span and marks at which `fits` finds what it looks for across a board `width`
+ * wide, and what it found: trying each of `steps` in turn, coarsest first, and at each the spans
+ * from the shortest. The spans tried run in whole `CONFIG.ruler.spanStep`s from
+ * `CONFIG.ruler.shortest` to `CONFIG.ruler.longest` times the width; a board too narrow for any of
+ * them takes only the shortest whole number of reading steps at least `CONFIG.ruler.shortest`
+ * times its width. Only the `most` shortest spans are tried, all of them unless it is given.
+ * Undefined when `fits` finds nothing.
  */
-export function rulerSpan(width: number, centers: ReadonlyArray<number>, units: Units): RulerSpan {
-  const tried = spans(width, units);
-  const tolerance = CONFIG.ruler.tolerance[units] + CONFIG.sameLength;
-  for (const step of CONFIG.ruler.marks[units]) {
-    const span = tried.find((length) => {
-      const scale = length / width;
-      return centers.every((at) => Math.abs(nearest(at * scale, step) / scale - at) <= tolerance);
-    });
-    if (span !== undefined) {
-      return { span, step };
+export function findRuler<T>(
+  width: number,
+  units: Units,
+  steps: ReadonlyArray<number>,
+  fits: (ruler: RulerSpan) => T | undefined,
+  most = Number.POSITIVE_INFINITY,
+): T | undefined {
+  const tried = spans(width, units).slice(0, most);
+  for (const step of steps) {
+    for (const span of tried) {
+      const found = fits({ span, step });
+      if (found !== undefined) {
+        return found;
+      }
     }
   }
-  return { span: tried[0], step: CONFIG.ruler.readingStep[units] };
+  return undefined;
+}
+
+/**
+ * The span of ruler to lay across a board `width` wide for tails centered at `centers`, and the
+ * marks to read them on, found by {@link findRuler}: the coarsest of `CONFIG.ruler.marks` at which
+ * some span carries every rounded reading back within `CONFIG.ruler.tolerance` of its center, and
+ * the shortest span that does. Failing that, the shortest span tried, read to the `readingStep`.
+ */
+export function rulerSpan(width: number, centers: ReadonlyArray<number>, units: Units): RulerSpan {
+  const tolerance = CONFIG.ruler.tolerance[units] + CONFIG.sameLength;
+  const carried = (ruler: RulerSpan): RulerSpan | undefined => {
+    const scale = ruler.span / width;
+    return centers.every(
+      (at) => Math.abs(nearest(at * scale, ruler.step) / scale - at) <= tolerance,
+    )
+      ? ruler
+      : undefined;
+  };
+  return (
+    findRuler(width, units, CONFIG.ruler.marks[units], carried) ?? {
+      span: spans(width, units)[0],
+      step: CONFIG.ruler.readingStep[units],
+    }
+  );
 }
 
 /**
  * What a ruler laid diagonally across a board `width` wide reads at each tail's center, and how
  * far its sides are from it, given each tail's sides at the end of the tail board, bottom to top. A
  * reading carried square across from the ruler to the end lands at `reading × width ÷ span` from
- * the bottom edge.
+ * the bottom edge. The ruler is the one the tails were fitted to, when given, or else the
+ * {@link rulerSpan} for their centers.
  */
 export function rulerReadings(
   width: number,
   tails: ReadonlyArray<Span>,
   units: Units,
+  fitted: RulerSpan | undefined,
 ): RulerReadings {
   const centered = tails.map((sides) => ({ sides, at: (sides[0] + sides[1]) / 2 }));
-  const { span, step } = rulerSpan(
-    width,
-    centered.map(({ at }) => at),
-    units,
-  );
+  const { span, step } =
+    fitted ??
+    rulerSpan(
+      width,
+      centered.map(({ at }) => at),
+      units,
+    );
   const scale = span / width;
   const readings = centered.map(({ sides, at }): TailReadings => ({
     sides,
