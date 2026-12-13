@@ -17,7 +17,10 @@ export interface RuleEndPins {
 /** End pins of a width given. */
 export interface CustomEndPins {
   readonly endPins: "custom";
-  /** The end pins' baseline width in millimeters. */
+  /**
+   * The end pins' baseline width in millimeters. In a random layout, below the narrowest end pin
+   * the joint allows, it is widened to that pin.
+   */
   readonly endPinWidth: number;
 }
 
@@ -62,7 +65,7 @@ export type RandomLayout = SpacedFields & {
   readonly pinWidthMin?: number | undefined;
   /**
    * Widest interior pin at the baseline; `CONFIG.randomHighRatio` of the default pin width when
-   * left out.
+   * left out. Never narrower than the narrowest pin: below it, it is raised to that pin.
    */
   readonly pinWidthMax?: number | undefined;
   /** How much tail widths vary, from 0 up to but not including 1; 0.5 when left out. */

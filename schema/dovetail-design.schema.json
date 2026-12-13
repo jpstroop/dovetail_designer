@@ -483,7 +483,7 @@
               "end_pin_width": {
                 "$ref": "#/$defs/positiveLength",
                 "title": "End pin width",
-                "description": "Baseline width of each end pin. Set it with \"end_pins\": \"custom\" and only then."
+                "description": "Baseline width of each end pin. Set it with \"end_pins\": \"custom\" and only then. Never narrower than the joint allows: a narrower one is widened to leave room to saw and chop."
               },
               "seed": {
                 "title": "Seed",
