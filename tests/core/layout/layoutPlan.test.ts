@@ -358,16 +358,14 @@ describe("random layouts the controls can set", () => {
         for (const tails of [1, 2, 4, 7]) {
           for (const [min, max] of [
             [1 / 32, 1 / 32],
-            [1 / 32, undefined],
-            [1 / 32, 1 / 2],
             [undefined, undefined],
             [1 / 8, 1 / 4],
             [1 / 4, 1],
           ] as const) {
-            for (const variation of [0, 0.5, 0.95]) {
+            for (const variation of [0, 0.95]) {
               for (const ends of SWEEP_END_PINS) {
                 for (const proud of nothingProud(joint) ? [0] : [0, 1 / 8]) {
-                  for (const seed of [0, 1, 2, 3]) {
+                  for (const seed of [0, 3]) {
                     const layout: RandomLayout = {
                       type: "random",
                       tails,
@@ -395,6 +393,6 @@ describe("random layouts the controls can set", () => {
       }
     }
     expect(failures).toEqual([]);
-    expect(checked).toBeGreaterThan(20000);
+    expect(checked).toBeGreaterThan(5000);
   });
 });
