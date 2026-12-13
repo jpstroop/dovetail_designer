@@ -15,6 +15,8 @@ export const UI = {
   numberParts: 10000,
   /** The media query that asks for reduced motion. */
   reducedMotion: "(prefers-reduced-motion: reduce)",
+  /** The media query for a phone's screen, the width below which the page stacks for one. */
+  phone: "(max-width: 600px)",
   /** Zooming the layout drawing on screen. */
   zoom: {
     /** Each step of the zoom buttons and keys, and a double-click, zooms by this factor. */

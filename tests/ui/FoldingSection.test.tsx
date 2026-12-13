@@ -2,10 +2,12 @@ import type { JSX } from "react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { FoldingSection } from "../../src/ui/FoldingSection";
+import { UI } from "../../src/ui/uiConfig";
 
 function section(failing: boolean): JSX.Element {
   return (
@@ -29,7 +31,7 @@ function body(): HTMLElement | null {
 describe("FoldingSection", () => {
   it("starts expanded, a region named by its heading", () => {
     render(section(false));
-    screen.getByRole("region", { name: "Size" });
+    expect(screen.getByRole("region", { name: "Size" }).className).toBe("dtaw-panel section");
     expect(screen.getByRole("heading", { name: "Size" }).contains(toggle())).toBe(true);
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
     expect(body()?.hidden).toBe(false);
@@ -58,5 +60,59 @@ describe("FoldingSection", () => {
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
     rerender(section(false));
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("FoldingSection options", () => {
+  function matching(phone: boolean): void {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({ matches: phone && query === UI.phone, media: query }),
+      configurable: true,
+    });
+  }
+
+  afterEach(() => {
+    matching(false);
+  });
+
+  function drawing(): JSX.Element {
+    return (
+      <FoldingSection title="Layout" label="Layout drawing" className="drawing" foldedOn={UI.phone}>
+        <button type="button">Print</button>
+      </FoldingSection>
+    );
+  }
+
+  it("names its region by its label, with classes of its own", () => {
+    render(drawing());
+    const region = screen.getByRole("region", { name: "Layout drawing" });
+    expect(region.className).toBe("dtaw-panel section drawing");
+    expect(region.hasAttribute("aria-labelledby")).toBe(false);
+    screen.getByRole("heading", { name: "Layout" });
+  });
+
+  it("starts open where its media query doesn't match", () => {
+    render(drawing());
+    expect(screen.getByRole("button", { name: "Layout" }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    screen.getByRole("button", { name: "Print" });
+  });
+
+  it("starts folded where its media query matches, and unfolds from its heading", () => {
+    matching(true);
+    render(drawing());
+    const heading = screen.getByRole("button", { name: "Layout" });
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    screen.getByRole("button", { name: "Print" });
+  });
+
+  it("starts open without a media query, even on a phone", () => {
+    matching(true);
+    render(section(false));
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
   });
 });

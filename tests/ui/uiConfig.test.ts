@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe } from "vitest";
@@ -30,5 +31,17 @@ describe("UI", () => {
     expect(area.width).toBeCloseTo(LETTER.width - 2 * margin, 9);
     expect(area.height + head).toBeLessThanOrEqual(LETTER.height - 2 * margin);
     expect(overlap).toBeLessThan(Math.min(area.width, area.height));
+  });
+
+  it("is the phone width every stylesheet stacks the page at", () => {
+    const folder = join(import.meta.dirname, "../../src/ui");
+    const widths = readdirSync(folder)
+      .filter((name) => name.endsWith(".css"))
+      .flatMap((name) => [
+        ...readFileSync(join(folder, name), "utf8").matchAll(/@media \((max-width: \d+px)\)/g),
+      ])
+      .map((match) => `(${match[1] ?? ""})`);
+    expect(widths.length).toBeGreaterThan(1);
+    expect(new Set(widths)).toEqual(new Set([UI.phone]));
   });
 });

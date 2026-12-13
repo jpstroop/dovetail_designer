@@ -5,19 +5,29 @@ import { useState } from "react";
 import { Icon } from "./Icon";
 
 /**
- * One section of the controls in a panel of its own. Its heading is a button that shows and hides
- * the fields. It starts open, and opens again when the design fails on a field inside it.
+ * A section in a panel of its own whose heading is a button that folds and unfolds everything
+ * below it. It starts open, or folded while the media query `foldedOn` matches, and opens again
+ * when `failing` turns true, as when the design fails on a field inside it. It is a region named
+ * by its heading, or by `label` when given, and `className` adds classes of its own.
  */
 export function FoldingSection({
   title,
-  failing,
+  label,
+  className,
+  failing = false,
+  foldedOn,
   children,
 }: {
   readonly title: string;
-  readonly failing: boolean;
+  readonly label?: string;
+  readonly className?: string;
+  readonly failing?: boolean;
+  readonly foldedOn?: string;
   readonly children: ReactNode;
 }): JSX.Element {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(
+    () => foldedOn === undefined || !window.matchMedia(foldedOn).matches,
+  );
   const [failed, setFailed] = useState(failing);
   if (failing !== failed) {
     setFailed(failing);
@@ -29,7 +39,11 @@ export function FoldingSection({
   const headingId = `${id}-heading`;
   const bodyId = `${id}-body`;
   return (
-    <section className="dtaw-panel section" aria-labelledby={headingId}>
+    <section
+      className={className === undefined ? "dtaw-panel section" : `dtaw-panel section ${className}`}
+      aria-labelledby={label === undefined ? headingId : undefined}
+      aria-label={label}
+    >
       <h2 id={headingId} className="dtaw-heading">
         <button
           type="button"
