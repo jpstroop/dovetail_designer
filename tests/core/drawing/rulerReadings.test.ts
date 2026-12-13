@@ -306,11 +306,13 @@ describe("rulerReadings", () => {
     for (const evaluation of sweep) {
       const { width, units } = evaluation.design;
       const sides = tailSides(evaluation);
-      const result = rulerReadings(width, sides, units, undefined);
+      const result = rulerReadings(width, sides, units, evaluation.layout.ruler);
       const onStep = (length: number, step: number): boolean =>
         Math.abs(length / step - Math.round(length / step)) < TOLERANCE;
       const fine = CONFIG.ruler.readingStep[units];
-      expect(result).toMatchObject(rulerSpan(width, centersOf(sides), units));
+      expect(result).toMatchObject(
+        evaluation.layout.ruler ?? rulerSpan(width, centersOf(sides), units),
+      );
       expect(result.offBy).toBeLessThanOrEqual(
         roundedUp(CONFIG.ruler.tolerance[units], units) + TOLERANCE,
       );

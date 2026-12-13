@@ -2,14 +2,13 @@ import { CONFIG } from "../config";
 import type { HalfTails } from "../joint/halfTails";
 import type { MiterEdges } from "../joint/miterEdges";
 import { halfTailCount } from "../joint/halfTails";
+import type { Units } from "../units/length";
 import { roundHalfEven } from "../units/roundHalfEven";
 import type { RandomLayout } from "./layout";
 import type { SpacedLayout } from "./layout";
 
-/** Sizes a layout falls back on for those it leaves out. */
-export interface LayoutDefaults {
-  /** The width the pins and tails are laid out across: the joint's width less any miters. */
-  readonly span: number;
+/** Sizes a layout falls back on for those it leaves out, and the board it is laid out on. */
+export interface LayoutDefaults extends LayoutBoard {
   /**
    * About one tail per `CONFIG.tailSpacing` of dovetailed width, at least `CONFIG.fewestTails`
    * and at most `CONFIG.mostTails`, counting each half tail as `CONFIG.halfTailShare` of a tail,
@@ -18,12 +17,29 @@ export interface LayoutDefaults {
   readonly tails: number;
   /** `CONFIG.pinWidthRatio` of the pin board's thickness. */
   readonly pinWidth: number;
-  /** How far each sloped side moves from the baseline to the end of the tail board, proud too. */
-  readonly cutInset: number;
   /** The edges that end in a half tail instead of an end pin. */
   readonly halfTails: HalfTails;
   /** A secret mitered joint's plain miters in its half tails' places; none for other joints. */
   readonly miterEdges: MiterEdges | undefined;
+}
+
+/** Where a joint's pins and tails are laid out, and how its sloped sides run. */
+export interface LayoutBoard {
+  /** The width the pins and tails are laid out across: the joint's width less any miters. */
+  readonly span: number;
+  /** The joint's width from edge to edge, which a ruler is laid across. */
+  readonly width: number;
+  /** Where the span starts, from the bottom edge: the width of any bottom miter. */
+  readonly spanStart: number;
+  /** How far each sloped side moves across the joint's depth: from the baseline to a tail's end. */
+  readonly inset: number;
+  /**
+   * How far each sloped side moves from the baseline to the end of the tail board, proud
+   * included.
+   */
+  readonly cutInset: number;
+  /** The units the design is shown in, whose ruler marks a random layout is fitted to. */
+  readonly units: Units;
 }
 
 /** The narrowest and widest random interior pins. */
@@ -33,15 +49,8 @@ export interface PinRange {
 }
 
 /** What a joint's layout defaults are worked out from. */
-export interface LayoutBasis {
-  /** The width the pins and tails are laid out across: the joint's width less any miters. */
-  readonly span: number;
+export interface LayoutBasis extends LayoutBoard {
   readonly pinThickness: number;
-  /**
-   * How far each sloped side moves from the baseline to the end of the tail board, proud
-   * included.
-   */
-  readonly cutInset: number;
   /** The edges that end in half tails. */
   readonly halfTails: HalfTails;
   /** Any plain miters taking the half tails' places. */
@@ -53,12 +62,12 @@ export interface LayoutBasis {
  * tails at the edges it names, or plain miters in their places.
  */
 export function layoutDefaults({
-  span,
   pinThickness,
-  cutInset,
   halfTails,
   miterEdges,
+  ...board
 }: LayoutBasis): LayoutDefaults {
+  const { span } = board;
   const edges = halfTailCount(halfTails);
   const set = miterEdges?.width;
   const room =
@@ -66,10 +75,9 @@ export function layoutDefaults({
       ? span / CONFIG.tailSpacing - edges * CONFIG.halfTailShare
       : (span - edges * set) / CONFIG.tailSpacing;
   return {
-    span,
+    ...board,
     tails: Math.min(CONFIG.mostTails, Math.max(CONFIG.fewestTails, roundHalfEven(room))),
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
-    cutInset,
     halfTails,
     miterEdges,
   };

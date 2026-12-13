@@ -15,12 +15,17 @@ import { spacedTailCount } from "../../../src/core/layout/layoutDefaults";
 const NONE: HalfTails = { bottom: false, top: false };
 const DEFAULTS: LayoutDefaults = {
   span: 100,
+  width: 100,
+  spanStart: 0,
+  inset: 1,
+  units: "mm",
   tails: 5,
   pinWidth: 8,
   cutInset: 1,
   halfTails: NONE,
   miterEdges: undefined,
 };
+const BOARD = { width: 1, spanStart: 0, inset: 0, units: "in" } as const;
 const INCH = CONFIG.inch;
 const GAP = CONFIG.minGap;
 const SPACING = CONFIG.tailSpacing;
@@ -35,6 +40,7 @@ describe("layoutDefaults", () => {
   ])("gives about one tail per 1 1⁄2″ of %f mm", (span, tails) => {
     expect(
       layoutDefaults({
+        ...BOARD,
         span,
         pinThickness: 19.05,
         cutInset: 0,
@@ -47,6 +53,7 @@ describe("layoutDefaults", () => {
   it("gives at most 1000 tails", () => {
     expect(
       layoutDefaults({
+        ...BOARD,
         span: Number.MAX_VALUE,
         pinThickness: 19.05,
         cutInset: 0,
@@ -59,6 +66,7 @@ describe("layoutDefaults", () => {
   it("makes pins half the pin board's thickness", () => {
     expect(
       layoutDefaults({
+        ...BOARD,
         span: 100,
         pinThickness: 19.05,
         cutInset: 19.05 / 7,
@@ -66,6 +74,7 @@ describe("layoutDefaults", () => {
         miterEdges: undefined,
       }),
     ).toEqual({
+      ...BOARD,
       span: 100,
       tails: 3,
       pinWidth: 9.525,
@@ -83,7 +92,14 @@ describe("layoutDefaults", () => {
     [{ bottom: true, top: true }, 0.5 * SPACING, 1],
   ])("counts each of %o as half a tail in %f mm", (halfTails, span, tails) => {
     expect(
-      layoutDefaults({ span, pinThickness: 19.05, cutInset: 0, halfTails, miterEdges: undefined }),
+      layoutDefaults({
+        ...BOARD,
+        span,
+        pinThickness: 19.05,
+        cutInset: 0,
+        halfTails,
+        miterEdges: undefined,
+      }),
     ).toMatchObject({
       tails,
       halfTails,
@@ -94,6 +110,7 @@ describe("layoutDefaults", () => {
     const both = { bottom: true, top: true };
     expect(
       layoutDefaults({
+        ...BOARD,
         span: 6 * INCH,
         pinThickness: 19.05,
         cutInset: 0,
@@ -106,6 +123,7 @@ describe("layoutDefaults", () => {
     });
     expect(
       layoutDefaults({
+        ...BOARD,
         span: 6 * INCH,
         pinThickness: 19.05,
         cutInset: 0,
@@ -115,6 +133,7 @@ describe("layoutDefaults", () => {
     ).toBe(3);
     expect(
       layoutDefaults({
+        ...BOARD,
         span: 6 * INCH,
         pinThickness: 19.05,
         cutInset: 0,

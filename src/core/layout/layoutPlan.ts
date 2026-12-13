@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import type { RulerSpan } from "../drawing/rulerReadings";
 import type { HalfTails } from "../joint/halfTails";
 import type { MiterEdges } from "../joint/miterEdges";
 import { halfTailCount } from "../joint/halfTails";
@@ -6,10 +7,9 @@ import type { Layout } from "./layout";
 import type { LayoutDefaults } from "./layoutDefaults";
 import type { SpacedLayout } from "./layout";
 import { endPinWidthOf } from "./layoutDefaults";
-import { pinRange } from "./layoutDefaults";
 import { pinWidthOf } from "./layoutDefaults";
 import { spacedTailCount } from "./layoutDefaults";
-import { seededRandom } from "./seededRandom";
+import { randomTails } from "./randomTails";
 
 /** Pin widths and relative tail sizes, before they are fitted to the board. */
 export interface LayoutPlan {
@@ -21,6 +21,11 @@ export interface LayoutPlan {
   readonly halfTails: HalfTails;
   /** A secret mitered joint's plain miters in its half tails' places; none for other joints. */
   readonly miterEdges: MiterEdges | undefined;
+  /**
+   * The ruler laid diagonally across the board that every tail's center, at the end of the tail
+   * board, lands on a mark of; undefined unless the layout was fitted to one.
+   */
+  readonly ruler: RulerSpan | undefined;
 }
 
 /**
@@ -53,67 +58,18 @@ function spacedPlan(
   layout: SpacedLayout,
   defaults: LayoutDefaults,
   interior: ReadonlyArray<number>,
-  weights: ReadonlyArray<number>,
+  tailWeights: ReadonlyArray<number>,
+  ruler: RulerSpan | undefined,
 ): LayoutPlan {
   const end = [endPinWidthOf(layout, defaults)];
   const ends = defaults.halfTails;
   return {
     pinWidths: [...(ends.bottom ? [] : end), ...interior, ...(ends.top ? [] : end)],
-    tailWeights: withHalfTailWeights(weights, ends),
+    tailWeights,
     halfTails: ends,
     miterEdges: defaults.miterEdges,
+    ruler,
   };
-}
-
-function sum(values: ReadonlyArray<number>): number {
-  return values.reduce((total, value) => total + value, 0);
-}
-
-/**
- * The least weight that gives a half tail `share` of all the tails' weight, once the `raised`
- * lightest of `halves`, sorted lightest first, are raised to it and the rest weigh `rest` with the
- * other halves; undefined when no weight can.
- */
-function halfTailLevel(
-  halves: ReadonlyArray<number>,
-  rest: number,
-  share: number,
-  raised: number,
-): number | undefined {
-  const left = 1 - raised * share;
-  if (left <= 0) {
-    return undefined;
-  }
-  const level = (share * (rest + sum(halves.slice(raised)))) / left;
-  const next = halves[raised];
-  return next === undefined || next >= level
-    ? level
-    : halfTailLevel(halves, rest, share, raised + 1);
-}
-
-/**
- * A plan with each half tail's weight raised as little as needed to make it at least
- * `CONFIG.halfTailMinWidth` wide when the tails share what the pins leave of `span`; as it is
- * when that room can't hold them.
- */
-function roomyHalfTails(plan: LayoutPlan, span: number): LayoutPlan {
-  const all = plan.tailWeights;
-  const ends = plan.halfTails;
-  const room = span - sum(plan.pinWidths);
-  const last = all.length - 1;
-  const half = (index: number): boolean =>
-    (index === 0 && ends.bottom) || (index === last && ends.top);
-  const halves = all.filter((_, index) => half(index)).sort((a, b) => a - b);
-  const level =
-    room > 0
-      ? halfTailLevel(halves, sum(all) - sum(halves), CONFIG.halfTailMinWidth / room, 0)
-      : undefined;
-  return level === undefined
-    ? plan
-    : {
-        ...plan,
-        tailWeights: all.map((weight, index) => (half(index) ? Math.max(weight, level) : weight)),
-      };
 }
 
 function interiorCount(tails: number, defaults: LayoutDefaults): number {
@@ -128,15 +84,21 @@ function uniform(
   const interior = Array.from({ length: interiorCount(weights.length, defaults) }, () =>
     pinWidthOf(layout, defaults),
   );
-  return spacedPlan(layout, defaults, interior, weights);
+  return spacedPlan(
+    layout,
+    defaults,
+    interior,
+    withHalfTailWeights(weights, defaults.halfTails),
+    undefined,
+  );
 }
 
 /**
  * The pins and tail weights a layout asks for, with `defaults` filling in what it leaves out. At
  * each edge the defaults name, a half tail takes the end pin's place, and the pin beside it slopes
- * on both sides like the interior pins. A random layout's pins are no narrower than the joint
- * allows, and its half tails, which follow the random tails beside them, are made wide enough to
- * cut where the span leaves room.
+ * on both sides like the interior pins. A random layout's {@link randomTails} are fitted to a
+ * diagonal ruler's marks where they can be; where its tails don't fit at all, or on a joint with
+ * plain miters, it is laid out like an even layout with pins the middle of its range.
  */
 export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan {
   switch (layout.type) {
@@ -153,16 +115,10 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
       return uniform(layout, defaults, weights);
     }
     case "random": {
-      const tails = spacedTailCount(layout, defaults);
-      const { low, high } = pinRange(layout, defaults);
-      const variation = layout.variation ?? CONFIG.randomVariation;
-      const next = seededRandom(layout.seed ?? CONFIG.randomSeed);
-      const interior = Array.from(
-        { length: interiorCount(tails, defaults) },
-        () => low + (high - low) * next(),
-      );
-      const weights = Array.from({ length: tails }, () => 1 - variation + 2 * variation * next());
-      return roomyHalfTails(spacedPlan(layout, defaults, interior, weights), defaults.span);
+      const random = randomTails(layout, defaults);
+      return random === undefined
+        ? uniform(layout, defaults, equal(spacedTailCount(layout, defaults)))
+        : spacedPlan(layout, defaults, random.pins, random.tails, random.ruler);
     }
     case "custom":
       return {
@@ -171,6 +127,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
           layout.tailWeights ?? customTailWeights(layout.pinWidths.length, defaults.halfTails),
         halfTails: defaults.halfTails,
         miterEdges: defaults.miterEdges,
+        ruler: undefined,
       };
   }
 }

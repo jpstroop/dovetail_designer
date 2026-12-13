@@ -13,6 +13,11 @@ export const CONFIG = {
   sameLength: 1e-6,
   /** Slack for the smallest gap between tails, so an exact fit passes. */
   gapSlack: 1e-9,
+  /**
+   * Slack when fitting random tails to a ruler's marks, under `gapSlack` so tails fitted to them
+   * still pass.
+   */
+  fitSlack: 1e-10,
   /** The longest length a design can work out to: 1000″, far beyond any joint. */
   longest: 1000 * INCH,
   /** The most tails a design can lay out, so working it out stays quick. */
@@ -115,6 +120,15 @@ export const CONFIG = {
     longest: 2,
     /** The marks center readings may round to, coarsest first, before the finest `readingStep`. */
     marks: { in: [INCH / 2, INCH / 4, INCH / 8, INCH / 16], mm: [5, 1] },
+    /**
+     * The most separate stretches a random tail's edge may be found in when fitting tails to a
+     * ruler's marks, so the search stays quick: past it, that ruler won't do.
+     */
+    mostStretches: 16,
+    /** The most spans of ruler, shortest first, that random tails are fitted to the marks of. */
+    randomSpans: 8,
+    /** The marks random tails' centers are fitted to: 1⁄4″, which take in the 1⁄2″ ones, or 5 mm. */
+    randomMarks: { in: INCH / 4, mm: 5 },
     /**
      * The finest marks center readings round to, and what center-to-side distances are shown to
      * the nearest of: 1⁄32″, or 0.5 mm.

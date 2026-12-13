@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import type { RulerSpan } from "../drawing/rulerReadings";
 import type { Span } from "../geometry/point";
 import { DesignError } from "../design/designError";
 import type { Units } from "../units/length";
@@ -50,6 +51,8 @@ export interface PinLayout {
    * also how much each tail widens on each sloped side from its baseline to its end.
    */
   readonly inset: number;
+  /** The ruler the tails' centers were fitted to the marks of, if any: the plan's. */
+  readonly ruler: RulerSpan | undefined;
 }
 
 function tooNarrow(
@@ -158,7 +161,8 @@ export function resolvePins(
     position = pin.high + share(index + first);
   }
   const above = top ? [halfTail(edge, end, false, below.length + tails.length)] : [];
+  const { ruler } = plan;
   return mitered
-    ? { pins, tails, plainMiters: [...below, ...above], inset }
-    : { pins, tails: [...below, ...tails, ...above], plainMiters: [], inset };
+    ? { pins, tails, plainMiters: [...below, ...above], inset, ruler }
+    : { pins, tails: [...below, ...tails, ...above], plainMiters: [], inset, ruler };
 }
