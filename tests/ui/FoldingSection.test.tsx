@@ -99,6 +99,21 @@ describe("FoldingSection tools", () => {
   });
 });
 
+describe("FoldingSection notice", () => {
+  it("keeps its notice under the heading, folded or not", () => {
+    render(
+      <FoldingSection title="3D view" notice={<p role="alert">Pins leave no room</p>}>
+        <canvas aria-label="The corner" />
+      </FoldingSection>,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.previousElementSibling).toBe(screen.getByRole("heading", { name: "3D view" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D view" }));
+    expect(screen.getByRole("alert")).toBe(alert);
+    expect(alert.closest("[hidden]")).toBeNull();
+  });
+});
+
 describe("FoldingSection options", () => {
   function matching(phone: boolean): void {
     Object.defineProperty(window, "matchMedia", {

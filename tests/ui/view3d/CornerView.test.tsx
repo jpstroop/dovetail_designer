@@ -163,13 +163,13 @@ describe("CornerView", () => {
     expect(scene.dispose).not.toHaveBeenCalled();
   });
 
-  it("unfolds when a problem with the design appears", () => {
+  it("shows a problem with the design while folded, staying folded", () => {
     const { rerender } = render(<View shown={corner} create={() => undefined} />);
     const heading = screen.getByRole("button", { name: "3D view" });
     fireEvent.click(heading);
     rerender(<View shown={corner} problem="Pins leave no room" create={() => undefined} />);
-    expect(heading.getAttribute("aria-expanded")).toBe("true");
-    screen.getByRole("alert");
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("alert").textContent).toBe("Pins leave no room");
   });
 
   it("shows a problem with the design across the top of the view", () => {

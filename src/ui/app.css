@@ -60,7 +60,7 @@
     gap: var(--space-7);
     transition: opacity 0.15s;
   }
-  .views.stale > .dtaw-panel > :not(.section-body, .dtaw-problem),
+  .views.stale > .dtaw-panel > :not(.section-body, .dtaw-problem, .stage-problem),
   .views.stale > .dtaw-panel > .section-body > :not(.stage),
   .views.stale .corner-canvas {
     opacity: 0.45;
@@ -119,10 +119,15 @@
   }
   .with-tools > h2 {
     flex: 1 0 auto;
+    order: -2;
+  }
+  .with-tools > .section-body > .actions {
+    order: -1;
   }
   .with-tools > .section-body:not([hidden]) {
     display: contents;
   }
+  .with-tools > :not(h2, .section-body),
   .with-tools > .section-body > :not(.actions) {
     flex: 0 0 100%;
     min-width: 0;

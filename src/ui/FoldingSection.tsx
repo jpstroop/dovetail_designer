@@ -9,7 +9,8 @@ import { Icon } from "./Icon";
  * below it. It starts open, or folded while the media query `foldedOn` matches, and opens again
  * when `failing` turns true, as when the design fails on a field inside it. It is a region named
  * by its heading, or by `label` when given, and `className` adds classes of its own. Its `tools`,
- * when given, sit in a row beside the heading and fold away with the rest.
+ * when given, sit in a row beside the heading and fold away with the rest. Its `notice`, when
+ * given, stays under the heading whether the section is folded or not.
  */
 export function FoldingSection({
   title,
@@ -18,6 +19,7 @@ export function FoldingSection({
   failing = false,
   foldedOn,
   tools,
+  notice,
   children,
 }: {
   readonly title: string;
@@ -26,6 +28,7 @@ export function FoldingSection({
   readonly failing?: boolean;
   readonly foldedOn?: string;
   readonly tools?: ReactNode;
+  readonly notice?: ReactNode;
   readonly children: ReactNode;
 }): JSX.Element {
   const [open, setOpen] = useState(
@@ -71,6 +74,7 @@ export function FoldingSection({
           {title}
         </button>
       </h2>
+      {notice}
       <div id={bodyId} className="group section-body" hidden={!open}>
         {tools !== undefined && <div className="actions">{tools}</div>}
         {children}

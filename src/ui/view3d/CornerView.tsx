@@ -69,8 +69,8 @@ function ViewActions({
  * either board can be hidden to see the other alone. Reset view brings the camera back to where it
  * starts, leaving the boards as they are. Its heading folds it away with its buttons, keeping the
  * scene to show again. A problem with the design shows across the top of the view, staying in
- * sight while any of the view is, and unfolds the view when it appears. The scene comes from the
- * {@link SceneFactoryContext}.
+ * sight while any of the view is, and under its heading while it is folded. The scene comes from
+ * the {@link SceneFactoryContext}.
  */
 export function CornerView({
   corner,
@@ -120,15 +120,16 @@ export function CornerView({
     <FoldingSection
       title="3D view"
       className="view3d"
-      failing={problem !== undefined}
       tools={<ViewActions state={state} dispatch={dispatch} />}
-    >
-      <div className="stage">
-        {problem !== undefined && (
+      notice={
+        problem !== undefined && (
           <div className="stage-problem">
             <ProblemText text={problem} />
           </div>
-        )}
+        )
+      }
+    >
+      <div className="stage">
         <canvas
           ref={attach}
           className="corner-canvas"
