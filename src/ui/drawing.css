@@ -98,7 +98,7 @@
   .mark-text {
     fill: var(--paper-ink);
   }
-  .ruler .mark-text {
+  .mark-text.on-wood {
     paint-order: stroke;
     stroke: var(--figure-light);
     stroke-width: 0.3em;

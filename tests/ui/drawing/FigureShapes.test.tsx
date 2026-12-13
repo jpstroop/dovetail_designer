@@ -51,6 +51,9 @@ describe("FigureShapes", () => {
     );
     expect(container.querySelectorAll(".ruler .mark-line")).toHaveLength(figure.marks.lines.length);
     expect(container.querySelectorAll(".ruler text")).toHaveLength(figure.marks.labels.length);
+    expect(
+      [...container.querySelectorAll(".ruler .on-wood")].map((text) => text.textContent),
+    ).toEqual(figure.marks.labels.filter(({ onWood }) => onWood).map(({ text }) => text));
   });
 
   it("draws the pin board unfilled with its dots and the lap's label", () => {

@@ -21,6 +21,7 @@ describe("noteLabel", () => {
       text: "Slope",
       anchor: "end",
       angle: 0,
+      onWood: false,
     });
   });
 });
@@ -28,17 +29,26 @@ describe("noteLabel", () => {
 describe("labelCorners", () => {
   it("bounds the text from its anchor, turned with the label", () => {
     const width = textWidth("Tail", 2);
-    const level = labelCorners({ x: 0, y: 0, text: "Tail", anchor: "start", angle: 0 }, 2);
+    const level = labelCorners(
+      { x: 0, y: 0, text: "Tail", anchor: "start", angle: 0, onWood: false },
+      2,
+    );
     expect(level).toEqual([
       [0, -1],
       [width, -1],
       [width, 1],
       [0, 1],
     ]);
-    const turned = labelCorners({ x: 0, y: 0, text: "Tail", anchor: "end", angle: 90 }, 2);
+    const turned = labelCorners(
+      { x: 0, y: 0, text: "Tail", anchor: "end", angle: 90, onWood: false },
+      2,
+    );
     expect(turned[0]?.[0]).toBeCloseTo(1, 9);
     expect(turned[0]?.[1]).toBeCloseTo(-width, 9);
-    const middle = labelCorners({ x: 0, y: 0, text: "Tail", anchor: "middle", angle: 0 }, 2);
+    const middle = labelCorners(
+      { x: 0, y: 0, text: "Tail", anchor: "middle", angle: 0, onWood: false },
+      2,
+    );
     expect(middle[0]?.[0]).toBeCloseTo(-width / 2, 9);
   });
 });
@@ -71,6 +81,12 @@ describe("marksOf", () => {
       ...[...labels, ...steps].map(({ text }) => text),
       ...dimensions.map(({ label }) => label).filter((label) => label !== ""),
     ]);
+    expect(ruler.labels.map(({ onWood }) => onWood)).toEqual(
+      ruler.labels.map((_, index) => index < labels.length),
+    );
+    expect(marksOf(fitted, "dimensions", emptyReach()).labels.some(({ onWood }) => onWood)).toBe(
+      false,
+    );
     expect(reach.left).toBeCloseTo(fitted.ruler.ruler[0][0], 3);
     expect(reach.right).toBeGreaterThan(-fitted.frame.tailStart);
   });
