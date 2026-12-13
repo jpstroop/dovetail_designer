@@ -5,6 +5,7 @@ import type { HalfTails } from "../../../src/core/joint/halfTails";
 import type { CustomLayout } from "../../../src/core/layout/layout";
 import type { RandomLayout } from "../../../src/core/layout/layout";
 import type { LayoutDefaults } from "../../../src/core/layout/layoutDefaults";
+import { endPinWidthOf } from "../../../src/core/layout/layoutDefaults";
 import { customTailWeights } from "../../../src/core/layout/layoutPlan";
 import { planLayout } from "../../../src/core/layout/layoutPlan";
 import { withHalfTailWeights } from "../../../src/core/layout/layoutPlan";
@@ -99,7 +100,7 @@ describe("planLayout", () => {
   });
 
   it("lays out a random layout's tails and pins as randomTails fits them, with its ruler", () => {
-    const tails = randomTails(random(3), DEFAULTS);
+    const tails = randomTails(random(3), DEFAULTS, endPinWidthOf(random(3), DEFAULTS));
     expect(tails?.ruler).toBeDefined();
     expect(planLayout(random(3), DEFAULTS)).toEqual({
       pinWidths: [4.5, ...(tails?.pins ?? []), 4.5],
@@ -117,9 +118,21 @@ describe("planLayout", () => {
     expect(plan.pinWidths[0]).toBe(4.25);
   });
 
+  it("narrows a random layout's end pins to the rule's where widened ones leave no room", () => {
+    const tight: LayoutDefaults = { ...DEFAULTS, span: 13, width: 13 };
+    const layout: RandomLayout = { type: "random", tails: 2, pinWidthMin: 5, pinWidthMax: 6 };
+    expect(randomTails(layout, tight, endPinWidthOf(layout, tight))).toBeUndefined();
+    const plan = planLayout(layout, tight);
+    expect(plan.pinWidths[0]).toBe(2.75);
+    expect(plan.pinWidths.at(-1)).toBe(2.75);
+    const total = [...plan.pinWidths, ...plan.tailWeights].reduce((sum, width) => sum + width, 0);
+    expect(total).toBeCloseTo(13, 9);
+    expect(plan.ruler).toBeDefined();
+  });
+
   it("lays out random tails that don't fit like even ones, with pins the middle of the range", () => {
     const crowded: RandomLayout = { ...random(3), tails: 17 };
-    expect(randomTails(crowded, DEFAULTS)).toBeUndefined();
+    expect(randomTails(crowded, DEFAULTS, endPinWidthOf(crowded, DEFAULTS))).toBeUndefined();
     expect(planLayout(crowded, DEFAULTS)).toEqual({
       pinWidths: [4.5, ...Array.from({ length: 16 }, () => 9), 4.5],
       tailWeights: Array.from({ length: 17 }, () => 1),

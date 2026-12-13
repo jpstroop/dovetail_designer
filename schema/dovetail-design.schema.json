@@ -479,7 +479,7 @@
               },
               "end_pins": {
                 "$ref": "#/$defs/endPins",
-                "description": "End pins half as wide as the other pins, as wide, or the width in end_pin_width. Half and full end pins are widened, where needed, to keep as much at the end of the tail board as the narrowest pin does, up to 1⁄8″ (3 mm)."
+                "description": "End pins half as wide as the other pins, as wide, or the width in end_pin_width. Half and full end pins are widened, where needed and the tails still have room, to keep as much at the end of the tail board as the narrowest pin does, up to 1⁄8″ (3 mm)."
               },
               "end_pin_width": {
                 "$ref": "#/$defs/positiveLength",
@@ -502,7 +502,7 @@
               "pin_width_max": {
                 "$ref": "#/$defs/positiveLength",
                 "title": "Widest pin",
-                "description": "Widest interior pin at the baseline. Three quarters of the pin board's thickness when left out. Never narrower than the narrowest pin."
+                "description": "Widest interior pin at the baseline. Three quarters of the pin board's thickness when left out, but never narrower than the narrowest pin. Set narrower than the narrowest pin left out, it brings the narrowest pin down with it."
               },
               "variation": {
                 "title": "Variation",

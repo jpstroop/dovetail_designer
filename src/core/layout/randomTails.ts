@@ -5,7 +5,6 @@ import type { RulerSpan } from "../ruler/rulerSpan";
 import { findRuler } from "../ruler/rulerSpan";
 import type { RandomLayout } from "./layout";
 import type { LayoutDefaults } from "./layoutDefaults";
-import { endPinWidthOf } from "./layoutDefaults";
 import { pinRange } from "./layoutDefaults";
 import { spacedTailCount } from "./layoutDefaults";
 import { seededRandom } from "./seededRandom";
@@ -68,7 +67,7 @@ function sharesNear(base: number, bottom: BottomTail, marks: ChainMarks): Readon
  * Each full tail is within the layout's variation of one width, the width the tails share when the
  * pins are all the middle of their range, or failing that, the narrowest. Each half tail is within
  * it of half that width, but never narrower than `CONFIG.halfTailMinWidth`. Pins are within their
- * range and the end pins are as the layout sets them. Of the spans of ruler {@link findRuler}
+ * range and each end pin is `end` wide. Of the spans of ruler {@link findRuler}
  * tries, read on `CONFIG.ruler.randomMarks` and at most `CONFIG.ruler.randomSpans` of them, the
  * shortest on whose marks every tail's center can land at the end of the tail board is the one
  * used; when the one width won't do there, the widths that put the bottom tail's center on a mark
@@ -79,12 +78,12 @@ function sharesNear(base: number, bottom: BottomTail, marks: ChainMarks): Readon
 export function randomTails(
   layout: RandomLayout,
   defaults: LayoutDefaults,
+  end: number,
 ): RandomTails | undefined {
   const { halfTails: ends, span, width, spanStart, inset, units } = defaults;
   const count = spacedTailCount(layout, defaults);
   const halves = halfTailCount(ends);
   const { low, high } = pinRange(layout, defaults);
-  const end = endPinWidthOf(layout, defaults);
   const bottom: BottomTail = {
     first: ends.bottom ? 0 : end,
     shift: ends.bottom ? inset / 2 : 0,

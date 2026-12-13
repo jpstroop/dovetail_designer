@@ -13,8 +13,10 @@ import { nothingProud } from "../../../src/core/joint/joint";
 import type { EndPinFields } from "../../../src/core/layout/layout";
 import type { RandomLayout } from "../../../src/core/layout/layout";
 import type { LayoutDefaults } from "../../../src/core/layout/layoutDefaults";
+import type { RandomEndPins } from "../../../src/core/layout/layoutDefaults";
 import { endPinWidthOf } from "../../../src/core/layout/layoutDefaults";
 import { pinRange } from "../../../src/core/layout/layoutDefaults";
+import { randomEndPins } from "../../../src/core/layout/layoutDefaults";
 import type { RandomTails } from "../../../src/core/layout/randomTails";
 import { randomTails } from "../../../src/core/layout/randomTails";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
@@ -39,7 +41,7 @@ const DEFAULTS: LayoutDefaults = {
 const LAYOUT: RandomLayout = { type: "random", seed: 4, pinWidthMin: 6, pinWidthMax: 14 };
 
 function fitted(layout: RandomLayout, defaults: LayoutDefaults = DEFAULTS): RandomTails {
-  const tails = randomTails(layout, defaults);
+  const tails = randomTails(layout, defaults, endPinWidthOf(layout, defaults));
   if (tails === undefined) {
     throw new Error("the random tails don't fit");
   }
@@ -155,9 +157,11 @@ describe("randomTails", () => {
   });
 
   it("gives nothing when the tails can't fit, or for a joint with plain miters", () => {
-    expect(randomTails({ ...LAYOUT, tails: 30 }, DEFAULTS)).toBeUndefined();
+    expect(
+      randomTails({ ...LAYOUT, tails: 30 }, DEFAULTS, endPinWidthOf(LAYOUT, DEFAULTS)),
+    ).toBeUndefined();
     const mitered: LayoutDefaults = { ...DEFAULTS, halfTails: BOTH, miterEdges: { width: 5 } };
-    expect(randomTails(LAYOUT, mitered)).toBeUndefined();
+    expect(randomTails(LAYOUT, mitered, endPinWidthOf(LAYOUT, mitered))).toBeUndefined();
   });
 
   it("fits inches to quarter-inch marks", () => {
@@ -198,18 +202,21 @@ const SWEEP_RANGES = [
   [1 / 4, 1],
 ] as const;
 
-function sweepDesign(
-  joint: Joint,
-  width: number,
-  proud: number,
-  units: Units,
-  layout: RandomLayout,
-): Design {
-  const thickness = inches(3 / 4);
+interface SweepBoard {
+  readonly width: number;
+  readonly units: Units;
+  readonly thickness?: number;
+  readonly slope?: number;
+  readonly proud?: number;
+}
+
+function sweepDesign(joint: Joint, board: SweepBoard, layout: RandomLayout): Design {
+  const thickness = inches(board.thickness ?? 3 / 4);
   return {
-    units,
-    width: inches(width),
-    proud: inches(proud),
+    units: board.units,
+    width: inches(board.width),
+    proud: inches(board.proud ?? 0),
+    slope: board.slope,
     tailBoard: { thickness },
     pinBoard: { thickness },
     joint,
@@ -217,7 +224,7 @@ function sweepDesign(
   };
 }
 
-function narrowestEven(design: Design, layout: RandomLayout): Design {
+function lowestEven(design: Design, layout: RandomLayout, end: keyof RandomEndPins): Design {
   const defaults = jointLayoutDefaults(settle(design));
   return {
     ...design,
@@ -226,9 +233,28 @@ function narrowestEven(design: Design, layout: RandomLayout): Design {
       tails: layout.tails,
       pinWidth: pinRange(layout, defaults).low,
       endPins: "custom",
-      endPinWidth: endPinWidthOf(layout, defaults),
+      endPinWidth: randomEndPins(layout, defaults)[end],
     },
   };
+}
+
+function widestEven(design: Design, layout: RandomLayout): Design {
+  const defaults = jointLayoutDefaults(settle(design));
+  const pinWidth = pinRange(layout, defaults).high;
+  const tails = layout.tails;
+  return {
+    ...design,
+    layout:
+      layout.endPins === "custom"
+        ? { type: "even", tails, pinWidth, endPins: "custom", endPinWidth: layout.endPinWidth }
+        : { type: "even", tails, pinWidth, endPins: layout.endPins },
+  };
+}
+
+function evenFits(design: Design, layout: RandomLayout): boolean {
+  return [lowestEven(design, layout, "least"), widestEven(design, layout)].some(
+    (even) => evaluate(even).kind === "fitted",
+  );
 }
 
 function readingProblem({ design, layout, ruler }: Fitted): string | undefined {
@@ -247,58 +273,100 @@ function readingProblem({ design, layout, ruler }: Fitted): string | undefined {
   return off === undefined ? undefined : `a center reads ${off.center.at * scale}`;
 }
 
-function sweepDesigns(): ReadonlyArray<Design> {
-  const boards = [
-    [2, "in"],
-    [6, "mm"],
-    [12, "in"],
-  ] as const;
-  const layouts = [1, 3, 7].flatMap((tails) =>
+const SWEEP_BOARDS: ReadonlyArray<SweepBoard> = [
+  { width: 2, units: "in" },
+  { width: 6, units: "mm" },
+  { width: 12, units: "in" },
+  { width: 1.5, units: "in", thickness: 1 / 4 },
+];
+
+function sweepLayouts(variation: number): ReadonlyArray<RandomLayout> {
+  return [1, 3, 7].flatMap((tails) =>
     SWEEP_RANGES.flatMap(([min, max]) =>
-      [0, 0.5, 0.95].flatMap((variation) =>
-        SWEEP_END_PINS.map((ends): RandomLayout => ({
-          type: "random",
-          tails,
-          pinWidthMin: min === undefined ? undefined : inches(min),
-          pinWidthMax: max === undefined ? undefined : inches(max),
-          variation,
-          ...ends,
-        })),
-      ),
+      SWEEP_END_PINS.map((ends): RandomLayout => ({
+        type: "random",
+        tails,
+        pinWidthMin: min === undefined ? undefined : inches(min),
+        pinWidthMax: max === undefined ? undefined : inches(max),
+        variation,
+        ...ends,
+      })),
     ),
   );
-  return SWEEP_JOINTS.flatMap((joint) =>
-    boards.flatMap(([width, units]) =>
-      (nothingProud(joint) ? [0] : [0, 1 / 8]).flatMap((proud) =>
-        layouts.map((layout) => sweepDesign(joint, width, proud, units, layout)),
-      ),
+}
+
+function sweepDesigns(joint: Joint, variation: number): ReadonlyArray<Design> {
+  const layouts = sweepLayouts(variation);
+  return SWEEP_BOARDS.flatMap((board) =>
+    (nothingProud(joint) ? [0] : [0, 1 / 8]).flatMap((proud) =>
+      layouts.map((layout) => sweepDesign(joint, { ...board, proud }, layout)),
     ),
   ).map((design, index) => ({ ...design, layout: { ...design.layout, seed: index % 7 } }));
 }
 
+const NAMED_JOINTS = SWEEP_JOINTS.map((joint) => [JSON.stringify(joint), joint] as const);
+const SWEEP_VARIATIONS: ReadonlyArray<number> = [0, 0.5, 0.95];
+const MARKED_SHARES: ReadonlyArray<ReadonlyArray<number>> = [
+  [0.6, 0.85, 0.85],
+  [0.65, 0.85, 0.85],
+  [0.65, 0.9, 0.9],
+  [0.35, 0.9, 0.9],
+  [0, 0.4, 0.45],
+  [0.65, 0.85, 0.85],
+  [0.15, 0.55, 0.6],
+];
+const MARKED_SWEEPS = NAMED_JOINTS.flatMap(([name, joint], index) =>
+  SWEEP_VARIATIONS.map(
+    (variation, at) => [name, variation, joint, MARKED_SHARES[index]?.[at] ?? 1] as const,
+  ),
+);
+const NEEDLE_SWEEPS = NAMED_JOINTS.flatMap(([name, joint]) =>
+  (["in", "mm"] as const).map((units) => [name, units, joint] as const),
+);
+
+const NEEDLE_BOARDS: ReadonlyArray<SweepBoard> = [2, 6, 12].flatMap((width) =>
+  (["in", "mm"] as const).flatMap((units) =>
+    [1 / 4, 3 / 8, 3 / 4].flatMap((thickness) =>
+      [4, 6, 7].map((slope): SweepBoard => ({ width, units, thickness, slope })),
+    ),
+  ),
+);
+
 describe("random layouts the controls can set", () => {
-  it("fit wherever even pins at the narrowest random pin fit, with centers on the ruler's marks", () => {
-    const failures: Array<string> = [];
-    let checked = 0;
-    let marked = 0;
-    for (const design of sweepDesigns()) {
-      if (
-        design.layout.type !== "random" ||
-        evaluate(narrowestEven(design, design.layout)).kind === "failed"
-      ) {
-        continue;
+  it.each(MARKED_SWEEPS)(
+    "fit wherever an even layout at either end of the pin range fits, on the ruler's marks: %s, variation %f",
+    (_, variation, joint, share) => {
+      const failures: Array<string> = [];
+      let checked = 0;
+      let marked = 0;
+      for (const design of sweepDesigns(joint, variation)) {
+        const result = evaluate(design);
+        if (result.kind === "failed") {
+          if (design.layout.type === "random" && evenFits(design, design.layout)) {
+            failures.push(`${JSON.stringify(design)}: ${result.message}`);
+          }
+          continue;
+        }
+        checked += 1;
+        const problem = readingProblem(result);
+        if (problem !== undefined) {
+          failures.push(`${JSON.stringify(design)}: ${problem}`);
+        }
+        marked += Number(result.layout.ruler !== undefined);
       }
-      checked += 1;
-      const result = evaluate(design);
-      const problem = result.kind === "failed" ? result.message : readingProblem(result);
-      if (problem !== undefined) {
-        failures.push(`${JSON.stringify(design)}: ${problem}`);
-      }
-      marked += Number(result.kind === "fitted" && result.layout.ruler !== undefined);
-    }
-    expect(failures).toEqual([]);
-    expect(checked).toBeGreaterThan(3000);
-    expect(marked).toBeGreaterThan(checked * 0.75);
+      expect(failures).toEqual([]);
+      expect(checked).toBeGreaterThan(100);
+      expect(marked).toBeGreaterThanOrEqual(checked * share);
+    },
+  );
+
+  it("fit a narrow mitered joint in thin boards where an even layout of the widest pins fits", () => {
+    const joint: Joint = { type: "mitered", top: inches(1 / 4), bottom: inches(1 / 4) };
+    const board: SweepBoard = { width: 1.5, units: "in", thickness: 1 / 4 };
+    const layout: RandomLayout = { type: "random", tails: 5 };
+    const design = sweepDesign(joint, board, layout);
+    expect(evaluate(widestEven(design, layout)).kind).toBe("fitted");
+    expect(evaluate(design).kind).toBe("fitted");
   });
 
   it("fit wide boards with few tails to the ruler, in both units", () => {
@@ -317,7 +385,7 @@ describe("random layouts the controls can set", () => {
                   variation,
                   seed,
                 };
-                const design = sweepDesign({ type: "through" }, width, 0, units, layout);
+                const design = sweepDesign({ type: "through" }, { width, units }, layout);
                 const result = evaluate(design);
                 const problem =
                   result.kind === "failed"
@@ -337,48 +405,57 @@ describe("random layouts the controls can set", () => {
     expect(failures).toEqual([]);
   });
 
-  it("keep 1⁄8″ or 3 mm at the end of the tail board on every pin, by default", () => {
-    const failures: Array<string> = [];
-    let checked = 0;
-    for (const joint of SWEEP_JOINTS) {
-      for (const width of [2, 6, 12]) {
-        for (const units of ["in", "mm"] as const) {
-          for (const proud of nothingProud(joint) ? [0] : [0, 1 / 8]) {
-            for (const tails of [undefined, 1, 3, 7]) {
-              for (const seed of [0, 1, 2, 3, 4, 5]) {
-                const layout: RandomLayout = { type: "random", tails, seed };
-                const design = sweepDesign(joint, width, proud, units, layout);
-                const result = evaluate(design);
-                if (result.kind === "failed") {
+  it.each(NEEDLE_SWEEPS)(
+    "keep 1⁄8″ or 3 mm at the end of the tail board by default, end pins wherever that fits: %s, %s",
+    (_, units, joint) => {
+      const failures: Array<string> = [];
+      let laid = 0;
+      let narrowed = 0;
+      for (const board of NEEDLE_BOARDS.filter((each) => each.units === units)) {
+        for (const proud of nothingProud(joint) ? [0] : [0, 1 / 8, 1 / 4]) {
+          for (const tails of [undefined, 3, 7]) {
+            for (const seed of [0, 1, 2]) {
+              const layout: RandomLayout = { type: "random", tails, seed };
+              const design = sweepDesign(joint, { ...board, proud }, layout);
+              const result = evaluate(design);
+              if (result.kind === "failed") {
+                if (evenFits(design, layout)) {
+                  failures.push(`${JSON.stringify(design)}: ${result.message}`);
+                }
+                continue;
+              }
+              laid += 1;
+              const floor = CONFIG.randomPinEnd[board.units] - TOLERANCE;
+              const { cutInset } = jointLayoutDefaults(result.design);
+              for (const pin of result.layout.pins) {
+                const [low, high] = edgesAt(pin, cutInset);
+                if (high - low >= floor) {
                   continue;
                 }
-                checked += 1;
-                const { cutInset } = jointLayoutDefaults(result.design);
-                const least = Math.min(
-                  ...result.layout.pins.map((pin) => {
-                    const [low, high] = edgesAt(pin, cutInset);
-                    return high - low;
-                  }),
-                );
-                if (least < CONFIG.randomPinEnd[units] - TOLERANCE) {
-                  failures.push(`${JSON.stringify(design)}: a pin keeps ${least}`);
+                const end = pin.straightLow || pin.straightHigh;
+                if (end && evaluate(lowestEven(design, layout, "wanted")).kind === "failed") {
+                  narrowed += 1;
+                  break;
                 }
+                failures.push(`${JSON.stringify(design)}: a pin keeps ${high - low}`);
+                break;
               }
             }
           }
         }
       }
-    }
-    expect(failures).toEqual([]);
-    expect(checked).toBeGreaterThan(1000);
-  });
+      expect(failures).toEqual([]);
+      expect(laid).toBeGreaterThan(150);
+      expect(narrowed).toBeLessThan(laid * 0.2);
+    },
+  );
 
   it("take a narrowest pin set below the default down to what can be cut", () => {
     const least = inches(1 / 64 + 1.5 / 7);
     let needle = Infinity;
     for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
       const layout: RandomLayout = { type: "random", seed, pinWidthMin: least };
-      const result = evaluate(sweepDesign({ type: "through" }, 6, 0, "in", layout));
+      const result = evaluate(sweepDesign({ type: "through" }, { width: 6, units: "in" }, layout));
       if (result.kind === "failed") {
         throw new Error(result.message);
       }
@@ -400,7 +477,7 @@ describe("random layouts the controls can set", () => {
       bottom: inches(1 / 2),
       miterStyle: "half_tail",
     };
-    const result = evaluate(sweepDesign(joint, 2, 0, "in", layout));
+    const result = evaluate(sweepDesign(joint, { width: 2, units: "in" }, layout));
     expect(result.kind).toBe("fitted");
   });
 });

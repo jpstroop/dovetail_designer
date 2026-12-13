@@ -5,8 +5,10 @@ import type { MiterEdges } from "../joint/miterEdges";
 import { halfTailCount } from "../joint/halfTails";
 import type { Layout } from "./layout";
 import type { LayoutDefaults } from "./layoutDefaults";
+import type { RandomLayout } from "./layout";
 import type { SpacedLayout } from "./layout";
 import { endPinWidthOf } from "./layoutDefaults";
+import { randomEndPins } from "./layoutDefaults";
 import { pinWidthOf } from "./layoutDefaults";
 import { spacedTailCount } from "./layoutDefaults";
 import { randomTails } from "./randomTails";
@@ -55,13 +57,13 @@ export function customTailWeights(pinCount: number, ends: HalfTails): ReadonlyAr
 }
 
 function spacedPlan(
-  layout: SpacedLayout,
   defaults: LayoutDefaults,
+  endPin: number,
   interior: ReadonlyArray<number>,
   tailWeights: ReadonlyArray<number>,
   ruler: RulerSpan | undefined,
 ): LayoutPlan {
-  const end = [endPinWidthOf(layout, defaults)];
+  const end = [endPin];
   const ends = defaults.halfTails;
   return {
     pinWidths: [...(ends.bottom ? [] : end), ...interior, ...(ends.top ? [] : end)],
@@ -80,30 +82,49 @@ function uniform(
   layout: SpacedLayout,
   defaults: LayoutDefaults,
   weights: ReadonlyArray<number>,
+  endPin: number,
 ): LayoutPlan {
   const interior = Array.from({ length: interiorCount(weights.length, defaults) }, () =>
     pinWidthOf(layout, defaults),
   );
   return spacedPlan(
-    layout,
     defaults,
+    endPin,
     interior,
     withHalfTailWeights(weights, defaults.halfTails),
     undefined,
   );
 }
 
+function randomPlan(
+  layout: RandomLayout,
+  defaults: LayoutDefaults,
+  endPin: number,
+): LayoutPlan | undefined {
+  const random = randomTails(layout, defaults, endPin);
+  return random === undefined
+    ? undefined
+    : spacedPlan(defaults, endPin, random.pins, random.tails, random.ruler);
+}
+
 /**
  * The pins and tail weights a layout asks for, with `defaults` filling in what it leaves out. At
  * each edge the defaults name, a half tail takes the end pin's place, and the pin beside it slopes
  * on both sides like the interior pins. A random layout's {@link randomTails} are fitted to a
- * diagonal ruler's marks where they can be; where its tails don't fit at all, or on a joint with
- * plain miters, it is laid out like an even layout with pins the middle of its range.
+ * diagonal ruler's marks where they can be, with the end pins it wants, or where those leave its
+ * tails no room, the narrowest end pins the joint allows. Where its tails don't fit at all, or on a
+ * joint with plain miters, it is laid out like an even layout with pins the middle of its range
+ * and those narrowest end pins.
  */
 export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan {
   switch (layout.type) {
     case "even":
-      return uniform(layout, defaults, equal(spacedTailCount(layout, defaults)));
+      return uniform(
+        layout,
+        defaults,
+        equal(spacedTailCount(layout, defaults)),
+        endPinWidthOf(layout, defaults),
+      );
     case "graduated": {
       const tails = spacedTailCount(layout, defaults);
       const ratio = layout.ratio ?? CONFIG.graduatedRatio;
@@ -112,13 +133,15 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
         { length: tails },
         (_, index) => step ** (ratio < 1 ? tails - 1 - index : index),
       );
-      return uniform(layout, defaults, weights);
+      return uniform(layout, defaults, weights, endPinWidthOf(layout, defaults));
     }
     case "random": {
-      const random = randomTails(layout, defaults);
-      return random === undefined
-        ? uniform(layout, defaults, equal(spacedTailCount(layout, defaults)))
-        : spacedPlan(layout, defaults, random.pins, random.tails, random.ruler);
+      const { wanted, least } = randomEndPins(layout, defaults);
+      return (
+        randomPlan(layout, defaults, wanted) ??
+        (wanted > least ? randomPlan(layout, defaults, least) : undefined) ??
+        uniform(layout, defaults, equal(spacedTailCount(layout, defaults)), least)
+      );
     }
     case "custom":
       return {

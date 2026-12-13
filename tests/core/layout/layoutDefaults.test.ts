@@ -10,6 +10,7 @@ import { layoutDefaults } from "../../../src/core/layout/layoutDefaults";
 import { narrowestPin } from "../../../src/core/layout/layoutDefaults";
 import { pinRange } from "../../../src/core/layout/layoutDefaults";
 import { pinWidthOf } from "../../../src/core/layout/layoutDefaults";
+import { randomEndPins } from "../../../src/core/layout/layoutDefaults";
 import { spacedTailCount } from "../../../src/core/layout/layoutDefaults";
 
 const NONE: HalfTails = { bottom: false, top: false };
@@ -163,6 +164,10 @@ describe("pinRange", () => {
     expect(pinRange({ type: "random" }, inch).low).toBeCloseTo(INCH / 8 + 0.4 * INCH, 9);
   });
 
+  it("raises the default widest pin to the default narrowest on thin boards", () => {
+    expect(pinRange({ type: "random" }, { ...DEFAULTS, pinWidth: 2 })).toEqual({ low: 5, high: 5 });
+  });
+
   it("keeps a given end and the other default", () => {
     expect(pinRange({ type: "random", pinWidthMax: 6 }, DEFAULTS)).toEqual({ low: 5, high: 6 });
     expect(pinRange({ type: "random", pinWidthMin: 10 }, DEFAULTS)).toEqual({ low: 10, high: 12 });
@@ -257,5 +262,22 @@ describe("end pins", () => {
       GAP + 1,
     );
     expect(endPinWidthOf({ type: "random", endPins: "custom", endPinWidth: 2 }, DEFAULTS)).toBe(2);
+  });
+});
+
+describe("randomEndPins", () => {
+  it("wants end pins that keep 1⁄8″ or 3 mm, and falls back on the rule's", () => {
+    const layout: RandomLayout = { type: "random", pinWidthMin: 6, pinWidthMax: 6 };
+    expect(randomEndPins(layout, DEFAULTS)).toEqual({ wanted: 4, least: 3 });
+  });
+
+  it("falls back on no narrower than the joint allows", () => {
+    const layout: RandomLayout = { type: "random", pinWidthMin: 1, pinWidthMax: 1 };
+    expect(randomEndPins(layout, DEFAULTS)).toEqual({ wanted: GAP + 1, least: GAP + 1 });
+  });
+
+  it("wants custom end pins as given, but no narrower than the joint allows", () => {
+    const layout: RandomLayout = { type: "random", endPins: "custom", endPinWidth: 0.5 };
+    expect(randomEndPins(layout, DEFAULTS)).toEqual({ wanted: GAP + 1, least: GAP + 1 });
   });
 });
