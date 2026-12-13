@@ -14,6 +14,7 @@ import { spacedTailCount } from "../../../src/core/layout/layoutDefaults";
 
 const NONE: HalfTails = { bottom: false, top: false };
 const DEFAULTS: LayoutDefaults = {
+  span: 100,
   tails: 5,
   pinWidth: 8,
   cutInset: 1,
@@ -65,6 +66,7 @@ describe("layoutDefaults", () => {
         miterEdges: undefined,
       }),
     ).toEqual({
+      span: 100,
       tails: 3,
       pinWidth: 9.525,
       cutInset: 19.05 / 7,

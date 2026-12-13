@@ -8,6 +8,8 @@ import type { SpacedLayout } from "./layout";
 
 /** Sizes a layout falls back on for those it leaves out. */
 export interface LayoutDefaults {
+  /** The width the pins and tails are laid out across: the joint's width less any miters. */
+  readonly span: number;
   /**
    * About one tail per `CONFIG.tailSpacing` of dovetailed width, at least `CONFIG.fewestTails`
    * and at most `CONFIG.mostTails`, counting each half tail as `CONFIG.halfTailShare` of a tail,
@@ -64,6 +66,7 @@ export function layoutDefaults({
       ? span / CONFIG.tailSpacing - edges * CONFIG.halfTailShare
       : (span - edges * set) / CONFIG.tailSpacing;
   return {
+    span,
     tails: Math.min(CONFIG.mostTails, Math.max(CONFIG.fewestTails, roundHalfEven(room))),
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
     cutInset,

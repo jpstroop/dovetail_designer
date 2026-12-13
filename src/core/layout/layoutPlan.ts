@@ -65,6 +65,57 @@ function spacedPlan(
   };
 }
 
+function sum(values: ReadonlyArray<number>): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+/**
+ * The least weight that gives a half tail `share` of all the tails' weight, once the `raised`
+ * lightest of `halves`, sorted lightest first, are raised to it and the rest weigh `rest` with the
+ * other halves; undefined when no weight can.
+ */
+function halfTailLevel(
+  halves: ReadonlyArray<number>,
+  rest: number,
+  share: number,
+  raised: number,
+): number | undefined {
+  const left = 1 - raised * share;
+  if (left <= 0) {
+    return undefined;
+  }
+  const level = (share * (rest + sum(halves.slice(raised)))) / left;
+  const next = halves[raised];
+  return next === undefined || next >= level
+    ? level
+    : halfTailLevel(halves, rest, share, raised + 1);
+}
+
+/**
+ * A plan with each half tail's weight raised as little as needed to make it at least
+ * `CONFIG.halfTailMinWidth` wide when the tails share what the pins leave of `span`; as it is
+ * when that room can't hold them.
+ */
+function roomyHalfTails(plan: LayoutPlan, span: number): LayoutPlan {
+  const all = plan.tailWeights;
+  const ends = plan.halfTails;
+  const room = span - sum(plan.pinWidths);
+  const last = all.length - 1;
+  const half = (index: number): boolean =>
+    (index === 0 && ends.bottom) || (index === last && ends.top);
+  const halves = all.filter((_, index) => half(index)).sort((a, b) => a - b);
+  const level =
+    room > 0
+      ? halfTailLevel(halves, sum(all) - sum(halves), CONFIG.halfTailMinWidth / room, 0)
+      : undefined;
+  return level === undefined
+    ? plan
+    : {
+        ...plan,
+        tailWeights: all.map((weight, index) => (half(index) ? Math.max(weight, level) : weight)),
+      };
+}
+
 function interiorCount(tails: number, defaults: LayoutDefaults): number {
   return tails - 1 + halfTailCount(defaults.halfTails);
 }
@@ -84,7 +135,8 @@ function uniform(
  * The pins and tail weights a layout asks for, with `defaults` filling in what it leaves out. At
  * each edge the defaults name, a half tail takes the end pin's place, and the pin beside it slopes
  * on both sides like the interior pins. A random layout's pins are no narrower than the joint
- * allows.
+ * allows, and its half tails, which follow the random tails beside them, are made wide enough to
+ * cut where the span leaves room.
  */
 export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan {
   switch (layout.type) {
@@ -110,7 +162,7 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
         () => low + (high - low) * next(),
       );
       const weights = Array.from({ length: tails }, () => 1 - variation + 2 * variation * next());
-      return spacedPlan(layout, defaults, interior, weights);
+      return roomyHalfTails(spacedPlan(layout, defaults, interior, weights), defaults.span);
     }
     case "custom":
       return {
