@@ -10,6 +10,7 @@ import type { CornerViewState } from "./cornerViewState";
 import { CORNER_VIEW_START } from "./cornerViewState";
 import { cornerViewReducer } from "./cornerViewState";
 import { SceneFactoryContext } from "./sceneFactory";
+import { FoldingSection } from "../FoldingSection";
 import { ProblemText } from "../ProblemText";
 
 const BOARDS: ReadonlyArray<BoardRole> = ["pin", "tail"];
@@ -23,7 +24,7 @@ function ViewActions({
 }): JSX.Element {
   const { scene, unsupported, apart, hidden } = state;
   return (
-    <div className="actions">
+    <>
       {BOARDS.map((board) => (
         <button
           key={board}
@@ -58,7 +59,7 @@ function ViewActions({
       >
         Reset view
       </button>
-    </div>
+    </>
   );
 }
 
@@ -66,9 +67,10 @@ function ViewActions({
  * The corner in 3D, in the woods' colors with its edges drawn. Drag to orbit, right-drag to pan
  * and scroll to zoom; Take apart moves the tail board out and Put together brings it back, and
  * either board can be hidden to see the other alone. Reset view brings the camera back to where it
- * starts, leaving the boards as they are. A problem with the design shows across the top of the
- * view, staying in sight while any of the view is. The scene comes from the
- * {@link SceneFactoryContext}.
+ * starts, leaving the boards as they are. Its heading folds it away with its buttons, keeping the
+ * scene to show again. A problem with the design shows across the top of the view, staying in
+ * sight while any of the view is, and under its heading while it is folded. The scene comes from
+ * the {@link SceneFactoryContext}.
  */
 export function CornerView({
   corner,
@@ -115,17 +117,19 @@ export function CornerView({
   }, [scene, hidden]);
 
   return (
-    <section className="dtaw-panel view3d" aria-label="3D view">
-      <div className="bar">
-        <h2 className="dtaw-heading">3D view</h2>
-        <ViewActions state={state} dispatch={dispatch} />
-      </div>
-      <div className="stage">
-        {problem !== undefined && (
+    <FoldingSection
+      title="3D view"
+      className="view3d"
+      tools={<ViewActions state={state} dispatch={dispatch} />}
+      notice={
+        problem !== undefined && (
           <div className="stage-problem">
             <ProblemText text={problem} />
           </div>
-        )}
+        )
+      }
+    >
+      <div className="stage">
         <canvas
           ref={attach}
           className="corner-canvas"
@@ -140,6 +144,6 @@ export function CornerView({
           Drag to turn the corner, right-drag to move it, and scroll to zoom.
         </p>
       )}
-    </section>
+    </FoldingSection>
   );
 }

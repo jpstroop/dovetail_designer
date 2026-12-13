@@ -10,7 +10,7 @@ import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
 import { CustomLayoutControls } from "./CustomLayoutControls";
 import { EndPinsFields } from "./EndPinsFields";
-import { ControlSection } from "./ControlSection";
+import { FoldingSection } from "../FoldingSection";
 import type { SpacedField } from "./spacedFields";
 import { spacedFields } from "./spacedFields";
 import { LAYOUT_CHOICES } from "./labels";
@@ -182,13 +182,13 @@ export function LayoutControls({
   onChange,
 }: DesignFieldsProps): JSX.Element {
   return (
-    <ControlSection title="Layout" failing={failsWithin(evaluation, ["layout"])}>
+    <FoldingSection title="Layout" failing={failsWithin(evaluation, ["layout"])}>
       <LayoutFields
         design={design}
         suggestions={suggestions}
         evaluation={evaluation}
         onChange={onChange}
       />
-    </ControlSection>
+    </FoldingSection>
   );
 }

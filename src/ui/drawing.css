@@ -1,42 +1,19 @@
 .dovetail-designer {
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-5);
-    margin-bottom: var(--space-5);
-  }
-  .drawing {
-    scroll-margin-top: var(--space-6);
-  }
-  .heading-button {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-  .heading-button:hover {
-    color: var(--ink);
-  }
-  .bar .choice {
+  .drawing .choice {
     flex-direction: row;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
+    min-width: 0;
   }
-  .stage {
-    position: relative;
+  .drawing .dtaw-segmented {
+    min-width: 0;
   }
   .stage-problem {
     position: sticky;
     top: 0;
     z-index: 1;
     height: 0;
+    margin-bottom: calc(-1 * var(--space-5));
   }
   .stage-problem .dtaw-problem {
     position: absolute;
@@ -56,10 +33,6 @@
     background: var(--panel-soft);
     cursor: grab;
     touch-action: none;
-  }
-  .view3d .dtaw-note,
-  .drawing .dtaw-note {
-    margin-top: var(--space-4);
   }
   .layout-svg {
     display: block;
@@ -157,11 +130,22 @@
     color: var(--muted);
   }
 
+  .view3d:has(> .section-body[hidden]) .stage-problem {
+    position: static;
+    height: auto;
+    margin-bottom: 0;
+  }
+  .view3d:has(> .section-body[hidden]) .stage-problem .dtaw-problem {
+    position: static;
+  }
+
   @media (max-width: 600px) {
-    .stage-problem {
+    .stage-problem,
+    .view3d:has(> .section-body[hidden]) .stage-problem {
       position: fixed;
       inset: auto 0 0;
       height: auto;
+      margin-bottom: 0;
     }
     .stage-problem .dtaw-problem {
       position: static;

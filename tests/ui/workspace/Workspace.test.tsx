@@ -2,12 +2,14 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
+import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { START } from "../../../src/ui/state/designer";
+import { UI } from "../../../src/ui/uiConfig";
 import { Workspace } from "../../../src/ui/workspace/Workspace";
 import { inches } from "../../support/makeDesign";
 
@@ -25,7 +27,7 @@ describe("Workspace", () => {
     expect(screen.getByRole("main").className).toBe("views");
     screen.getByRole("region", { name: "3D view" });
     screen.getByRole("region", { name: "Layout drawing" });
-    screen.getByRole("heading", { name: "Pins and tails" });
+    screen.getByRole("region", { name: "Pins and tails" });
     screen.getByRole("complementary", { name: "Controls" });
   });
 
@@ -63,5 +65,80 @@ describe("Workspace", () => {
     fireEvent.change(width, { target: { value: "8" } });
     fireEvent.blur(width);
     expect(onChange).toHaveBeenCalled();
+  });
+
+  it("keeps the printed layout while the layout on screen is folded", () => {
+    render(
+      <Workspace
+        design={START}
+        shown={0}
+        marking="dimensions"
+        onChange={vi.fn()}
+        onMarking={vi.fn()}
+      />,
+    );
+    const drawing = screen.getByRole("region", { name: "Layout drawing" });
+    fireEvent.click(within(drawing).getByRole("button", { name: "Layout" }));
+    expect(within(drawing).queryByRole("img")).toBeNull();
+    const printed = screen.getByRole("region", { name: "Printable layout" });
+    expect(within(printed).getAllByRole("img").length).toBeGreaterThan(0);
+  });
+});
+
+describe("Workspace sections", () => {
+  function matching(phone: boolean): void {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({ matches: phone && query === UI.phone, media: query }),
+      configurable: true,
+    });
+  }
+
+  afterEach(() => {
+    matching(false);
+  });
+
+  function sections(): ReadonlyArray<HTMLElement> {
+    render(
+      <Workspace
+        design={START}
+        shown={0}
+        marking="dimensions"
+        onChange={vi.fn()}
+        onMarking={vi.fn()}
+      />,
+    );
+    return screen
+      .getAllByRole("heading", { level: 2 })
+      .flatMap((heading) => within(heading).getAllByRole("button"));
+  }
+
+  function open(toggle: HTMLElement): boolean {
+    const body = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(body?.hidden).toBe(toggle.getAttribute("aria-expanded") === "false");
+    return toggle.getAttribute("aria-expanded") === "true";
+  }
+
+  it("folds and unfolds every section from its heading", () => {
+    const toggles = sections();
+    expect(toggles.map((toggle) => toggle.textContent)).toEqual(
+      expect.arrayContaining(["3D view", "Layout", "Pins and tails", "Joint", "Size", "Boards"]),
+    );
+    for (const toggle of toggles) {
+      fireEvent.click(toggle);
+      expect(open(toggle)).toBe(false);
+      fireEvent.click(toggle);
+      expect(open(toggle)).toBe(true);
+    }
+  });
+
+  it("starts every section open on a wide screen", () => {
+    expect(sections().filter((toggle) => !open(toggle))).toEqual([]);
+  });
+
+  it("starts every section open on a phone but the layout drawing", () => {
+    matching(true);
+    const folded = sections().filter((toggle) => !open(toggle));
+    const drawing = within(screen.getByRole("region", { name: "Layout drawing" }));
+    expect(folded).toEqual([drawing.getByRole("button", { name: "Layout" })]);
   });
 });

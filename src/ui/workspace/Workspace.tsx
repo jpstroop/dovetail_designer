@@ -1,5 +1,4 @@
 import type { JSX } from "react";
-import { useId } from "react";
 import { useMemo } from "react";
 import type { Design } from "../../core/design/design";
 import { suggestions } from "../../core/design/suggestions";
@@ -13,13 +12,15 @@ import { generalProblem } from "../problem";
 import { useLastFitted } from "../state/lastFitted";
 import { PinTable } from "../summary/PinTable";
 import { CornerView } from "../view3d/CornerView";
+import { FoldingSection } from "../FoldingSection";
 import { ProblemText } from "../ProblemText";
 
 /**
  * A design's views and controls: the 3D view, the dimensioned layout and the pin and tail table
- * beside the controls, every view derived from the design through the core, and the printed
- * template. While the design doesn't work, the last views that did are dimmed under its problem.
- * `shown` counts the designs opened, so one opened later never shows another's joint.
+ * beside the controls, each folding from its heading, every view derived from the design through
+ * the core, and the printed template. While the design doesn't work, the last views that did are
+ * dimmed under its problem. `shown` counts the designs opened, so one opened later never shows
+ * another's joint.
  */
 export function Workspace({
   design,
@@ -34,7 +35,6 @@ export function Workspace({
   readonly onChange: (design: Design) => void;
   readonly onMarking: (marking: Marking) => void;
 }): JSX.Element {
-  const pinsHeading = useId();
   const evaluation = useMemo(() => evaluate(design), [design]);
   const offered = useMemo(() => suggestions(design, evaluation), [design, evaluation]);
   const fitted = useLastFitted(evaluation, shown);
@@ -57,12 +57,9 @@ export function Workspace({
             <>
               <CornerView corner={fitted.corner} problem={problem} />
               <LayoutDrawing figure={figure} printable={works} onMarking={onMarking} />
-              <section className="dtaw-panel" aria-labelledby={pinsHeading}>
-                <h2 id={pinsHeading} className="dtaw-heading">
-                  Pins and tails
-                </h2>
+              <FoldingSection title="Pins and tails">
                 <PinTable summary={fitted.summary} units={fitted.design.units} />
-              </section>
+              </FoldingSection>
             </>
           )}
         </main>

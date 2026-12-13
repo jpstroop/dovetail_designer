@@ -34,18 +34,62 @@ test("puts the 3D view beside the controls, filling most of the height", async (
   expect(controls?.x).toBeGreaterThan((canvas?.x ?? 0) + (canvas?.width ?? 0));
 });
 
-test("shows the layout's heading above the fold and scrolls to it", async ({ page }) => {
+test("shows the layout open, its heading above the fold, and folds it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
   const heading = page.getByRole("main").getByRole("button", { name: "Layout", exact: true });
+  const show = page.getByRole("radiogroup", { name: "Show" });
   await expect(heading).toBeInViewport();
-  await expect(page.getByRole("radiogroup", { name: "Show" })).toBeInViewport();
+  await expect(heading).toHaveAttribute("aria-expanded", "true");
+  await expect(show).toBeInViewport();
   await heading.click();
-  await expect
-    .poll(async () => (await page.getByRole("region", { name: "Layout drawing" }).boundingBox())?.y)
-    .toBeLessThan(40);
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(show).toBeHidden();
+  await heading.press("Enter");
+  await expect(show).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("starts only the layout folded, opens it with Show beside its choices, prints it folded", async ({
+    page,
+  }) => {
+    const main = page.getByRole("main");
+    const heading = main.getByRole("button", { name: "Layout", exact: true });
+    const show = page.getByRole("radiogroup", { name: "Show" });
+    const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
+    for (const name of ["3D view", "Pins and tails"]) {
+      await expect(main.getByRole("button", { name, exact: true })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    }
+    await expect(heading).toHaveAttribute("aria-expanded", "false");
+    await expect(show).toBeHidden();
+    await expect(drawing).toBeHidden();
+    await heading.click();
+    await expect(heading).toHaveAttribute("aria-expanded", "true");
+    await expect(drawing).toBeVisible();
+    const label = await page
+      .getByRole("region", { name: "Layout drawing" })
+      .getByText("Show", { exact: true })
+      .boundingBox();
+    const choices = await show.boundingBox();
+    const middle = (label?.y ?? 0) + (label?.height ?? 0) / 2;
+    expect(middle).toBeGreaterThan(choices?.y ?? 0);
+    expect(middle).toBeLessThan((choices?.y ?? 0) + (choices?.height ?? 0));
+    expect((label?.x ?? 0) + (label?.width ?? 0)).toBeLessThanOrEqual(choices?.x ?? 0);
+    await heading.click();
+    await main.getByRole("button", { name: "Pins and tails", exact: true }).click();
+    await expect(pinsTable(page)).toBeHidden();
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.getByRole("region", { name: "Printable layout" }).getByRole("img").first(),
+    ).toBeVisible();
+  });
 });
 
 test("collapses and expands a section of the controls", async ({ page }) => {

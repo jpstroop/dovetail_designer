@@ -6,7 +6,7 @@ import type { Joint } from "../../core/joint/joint";
 import type { SecretMiteredJoint } from "../../core/joint/joint";
 import { failsWithin } from "../problem";
 import { problemAt } from "../problem";
-import { ControlSection } from "./ControlSection";
+import { FoldingSection } from "../FoldingSection";
 import { JOINT_CHOICES } from "./labels";
 import type { DesignFieldsProps } from "./designFieldsProps";
 import { NumberField } from "./NumberField";
@@ -123,7 +123,7 @@ export function JointControls({
   onChange,
 }: DesignFieldsProps): JSX.Element {
   return (
-    <ControlSection title="Joint" failing={failsWithin(evaluation, ["joint"])}>
+    <FoldingSection title="Joint" failing={failsWithin(evaluation, ["joint"])}>
       <Segmented
         label="Joint type"
         options={JOINT_CHOICES}
@@ -139,6 +139,6 @@ export function JointControls({
         onChange={onChange}
         miters="checkBoxes"
       />
-    </ControlSection>
+    </FoldingSection>
   );
 }

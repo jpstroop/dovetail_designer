@@ -57,6 +57,22 @@ test("turns the corner and resets the view, leaving the boards apart", async ({ 
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
 });
 
+test("folds the 3D view with its buttons and brings it back as it was", async ({ page }) => {
+  const canvas = cornerCanvas(page);
+  const heading = page.getByRole("button", { name: "3D view", exact: true });
+  const apart = page.getByRole("button", { name: "Take apart" });
+  await expect(canvas).toBeVisible();
+  const before = await stableShot(canvas);
+  await heading.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(canvas).toBeHidden();
+  await expect(apart).toBeHidden();
+  await heading.press("Enter");
+  await expect(apart).toBeVisible();
+  expect((await canvas.boundingBox())?.height).toBeGreaterThan(100);
+  await expectSame(canvas, before);
+});
+
 test("keeps the 3D view's buttons on one row beside its heading", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const view = page.getByRole("region", { name: "3D view" });
@@ -75,6 +91,47 @@ test("keeps the 3D view's buttons on one row beside its heading", async ({ page 
   for (const top of tops) {
     expect(Math.abs(top - (tops[0] ?? 0))).toBeLessThan(2);
   }
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("keeps the field being edited in place, with the problem in sight, while the 3D view is folded", async ({
+    page,
+  }) => {
+    const view = page.getByRole("region", { name: "3D view" });
+    const heading = view.getByRole("button", { name: "3D view", exact: true });
+    await heading.click();
+    const width = page.getByRole("textbox", { name: "Width", exact: true });
+    await width.scrollIntoViewIfNeeded();
+    const below = async (): Promise<number> =>
+      ((await width.boundingBox())?.y ?? 0) - ((await view.boundingBox())?.y ?? 0);
+    const before = await below();
+    await width.fill("1/4");
+    await width.press("Enter");
+    const problem = view.getByRole("alert");
+    await expect(problem).toHaveText(/^Pins add up to/);
+    await expect(problem).toBeInViewport();
+    await expect(heading).toHaveAttribute("aria-expanded", "false");
+    await expect(width).toBeInViewport();
+    expect(Math.abs((await below()) - before)).toBeLessThan(2);
+  });
+});
+
+test("shows a problem that names no field under the folded 3D view's heading", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const view = page.getByRole("region", { name: "3D view" });
+  await view.getByRole("button", { name: "3D view", exact: true }).click();
+  const width = page.getByRole("textbox", { name: "Width", exact: true });
+  await width.fill("1/4");
+  await width.press("Enter");
+  const problem = view.getByRole("alert");
+  await expect(problem).toHaveText(/^Pins add up to/);
+  const heading = await view.getByRole("heading", { name: "3D view" }).boundingBox();
+  const box = await problem.boundingBox();
+  expect(box?.y ?? 0).toBeGreaterThan((heading?.y ?? 0) + (heading?.height ?? 0));
+  const panel = await view.boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan((panel?.y ?? 0) + (panel?.height ?? 0));
 });
 
 test("keeps a problem that names no field in sight over the 3D view", async ({ page }) => {

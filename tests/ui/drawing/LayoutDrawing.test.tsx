@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -40,6 +41,13 @@ function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
 }
 
 describe("LayoutDrawing", () => {
+  afterEach(() => {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({ matches: false, media: query }),
+      configurable: true,
+    });
+  });
+
   it("shows the layout and chooses its marking", () => {
     const fitted = fittedOf(makeDesign());
     const figure = layoutFigure(fitted, "dimensions");
@@ -100,31 +108,39 @@ describe("LayoutDrawing", () => {
     );
   });
 
-  it("scrolls the layout into view from its heading, without motion when asked", () => {
-    const fitted = fittedOf(makeDesign());
-    const figure = layoutFigure(fitted, "none");
-    const scroll = vi.fn();
-    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-      value: scroll,
-      configurable: true,
-    });
-    let reduced = false;
-    Object.defineProperty(window, "matchMedia", {
-      value: (query: string) => ({ matches: reduced && query.includes("reduce") }),
-      configurable: true,
-    });
+  it("folds away its drawing and tools from its heading, keeping the heading", () => {
+    const figure = layoutFigure(fittedOf(makeDesign()), "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
+    const region = screen.getByRole("region", { name: "Layout drawing" });
     const heading = screen.getByRole("heading", { name: "Layout" });
-    const button = screen.getByRole("button", { name: "Layout" });
-    expect(heading.contains(button)).toBe(true);
-    fireEvent.click(button);
-    expect(scroll).toHaveBeenLastCalledWith({ behavior: "smooth", block: "start" });
-    expect(scroll.mock.contexts.at(-1)).toBe(
-      screen.getByRole("region", { name: "Layout drawing" }),
+    const toggle = screen.getByRole("button", { name: "Layout" });
+    expect(region.contains(heading) && heading.contains(toggle)).toBe(true);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    for (const name of ["Zoom in", "Print"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.queryByRole("radiogroup", { name: "Show" })).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
+    screen.getByRole("heading", { name: "Layout" });
+    fireEvent.click(toggle);
+    screen.getByRole("radiogroup", { name: "Show" });
+    screen.getByRole("button", { name: "Print" });
+    screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
+  });
+
+  it("starts folded on a phone", () => {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({ matches: query === UI.phone, media: query }),
+      configurable: true,
+    });
+    const figure = layoutFigure(fittedOf(makeDesign()), "none");
+    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Layout" }).getAttribute("aria-expanded")).toBe(
+      "false",
     );
-    reduced = true;
-    fireEvent.click(button);
-    expect(scroll).toHaveBeenLastCalledWith({ behavior: "auto", block: "start" });
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("zooms in and out with its buttons, and back to the fit", () => {

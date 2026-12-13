@@ -17,6 +17,7 @@ import type { CornerBoard } from "../../core/geometry/corner";
 import type { BoardRole } from "../../core/design/design";
 import { UI } from "../uiConfig";
 import { boardBuffers } from "./boardBuffers";
+import type { CameraRig } from "./cameraRig";
 import { cameraRig } from "./cameraRig";
 import { ease } from "./motion";
 import { motion } from "./motion";
@@ -79,6 +80,16 @@ function fill(target: Board, board: CornerBoard): void {
   group.add(new Mesh(surface, wood), new LineSegments(lines, ink));
 }
 
+function fitCanvas(canvas: HTMLCanvasElement, renderer: WebGLRenderer, rig: CameraRig): boolean {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  if (width === 0 || height === 0) {
+    return false;
+  }
+  renderer.setSize(width, height, false);
+  rig.resize(width / height);
+  return true;
+}
+
 /** The real corner scene: three.js with orbit controls. */
 export const createCornerScene: SceneFactory = (canvas) => {
   const context = canvas.getContext("webgl2", { antialias: true, alpha: true });
@@ -110,14 +121,11 @@ export const createCornerScene: SceneFactory = (canvas) => {
   }
   const apartMotion = motion(render);
 
-  const resize = (): void => {
-    const width = Math.max(canvas.clientWidth, 1);
-    const height = Math.max(canvas.clientHeight, 1);
-    renderer.setSize(width, height, false);
-    rig.resize(width / height);
-    render();
-  };
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(() => {
+    if (fitCanvas(canvas, renderer, rig)) {
+      render();
+    }
+  });
   observer.observe(canvas);
 
   const bounds = (): Sphere => {
