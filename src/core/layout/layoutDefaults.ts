@@ -157,7 +157,10 @@ export interface RandomEndPins {
    * up to `CONFIG.randomPinEnd`, or custom ones at least the narrowest end pin the joint allows.
    */
   readonly wanted: number;
-  /** End pins at least the narrowest the joint allows, for where the wanted ones don't fit. */
+  /**
+   * Plain half, full or custom end pins, at least the narrowest the joint allows, for where the
+   * wanted ones keep the tails off a ruler's marks or leave them no room.
+   */
   readonly least: number;
 }
 

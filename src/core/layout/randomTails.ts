@@ -24,6 +24,9 @@ export interface RandomTails {
   readonly ruler: RulerSpan | undefined;
 }
 
+/** Where a random layout's tails are fitted: to a diagonal ruler's marks, or anywhere. */
+export type TailPlacement = "ruler" | "free";
+
 interface Fitted {
   readonly ruler: RulerSpan | undefined;
   readonly edges: ReadonlyArray<Span> | undefined;
@@ -57,28 +60,29 @@ function sharesNear(base: number, bottom: BottomTail, marks: ChainMarks): Readon
   const near = marksIn([center - marks.step, center + marks.step], marks)
     .map((mark) => 2 * (mark - bottom.shift - bottom.first))
     .map((fitted) => (bottom.half ? fitted / CONFIG.halfTailShare : fitted))
-    .filter((share) => share > 0)
+    .filter((share) => share > CONFIG.sameLength)
     .sort((a, b) => Math.abs(a - base) - Math.abs(b - base));
   return [base, ...near];
 }
 
 /**
- * A random layout's interior pins and tails, fitted to a ruler laid diagonally across the board.
- * Each full tail is within the layout's variation of one width, the width the tails share when the
+ * A random layout's interior pins and tails, fitted to a ruler laid diagonally across the board,
+ * or with `placement` "free", anywhere. Each full tail is within the layout's variation of one width, the width the tails share when the
  * pins are all the middle of their range, or failing that, the narrowest. Each half tail is within
  * it of half that width, but never narrower than `CONFIG.halfTailMinWidth`. Pins are within their
  * range and each end pin is `end` wide. Of the spans of ruler {@link findRuler}
  * tries, read on `CONFIG.ruler.randomMarks` and at most `CONFIG.ruler.randomSpans` of them, the
  * shortest on whose marks every tail's center can land at the end of the tail board is the one
  * used; when the one width won't do there, the widths that put the bottom tail's center on a mark
- * nearby are tried. The layout's seed picks which of the ways that fit is used. When no ruler will
- * do, the tails are fitted without one. Undefined when the tails don't fit at all, or for a joint
- * with plain miters.
+ * nearby are tried. The layout's seed picks which of the ways that fit is used. Undefined when the
+ * tails don't fit as placed, sharing no more than `CONFIG.sameLength` of width among them, or for
+ * a joint with plain miters.
  */
 export function randomTails(
   layout: RandomLayout,
   defaults: LayoutDefaults,
   end: number,
+  placement: TailPlacement,
 ): RandomTails | undefined {
   const { halfTails: ends, span, width, spanStart, inset, units } = defaults;
   const count = spacedTailCount(layout, defaults);
@@ -95,7 +99,7 @@ export function randomTails(
     defaults.miterEdges === undefined
       ? [(low + high) / 2, low]
           .map((pin) => baseWidth(last - bottom.first - interior * pin, count, halves))
-          .find((share) => share > 0)
+          .find((share) => share > CONFIG.sameLength)
       : undefined;
   const variation = layout.variation ?? CONFIG.randomVariation;
   const chainOf = (share: number): TailChain => {
@@ -131,10 +135,13 @@ export function randomTails(
       },
       CONFIG.ruler.randomSpans,
     );
-  const { ruler, edges }: Fitted =
+  const fitted: Fitted | undefined =
     base === undefined
-      ? { ruler: undefined, edges: undefined }
-      : (onRuler(base) ?? { ruler: undefined, edges: fitChain(chainOf(base), undefined, next) });
+      ? undefined
+      : placement === "ruler"
+        ? onRuler(base)
+        : { ruler: undefined, edges: fitChain(chainOf(base), undefined, next) };
+  const { ruler, edges }: Fitted = fitted ?? { ruler: undefined, edges: undefined };
   if (edges === undefined) {
     return undefined;
   }

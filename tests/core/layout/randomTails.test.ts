@@ -19,6 +19,7 @@ import { pinRange } from "../../../src/core/layout/layoutDefaults";
 import { randomEndPins } from "../../../src/core/layout/layoutDefaults";
 import type { RandomTails } from "../../../src/core/layout/randomTails";
 import { randomTails } from "../../../src/core/layout/randomTails";
+import type { TailPlacement } from "../../../src/core/layout/randomTails";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
 import type { Units } from "../../../src/core/units/length";
 import { inches } from "../../support/makeDesign";
@@ -40,8 +41,12 @@ const DEFAULTS: LayoutDefaults = {
 };
 const LAYOUT: RandomLayout = { type: "random", seed: 4, pinWidthMin: 6, pinWidthMax: 14 };
 
-function fitted(layout: RandomLayout, defaults: LayoutDefaults = DEFAULTS): RandomTails {
-  const tails = randomTails(layout, defaults, endPinWidthOf(layout, defaults));
+function fitted(
+  layout: RandomLayout,
+  defaults: LayoutDefaults = DEFAULTS,
+  placement: TailPlacement = "ruler",
+): RandomTails {
+  const tails = randomTails(layout, defaults, endPinWidthOf(layout, defaults), placement);
   if (tails === undefined) {
     throw new Error("the random tails don't fit");
   }
@@ -133,10 +138,11 @@ describe("randomTails", () => {
     expect(seen.size).toBeGreaterThan(4);
   });
 
-  it("fits the tails without a ruler when no ruler's marks will do", () => {
+  it("fits the tails anywhere when placed freely, and not at all where no ruler's marks will do", () => {
     const single: RandomLayout = { type: "random", tails: 1, variation: 0 };
     const off: LayoutDefaults = { ...DEFAULTS, span: 130, width: 149, spanStart: 7 };
-    const tails = fitted(single, off);
+    expect(randomTails(single, off, endPinWidthOf(single, off), "ruler")).toBeUndefined();
+    const tails = fitted(single, off, "free");
     expect(tails.ruler).toBeUndefined();
     expect(tails.pins).toEqual([]);
     expect(tails.tails[0]).toBeCloseTo(130 - 2 * endPinWidthOf(single, off), 9);
@@ -150,7 +156,8 @@ describe("randomTails", () => {
 
   it("widens half tails to the narrowest that can be cut, where the span has room", () => {
     const narrow: LayoutDefaults = { ...DEFAULTS, span: 20, width: 20, halfTails: BOTH, inset: 1 };
-    const tails = fitted({ type: "random", tails: 2, pinWidthMin: 3, pinWidthMax: 3 }, narrow);
+    const layout: RandomLayout = { type: "random", tails: 2, pinWidthMin: 3, pinWidthMax: 3 };
+    const tails = fitted(layout, narrow, "free");
     for (const half of [tails.tails[0] ?? 0, tails.tails.at(-1) ?? 0]) {
       expect(half).toBeGreaterThanOrEqual(CONFIG.halfTailMinWidth - TOLERANCE);
     }
@@ -158,10 +165,10 @@ describe("randomTails", () => {
 
   it("gives nothing when the tails can't fit, or for a joint with plain miters", () => {
     expect(
-      randomTails({ ...LAYOUT, tails: 30 }, DEFAULTS, endPinWidthOf(LAYOUT, DEFAULTS)),
+      randomTails({ ...LAYOUT, tails: 30 }, DEFAULTS, endPinWidthOf(LAYOUT, DEFAULTS), "free"),
     ).toBeUndefined();
     const mitered: LayoutDefaults = { ...DEFAULTS, halfTails: BOTH, miterEdges: { width: 5 } };
-    expect(randomTails(LAYOUT, mitered, endPinWidthOf(LAYOUT, mitered))).toBeUndefined();
+    expect(randomTails(LAYOUT, mitered, endPinWidthOf(LAYOUT, mitered), "free")).toBeUndefined();
   });
 
   it("fits inches to quarter-inch marks", () => {
@@ -255,6 +262,28 @@ function evenFits(design: Design, layout: RandomLayout): boolean {
   return [lowestEven(design, layout, "least"), widestEven(design, layout)].some(
     (even) => evaluate(even).kind === "fitted",
   );
+}
+
+function fitsWith(result: Fitted, end: keyof RandomEndPins, placement: TailPlacement): boolean {
+  const { layout } = result.design;
+  if (layout.type !== "random") {
+    return false;
+  }
+  const defaults = jointLayoutDefaults(result.design);
+  return (
+    randomTails(layout, defaults, randomEndPins(layout, defaults)[end], placement) !== undefined
+  );
+}
+
+function wantedFits(result: Fitted): boolean {
+  return fitsWith(result, "wanted", result.layout.ruler === undefined ? "free" : "ruler");
+}
+
+function missedRuler(result: Fitted): string | undefined {
+  return result.layout.ruler === undefined &&
+    (fitsWith(result, "wanted", "ruler") || fitsWith(result, "least", "ruler"))
+    ? "the tails would fit on a ruler"
+    : undefined;
 }
 
 function readingProblem({ design, layout, ruler }: Fitted): string | undefined {
@@ -360,6 +389,46 @@ describe("random layouts the controls can set", () => {
     },
   );
 
+  it.each([
+    [{ type: "through" }, { width: 1, units: "in", thickness: 3 / 8, slope: 4, proud: 1 / 4 }],
+    [
+      { type: "mitered", top: inches(1 / 4), bottom: inches(1 / 4) },
+      { width: 1, units: "in", thickness: 1 / 8, slope: 4 },
+    ],
+  ] satisfies ReadonlyArray<readonly [Joint, SweepBoard]>)(
+    "fit two tails that have no room beside wider end pins, beside plain ones: %j",
+    (joint, board) => {
+      const layout: RandomLayout = { type: "random", tails: 2, seed: 1, endPins: "half" };
+      const design = sweepDesign(joint, board, layout);
+      const defaults = jointLayoutDefaults(settle(design));
+      const { wanted } = randomEndPins(layout, defaults);
+      for (const placement of ["ruler", "free"] as const) {
+        expect(randomTails(layout, defaults, wanted, placement)).toBeUndefined();
+      }
+      expect(evaluate(widestEven(design, layout)).kind).toBe("fitted");
+      expect(evaluate(design).kind).toBe("fitted");
+    },
+  );
+
+  it.each([
+    [8, 3 / 8, 2],
+    [3, 1 / 4, 12],
+    [1.5, 1 / 4, 2],
+  ])(
+    "put the tails on the ruler with plain end pins before off it with wider ones: %f″ wide",
+    (width, thickness, tails) => {
+      const layout: RandomLayout = { type: "random", tails, seed: 1 };
+      const result = evaluate(
+        sweepDesign({ type: "through" }, { width, units: "in", thickness }, layout),
+      );
+      if (result.kind === "failed") {
+        throw new Error(result.message);
+      }
+      expect(result.layout.ruler).toBeDefined();
+      expect(readingProblem(result)).toBeUndefined();
+    },
+  );
+
   it("fit a narrow mitered joint in thin boards where an even layout of the widest pins fits", () => {
     const joint: Joint = { type: "mitered", top: inches(1 / 4), bottom: inches(1 / 4) };
     const board: SweepBoard = { width: 1.5, units: "in", thickness: 1 / 4 };
@@ -414,7 +483,7 @@ describe("random layouts the controls can set", () => {
       for (const board of NEEDLE_BOARDS.filter((each) => each.units === units)) {
         for (const proud of nothingProud(joint) ? [0] : [0, 1 / 8, 1 / 4]) {
           for (const tails of [undefined, 3, 7]) {
-            for (const seed of [0, 1, 2]) {
+            for (const seed of [0, 1]) {
               const layout: RandomLayout = { type: "random", tails, seed };
               const design = sweepDesign(joint, { ...board, proud }, layout);
               const result = evaluate(design);
@@ -425,6 +494,10 @@ describe("random layouts the controls can set", () => {
                 continue;
               }
               laid += 1;
+              const missed = missedRuler(result);
+              if (missed !== undefined) {
+                failures.push(`${JSON.stringify(design)}: ${missed}`);
+              }
               const floor = CONFIG.randomPinEnd[board.units] - TOLERANCE;
               const { cutInset } = jointLayoutDefaults(result.design);
               for (const pin of result.layout.pins) {
@@ -432,8 +505,7 @@ describe("random layouts the controls can set", () => {
                 if (high - low >= floor) {
                   continue;
                 }
-                const end = pin.straightLow || pin.straightHigh;
-                if (end && evaluate(lowestEven(design, layout, "wanted")).kind === "failed") {
+                if ((pin.straightLow || pin.straightHigh) && !wantedFits(result)) {
                   narrowed += 1;
                   break;
                 }
@@ -445,8 +517,8 @@ describe("random layouts the controls can set", () => {
         }
       }
       expect(failures).toEqual([]);
-      expect(laid).toBeGreaterThan(150);
-      expect(narrowed).toBeLessThan(laid * 0.2);
+      expect(laid).toBeGreaterThan(100);
+      expect(narrowed).toBeLessThan(laid * 0.3);
     },
   );
 

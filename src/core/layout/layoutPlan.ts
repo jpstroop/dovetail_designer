@@ -12,6 +12,9 @@ import { randomEndPins } from "./layoutDefaults";
 import { pinWidthOf } from "./layoutDefaults";
 import { spacedTailCount } from "./layoutDefaults";
 import { randomTails } from "./randomTails";
+import type { TailPlacement } from "./randomTails";
+
+const PLACEMENTS: ReadonlyArray<TailPlacement> = ["ruler", "free"];
 
 /** Pin widths and relative tail sizes, before they are fitted to the board. */
 export interface LayoutPlan {
@@ -100,8 +103,9 @@ function randomPlan(
   layout: RandomLayout,
   defaults: LayoutDefaults,
   endPin: number,
+  placement: TailPlacement,
 ): LayoutPlan | undefined {
-  const random = randomTails(layout, defaults, endPin);
+  const random = randomTails(layout, defaults, endPin, placement);
   return random === undefined
     ? undefined
     : spacedPlan(defaults, endPin, random.pins, random.tails, random.ruler);
@@ -110,11 +114,11 @@ function randomPlan(
 /**
  * The pins and tail weights a layout asks for, with `defaults` filling in what it leaves out. At
  * each edge the defaults name, a half tail takes the end pin's place, and the pin beside it slopes
- * on both sides like the interior pins. A random layout's {@link randomTails} are fitted to a
- * diagonal ruler's marks where they can be, with the end pins it wants, or where those leave its
- * tails no room, the narrowest end pins the joint allows. Where its tails don't fit at all, or on a
- * joint with plain miters, it is laid out like an even layout with pins the middle of its range
- * and those narrowest end pins.
+ * on both sides like the interior pins. A random layout's {@link randomTails} are fitted with
+ * the end pins it wants on a diagonal ruler's marks, or failing that, with the narrowest end pins
+ * the joint allows on them, then with each off the ruler, in that order. Where its tails don't fit
+ * at all, or on a joint with plain miters, it is laid out like an even layout with pins the middle
+ * of its range and those narrowest end pins.
  */
 export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan {
   switch (layout.type) {
@@ -137,11 +141,16 @@ export function planLayout(layout: Layout, defaults: LayoutDefaults): LayoutPlan
     }
     case "random": {
       const { wanted, least } = randomEndPins(layout, defaults);
-      return (
-        randomPlan(layout, defaults, wanted) ??
-        (wanted > least ? randomPlan(layout, defaults, least) : undefined) ??
-        uniform(layout, defaults, equal(spacedTailCount(layout, defaults)), least)
-      );
+      const ends = wanted > least ? [wanted, least] : [least];
+      for (const placement of PLACEMENTS) {
+        for (const end of ends) {
+          const plan = randomPlan(layout, defaults, end, placement);
+          if (plan !== undefined) {
+            return plan;
+          }
+        }
+      }
+      return uniform(layout, defaults, equal(spacedTailCount(layout, defaults)), least);
     }
     case "custom":
       return {
