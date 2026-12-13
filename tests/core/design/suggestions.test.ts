@@ -38,7 +38,7 @@ describe("suggestions", () => {
         endPinWidth: inches(0.25),
         ratio: 1.25,
         seed: 1,
-        pinWidthMin: inches(1 / 64 + 1.5 / 7),
+        pinWidthMin: inches(1 / 8 + 1.5 / 7),
         pinWidthMax: inches(0.5625),
         variation: 0.5,
         tailWeight: 1,
@@ -160,7 +160,12 @@ describe("suggestions", () => {
     const lap: Joint = { type: "half_blind", lap: inches(0.125) };
     expect(
       suggested(makeDesign({ joint: lap, layout: { type: "random" } })).pinWidthMin,
-    ).toBeCloseTo(inches(1 / 64 + 1.25 / 7), 9);
+    ).toBeCloseTo(inches(1 / 8 + 1.25 / 7), 9);
+  });
+
+  it("suggests a narrowest random pin that keeps 3 mm at the end of the tail board", () => {
+    const metric = makeDesign({ units: "mm", layout: { type: "random" } });
+    expect(suggested(metric).pinWidthMin).toBeCloseTo(3 + inches(1.5 / 7), 9);
   });
 
   it("suggests the chamfer that fits, whatever was given", () => {

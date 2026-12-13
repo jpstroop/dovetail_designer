@@ -89,15 +89,25 @@ export function spacedTailCount(layout: SpacedLayout, defaults: LayoutDefaults):
 }
 
 /**
- * The narrowest pin at the baseline that leaves `CONFIG.minGap` between the tails at the end of
- * the tail board, where each of its `slopedSides` sloped sides has moved inward by `cutInset`.
+ * The narrowest pin at the baseline that leaves `end` between the tails at the end of the tail
+ * board, `CONFIG.minGap` unless given, where each of its `slopedSides` sloped sides has moved
+ * inward by `cutInset`.
  */
-export function narrowestPin(slopedSides: number, cutInset: number): number {
-  return CONFIG.minGap + slopedSides * cutInset;
+export function narrowestPin(
+  slopedSides: number,
+  cutInset: number,
+  end: number = CONFIG.minGap,
+): number {
+  return end + slopedSides * cutInset;
 }
 
 function settingsRange(layout: RandomLayout, defaults: LayoutDefaults): PinRange {
-  const low = layout.pinWidthMin ?? defaults.pinWidth * CONFIG.randomLowRatio;
+  const low =
+    layout.pinWidthMin ??
+    Math.max(
+      defaults.pinWidth * CONFIG.randomLowRatio,
+      narrowestPin(2, defaults.cutInset, CONFIG.randomPinEnd[defaults.units]),
+    );
   const high = layout.pinWidthMax ?? defaults.pinWidth * CONFIG.randomHighRatio;
   if (layout.pinWidthMin === undefined) {
     return { low: Math.min(low, high), high };
@@ -106,9 +116,12 @@ function settingsRange(layout: RandomLayout, defaults: LayoutDefaults): PinRange
 }
 
 /**
- * The random interior pin range a layout gets. A range end left out follows its default, moved
- * as far as needed to stay on its side of the other end. Neither end is narrower than the
- * narrowest interior pin the joint allows, sloped on both sides.
+ * The random interior pin range a layout gets. Left out, the narrowest pin is
+ * `CONFIG.randomLowRatio` of the default pin width, but at least wide enough to keep
+ * `CONFIG.randomPinEnd` at the end of the tail board, and the widest is `CONFIG.randomHighRatio`
+ * of it. A range end left out follows its default, moved as far as needed to stay on its side of
+ * the other end. Neither end is narrower than the narrowest interior pin the joint allows, sloped
+ * on both sides.
  */
 export function pinRange(layout: RandomLayout, defaults: LayoutDefaults): PinRange {
   const { low, high } = settingsRange(layout, defaults);
@@ -140,12 +153,22 @@ function ruledEndPinWidth(layout: SpacedLayout, defaults: LayoutDefaults): numbe
   return (layout.endPins ?? CONFIG.endPins) === "half" ? full / 2 : full;
 }
 
+function randomEndPinWidth(layout: RandomLayout, width: number, defaults: LayoutDefaults): number {
+  const { cutInset, units } = defaults;
+  const kept =
+    layout.endPins === "custom"
+      ? CONFIG.minGap
+      : Math.min(CONFIG.randomPinEnd[units], pinRange(layout, defaults).low - 2 * cutInset);
+  return Math.max(width, narrowestPin(1, cutInset, kept));
+}
+
 /**
  * The baseline width of a layout's end pins: half or all of an interior pin, or the width given
- * for custom end pins. A random layout's end pins are no narrower than the narrowest end pin the
- * joint allows, sloped on one side.
+ * for custom end pins. A random layout's end pins, sloped on one side, keep as much at the end of
+ * the tail board as its narrowest interior pin does, up to `CONFIG.randomPinEnd`, or custom ones
+ * at least the narrowest end pin the joint allows.
  */
 export function endPinWidthOf(layout: SpacedLayout, defaults: LayoutDefaults): number {
   const width = ruledEndPinWidth(layout, defaults);
-  return layout.type === "random" ? Math.max(width, narrowestPin(1, defaults.cutInset)) : width;
+  return layout.type === "random" ? randomEndPinWidth(layout, width, defaults) : width;
 }

@@ -76,6 +76,11 @@ export const CONFIG = {
   randomSeed: 1,
   /** Narrowest random interior pin when none is given: this fraction of the default pin width. */
   randomLowRatio: 0.5,
+  /**
+   * The least a random pin keeps at its narrow end, at the end of the tail board, unless its
+   * width is set narrower: 1⁄8″, or 3 mm, so no pin tapers to a needle.
+   */
+  randomPinEnd: { in: INCH / 8, mm: 3 },
   /** Widest random interior pin when none is given: this fraction of the default pin width. */
   randomHighRatio: 1.5,
   /** How much random tails vary when not given. */

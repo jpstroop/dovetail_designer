@@ -153,11 +153,18 @@ describe("spacedTailCount", () => {
 
 describe("pinRange", () => {
   it("defaults to a quarter to three quarters of the pin board", () => {
-    expect(pinRange({ type: "random" }, DEFAULTS)).toEqual({ low: 4, high: 12 });
+    const shallow = { ...DEFAULTS, cutInset: 0.25 };
+    expect(pinRange({ type: "random" }, shallow)).toEqual({ low: 4, high: 12 });
+  });
+
+  it("defaults the narrowest pin to one that keeps 1⁄8″ or 3 mm at the end of the tail board", () => {
+    expect(pinRange({ type: "random" }, DEFAULTS)).toEqual({ low: 5, high: 12 });
+    const inch = { ...DEFAULTS, units: "in", cutInset: 0.2 * INCH, pinWidth: INCH / 2 } as const;
+    expect(pinRange({ type: "random" }, inch).low).toBeCloseTo(INCH / 8 + 0.4 * INCH, 9);
   });
 
   it("keeps a given end and the other default", () => {
-    expect(pinRange({ type: "random", pinWidthMax: 6 }, DEFAULTS)).toEqual({ low: 4, high: 6 });
+    expect(pinRange({ type: "random", pinWidthMax: 6 }, DEFAULTS)).toEqual({ low: 5, high: 6 });
     expect(pinRange({ type: "random", pinWidthMin: 10 }, DEFAULTS)).toEqual({ low: 10, high: 12 });
   });
 
@@ -186,7 +193,8 @@ describe("pinRange", () => {
       high: least,
     });
     const steep = { ...DEFAULTS, cutInset: 3 };
-    expect(pinRange({ type: "random" }, steep)).toEqual({ low: GAP + 6, high: 12 });
+    expect(pinRange({ type: "random" }, steep)).toEqual({ low: 9, high: 12 });
+    expect(pinRange({ type: "random", pinWidthMin: 2 }, steep)).toEqual({ low: GAP + 6, high: 12 });
   });
 });
 
@@ -195,6 +203,10 @@ describe("narrowestPin", () => {
     expect(narrowestPin(0, 3)).toBe(GAP);
     expect(narrowestPin(1, 3)).toBe(GAP + 3);
     expect(narrowestPin(2, 3)).toBe(GAP + 6);
+  });
+
+  it("leaves the gap asked for", () => {
+    expect(narrowestPin(2, 3, 1)).toBe(7);
   });
 });
 
@@ -205,7 +217,7 @@ describe("pinWidthOf", () => {
   });
 
   it("takes the middle of a random range", () => {
-    expect(pinWidthOf({ type: "random" }, DEFAULTS)).toBe(8);
+    expect(pinWidthOf({ type: "random" }, DEFAULTS)).toBe(8.5);
   });
 });
 
@@ -223,16 +235,27 @@ describe("end pins", () => {
     );
   });
 
-  it("make a random layout's end pins no narrower than the joint allows", () => {
-    const least = GAP + 1;
-    expect(endPinWidthOf({ type: "random", pinWidthMin: 6, pinWidthMax: 8 }, DEFAULTS)).toBe(3.5);
-    expect(endPinWidthOf({ type: "random", pinWidthMin: 1, pinWidthMax: 2 }, DEFAULTS)).toBe(least);
+  it("keep 1⁄8″ or 3 mm at the end of the tail board on a random layout's end pins", () => {
+    expect(endPinWidthOf({ type: "random", pinWidthMin: 6, pinWidthMax: 6 }, DEFAULTS)).toBe(4);
+    expect(endPinWidthOf({ type: "random", pinWidthMin: 9, pinWidthMax: 9 }, DEFAULTS)).toBe(4.5);
+    const inch = { ...DEFAULTS, units: "in", cutInset: 0.1 * INCH } as const;
+    expect(endPinWidthOf({ type: "random" }, inch)).toBeCloseTo(INCH / 8 + 0.1 * INCH, 9);
+  });
+
+  it("keep only as much as the narrowest pin set on a random layout keeps", () => {
+    expect(endPinWidthOf({ type: "random", pinWidthMin: 4.5, pinWidthMax: 5 }, DEFAULTS)).toBe(3.5);
+    expect(endPinWidthOf({ type: "random", pinWidthMin: 1, pinWidthMax: 2 }, DEFAULTS)).toBe(
+      GAP + 1,
+    );
     expect(endPinWidthOf({ type: "random", pinWidthMax: 1, endPins: "full" }, DEFAULTS)).toBe(
       GAP + 2,
     );
+  });
+
+  it("make a random layout's custom end pins no narrower than the joint allows", () => {
     expect(endPinWidthOf({ type: "random", endPins: "custom", endPinWidth: 0.5 }, DEFAULTS)).toBe(
-      least,
+      GAP + 1,
     );
-    expect(endPinWidthOf({ type: "random", endPins: "custom", endPinWidth: 3 }, DEFAULTS)).toBe(3);
+    expect(endPinWidthOf({ type: "random", endPins: "custom", endPinWidth: 2 }, DEFAULTS)).toBe(2);
   });
 });

@@ -17,6 +17,7 @@ import { endPinWidthOf } from "../../../src/core/layout/layoutDefaults";
 import { pinRange } from "../../../src/core/layout/layoutDefaults";
 import type { RandomTails } from "../../../src/core/layout/randomTails";
 import { randomTails } from "../../../src/core/layout/randomTails";
+import { edgesAt } from "../../../src/core/layout/pinLayout";
 import type { Units } from "../../../src/core/units/length";
 import { inches } from "../../support/makeDesign";
 
@@ -45,9 +46,13 @@ function fitted(layout: RandomLayout, defaults: LayoutDefaults = DEFAULTS): Rand
   return tails;
 }
 
-function centers(tails: RandomTails, defaults: LayoutDefaults): ReadonlyArray<number> {
+function centers(
+  tails: RandomTails,
+  layout: RandomLayout,
+  defaults: LayoutDefaults,
+): ReadonlyArray<number> {
   const { halfTails: ends, inset, spanStart } = defaults;
-  const end = ends.bottom ? 0 : endPinWidthOf({ type: "random" }, defaults);
+  const end = ends.bottom ? 0 : endPinWidthOf(layout, defaults);
   let low = spanStart + end;
   return tails.tails.map((width, index) => {
     const middle = low + width / 2;
@@ -86,7 +91,7 @@ describe("randomTails", () => {
       const tails = fitted({ ...LAYOUT, seed });
       const ruler = tails.ruler;
       expect(ruler?.step).toBe(CONFIG.ruler.randomMarks.mm);
-      for (const at of centers(tails, DEFAULTS)) {
+      for (const at of centers(tails, LAYOUT, DEFAULTS)) {
         expect(onStep((at * (ruler?.span ?? 0)) / DEFAULTS.width, ruler?.step ?? 1)).toBe(true);
       }
     }
@@ -97,7 +102,7 @@ describe("randomTails", () => {
     const tails = fitted(LAYOUT, mitered);
     const ruler = tails.ruler;
     expect(ruler).toBeDefined();
-    for (const at of centers(tails, mitered)) {
+    for (const at of centers(tails, LAYOUT, mitered)) {
       expect(onStep((at * (ruler?.span ?? 0)) / mitered.width, ruler?.step ?? 1)).toBe(true);
     }
   });
@@ -109,7 +114,7 @@ describe("randomTails", () => {
       expect(tails.tails).toHaveLength(6);
       expect(tails.pins).toHaveLength(5);
       const ruler = tails.ruler;
-      for (const at of centers(tails, halved)) {
+      for (const at of centers(tails, LAYOUT, halved)) {
         expect(onStep((at * (ruler?.span ?? 0)) / halved.width, ruler?.step ?? 1)).toBe(true);
       }
       for (const half of [tails.tails[0] ?? 0, tails.tails.at(-1) ?? 0]) {
@@ -330,6 +335,61 @@ describe("random layouts the controls can set", () => {
       }
     }
     expect(failures).toEqual([]);
+  });
+
+  it("keep 1⁄8″ or 3 mm at the end of the tail board on every pin, by default", () => {
+    const failures: Array<string> = [];
+    let checked = 0;
+    for (const joint of SWEEP_JOINTS) {
+      for (const width of [2, 6, 12]) {
+        for (const units of ["in", "mm"] as const) {
+          for (const proud of nothingProud(joint) ? [0] : [0, 1 / 8]) {
+            for (const tails of [undefined, 1, 3, 7]) {
+              for (const seed of [0, 1, 2, 3, 4, 5]) {
+                const layout: RandomLayout = { type: "random", tails, seed };
+                const design = sweepDesign(joint, width, proud, units, layout);
+                const result = evaluate(design);
+                if (result.kind === "failed") {
+                  continue;
+                }
+                checked += 1;
+                const { cutInset } = jointLayoutDefaults(result.design);
+                const least = Math.min(
+                  ...result.layout.pins.map((pin) => {
+                    const [low, high] = edgesAt(pin, cutInset);
+                    return high - low;
+                  }),
+                );
+                if (least < CONFIG.randomPinEnd[units] - TOLERANCE) {
+                  failures.push(`${JSON.stringify(design)}: a pin keeps ${least}`);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+    expect(checked).toBeGreaterThan(1000);
+  });
+
+  it("take a narrowest pin set below the default down to what can be cut", () => {
+    const least = inches(1 / 64 + 1.5 / 7);
+    let needle = Infinity;
+    for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      const layout: RandomLayout = { type: "random", seed, pinWidthMin: least };
+      const result = evaluate(sweepDesign({ type: "through" }, 6, 0, "in", layout));
+      if (result.kind === "failed") {
+        throw new Error(result.message);
+      }
+      for (const pin of result.layout.pins.slice(1, -1)) {
+        expect(pin.high - pin.low).toBeGreaterThanOrEqual(least - TOLERANCE);
+        const [low, high] = edgesAt(pin, result.layout.inset);
+        needle = Math.min(needle, high - low);
+      }
+    }
+    expect(needle).toBeLessThan(CONFIG.randomPinEnd.in / 2);
+    expect(needle).toBeGreaterThanOrEqual(CONFIG.minGap - TOLERANCE);
   });
 
   it("fit a narrow mitered joint with half tails at no variation", () => {

@@ -114,7 +114,7 @@ describe("planLayout", () => {
     const plan = planLayout({ type: "random" }, DEFAULTS);
     expect(plan).toEqual(planLayout({ type: "random", seed: 1 }, DEFAULTS));
     expect(plan.tailWeights).toHaveLength(5);
-    expect(plan.pinWidths[0]).toBe(4);
+    expect(plan.pinWidths[0]).toBe(4.25);
   });
 
   it("lays out random tails that don't fit like even ones, with pins the middle of the range", () => {
