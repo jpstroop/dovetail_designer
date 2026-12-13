@@ -6,8 +6,7 @@ import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
 import type { LayoutView } from "../../../src/core/drawing/layoutView";
 import { layoutView } from "../../../src/core/drawing/layoutView";
-import { outlineLeft } from "../../../src/core/drawing/layoutView";
-import { tailBoardOutline } from "../../../src/core/drawing/layoutView";
+import { usualReach } from "../../../src/core/drawing/layoutView";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { fittedOf } from "../../support/makeDesign";
 import { CONFIG } from "../../../src/core/config";
@@ -18,7 +17,7 @@ import { secretJoint } from "../../support/makeDesign";
 function view(design: Design): LayoutView {
   const settled = settle(design);
   const { frame, layout } = fittedOf(design);
-  return layoutView(settled, frame, jointSections(settled, frame, layout));
+  return layoutView(settled, frame, jointSections(settled, frame, layout), usualReach(settled));
 }
 
 describe("layoutView", () => {
@@ -145,18 +144,26 @@ describe("layoutView", () => {
     ]);
   });
 
-  it("outlines the tail board from any left edge, by default a share of the width away", () => {
-    const design = makeDesign();
+  it("reaches as far as asked, by default a share of the width left and nothing right", () => {
+    const design = makeDesign({ joint: { type: "mitered_half_blind" } });
     const settled = settle(design);
     const { frame, layout } = fittedOf(design);
     const sections = jointSections(settled, frame, layout);
-    expect(outlineLeft(settled)).toBeCloseTo(-0.75 * CONFIG.inch - 0.35 * 6 * CONFIG.inch, 9);
-    expect(tailBoardOutline(settled, sections.tails, outlineLeft(settled))).toEqual(
-      view(design).tails[0],
-    );
-    const wide = tailBoardOutline(settled, sections.tails, -500);
-    expect(wide[0]).toEqual([-500, 0]);
-    expect(wide.at(-1)).toEqual([-500, 6 * CONFIG.inch]);
+    expect(usualReach(settled)).toEqual({
+      left: -0.75 * CONFIG.inch - 0.35 * 6 * CONFIG.inch,
+      right: 0,
+    });
+    const usual = view(design);
+    expect(usual.tails[0]?.[0]).toEqual([usualReach(settled).left, 0]);
+    expect(usual.titles[0]?.position[0]).toBe(usualReach(settled).left);
+    const wide = layoutView(settled, frame, sections, { left: -500, right: 30 });
+    expect(wide.tails[0]?.[0]).toEqual([-500, 0]);
+    expect(wide.tails[0]?.at(-1)).toEqual([-500, 6 * CONFIG.inch]);
+    expect(wide.tails[0]?.slice(1, -1)).toEqual(usual.tails[0]?.slice(1, -1));
+    expect(wide.titles[0]?.text).toBe("Tail board, outside face");
+    expect(wide.titles[0]?.position).toEqual([-500, usual.titles[0]?.position[1]]);
+    expect(wide.titles[1]?.position[0]).toBeCloseTo((usual.titles[1]?.position[0] ?? 0) + 30, 9);
+    expect(wide.pins[0]?.[0]?.[0]).toBeCloseTo((usual.pins[0]?.[0]?.[0] ?? 0) + 30, 9);
   });
 
   it("draws a through joint in one view, with nothing hatched, dashed or titled", () => {

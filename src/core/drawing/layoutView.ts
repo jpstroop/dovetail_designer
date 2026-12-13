@@ -54,16 +54,26 @@ export interface LayoutView {
   readonly pinColor: string;
 }
 
-/** Where the main view's tail board ends on the left, `CONFIG.reachRatio` of the width away. */
-export function outlineLeft(design: SettledDesign): number {
-  return -design.pinBoard.thickness - CONFIG.reachRatio * design.width;
+/**
+ * How far the main view reaches along u: the left edge of the tail board's outline, where its
+ * title starts, and the farthest its marks run right of the pin board's outside face, which the
+ * pin board's end view stays clear of.
+ */
+export interface MainViewReach {
+  readonly left: number;
+  readonly right: number;
 }
 
 /**
- * The tail board's outline in the main view, from `left` across the width, running out around
- * each tail and back along the baseline between them.
+ * The main view's reach without the ruler: the tail board shown `CONFIG.reachRatio` of the width
+ * past the baseline, and no marks right of the pin board's outside face, since the end chain goes
+ * beside any pin board's end.
  */
-export function tailBoardOutline(
+export function usualReach(design: SettledDesign): MainViewReach {
+  return { left: -design.pinBoard.thickness - CONFIG.reachRatio * design.width, right: 0 };
+}
+
+function tailBoardOutline(
   design: SettledDesign,
   tails: ReadonlyArray<Section>,
   left: number,
@@ -105,25 +115,26 @@ function lapNote(design: SettledDesign, lap: Section, tails: ReadonlyArray<Secti
   return { position: [-lap[1][0] / 2, v], text: "Lap", anchor: "middle" };
 }
 
-/** The layout views of a fitted joint's outlines. */
+/** The layout views of a fitted joint's outlines, the main view reaching as far as `reach`. */
 export function layoutView(
   design: SettledDesign,
   frame: JointFrame,
   sections: JointSections,
+  reach: MainViewReach,
 ): LayoutView {
   const baseline = design.pinBoard.thickness;
   const hidden = frame.tailLap > 0;
   const miters = sections.miters.map((miter) => rectangle([-baseline, 0], miter));
   const { lap } = sections;
-  const placement = viewPlacement(design);
+  const placement = viewPlacement(design, reach.right);
   const extra =
     placement === undefined
       ? { tails: [], pins: [], hidden: [], hatched: [], titles: [] }
-      : extraViews(design, frame, sections, placement);
+      : extraViews(design, frame, sections, placement, reach.left);
   const dotted = lap === undefined ? sections.pins.map(faceOf) : [pinArea(lap, sections.pins)];
   return {
     tails: [
-      tailBoardOutline(design, sections.tails, outlineLeft(design)),
+      tailBoardOutline(design, sections.tails, reach.left),
       ...miters,
       ...sections.plainMiters.map(faceOf),
       ...extra.tails,

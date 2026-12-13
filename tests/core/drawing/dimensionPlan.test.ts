@@ -92,7 +92,7 @@ describe("dimensionPlan", () => {
 
   it("dimensions the miters and half tails at the baseline and beside the pin board's end", () => {
     const design = makeDesign({ joint: halfTailJoint(), proud: 0.0625 });
-    const shift = viewPlacement(settle(design))?.shift ?? 0;
+    const shift = viewPlacement(settle(design), 0)?.shift ?? 0;
     const result = plan(design);
     const from = (u: number, low: number, high: number): boolean =>
       result.dimensions.some(
@@ -245,7 +245,7 @@ describe("dimensionPlan", () => {
 
   it("dimensions a mitered half-blind joint's pins beside the pin board's end", () => {
     const design = makeDesign({ joint: { type: "mitered_half_blind" } });
-    const placement = viewPlacement(settle(design));
+    const placement = viewPlacement(settle(design), 0);
     if (placement === undefined) {
       throw new Error("No views beside the face.");
     }

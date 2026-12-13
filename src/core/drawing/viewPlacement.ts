@@ -46,11 +46,12 @@ export interface ViewPlacement {
 
 /**
  * Where a design's extra views sit, or undefined when its drawing has only the main view: any pin
- * board's end to the right of the main view; to the right of that, clear of its dimensions, a
- * column with the top end at the top and the bottom end at the bottom; and any rebated ends, in
- * the middle of the column when there is room, or right of it.
+ * board's end to the right of the main view, clear of whatever the main view marks up to `clear`
+ * right of the pin board's outside face; to the right of that, clear of its dimensions, a column
+ * with the top end at the top and the bottom end at the bottom; and any rebated ends, in the
+ * middle of the column when there is room, or right of it.
  */
-export function viewPlacement(design: SettledDesign): ViewPlacement | undefined {
+export function viewPlacement(design: SettledDesign, clear: number): ViewPlacement | undefined {
   const names = jointViewNames(design.joint);
   if (names.length === 1) {
     return undefined;
@@ -62,7 +63,7 @@ export function viewPlacement(design: SettledDesign): ViewPlacement | undefined 
   const tail = design.tailBoard.thickness;
   const width = design.width;
   const stub = pin * views.stubRatio;
-  const shift = names.includes("pin_end") ? views.pinEndSpacings * spacing + pin : 0;
+  const shift = names.includes("pin_end") ? clear + views.pinEndSpacings * spacing + pin : 0;
   const edge = shift + views.columnSpacings * spacing + pin + stub;
   const apart = Math.max(pin, tail) * views.apartRatio + stub;
   const depth = tail + stub;

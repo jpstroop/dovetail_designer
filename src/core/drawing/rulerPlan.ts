@@ -1,6 +1,5 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
-import type { Face } from "../geometry/face";
 import type { Point2 } from "../geometry/point";
 import type { FittedJoint } from "../joint/fitJoint";
 import type { JointSections } from "../joint/jointSections";
@@ -9,13 +8,14 @@ import { formatLength } from "../units/length";
 import type { Dimension } from "./dimensionPlan";
 import type { DimensionPlan } from "./dimensionPlan";
 import { chain } from "./dimensionPlan";
+import { chainDepth } from "./dimensionPlan";
 import { keyLineAt } from "./dimensionPlan";
 import { textWidth } from "./dimensionPlan";
-import { tailBoardOutline } from "./layoutView";
+import type { LayoutView } from "./layoutView";
+import { layoutView } from "./layoutView";
 import type { Note } from "./note";
 import type { RulerReadings } from "./rulerReadings";
 import { rulerReadings } from "./rulerReadings";
-import { viewPlacement } from "./viewPlacement";
 
 /**
  * The layout drawing's ruler, drawn instead of the dimensions: a ruler laid diagonally across the
@@ -26,12 +26,11 @@ import { viewPlacement } from "./viewPlacement";
 export interface RulerPlan {
   readonly readings: RulerReadings;
   /**
-   * The left edge of the tail board's outline, past the ruler and its readings, which always
-   * reach past the main view's usual outline.
+   * The layout views drawn with the ruler: the tail board's outline reaching left past the ruler
+   * and its readings, which always reach past its usual outline, with the main view's title at
+   * its new left edge, and any pin board's end clear of the dimensions past the end of the board.
    */
-  readonly left: number;
-  /** The tail board's outline in the main view, reaching far enough left to take the ruler. */
-  readonly outline: Face;
+  readonly view: LayoutView;
   /** The ruler's edge, from its 0 on the bottom edge to its span on the top edge. */
   readonly ruler: readonly [Point2, Point2];
   /** Each tail's line, from the ruler square across to the end of the tail board. */
@@ -63,8 +62,8 @@ function stepTexts(span: string, step: string, offBy: string | undefined): Reado
  * Plans the ruler of a fitted joint's layout drawing, from the dimension plan's font size and the
  * place of its notes. The ruler's span end sits just clear of the baseline and its 0 end farther
  * left, and the tail board's outline reaches past the 0 end and the center readings. The
- * center-to-side dimensions run along the end of the board where the end chain goes, labeled to
- * the nearest reading step.
+ * center-to-side dimensions run along the end of the tail board, labeled to the nearest reading
+ * step, and any pin board's end moves right, clear of them.
  */
 export function rulerPlan(
   design: SettledDesign,
@@ -94,11 +93,10 @@ export function rulerPlan(
     anchor: "end",
   }));
   const end = -frame.tailStart;
-  const endAt = end + (viewPlacement(design)?.shift ?? 0);
   const chains = tails.map(({ sides, center, toSide }) =>
     chain({
       edges: [sides[0], center.at, sides[1]],
-      place: (v) => [endAt, v],
+      place: (v) => [end, v],
       first: frame.tailProud - end + spacing,
       step: spacing,
       fontSize,
@@ -110,11 +108,12 @@ export function rulerPlan(
       zero[0] - textWidth(zeroText, fontSize) / 2,
       ...centers.map(({ position, text }) => position[0] - textWidth(text, fontSize)),
     ) - pad;
+  const beside = chains.flatMap((item) => item.labels);
+  const right = frame.tailProud + chainDepth(beside, spacing, fontSize);
   const step = formatLength(readings.step, units);
   return {
     readings,
-    left,
-    outline: tailBoardOutline(design, sections.tails, left),
+    view: layoutView(design, frame, sections, { left, right }),
     ruler: [zero, onRuler(width)],
     carries: tails.map(({ center }) => [onRuler(center.at), [end, center.at]]),
     dimensions: chains.flatMap((item) => item.dimensions),
@@ -122,7 +121,7 @@ export function rulerPlan(
       { position: [zero[0], -lift], text: zeroText, anchor: "middle" },
       { position: [top, width + lift], text: formatLength(span, units), anchor: "middle" },
       ...centers,
-      ...chains.flatMap((item) => item.labels),
+      ...beside,
     ],
     steps: stepTexts(
       formatLength(span, units),

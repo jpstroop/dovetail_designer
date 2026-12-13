@@ -15,6 +15,7 @@ import type { OrdinateSpec } from "./ordinates";
 import { ordinates } from "./ordinates";
 import type { Anchor } from "./note";
 import type { Note } from "./note";
+import { usualReach } from "./layoutView";
 import { viewPlacement } from "./viewPlacement";
 
 /**
@@ -147,7 +148,11 @@ export function chain({ edges, place, first, step, fontSize, format }: ChainSpec
   return { dimensions, labels };
 }
 
-function depth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): number {
+/**
+ * How far a chain whose first column sits one `spacing` out reaches: to that column, or with
+ * labels moved beside it, past the second column and the widest of them.
+ */
+export function chainDepth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): number {
   if (beside.length === 0) {
     return spacing;
   }
@@ -210,7 +215,7 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   const baseline = -design.pinBoard.thickness;
   const end = -frame.tailStart;
   const right = frame.tailProud;
-  const placement = viewPlacement(design);
+  const placement = viewPlacement(design, usualReach(design).right);
   const shift = placement?.shift ?? 0;
   const endAt = end + shift;
   const rightAt = right + shift;
@@ -258,7 +263,7 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   const overall: Dimension = {
     start: [rightAt, 0],
     end: [rightAt, width],
-    offset: depth(endChain.labels, spacing, fontSize) + spacing,
+    offset: chainDepth(endChain.labels, spacing, fontSize) + spacing,
     label: formatLength(width, units),
   };
   const lines = noteLines(design, fitted);

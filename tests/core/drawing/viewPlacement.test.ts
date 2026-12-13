@@ -41,7 +41,7 @@ describe("viewPlacement", () => {
     expect(placement.shift).toBeGreaterThan(0.75 * CONFIG.inch);
     expect(placement.edge).toBeGreaterThan(placement.shift + 0.75 * CONFIG.inch);
     expect(placement.stub).toBeCloseTo(0.375 * CONFIG.inch, 9);
-    expect(viewPlacement(settle(makeDesign()))).toBeUndefined();
+    expect(viewPlacement(settle(makeDesign()), 0)).toBeUndefined();
   });
 
   it("places the end views right of the face without the pin board's end", () => {
@@ -49,6 +49,16 @@ describe("viewPlacement", () => {
     const beside = placed(makeDesign({ joint: { type: "mitered_half_blind" } }));
     expect(placement.shift).toBe(0);
     expect(placement.edge).toBeCloseTo(beside.edge - beside.shift, 9);
+  });
+
+  it("moves the pin board's end and every view right of it clear of the main view's marks", () => {
+    const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    const usual = viewPlacement(settled, 0);
+    const moved = viewPlacement(settled, 30);
+    expect(moved?.shift).toBeCloseTo((usual?.shift ?? Number.NaN) + 30, 9);
+    expect(moved?.edge).toBeCloseTo((usual?.edge ?? Number.NaN) + 30, 9);
+    const halfBlind = settle(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
+    expect(viewPlacement(halfBlind, 30)).toEqual(viewPlacement(halfBlind, 0));
   });
 
   it("puts the rebated ends in the middle of the column when they fit, else right of it", () => {

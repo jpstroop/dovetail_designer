@@ -8,6 +8,7 @@ import type { DimensionPlan } from "./drawing/dimensionPlan";
 import { dimensionPlan } from "./drawing/dimensionPlan";
 import type { LayoutView } from "./drawing/layoutView";
 import { layoutView } from "./drawing/layoutView";
+import { usualReach } from "./drawing/layoutView";
 import type { RulerPlan } from "./drawing/rulerPlan";
 import { rulerPlan } from "./drawing/rulerPlan";
 import type { Corner } from "./geometry/corner";
@@ -53,7 +54,7 @@ function fit(design: Design): Fitted {
     ...joint,
     design: settled,
     sections,
-    view: layoutView(settled, joint.frame, sections),
+    view: layoutView(settled, joint.frame, sections, usualReach(settled)),
     dimensions,
     ruler: rulerPlan(settled, joint, sections, dimensions),
     summary: summarize(settled, joint),

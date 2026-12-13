@@ -5,13 +5,12 @@ import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
 import { keyLineAt } from "../../../src/core/drawing/dimensionPlan";
 import { textWidth } from "../../../src/core/drawing/dimensionPlan";
-import { outlineLeft } from "../../../src/core/drawing/layoutView";
+import { usualReach } from "../../../src/core/drawing/layoutView";
 import type { Note } from "../../../src/core/drawing/note";
 import type { RulerPlan } from "../../../src/core/drawing/rulerPlan";
 import { rulerPlan } from "../../../src/core/drawing/rulerPlan";
 import type { Fitted } from "../../../src/core/evaluate";
 import type { Point2 } from "../../../src/core/geometry/point";
-import { viewPlacement } from "../../../src/core/drawing/viewPlacement";
 import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { formatLength } from "../../../src/core/units/length";
 import { halfTailJoint } from "../../support/makeDesign";
@@ -59,6 +58,7 @@ const DESIGNS: ReadonlyArray<Design> = [
   makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }),
   makeDesign({ joint: halfTailJoint(), pinThickness: 0.75 }),
   makeDesign({ joint: secretJoint(), pinThickness: 0.75 }),
+  makeDesign({ joint: { type: "mitered_half_blind" } }),
 ];
 
 const DIMENSIONED: ReadonlyArray<Design> = [
@@ -131,7 +131,7 @@ describe("rulerPlan", () => {
     }
   });
 
-  it("dimensions each tail from its center to its sides past the end of the board", () => {
+  it("dimensions each tail from its center to its sides past the end of the tail board", () => {
     const placed = { on: 0, beside: 0 };
     for (const design of DIMENSIONED) {
       const [fitted, plan] = planOf(design);
@@ -139,7 +139,6 @@ describe("rulerPlan", () => {
       const { units } = fitted.design;
       const { layout, frame } = fitted;
       const end = -frame.tailStart;
-      const endAt = end + (viewPlacement(fitted.design)?.shift ?? 0);
       expect(plan.dimensions).toHaveLength(2 * layout.tails.length);
       const outside = plan.labels.slice(2 + layout.tails.length);
       const texts = [
@@ -169,8 +168,8 @@ describe("rulerPlan", () => {
         );
       });
       for (const { start, end: to, offset } of plan.dimensions) {
-        expect(start[0]).toBe(endAt);
-        expect(to[0]).toBe(endAt);
+        expect(start[0]).toBe(end);
+        expect(to[0]).toBe(end);
         expect(start[0] + offset).toBeGreaterThan(end + frame.tailProud);
       }
       for (const note of outside) {
@@ -184,19 +183,51 @@ describe("rulerPlan", () => {
     expect(placed.beside).toBeGreaterThan(0);
   });
 
-  it("reaches the tail board's outline past the ruler and every reading", () => {
+  it("reaches the tail board's outline and its title past the ruler and every reading", () => {
     for (const design of DESIGNS) {
       const [fitted, plan] = planOf(design);
       const { fontSize } = fitted.dimensions;
-      const left = plan.outline[0]?.[0] ?? Number.NaN;
-      expect(plan.left).toBe(left);
-      expect(left).toBeLessThan(outlineLeft(fitted.design));
+      const outline = plan.view.tails[0] ?? [];
+      const left = outline[0]?.[0] ?? Number.NaN;
+      expect(left).toBeLessThan(usualReach(fitted.design).left);
       for (const label of plan.labels) {
         expect(leftOf(label, fontSize)).toBeGreaterThan(left);
       }
-      expect(plan.outline.slice(1, -1)).toEqual(fitted.view.tails[0]?.slice(1, -1));
-      expect(plan.outline.at(-1)).toEqual([left, fitted.design.width]);
+      expect(outline.slice(1, -1)).toEqual(fitted.view.tails[0]?.slice(1, -1));
+      expect(outline.at(-1)).toEqual([left, fitted.design.width]);
+      expect(plan.view.tails.slice(1).length).toBe(fitted.view.tails.length - 1);
+      const [title, ...others] = plan.view.titles;
+      expect(others.length).toBe(Math.max(0, fitted.view.titles.length - 1));
+      if (title !== undefined) {
+        expect(title.text).toBe(fitted.view.titles[0]?.text);
+        expect(title.position).toEqual([left, fitted.view.titles[0]?.position[1]]);
+      }
     }
+  });
+
+  it("keeps every view beside the main one clear right of the dimensions past the end", () => {
+    const shown = { pinEnd: 0 };
+    for (const design of DIMENSIONED) {
+      const [fitted, plan] = planOf(design);
+      const { fontSize } = fitted.dimensions;
+      const marks = [
+        ...plan.dimensions.map(({ start, offset }) => start[0] + offset + fontSize / 2),
+        ...plan.labels.slice(2 + plan.readings.tails.length).map((note) => rightOf(note, fontSize)),
+      ];
+      const reach = Math.max(...marks);
+      const beside = plan.view.pins.flat().map(([u]) => u);
+      expect(Math.min(...beside, Number.POSITIVE_INFINITY)).toBeGreaterThan(reach);
+      for (const title of plan.view.titles.slice(1)) {
+        expect(leftOf(title, fontSize)).toBeGreaterThan(reach);
+      }
+      if (plan.view.views.includes("pin_end")) {
+        shown.pinEnd += 1;
+        expect(plan.view.pins[0]?.[0]?.[0]).toBeGreaterThan(fitted.view.pins[0]?.[0]?.[0] ?? 0);
+      } else {
+        expect(plan.view.pins).toEqual(fitted.view.pins);
+      }
+    }
+    expect(shown.pinEnd).toBeGreaterThan(1);
   });
 
   it("places every point and reading at a finite place, though the span rounds to the width", () => {
@@ -208,7 +239,7 @@ describe("rulerPlan", () => {
     ]) {
       const [, plan] = planOf(design);
       const points = [
-        ...plan.outline,
+        ...plan.view.tails.flat(),
         ...plan.ruler,
         ...plan.carries.flat(),
         ...plan.dimensions.flatMap(({ start, end }) => [start, end]),

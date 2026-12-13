@@ -129,19 +129,23 @@ describe("layoutFigure", () => {
     expect(ruler.tails[0]).not.toBe(bare.tails[0]);
     expect(ruler.box.x).toBeLessThan(bare.box.x);
     const [first] = pathPoints([ruler.tails[0] ?? ""]);
-    expect(first?.[0]).toBeCloseTo(fitted.ruler.outline[0]?.[0] ?? Number.NaN, 3);
+    expect(first?.[0]).toBeCloseTo(fitted.ruler.view.tails[0]?.[0]?.[0] ?? Number.NaN, 3);
   });
 
-  it("starts the tail board's title at the ruler's outline, leaving the other titles", () => {
+  it("draws the ruler's views, its title at its outline and the pin board's end moved clear", () => {
     const mitered = fittedOf(makeDesign({ joint: { type: "mitered_half_blind" } }));
     const ruler = layoutFigure(mitered, "ruler");
     const bare = layoutFigure(mitered, "none");
-    const [main, ...others] = ruler.titles;
+    const [main, pinEnd] = ruler.titles;
     expect(main?.text).toBe("Tail board, outside face");
-    expect(main?.x).toBeCloseTo(mitered.ruler.left, 3);
+    expect(main?.x).toBeCloseTo(mitered.ruler.view.tails[0]?.[0]?.[0] ?? Number.NaN, 3);
     expect(main?.x).toBeLessThan(bare.titles[0]?.x ?? Number.NaN);
     expect(main?.y).toBe(bare.titles[0]?.y);
-    expect(others.slice(0, 2)).toEqual(bare.titles.slice(1, 3));
+    expect(pinEnd?.text).toBe("Pin board, end");
+    expect(pinEnd?.x).toBeGreaterThan(bare.titles[1]?.x ?? Number.NaN);
+    expect(ruler.pins).toHaveLength(bare.pins.length);
+    expect(ruler.pins[0]).not.toBe(bare.pins[0]);
+    expect(ruler.box.width).toBeGreaterThan(bare.box.width);
   });
 
   it("keys the fills right under the ruler's steps", () => {

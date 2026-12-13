@@ -1,4 +1,3 @@
-import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Face } from "../geometry/face";
 import { faceOf } from "../geometry/face";
@@ -34,13 +33,14 @@ function titled(shown: boolean, position: Point2, text: string): ReadonlyArray<N
  * 45° line through both boards, and a butt end the pin board across the corner, with any tails
  * hidden behind its end pin dashed; and a secret mitered joint's rebated ends, both boards drawn
  * apart, each with its outside lap mitered at 45°. Also the tail board's miters in the main view,
- * to hatch, and a title for every view.
+ * to hatch, and a title for every view, the main view's starting at its left edge, `left`.
  */
 export function extraViews(
   design: SettledDesign,
   frame: JointFrame,
   sections: JointSections,
   placement: ViewPlacement,
+  left: number,
 ): ExtraViews {
   const { shift, edge, stub, spacing } = placement;
   const pin = design.pinBoard.thickness;
@@ -63,7 +63,6 @@ export function extraViews(
   ];
   const middle = edge - (pin + stub) / 2;
   const top = width + 2 * spacing;
-  const reach = pin + CONFIG.reachRatio * width;
   return {
     tails: [above.tail, below.tail, ...rebated.map((view) => view.tail)],
     pins: [
@@ -78,7 +77,7 @@ export function extraViews(
     hatched: [...main, ...sloped, ...endMiters],
     titles: [
       {
-        position: [-reach, top],
+        position: [left, top],
         text: hidden ? "Tail board, inside face" : "Tail board, outside face",
         anchor: "start",
       },
