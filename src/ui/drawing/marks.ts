@@ -173,7 +173,10 @@ export function marksOf(
         {
           lines: [ruler.ruler, ...ruler.carries].map((line) => tracedPath(line, false, reach)),
           arrows: [],
-          labels: [...ruler.labels.map(readingLabel), ...ruler.steps.map(noteLabel)],
+          labels: [
+            ...ruler.labels.map(readingLabel),
+            ...[...ruler.beside, ...ruler.steps].map(noteLabel),
+          ],
         },
         ...ruler.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
       ]);

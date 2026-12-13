@@ -37,11 +37,10 @@ export interface RulerPlan {
   readonly carries: ReadonlyArray<readonly [Point2, Point2]>;
   /** Past the end of the board, from each tail's center to its low side and to its high side. */
   readonly dimensions: ReadonlyArray<Dimension>;
-  /**
-   * The readings: the ruler's 0 and span at its ends, each tail's center beside the ruler, and
-   * any center-to-side distance too long for its dimension, beside it.
-   */
+  /** The readings on the tail board: the ruler's 0 and span at its ends, each tail's center beside the ruler. */
   readonly labels: ReadonlyArray<Note>;
+  /** Past the end of the board, each center-to-side distance too long for its dimension, beside it. */
+  readonly beside: ReadonlyArray<Note>;
   /** How to use the ruler, a line each, where the dimensions' notes go, so the key follows them. */
   readonly steps: ReadonlyArray<Note>;
 }
@@ -128,8 +127,8 @@ export function rulerPlan(
       { position: [zero[0], -lift], text: zeroText, anchor: "middle" },
       { position: [top, width + lift], text: formatLength(span, units), anchor: "middle" },
       ...centers,
-      ...beside,
     ],
+    beside,
     steps: stepTexts(
       formatLength(span, units),
       step,

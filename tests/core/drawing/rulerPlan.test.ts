@@ -140,7 +140,8 @@ describe("rulerPlan", () => {
       const { layout, frame } = fitted;
       const end = -frame.tailStart;
       expect(plan.dimensions).toHaveLength(2 * layout.tails.length);
-      const outside = plan.labels.slice(2 + layout.tails.length);
+      const outside = plan.beside;
+      expect(plan.labels).toHaveLength(2 + layout.tails.length);
       const texts = [
         ...plan.dimensions.map(({ label }) => label).filter((label) => label !== ""),
         ...outside.map(({ text }) => text),
@@ -212,7 +213,7 @@ describe("rulerPlan", () => {
       const { fontSize } = fitted.dimensions;
       const marks = [
         ...plan.dimensions.map(({ start, offset }) => start[0] + offset + fontSize / 2),
-        ...plan.labels.slice(2 + plan.readings.tails.length).map((note) => rightOf(note, fontSize)),
+        ...plan.beside.map((note) => rightOf(note, fontSize)),
       ];
       const reach = Math.max(...marks);
       const beside = plan.view.pins.flat().map(([u]) => u);
@@ -243,7 +244,7 @@ describe("rulerPlan", () => {
         ...plan.ruler,
         ...plan.carries.flat(),
         ...plan.dimensions.flatMap(({ start, end }) => [start, end]),
-        ...plan.labels.map(({ position }) => position),
+        ...[...plan.labels, ...plan.beside].map(({ position }) => position),
       ];
       expect(points.flat().every(Number.isFinite)).toBe(true);
     }

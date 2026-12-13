@@ -53,7 +53,26 @@ describe("FigureShapes", () => {
     expect(container.querySelectorAll(".ruler text")).toHaveLength(figure.marks.labels.length);
     expect(
       [...container.querySelectorAll(".ruler .on-wood")].map((text) => text.textContent),
-    ).toEqual(figure.marks.labels.filter(({ onWood }) => onWood).map(({ text }) => text));
+    ).toEqual(fitted.ruler.labels.map(({ text }) => text));
+  });
+
+  it("draws the ruler's notes beside its dimensions without the halo", () => {
+    const crowded = fittedOf(
+      makeDesign({ width: 2, layout: { type: "even", tails: 5, pinWidth: inches(0.25) } }),
+    );
+    const { container } = render(
+      <svg>
+        <FigureShapes figure={layoutFigure(crowded, "ruler")} />
+      </svg>,
+    );
+    const haloed = [...container.querySelectorAll(".ruler .on-wood")].map(
+      (text) => text.textContent,
+    );
+    expect(haloed).toEqual(crowded.ruler.labels.map(({ text }) => text));
+    expect(crowded.ruler.beside.length).toBeGreaterThan(0);
+    for (const { text } of crowded.ruler.beside) {
+      expect(haloed).not.toContain(text);
+    }
   });
 
   it("draws the pin board unfilled with its dots and the lap's label", () => {
