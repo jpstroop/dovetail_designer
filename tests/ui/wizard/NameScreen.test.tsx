@@ -7,13 +7,13 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
 import { NameScreen } from "../../../src/ui/wizard/NameScreen";
-import type { Screen } from "../../../src/ui/wizard/wizardState";
+import type { WizardScreen } from "../../../src/core/wizard/wizardState";
 import { inches } from "../../support/makeDesign";
 
 describe("NameScreen", () => {
   it("offers the name selected, and sums up the choices with a way back to each", () => {
     const onName = vi.fn();
-    const onGo = vi.fn<(screen: Screen) => void>();
+    const onGo = vi.fn<(screen: WizardScreen) => void>();
     render(
       <NameScreen design={newDesign(inches(6), "in")} name="Box" onName={onName} onGo={onGo} />,
     );

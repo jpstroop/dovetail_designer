@@ -1,18 +1,25 @@
 import type { JSX } from "react";
 import { UI } from "../uiConfig";
-import { MARKING_CHOICES } from "../controls/labels";
+import type { Segment } from "../controls/Segmented";
 import { Segmented } from "../controls/Segmented";
 import { FoldingSection } from "../FoldingSection";
 import { FigureShapes } from "./FigureShapes";
 import { useZoomGestures } from "./useZoomGestures";
 import { ZoomButtons } from "./ZoomButtons";
-import { figureLabel } from "./figureText";
-import { figureCaption } from "./figureText";
-import { viewBoxOf } from "./figureBounds";
-import type { LayoutFigure } from "./layoutFigure";
-import type { Marking } from "./marks";
+import { figureLabel } from "../../core/drawing/figureText";
+import { figureCaption } from "../../core/drawing/figureText";
+import { viewBoxOf } from "../../core/drawing/figureBounds";
+import type { LayoutFigure } from "../../core/drawing/layoutFigure";
+import type { Marking } from "../../core/drawing/marks";
 import { isFit } from "./zoom";
 import { zoomBox } from "./zoom";
+
+const MARKING_CHOICES: ReadonlyArray<Segment<Marking>> = [
+  { value: "none", label: "None" },
+  { value: "dimensions", label: "Dimensions" },
+  { value: "distances", label: "Distances from the top edge" },
+  { value: "ruler", label: "Diagonal ruler" },
+];
 
 /**
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
@@ -49,7 +56,9 @@ export function LayoutDrawing({
             label="Show"
             options={MARKING_CHOICES}
             value={figure.marking}
-            onChange={onMarking}
+            onChange={({ value }) => {
+              onMarking(value);
+            }}
           />
           <ZoomButtons zoom={zoom} onStep={step} />
           <button

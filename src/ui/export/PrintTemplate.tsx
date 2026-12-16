@@ -1,55 +1,21 @@
 import type { CSSProperties } from "react";
 import type { JSX } from "react";
 import { CONFIG } from "../../core/config";
+import type { LayoutFigure } from "../../core/drawing/layoutFigure";
+import { inchLength } from "../../core/print/printPages";
+import { printPages } from "../../core/print/printPages";
 import type { Units } from "../../core/units/length";
-import { FigureShapes } from "../drawing/FigureShapes";
-import { viewBoxOf } from "../drawing/figureBounds";
-import type { LayoutFigure } from "../drawing/layoutFigure";
-import { shortNumber } from "../drawing/shortNumber";
-import { UI } from "../uiConfig";
-import { Calibration } from "./Calibration";
-import { calibrationLength } from "./Calibration";
-import type { AlignmentMarks } from "./printTiles";
-import { printTiles } from "./printTiles";
-
-const CROSS = UI.print.crossArm;
-
-function inches(millimeters: number): string {
-  return `${shortNumber(millimeters / CONFIG.inch)}in`;
-}
+import { DrawnMarkup } from "../drawing/DrawnMarkup";
 
 const SIZES: CSSProperties & Readonly<Record<`--${string}`, string>> = {
-  "--print-head": inches(UI.print.head),
+  "--print-head": inchLength(CONFIG.print.head),
 };
-
-function Alignment({
-  marks,
-  lineWidth,
-}: {
-  readonly marks: AlignmentMarks;
-  readonly lineWidth: number;
-}): JSX.Element {
-  return (
-    <g className="alignment" strokeWidth={lineWidth}>
-      {marks.lines.map(([x1, y1, x2, y2]) => (
-        <line key={`${x1} ${y1}`} className="seam" x1={x1} y1={y1} x2={x2} y2={y2} />
-      ))}
-      {marks.crosses.map(([x, y]) => (
-        <path
-          key={`${x} ${y}`}
-          className="cross"
-          d={`M ${x - CROSS},${y} L ${x + CROSS},${y} M ${x},${y - CROSS} L ${x},${y + CROSS}`}
-        />
-      ))}
-    </g>
-  );
-}
 
 /**
  * The printable layout: the drawing at full size, on one letter page or tiled across several that
  * overlap, with a calibration bar on each page to check the printer's scale and marks to line the
  * pages up. Hidden on screen; the print stylesheet shows only this, with each page's heading as
- * tall as `UI.print.head`.
+ * tall as `CONFIG.print.head`.
  */
 export function PrintTemplate({
   figure,
@@ -61,43 +27,23 @@ export function PrintTemplate({
   readonly lines: ReadonlyArray<string>;
   readonly units: Units;
 }): JSX.Element {
-  const tiling = printTiles(figure.box);
-  const pages = tiling.tiles.length;
+  const { pages, calibration, calibrationNote } = printPages(figure, lines, units);
   return (
     <section className="print-template" aria-label="Printable layout" style={SIZES}>
-      {tiling.tiles.map((tile, index) => (
-        <div className="print-page" key={`${tile.row} ${tile.column}`}>
+      {pages.map((page) => (
+        <div className="print-page" key={`${page.tile.row} ${page.tile.column}`}>
           <div className="print-head">
             <div>
-              <h1>Dovetail layout</h1>
-              <p>{lines.join(". ")}.</p>
-              <p>
-                {pages === 1
-                  ? "Full size."
-                  : `Full size, page ${index + 1} of ${pages}: row ${tile.row + 1}, ` +
-                    `column ${tile.column + 1} of ${tiling.rows} by ${tiling.columns}. ` +
-                    "Lay each page over the next so the crosses meet, then tape them together."}
-              </p>
+              <h1>{page.title}</h1>
+              <p>{page.about}</p>
+              <p>{page.placement}</p>
             </div>
             <div className="calibration-row">
-              <Calibration units={units} />
-              <p>
-                This bar should measure exactly {calibrationLength(units)}. If it doesn’t, print at
-                100% (“Actual size”), not “Fit to page”.
-              </p>
+              <DrawnMarkup markup={[calibration]} />
+              <p>{calibrationNote}</p>
             </div>
           </div>
-          <svg
-            className="print-tile"
-            width={inches(tile.box.width)}
-            height={inches(tile.box.height)}
-            viewBox={viewBoxOf(tile.box)}
-            role="img"
-            aria-label={pages === 1 ? "Full-size layout" : `Full-size layout, page ${index + 1}`}
-          >
-            <FigureShapes figure={figure} />
-            {pages > 1 && <Alignment marks={tiling.marks} lineWidth={figure.lineWidth} />}
-          </svg>
+          <DrawnMarkup markup={[page.drawing]} />
         </div>
       ))}
     </section>

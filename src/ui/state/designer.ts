@@ -1,7 +1,7 @@
 import type { Design } from "../../core/design/design";
 import { newDesign } from "../../core/design/design";
 import { CONFIG } from "../../core/config";
-import type { Marking } from "../drawing/marks";
+import type { Marking } from "../../core/drawing/marks";
 import type { StatusMessage } from "dtaw-common";
 
 /** Everything the designer remembers; the rest is derived through the core. */

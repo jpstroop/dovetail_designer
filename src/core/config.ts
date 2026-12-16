@@ -2,6 +2,14 @@ import type { SpeciesKey } from "./boards/species";
 
 const INCH = 25.4;
 
+const DOT_SPACING = 1.2;
+
+const LETTER_WIDTH_INCHES = 8.5;
+
+const LETTER_HEIGHT_INCHES = 11;
+
+const MARGIN_INCHES = 0.5;
+
 /**
  * Every default, threshold and ratio the core uses, in one place. Lengths are in millimeters;
  * ratios are fractions of the length named beside them.
@@ -74,6 +82,8 @@ export const CONFIG = {
   graduatedRatio: 1.25,
   /** Random layout seed when none is given. */
   randomSeed: 1,
+  /** How many seeds a random layout is offered, from 0 up. */
+  seeds: 1000,
   /** Narrowest random interior pin when none is given: this fraction of the default pin width. */
   randomLowRatio: 0.5,
   /**
@@ -178,5 +188,95 @@ export const CONFIG = {
     runAt: 0.5,
     /** Gap between a running distance's extension line and its label. */
     textGap: 0.3,
+  },
+  /** Numbers written into SVG and CSS are rounded to this many parts of their unit. */
+  numberParts: 10000,
+  /** The layout drawing's lines, arrows and spacing. */
+  figure: {
+    /** Room around everything drawn, in millimeters. */
+    margin: 5,
+    /** An arrowhead's length, as a fraction of the font size. */
+    arrowRatio: 0.8,
+    /** Half an arrowhead's width, as a fraction of its length. */
+    arrowWidth: 0.2,
+    /** The width of dimension lines, as a fraction of the font size. */
+    lineRatio: 0.06,
+    /** Room kept clear around a label, as a fraction of the font size. */
+    padRatio: 0.3,
+    /** The gap between a measured point and its extension line, as a fraction of the font size. */
+    gapRatio: 0.4,
+    /** The width of the boards' outlines and of hidden lines, in millimeters. */
+    outlineWidth: 0.2,
+    /** The width of the hatching lines, in millimeters. */
+    hatchWidth: 0.12,
+    /** The dash and gap of hidden lines, in millimeters, as an SVG dash array. */
+    hiddenDashes: "1 0.6",
+    /** How opaque the white over a sloped face is, to lighten it under its hatching. */
+    slopedLighten: 0.55,
+  },
+  /** The layout drawing's hatching and stipple, the same on screen and in print. */
+  hatching: {
+    /** Space between hatching lines. */
+    lineSpacing: 1.5,
+    /** Space between the rows of a stipple's dots and between the dots in a row. */
+    dotSpacing: DOT_SPACING,
+    /** The least distance from a dot's center to the outline. */
+    dotClearance: DOT_SPACING / 4,
+    /** Each dot's radius. */
+    dotRadius: 0.18,
+  },
+  /** The printed layout. */
+  print: {
+    /** A US letter page, as the stylesheet's page rule sets it. */
+    page: { width: LETTER_WIDTH_INCHES * INCH, height: LETTER_HEIGHT_INCHES * INCH },
+    /** The margin on every side of a US letter page, as the stylesheet's page rule sets it. */
+    margin: MARGIN_INCHES * INCH,
+    /** The height of each page's heading, above the drawing. */
+    head: 0.85 * INCH,
+    /** The most of each page the drawing fills: the page within its margins, below the heading. */
+    area: {
+      width: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES) * INCH,
+      height: 9 * INCH,
+    },
+    /** How much neighboring pages share, to tape them together. */
+    overlap: 0.75 * INCH,
+    /** About how far apart the crosses that line pages up are along each overlap. */
+    crossSpacing: 2 * INCH,
+    /** How far each arm of a cross reaches from its middle. */
+    crossArm: 4,
+    /**
+     * The printed colors, as the stylesheet sets them: lines and text, the calibration bar's
+     * labels, the marks that line pages up, and the white under hidden lines and over sloped faces.
+     */
+    colors: { ink: "#000000", label: "#333333", guide: "#555555", light: "#ffffff" },
+    /** The printed text's font, the shared sans-serif. */
+    font: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
+  },
+  /**
+   * The calibration bar printed on each page, in its own units, with the rest of its drawing in
+   * fractions of an inch.
+   */
+  calibration: {
+    /** Each unit system's bar: its length, the space between ticks, and which ticks are labeled. */
+    bars: {
+      in: { length: 2, tick: 0.25, labelEvery: 1 },
+      mm: { length: 50, tick: 5, labelEvery: 10 },
+    },
+    /** Room left and right of the bar. */
+    inset: 0.1,
+    /** The whole drawing's height. */
+    height: 0.45,
+    /** Where the bar's top is. */
+    barTop: 0.05,
+    /** The bar's thickness. */
+    barHeight: 0.08,
+    /** Where the ticks end below the bar: a short one, and a labeled one. */
+    tickEnds: { short: 0.2, labeled: 0.3 },
+    /** The ticks' line width. */
+    tickWidth: 0.01,
+    /** Where the labels' baseline is. */
+    labelBaseline: 0.42,
+    /** The labels' font size. */
+    fontSize: 0.1,
   },
 } as const;

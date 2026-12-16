@@ -18,6 +18,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/dovetail-designer.js"
     },
+    "./core": {
+      "types": "./lib/types/core/index.d.ts",
+      "default": "./lib/core.js"
+    },
     "./style.css": "./lib/dovetail-designer.css",
     "./apple-touch-icon.png": "./public/apple-touch-icon.png",
     "./favicon-16.png": "./public/favicon-16.png",

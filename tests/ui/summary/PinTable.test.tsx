@@ -15,6 +15,11 @@ describe("PinTable", () => {
     render(<PinTable summary={summary} units="in" />);
     screen.getByText(summary.lines[0] ?? "");
     const table = screen.getByRole("table", { name: "Pins and tails" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Part", "From the bottom edge", "At the baseline", "At the end"]);
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(1 + summary.rows.length);
     expect(within(rows[1] ?? table).getByRole("rowheader").textContent).toBe("Pin 1");

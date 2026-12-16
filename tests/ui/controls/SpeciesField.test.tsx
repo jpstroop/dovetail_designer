@@ -12,7 +12,7 @@ function select(): HTMLSelectElement {
 }
 
 describe("SpeciesField", () => {
-  it("picks a named wood, and leaves the suggestion unset", () => {
+  it("picks a named wood, the suggested one included", () => {
     const onChange = vi.fn();
     render(<SpeciesField label="Wood" value={undefined} suggestion="maple" onChange={onChange} />);
     expect(select().value).toBe("maple");
@@ -23,7 +23,7 @@ describe("SpeciesField", () => {
     fireEvent.change(select(), { target: { value: "cherry" } });
     expect(onChange).toHaveBeenLastCalledWith("cherry");
     fireEvent.change(select(), { target: { value: "maple" } });
-    expect(onChange).toHaveBeenLastCalledWith(undefined);
+    expect(onChange).toHaveBeenLastCalledWith("maple");
     fireEvent.change(select(), { target: { value: "custom" } });
     expect(onChange).toHaveBeenLastCalledWith("#ead7b0");
   });

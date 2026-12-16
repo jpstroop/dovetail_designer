@@ -10,9 +10,9 @@ export default defineConfig({
     emptyOutDir: true,
     copyPublicDir: false,
     lib: {
-      entry: "src/index.ts",
+      entry: { "dovetail-designer": "src/index.ts", core: "src/core/index.ts" },
       formats: ["es"],
-      fileName: "dovetail-designer",
+      fileName: (_format, name) => `${name}.js`,
       cssFileName: "dovetail-designer",
     },
     rolldownOptions: {

@@ -7,10 +7,12 @@ import type { Design } from "../../core/design/design";
 import type { DialogHint } from "../dialog/Dialog";
 import { Dialog } from "../dialog/Dialog";
 import { Wizard } from "./Wizard";
-import { newDesignReducer } from "./wizardState";
+import { WIZARD_NOTE } from "../../core/wizard/wizardScreens";
+import { WIZARD_TITLE } from "../../core/wizard/wizardScreens";
+import { newDesignReducer } from "./newDesignState";
 
 const HINT: DialogHint = {
-  text: "Note: this dialog will help you get started. Everything can be changed later.",
+  text: WIZARD_NOTE,
   describes: false,
 };
 
@@ -45,7 +47,7 @@ export function NewDesign({
     <Dialog
       ref={dialog}
       className="dtaw-dialog-wide wizard-dialog"
-      title="New design"
+      title={WIZARD_TITLE}
       closeLabel="Cancel"
       hint={HINT}
       pressOutsideCloses={false}

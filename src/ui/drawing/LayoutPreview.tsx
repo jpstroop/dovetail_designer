@@ -1,8 +1,8 @@
 import type { JSX } from "react";
 import { FigureShapes } from "./FigureShapes";
-import { figureLabel } from "./figureText";
-import { viewBoxOf } from "./figureBounds";
-import type { LayoutFigure } from "./layoutFigure";
+import { figureLabel } from "../../core/drawing/figureText";
+import { viewBoxOf } from "../../core/drawing/figureBounds";
+import type { LayoutFigure } from "../../core/drawing/layoutFigure";
 
 /** A layout figure drawn whole, without zoom or a choice of marking. */
 export function LayoutPreview({ figure }: { readonly figure: LayoutFigure }): JSX.Element {

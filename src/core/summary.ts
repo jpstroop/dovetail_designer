@@ -40,6 +40,26 @@ export interface PlainMiter {
   readonly edge: Edge;
 }
 
+/** The headings of the pin and tail table's columns, the part's name first. */
+export const SUMMARY_COLUMNS = [
+  "Part",
+  "From the bottom edge",
+  "At the baseline",
+  "At the end",
+] as const;
+
+/** A row's part as the pin and tail table names it, such as `Pin 1` or `Bottom miter`. */
+export function partName(row: SummaryRow): string {
+  switch (row.kind) {
+    case "pin":
+      return `Pin ${row.number}`;
+    case "tail":
+      return `Tail ${row.number}`;
+    case "plainMiter":
+      return row.edge === "bottom" ? "Bottom miter" : "Top miter";
+  }
+}
+
 /** A fitted joint described for people: a few lines about it and every pin and tail. */
 export interface Summary {
   /** The joint, the two boards and any proud, one line each. */

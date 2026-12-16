@@ -1,19 +1,10 @@
 import type { JSX } from "react";
 import type { Summary } from "../../core/summary";
+import { SUMMARY_COLUMNS } from "../../core/summary";
+import { partName } from "../../core/summary";
 import type { SummaryRow } from "../../core/summary";
 import type { Units } from "../../core/units/length";
 import { formatLength } from "../../core/units/length";
-
-function rowName(row: SummaryRow): string {
-  switch (row.kind) {
-    case "pin":
-      return `Pin ${row.number}`;
-    case "tail":
-      return `Tail ${row.number}`;
-    case "plainMiter":
-      return row.edge === "bottom" ? "Bottom miter" : "Top miter";
-  }
-}
 
 function rowKey(row: SummaryRow): string {
   switch (row.kind) {
@@ -47,16 +38,17 @@ export function PinTable({
       <table aria-label="Pins and tails">
         <thead>
           <tr>
-            <th scope="col">Part</th>
-            <th scope="col">From the bottom edge</th>
-            <th scope="col">At the baseline</th>
-            <th scope="col">At the end</th>
+            {SUMMARY_COLUMNS.map((column) => (
+              <th key={column} scope="col">
+                {column}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {summary.rows.map((row) => (
             <tr key={rowKey(row)} className={row.kind}>
-              <th scope="row">{rowName(row)}</th>
+              <th scope="row">{partName(row)}</th>
               <td>{formatLength(row.from, units)}</td>
               <td>{formatLength(row.baseline, units)}</td>
               <td>{formatLength(row.end, units)}</td>

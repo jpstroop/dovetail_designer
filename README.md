@@ -85,6 +85,34 @@ import { DovetailDesigner } from "dovetail-designer";
 
 The package ships the designer's mark and icons too, from `public/`, so the page can link them without copying them: `dovetail-designer/mark.svg` (the color mark) and `dovetail-designer/mark-small.svg` (drawn for 32 px and below, and the one to use as the SVG favicon), `dovetail-designer/mark-mono.svg` (one color), `dovetail-designer/favicon.ico` (16, 32 and 48 px) and `favicon-16.png`, `favicon-32.png` and `favicon-48.png`, `dovetail-designer/apple-touch-icon.png`, and `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` for a web manifest.
 
+## Use in other programs
+
+`dovetail-designer/core` is the designer without React, three.js or the browser, for programs such as a command-line tool that design and lay out dovetails the same way the app does. It runs in Node 24 and needs only `dtaw-common` beside it. Lengths are in millimeters throughout; a design's `units` only say how lengths are read and shown.
+
+```bash
+npm install github:jpstroop/dovetail_designer#<tag> github:jpstroop/dtaw-common#v0.6.0
+```
+
+What it gives:
+
+- **The New design wizard as plain data.** `WIZARD_SCREENS` lists the screens in order and `screenHeading` gives each one's heading. `startWizard`, `wizardReducer`, `nextScreen` and `previousScreen` move through them, and `canGoOn` says when the app lets the wizard go on, with `layoutProblem` saying why not. `screenQuestions(screen, design, suggestions(design, evaluate(design)))` gives the screen's questions in the order the app asks them, each starting from the app's suggestion: number questions with their label and what they ask for, choices with each answer's label and any detail, check boxes, a board's wood, and actions such as New seed. Each answer makes the next design, so ask the screen's questions again after every answer. `wizardName`, `NAME_LABEL` and `wizardSummary` give the last screen.
+- **Answers checked as the app checks them.** `answerNumber(question, text, units)` reads typed text and returns the design it makes, or refuses it with the message the app shows beside the field. `showQuantity` shows a value as the fields do. A wood is one of `SPECIES_KEYS` (shown with `speciesName`) or a `#rrggbb` color; `isSpecies` checks one and `unknownSpecies` says why one won't do.
+- **Evaluation.** `evaluate(design)` fits the joint, or says why the design doesn't work in the app's words. A fitted design's `summary` has the lines describing the joint and a row for every pin and tail; `partName` and `SUMMARY_COLUMNS` name them as the app's table does, and `formatLength` shows a length.
+- **Design files.** `serializeDocument` writes a design as the app saves it, `designFileName` names the file, and `parseDocument` reads one back, rejecting a file that isn't a design with a `DocumentError`.
+- **The layout drawing.** `layoutFigure(fitted, marking)` draws the layout with its dimensions, running distances, diagonal ruler or nothing, and `layoutSvg(figure)` writes it as an SVG file at full size, sized in millimeters and colored as the app prints it. `printPages(figure, fitted.summary.lines, units)` gives the printed pages as the app prints them on US letter paper: each page's heading, its part of the drawing at full size with the marks to line pages up, and the calibration bar with its note. Write any of them as SVG with `markupText`, or as a file of its own with `standaloneSvg`.
+
+```ts
+import { evaluate } from "dovetail-designer/core";
+import { layoutFigure } from "dovetail-designer/core";
+import { layoutSvg } from "dovetail-designer/core";
+import { newDesign } from "dovetail-designer/core";
+
+const fitted = evaluate(newDesign(152.4, "in"));
+if (fitted.kind === "fitted") {
+  console.log(layoutSvg(layoutFigure(fitted, "dimensions")));
+}
+```
+
 ## License
 
 GNU Affero General Public License, `AGPL-3.0-or-later`.

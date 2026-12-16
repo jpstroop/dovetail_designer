@@ -5,8 +5,10 @@ import type { Design } from "../../src/core/design/design";
 import { settle } from "../../src/core/design/design";
 import type { Summary } from "../../src/core/summary";
 import type { SummaryRow } from "../../src/core/summary";
+import { SUMMARY_COLUMNS } from "../../src/core/summary";
 import { boardLine } from "../../src/core/summary";
 import { chamferPhrase } from "../../src/core/summary";
+import { partName } from "../../src/core/summary";
 import { summarize } from "../../src/core/summary";
 import { formatLength } from "../../src/core/units/length";
 import { fittedOf } from "../support/makeDesign";
@@ -170,5 +172,24 @@ describe("chamferPhrase", () => {
     expect(chamferPhrase(inches(1 / 16), "in")).toBe(", ends chamfered 1⁄16″");
     expect(chamferPhrase(0, "in")).toBe("");
     expect(chamferPhrase(undefined, "in")).toBe("");
+  });
+});
+
+describe("partName", () => {
+  it("names pins and tails by number and plain miters by their edges", () => {
+    const at = { from: 0, baseline: 1, end: 1 };
+    expect(partName({ ...at, kind: "pin", number: 2 })).toBe("Pin 2");
+    expect(partName({ ...at, kind: "tail", number: 1 })).toBe("Tail 1");
+    expect(partName({ ...at, kind: "plainMiter", edge: "bottom" })).toBe("Bottom miter");
+    expect(partName({ ...at, kind: "plainMiter", edge: "top" })).toBe("Top miter");
+  });
+
+  it("heads the pin and tail table's columns", () => {
+    expect(SUMMARY_COLUMNS).toEqual([
+      "Part",
+      "From the bottom edge",
+      "At the baseline",
+      "At the end",
+    ]);
   });
 });

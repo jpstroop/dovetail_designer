@@ -3,7 +3,7 @@ import { useId } from "react";
 import { useState } from "react";
 import { attempt } from "dtaw-common/core";
 import { ParseError } from "../../core/parseError";
-import { capitalize } from "../capitalize";
+import { capitalize } from "../../core/capitalize";
 import type { Scale } from "./scales";
 import { ProblemText } from "../ProblemText";
 
