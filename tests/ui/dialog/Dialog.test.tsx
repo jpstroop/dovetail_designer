@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import type { DialogHint } from "../../../src/ui/dialog/Dialog";
 import { Dialog } from "../../../src/ui/dialog/Dialog";
 
@@ -105,6 +106,20 @@ describe("Dialog", () => {
     open("First");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(first.open).toBe(false);
+  });
+
+  it("keeps Escape to itself when opened from another dialog", () => {
+    const onOuterCancel = vi.fn();
+    render(
+      <dialog open aria-label="Outer" onCancel={onOuterCancel}>
+        <Shown title="Inner" pressOutsideCloses />
+      </dialog>,
+    );
+    open("Inner");
+    fireEvent(dialog("Inner"), new Event("cancel", { cancelable: true }));
+    expect(onOuterCancel).not.toHaveBeenCalled();
+    fireEvent(dialog("Outer"), new Event("cancel", { cancelable: true }));
+    expect(onOuterCancel).toHaveBeenCalledOnce();
   });
 
   it("stays open on a press outside its panel unless asked to close", () => {
