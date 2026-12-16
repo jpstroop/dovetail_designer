@@ -14,23 +14,21 @@ describe("jointFrame", () => {
       tailStart: 0,
       spanStart: 0,
       spanEnd: 6 * CONFIG.inch,
-      tailProud: 0.0625 * CONFIG.inch,
-      pinProud: 0.0625 * CONFIG.inch,
+      proud: 0.0625 * CONFIG.inch,
       lap: 0,
       tailLap: 0,
       tailMiter: false,
     });
   });
 
-  it("hides a half-blind joint's tails behind the lap", () => {
+  it("hides a half-blind joint's tails behind the lap, with nothing proud", () => {
     const lap = inches(0.25);
     const design = makeDesign({ joint: { type: "half_blind", lap }, proud: 0.0625 });
     expect(jointFrame(settle(design))).toEqual({
       tailStart: lap,
       spanStart: 0,
       spanEnd: 6 * CONFIG.inch,
-      tailProud: 0,
-      pinProud: 0.0625 * CONFIG.inch,
+      proud: 0,
       lap,
       tailLap: 0,
       tailMiter: false,
@@ -54,8 +52,7 @@ describe("jointFrame", () => {
       tailStart: 0,
       spanStart: 0,
       spanEnd: 6 * CONFIG.inch,
-      tailProud: 0,
-      pinProud: 0,
+      proud: 0,
       lap: 0,
       tailLap: 0,
       tailMiter: true,
@@ -69,8 +66,7 @@ describe("jointFrame", () => {
       tailStart: lap,
       spanStart: 0,
       spanEnd: 6 * CONFIG.inch,
-      tailProud: 0,
-      pinProud: 0,
+      proud: 0,
       lap,
       tailLap: lap,
       tailMiter: false,

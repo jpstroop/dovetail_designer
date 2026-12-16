@@ -177,10 +177,10 @@ describe("rulerPlan", () => {
       for (const { start, end: to, offset } of plan.dimensions) {
         expect(start[0]).toBe(end);
         expect(to[0]).toBe(end);
-        expect(start[0] + offset).toBeGreaterThan(end + frame.tailProud);
+        expect(start[0] + offset).toBeGreaterThan(end + frame.proud);
       }
       for (const note of outside) {
-        expect(leftOf(note, fontSize)).toBeGreaterThan(end + frame.tailProud);
+        expect(leftOf(note, fontSize)).toBeGreaterThan(end + frame.proud);
       }
       expect(new Set(texts)).toEqual(
         new Set(plan.readings.tails.map(({ toSide }) => formatLength(toSide, units))),

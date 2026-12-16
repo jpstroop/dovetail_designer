@@ -356,6 +356,7 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   await expect(wizard.getByRole("heading", { name: "Step 1 of 4: Joint" })).toBeVisible();
   await wizard.getByRole("radio", { name: /^Half-blind/ }).check();
   await expect(wizard.getByRole("textbox", { name: "Lap" })).toHaveValue("3⁄16″");
+  await expect(wizard.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
   await next.click();
   await expect(wizard.getByRole("heading", { name: "Step 2 of 4: Size and boards" })).toBeFocused();
   await next.click();

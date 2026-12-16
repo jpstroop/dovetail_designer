@@ -42,8 +42,9 @@ describe("the wizard's wording", () => {
 describe("screenQuestions", () => {
   it("asks the joint type, its sizes, then the proud and any chamfer", () => {
     expect(labels("joint", START)).toEqual(["Joint type", "Proud"]);
-    const proud: Design = { ...START, joint: { type: "half_blind", lap: 5 }, proud: 1 };
-    expect(labels("joint", proud)).toEqual(["Joint type", "Lap", "Proud", "Chamfer"]);
+    const lapped: Design = { ...START, joint: { type: "half_blind", lap: 5 } };
+    expect(labels("joint", lapped)).toEqual(["Joint type", "Lap"]);
+    expect(labels("joint", { ...START, proud: 1 })).toEqual(["Joint type", "Proud", "Chamfer"]);
     expect(labels("joint", { ...START, proud: 0, chamfer: 1 })).toEqual(["Joint type", "Proud"]);
   });
 

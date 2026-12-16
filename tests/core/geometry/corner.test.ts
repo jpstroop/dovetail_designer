@@ -9,7 +9,6 @@ import type { CornerBoard } from "../../../src/core/geometry/corner";
 import type { Point3 } from "../../../src/core/geometry/point";
 import type { Solid } from "../../../src/core/geometry/solid";
 import type { Joint } from "../../../src/core/joint/joint";
-import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { cornerOf } from "../../support/corners";
 import { MITERED_HALF_BLIND } from "../../support/corners";
 import { lowest } from "../../support/solids";
@@ -22,9 +21,10 @@ import { boardVolume } from "../../support/solids";
 import { contains } from "../../support/solids";
 import { volume } from "../../support/solids";
 
-const JOINTS: ReadonlyArray<Joint> = [
+const HALF_BLIND: Joint = { type: "half_blind", lap: inches(0.1875) };
+
+const PROUD_JOINTS: ReadonlyArray<Joint> = [
   { type: "through" },
-  { type: "half_blind", lap: inches(0.1875) },
   { type: "mitered", top: inches(0.5) },
   { type: "mitered", top: inches(0.5), bottom: inches(0.25) },
   halfTailJoint(true, false),
@@ -54,24 +54,27 @@ function coverage(design: Design): ReadonlyArray<number> {
   return counts;
 }
 
-const SECRET_MITERED: ReadonlyArray<Joint> = [secretJoint(), secretJoint(0.25)];
+const JOINTS: ReadonlyArray<Joint> = [
+  ...PROUD_JOINTS,
+  HALF_BLIND,
+  ...MITERED_HALF_BLIND,
+  secretJoint(),
+  secretJoint(0.25),
+];
 
 describe("buildCorner", () => {
-  it.each([...JOINTS, ...MITERED_HALF_BLIND, ...SECRET_MITERED])(
-    "fills the corner exactly for a $type joint",
-    (joint) => {
-      const design = makeDesign({ joint });
-      const corner = cornerOf(design);
-      const tail = settle(design).tailBoard.thickness;
-      const pin = inches(0.75);
-      const width = inches(6);
-      const reach = CONFIG.extensionRatio * width;
-      const expected = (tail * pin + tail * reach + pin * reach) * width;
-      expect(boardVolume(corner.tailBoard) + boardVolume(corner.pinBoard)).toBeCloseTo(expected, 6);
-    },
-  );
+  it.each(JOINTS)("fills the corner exactly for a $type joint", (joint) => {
+    const design = makeDesign({ joint });
+    const corner = cornerOf(design);
+    const tail = settle(design).tailBoard.thickness;
+    const pin = inches(0.75);
+    const width = inches(6);
+    const reach = CONFIG.extensionRatio * width;
+    const expected = (tail * pin + tail * reach + pin * reach) * width;
+    expect(boardVolume(corner.tailBoard) + boardVolume(corner.pinBoard)).toBeCloseTo(expected, 6);
+  });
 
-  it.each([...JOINTS, ...MITERED_HALF_BLIND, ...SECRET_MITERED])(
+  it.each(JOINTS)(
     "puts every point of the joint in exactly one piece for a $type joint",
     (joint) => {
       expect(new Set(coverage(makeDesign({ joint })))).toEqual(new Set([1]));
@@ -87,16 +90,13 @@ describe("buildCorner", () => {
     expect(triangles(corner.tailBoard).map(volume)).toEqual([expect.closeTo(half, 6)]);
   });
 
-  it.each<[Joint, number]>([
-    [{ type: "through" }, -0.0625],
-    [{ type: "half_blind", lap: inches(0.1875) }, 0.1875],
-  ])("stands pins and tails proud of a $type joint", (joint, tailFront) => {
-    const corner = cornerOf(makeDesign({ joint, proud: 0.0625, chamfer: 0 }));
+  it("stands pins and tails proud", () => {
+    const corner = cornerOf(makeDesign({ proud: 0.0625, chamfer: 0 }));
     expect(lowest(corner.pinBoard, 0)).toBeCloseTo(-inches(0.0625), 9);
-    expect(lowest(corner.tailBoard, 1)).toBeCloseTo(inches(tailFront), 9);
+    expect(lowest(corner.tailBoard, 1)).toBeCloseTo(-inches(0.0625), 9);
   });
 
-  it.each(JOINTS)("chamfers the proud ends of a $type joint", (joint) => {
+  it.each(PROUD_JOINTS)("chamfers the proud ends of a $type joint", (joint) => {
     const plain = cornerOf(makeDesign({ joint, proud: 0.125, chamfer: 0 }));
     const chamfered = cornerOf(makeDesign({ joint, proud: 0.125 }));
     const limit = inches(0.125) ** 2 * inches(12);
@@ -150,31 +150,10 @@ describe("buildCorner", () => {
     expect(tailBevels).toHaveLength(4);
   });
 
-  it("splits a half-blind lap at the pins and leaves the seams unchamfered", () => {
-    const design = makeDesign({ joint: { type: "half_blind", lap: inches(0.1875) }, proud: 0.125 });
-    const { layout } = fittedOf(design);
-    const corner = cornerOf(design);
-    const lap = inches(0.1875);
-    const bevels = corner.pinBoard.solids.filter(
-      (solid) => solid.kind === "bevel" && solid.base.every(([, y]) => y <= lap + 1e-9),
-    );
-    expect(bevels).toHaveLength(2 * layout.pins.length - 1);
-    const narrow = layout.pins.map((pin) => edgesAt(pin, layout.inset));
-    const under = bevels[2];
-    const [low, high] = narrow[1] ?? [0, 0];
-    expect(under?.kind === "bevel" && under.end.map(([, , z]) => z)).toEqual([
-      low,
-      low,
-      high,
-      high,
-    ]);
-    expect(under?.kind === "bevel" && under.end.map(([, y]) => y)).toEqual([
-      expect.closeTo(inches(1 / 16), 9),
-      lap,
-      lap,
-      expect.closeTo(inches(1 / 16), 9),
-    ]);
-    expect(corner.tailBoard.solids.some((solid) => solid.kind === "bevel")).toBe(false);
+  it("keeps a half-blind joint's pins flush and its tails behind the lap", () => {
+    const corner = cornerOf(makeDesign({ joint: HALF_BLIND }));
+    expect(lowest(corner.pinBoard, 0)).toBeCloseTo(0, 9);
+    expect(lowest(corner.tailBoard, 1)).toBeCloseTo(inches(0.1875), 9);
   });
 
   it("colors the boards by species", () => {

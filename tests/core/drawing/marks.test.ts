@@ -106,7 +106,7 @@ describe("marksOf", () => {
     );
     for (const joint of [fitted, crowded]) {
       const { frame } = joint;
-      const boardEnd = -frame.tailStart + frame.tailProud;
+      const boardEnd = -frame.tailStart + frame.proud;
       const ruler = marksOf(joint, "ruler", emptyReach());
       const readings = ruler.labels.filter((label) => label.onWood);
       expect(readings.map(({ text }) => text)).toEqual(joint.ruler.labels.map(({ text }) => text));
@@ -116,7 +116,7 @@ describe("marksOf", () => {
       );
     }
     expect(crowded.ruler.beside.length).toBeGreaterThan(0);
-    const pastEnd = -crowded.frame.tailStart + crowded.frame.tailProud;
+    const pastEnd = -crowded.frame.tailStart + crowded.frame.proud;
     const offBoard = marksOf(crowded, "ruler", emptyReach()).labels.filter(({ x }) => x > pastEnd);
     expect(offBoard.length).toBeGreaterThanOrEqual(crowded.ruler.beside.length);
     expect(marksOf(fitted, "dimensions", emptyReach()).labels.some(({ onWood }) => onWood)).toBe(

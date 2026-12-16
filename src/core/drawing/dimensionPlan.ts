@@ -214,7 +214,7 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
   const spacing = fontSize * SIZES.columnSpacing;
   const baseline = -design.pinBoard.thickness;
   const end = -frame.tailStart;
-  const right = frame.tailProud;
+  const right = frame.proud;
   const placement = viewPlacement(design, usualReach(design).right);
   const shift = placement?.shift ?? 0;
   const endAt = end + shift;

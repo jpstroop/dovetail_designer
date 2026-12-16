@@ -68,14 +68,17 @@ describe("ControlsPanel", () => {
     expect(last()?.pinBoard.species).toBe("cherry");
   });
 
-  it("leaves out the proud and the chamfer for a mitered half-blind joint, clearing them", () => {
-    const { last } = setUp({ ...newDesign(inches(6), "in"), proud: 2, chamfer: 1 });
-    screen.getByRole("textbox", { name: "Chamfer" });
-    fireEvent.click(screen.getByRole("radio", { name: "Mitered half-blind" }));
-    expect(last()).toMatchObject({ proud: undefined, chamfer: undefined });
-    expect(screen.queryByRole("textbox", { name: "Proud" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Chamfer" })).toBeNull();
-  });
+  it.each(["Half-blind", "Mitered half-blind"])(
+    "leaves out the proud and the chamfer for a joint chosen as %s, clearing them",
+    (name) => {
+      const { last } = setUp({ ...newDesign(inches(6), "in"), proud: 2, chamfer: 1 });
+      screen.getByRole("textbox", { name: "Chamfer" });
+      fireEvent.click(screen.getByRole("radio", { name }));
+      expect(last()).toMatchObject({ proud: undefined, chamfer: undefined });
+      expect(screen.queryByRole("textbox", { name: "Proud" })).toBeNull();
+      expect(screen.queryByRole("textbox", { name: "Chamfer" })).toBeNull();
+    },
+  );
 
   it("makes a board's suggested thickness follow the other's when the joint has a miter", () => {
     const { last } = setUp({

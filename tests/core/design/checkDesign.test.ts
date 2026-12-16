@@ -6,6 +6,7 @@ import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
+import { halfTailJoint } from "../../support/makeDesign";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { problemOf } from "../../support/problemOf";
@@ -17,7 +18,7 @@ function withLayout(layout: Layout): Design {
 
 describe("checkDesign", () => {
   it("accepts a design that keeps the rules between fields, filling in its defaults", () => {
-    const design = makeDesign({ joint: { type: "half_blind", lap: inches(0.25) }, proud: 0.125 });
+    const design = makeDesign({ joint: halfTailJoint(), proud: 0.125 });
     expect(checkDesign(design)).toEqual(settle(design));
   });
 
@@ -189,41 +190,25 @@ describe("checkDesign", () => {
     }).not.toThrow();
   });
 
-  it("rejects a proud or a chamfer on a mitered half-blind joint", () => {
-    const joint: Joint = { type: "mitered_half_blind" };
-    expect(
-      problemOf(() => {
-        checkDesign(makeDesign({ joint, proud: 1 / 16 }));
-      }),
-    ).toMatch(/^proud: nothing stands proud on a mitered half-blind joint; use 0$/);
-    expect(
-      problemOf(() => {
-        checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
-      }),
-    ).toMatch(
-      /^chamfer: nothing stands proud on a mitered half-blind joint, so there is nothing to chamfer$/,
-    );
+  it.each<[string, Joint]>([
+    ["a half-blind joint", { type: "half_blind", lap: inches(0.25) }],
+    ["a mitered half-blind joint", { type: "mitered_half_blind" }],
+    ["a secret mitered joint", secretJoint()],
+  ])("rejects any proud or chamfer on %s, naming no field", (name, joint) => {
+    for (const size of [1 / 32, 1001]) {
+      expect(
+        problemOf(() => {
+          checkDesign(makeDesign({ joint, proud: size }));
+        }),
+      ).toBe(`nothing stands proud on ${name}; use 0`);
+      expect(
+        problemOf(() => {
+          checkDesign(makeDesign({ joint, chamfer: size }));
+        }),
+      ).toBe(`nothing stands proud on ${name}, so there is nothing to chamfer`);
+    }
     expect(() => {
       checkDesign(makeDesign({ joint, proud: 0, chamfer: 0 }));
-    }).not.toThrow();
-  });
-
-  it("rejects a proud or a chamfer on a secret mitered joint", () => {
-    const joint = secretJoint();
-    expect(
-      problemOf(() => {
-        checkDesign(makeDesign({ joint, proud: 1 / 16 }));
-      }),
-    ).toMatch(/^proud: nothing stands proud on a secret mitered joint; use 0$/);
-    expect(
-      problemOf(() => {
-        checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
-      }),
-    ).toMatch(
-      /^chamfer: nothing stands proud on a secret mitered joint, so there is nothing to chamfer$/,
-    );
-    expect(() => {
-      checkDesign(makeDesign({ joint }));
     }).not.toThrow();
   });
 

@@ -8,6 +8,7 @@ import { acrossWidth } from "../../../src/core/geometry/cornerPieces";
 import { jointPieces } from "../../../src/core/geometry/cornerPieces";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { fittedOf } from "../../support/makeDesign";
+import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";
 
@@ -55,6 +56,16 @@ describe("jointPieces", () => {
     const pin = piecesOf(design).pin;
     expect(pin).toHaveLength(2 * layout.pins.length);
     expect(pin.filter((piece) => piece.kind === "bevel")).toHaveLength(layout.pins.length);
+  });
+
+  it("keeps a half-blind joint's lap whole across the width, beside its pins", () => {
+    const design = makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } });
+    const { layout } = fittedOf(design);
+    const { pin } = piecesOf(design);
+    expect(pin).toHaveLength(layout.pins.length + 1);
+    const lap = pin.at(-1);
+    const zs = lap?.kind === "prism" ? lap.outline.map(([, , z]) => z) : [];
+    expect([Math.min(...zs), Math.max(...zs)]).toEqual([0, design.width]);
   });
 
   it("starts each board of a secret mitered joint with its lap across the width", () => {

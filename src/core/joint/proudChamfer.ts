@@ -5,7 +5,6 @@ import type { PinLayout } from "../layout/pinLayout";
 import { edgesAt } from "../layout/pinLayout";
 import { formatLength } from "../units/length";
 import { roundedDown } from "../units/length";
-import type { JointFrame } from "./jointFrame";
 
 interface ProudEnd {
   readonly width: number;
@@ -16,23 +15,18 @@ function before(a: ProudEnd, b: ProudEnd): boolean {
   return a.width < b.width || (a.width === b.width && a.name < b.name);
 }
 
-function narrowest(design: SettledDesign, frame: JointFrame, layout: PinLayout): ProudEnd {
+function narrowest(design: SettledDesign, layout: PinLayout): ProudEnd {
   const ends: ReadonlyArray<ProudEnd> = [
     ...layout.pins.map((pin, index): ProudEnd => {
       const [low, high] = edgesAt(pin, layout.inset);
       return { width: high - low, name: `pin ${index + 1}` };
     }),
-    { width: design.pinBoard.thickness - frame.lap, name: "the pin board" },
-    ...(frame.lap > 0 ? [{ width: frame.lap, name: "the lap" }] : []),
-    ...(frame.tailProud > 0
-      ? [
-          ...layout.tails.map(({ low, high }, index) => ({
-            width: high - low,
-            name: `tail ${index + 1}`,
-          })),
-          { width: design.tailBoard.thickness, name: "the tail board" },
-        ]
-      : []),
+    { width: design.pinBoard.thickness, name: "the pin board" },
+    ...layout.tails.map(({ low, high }, index) => ({
+      width: high - low,
+      name: `tail ${index + 1}`,
+    })),
+    { width: design.tailBoard.thickness, name: "the tail board" },
   ];
   return ends.reduce((least, end) => (before(end, least) ? end : least));
 }
@@ -54,16 +48,12 @@ export interface ProudChamfer {
  * needs it and rounded down to a size that prints exactly; given, it must fit within both limits,
  * or this throws a {@link DesignError}. Nothing proud means no chamfer.
  */
-export function proudChamfer(
-  design: SettledDesign,
-  frame: JointFrame,
-  layout: PinLayout,
-): ProudChamfer {
+export function proudChamfer(design: SettledDesign, layout: PinLayout): ProudChamfer {
   const { units, proud, chamfer } = design;
   if (proud <= 0) {
     return { chamfer: 0, suggestedChamfer: 0 };
   }
-  const end = narrowest(design, frame, layout);
+  const end = narrowest(design, layout);
   const fit: ProudEnd = {
     width: roundedDown(end.width * CONFIG.chamferFitRatio, units),
     name:

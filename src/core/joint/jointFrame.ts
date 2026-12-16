@@ -13,10 +13,8 @@ export interface JointFrame {
   readonly spanStart: number;
   /** z where the dovetails end: the width, less any top miter. */
   readonly spanEnd: number;
-  /** How far the tails stand proud of the pin board's outside face. */
-  readonly tailProud: number;
-  /** How far the pins stand proud of the tail board's outside face. */
-  readonly pinProud: number;
+  /** How far the pins and tails stand proud of the other board's outside face. */
+  readonly proud: number;
   /**
    * Solid pin board thickness in front of the tails: 0 but for a half-blind or a secret mitered
    * joint.
@@ -52,8 +50,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailStart: joint.lap,
         spanStart: 0,
         spanEnd: width,
-        tailProud: 0,
-        pinProud: proud,
+        proud: 0,
         lap: joint.lap,
         tailLap: 0,
         tailMiter: false,
@@ -63,8 +60,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailStart: 0,
         spanStart: joint.bottom ?? 0,
         spanEnd: width - (joint.top ?? 0),
-        tailProud: proud,
-        pinProud: proud,
+        proud,
         lap: 0,
         tailLap: 0,
         tailMiter: false,
@@ -74,8 +70,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailStart: 0,
         spanStart: joint.bottom ?? 0,
         spanEnd: width - (joint.top ?? 0),
-        tailProud: 0,
-        pinProud: 0,
+        proud: 0,
         lap: 0,
         tailLap: 0,
         tailMiter: true,
@@ -85,8 +80,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailStart: joint.lap,
         spanStart: 0,
         spanEnd: width,
-        tailProud: 0,
-        pinProud: 0,
+        proud: 0,
         lap: joint.lap,
         tailLap: joint.lap,
         tailMiter: false,
@@ -96,8 +90,7 @@ export function jointFrame(design: SettledDesign): JointFrame {
         tailStart: 0,
         spanStart: 0,
         spanEnd: width,
-        tailProud: proud,
-        pinProud: proud,
+        proud,
         lap: 0,
         tailLap: 0,
         tailMiter: false,

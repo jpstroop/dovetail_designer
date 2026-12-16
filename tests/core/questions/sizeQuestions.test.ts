@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
+import type { Joint } from "../../../src/core/joint/joint";
 import { boardQuestions } from "../../../src/core/questions/sizeQuestions";
 import { proudQuestions } from "../../../src/core/questions/sizeQuestions";
 import { sharedThicknessQuestion } from "../../../src/core/questions/sizeQuestions";
@@ -44,8 +45,15 @@ describe("unitsQuestion, widthQuestion and slopeQuestion", () => {
 });
 
 describe("proudQuestions", () => {
-  it("asks nothing for a joint where nothing stands proud", () => {
-    expect(proudQuestions(MITERED, offered(MITERED), "needsProud")).toEqual([]);
+  it.each<Joint>([
+    { type: "half_blind", lap: 5 },
+    { type: "mitered_half_blind" },
+    { type: "secret_mitered", lap: 5 },
+  ])("asks nothing for a $type joint, where nothing stands proud", (joint) => {
+    const design: Design = { ...START, joint };
+    expect(proudQuestions(design, offered(design), "needsProud")).toEqual([]);
+    const chamfered: Design = { ...design, chamfer: 1 };
+    expect(proudQuestions(chamfered, offered(chamfered), "keptWhileSet")).toEqual([]);
   });
 
   it("asks the chamfer only while something stands proud when the chamfer needs a proud", () => {

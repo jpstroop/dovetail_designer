@@ -104,7 +104,7 @@ export function rulerPlan(
     chain({
       edges: [sides[0], center.at, sides[1]],
       place: (v) => [end, v],
-      first: frame.tailProud - end + spacing,
+      first: frame.proud - end + spacing,
       step: spacing,
       fontSize,
       format: () => formatLength(toSide, units),
@@ -116,7 +116,7 @@ export function rulerPlan(
       ...centers.map(({ position, text }) => position[0] - textWidth(text, fontSize)),
     ) - pad;
   const beside = chains.flatMap((item) => item.labels);
-  const right = frame.tailProud + chainDepth(beside, spacing, fontSize);
+  const right = frame.proud + chainDepth(beside, spacing, fontSize);
   const step = formatLength(readings.step, units);
   return {
     readings,

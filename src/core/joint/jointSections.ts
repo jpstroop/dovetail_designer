@@ -56,7 +56,7 @@ export function jointSections(
   const baseline = design.pinBoard.thickness;
   const width = design.width;
   const narrow = frame.tailStart;
-  const tailEnd = narrow - frame.tailProud;
+  const tailEnd = narrow - frame.proud;
   const flare = tailFlare(design, frame, layout, tailEnd);
   const pins = layout.pins.map((pin): Section => {
     const [low, high] = edgesAt(pin, layout.inset);

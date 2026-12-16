@@ -61,7 +61,7 @@ function takes(joint: JSONObject, layout: JSONObject): boolean {
 const BASES: ReadonlyArray<JSONObject> = JOINTS.flatMap((joint) =>
   LAYOUTS.filter((layout) => takes(joint, layout)).map((layout) => {
     const type = joint["type"];
-    const proud = typeof type === "string" && ["through", "half_blind", "mitered"].includes(type);
+    const proud = typeof type === "string" && ["through", "mitered"].includes(type);
     return {
       format: "dovetail-design",
       version: 1,

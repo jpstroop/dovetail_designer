@@ -29,9 +29,9 @@ describe("hasMiter", () => {
 });
 
 describe("nothingProud", () => {
-  it("is true only for the joints that show no end grain", () => {
+  it("is false only for the through and mitered joints", () => {
     expect(nothingProud({ type: "through" })).toBe(false);
-    expect(nothingProud({ type: "half_blind", lap: 5 })).toBe(false);
+    expect(nothingProud({ type: "half_blind", lap: 5 })).toBe(true);
     expect(nothingProud({ type: "mitered", top: 10 })).toBe(false);
     expect(nothingProud({ type: "mitered_half_blind" })).toBe(true);
     expect(nothingProud({ type: "secret_mitered", lap: 5 })).toBe(true);

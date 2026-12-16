@@ -142,9 +142,7 @@ describe("boardBuffers", () => {
   });
 
   it("draws a fitted corner's boards", () => {
-    const { corner } = fittedOf(
-      makeDesign({ proud: 1 / 16, joint: { type: "half_blind", lap: 4 } }),
-    );
+    const { corner } = fittedOf(makeDesign({ joint: { type: "half_blind", lap: 4 } }));
     for (const board of [corner.tailBoard, corner.pinBoard]) {
       const buffers = boardBuffers(board);
       expect(buffers.positions.length % 9).toBe(0);
@@ -156,11 +154,6 @@ describe("boardBuffers", () => {
   describe.each<[string, DesignOptions]>([
     ["through", { chamfer: 0 }],
     ["through, chamfered", { chamfer: 1 / 32 }],
-    ["half-blind", { joint: { type: "half_blind", lap: inches(1 / 4) }, chamfer: 0 }],
-    [
-      "half-blind, chamfered",
-      { joint: { type: "half_blind", lap: inches(1 / 4) }, chamfer: 1 / 32 },
-    ],
     [
       "mitered",
       { joint: { type: "mitered", top: inches(1 / 4), bottom: inches(1 / 4) }, chamfer: 0 },
@@ -203,13 +196,21 @@ describe("boardBuffers", () => {
   });
 
   describe.each<[string, Design]>([
-    ["default", makeDesign({ joint: { type: "mitered_half_blind" } })],
+    ["half-blind", makeDesign({ joint: { type: "half_blind", lap: inches(1 / 4) } })],
     [
-      "top half-pin miter, bottom butt",
+      "half-blind, graduated",
+      makeDesign({
+        joint: { type: "half_blind", lap: inches(1 / 8) },
+        layout: { type: "graduated", tails: 3 },
+      }),
+    ],
+    ["butt mitered half-blind", makeDesign({ joint: { type: "mitered_half_blind" } })],
+    [
+      "mitered half-blind, top half-pin miter, bottom butt",
       makeDesign({ joint: { type: "mitered_half_blind", top: inches(0.75) } }),
     ],
     [
-      "half-tail miters at both ends",
+      "mitered half-blind, half-tail miters at both ends",
       makeDesign({
         joint: {
           type: "mitered_half_blind",
@@ -221,13 +222,13 @@ describe("boardBuffers", () => {
       }),
     ],
     [
-      "graduated",
+      "mitered half-blind, graduated",
       makeDesign({
         joint: { type: "mitered_half_blind" },
         layout: { type: "graduated", tails: 3 },
       }),
     ],
-  ])("a %s mitered half-blind corner", (_, design) => {
+  ])("a flush %s corner", (_, design) => {
     const { corner } = fittedOf(design);
     const boards = [corner.tailBoard, corner.pinBoard].map(boardBuffers);
 
