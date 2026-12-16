@@ -81,6 +81,24 @@ describe("Wizard", () => {
     );
   });
 
+  it("keeps the units chosen on the first step through the rest, and on the way back", () => {
+    const onFinish = vi.fn();
+    render(<Host onFinish={onFinish} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Millimeters" }));
+    click("Next");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Width" }).value).toBe("152.4 mm");
+    click("Back");
+    expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    click("Next");
+    click("Next");
+    click("Next");
+    screen.getByText(/^152\.4 mm wide/);
+    click("Create design");
+    expect(onFinish).toHaveBeenCalledWith(newDesign(inches(6), "mm"), expect.any(String));
+  });
+
   it("waits for a layout that works before going on", () => {
     render(<Host onFinish={vi.fn()} />);
     click("Next");

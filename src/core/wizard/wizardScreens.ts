@@ -8,6 +8,7 @@ import { layoutQuestions } from "../questions/layoutQuestions";
 import type { Question } from "../questions/question";
 import { proudQuestions } from "../questions/sizeQuestions";
 import { sizeQuestions } from "../questions/sizeQuestions";
+import { unitsQuestion } from "../questions/sizeQuestions";
 import type { WizardScreen } from "./wizardState";
 import { SCREEN_TITLES } from "./wizardState";
 import { WIZARD_SCREENS } from "./wizardState";
@@ -30,8 +31,8 @@ export function screenHeading(screen: WizardScreen): string {
 
 /**
  * The questions a screen asks of a design as it stands, in order, each starting from its
- * suggestion: the joint type, its sizes, and how far it stands proud with a chamfer when it does;
- * the units, width, boards and slope; or the layout's type and fields. The name screen asks only
+ * suggestion: the units, the joint type, its sizes, and how far it stands proud with a chamfer when
+ * it does; the width, boards and slope; or the layout's type and fields. The name screen asks only
  * for the name.
  */
 export function screenQuestions(
@@ -42,6 +43,7 @@ export function screenQuestions(
   switch (screen) {
     case "joint":
       return [
+        unitsQuestion(design),
         jointTypeQuestion(design),
         ...jointQuestions(design, suggestions),
         ...proudQuestions(design, suggestions, "needsProud"),

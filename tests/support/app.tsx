@@ -123,8 +123,8 @@ export async function createInWizard(name: string): Promise<HTMLDialogElement> {
   const shown = await screen.findByRole<HTMLDialogElement>("dialog", { name: "New design" });
   expect(shown.open).toBe(true);
   const wizard = within(shown);
-  fireEvent.click(wizard.getByRole("button", { name: "Next" }));
   fireEvent.click(wizard.getByRole("radio", { name: "Millimeters" }));
+  fireEvent.click(wizard.getByRole("button", { name: "Next" }));
   fireEvent.click(wizard.getByRole("button", { name: "Next" }));
   fireEvent.click(wizard.getByRole("button", { name: "Next" }));
   expect(wizard.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toMatch(

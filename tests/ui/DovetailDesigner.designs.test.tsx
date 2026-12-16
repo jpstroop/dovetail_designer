@@ -179,6 +179,7 @@ describe("DovetailDesigner with saved designs", () => {
     expect(shown.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Kept");
     fireEvent.click(shown.getByRole("button", { name: "Back" }));
     fireEvent.click(shown.getByRole("button", { name: "Back" }));
+    fireEvent.click(shown.getByRole("button", { name: "Back" }));
     expect(shown.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "true",
     );

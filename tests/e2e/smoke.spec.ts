@@ -125,6 +125,32 @@ test.describe("on a phone", () => {
       page.getByRole("region", { name: "Printable layout" }).getByRole("img").first(),
     ).toBeVisible();
   });
+
+  test("asks for the units at the top of the New design steps, inside the screen", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("button", { name: "New", exact: true })
+      .click();
+    const wizard = page.getByRole("dialog", { name: "New design" });
+    const units = wizard.getByRole("radiogroup", { name: "Units" });
+    const type = wizard.getByRole("group", { name: "Joint type" });
+    await expect(units).toBeInViewport({ ratio: 1 });
+    const [unitsBox, typeBox] = [await units.boundingBox(), await type.boundingBox()];
+    if (unitsBox === null || typeBox === null) {
+      throw new Error("The units and the joint type should both be shown");
+    }
+    expect(unitsBox.y + unitsBox.height).toBeLessThanOrEqual(typeBox.y);
+    const [inches, millimeters] = [
+      await units.getByRole("radio", { name: "Inches" }).boundingBox(),
+      await units.getByRole("radio", { name: "Millimeters" }).boundingBox(),
+    ];
+    expect(inches?.y).toBe(millimeters?.y);
+    const [content, room] = await wizard.evaluate((box) => [box.scrollWidth, box.clientWidth]);
+    expect(content).toBeLessThanOrEqual(room);
+  });
 });
 
 /**
@@ -355,10 +381,16 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   const next = wizard.getByRole("button", { name: "Next" });
   await expect(wizard.getByRole("heading", { name: "Step 1 of 4: Joint" })).toBeVisible();
   await wizard.getByRole("radio", { name: /^Half-blind/ }).check();
-  await expect(wizard.getByRole("textbox", { name: "Lap" })).toHaveValue("3⁄16″");
+  const lap = wizard.getByRole("textbox", { name: "Lap" });
+  await expect(lap).toHaveValue("3⁄16″");
+  await wizard.getByRole("radio", { name: "Millimeters" }).click();
+  await expect(lap).toHaveValue("4.8 mm");
+  await wizard.getByRole("radio", { name: "Inches" }).click();
+  await expect(lap).toHaveValue("3⁄16″");
   await expect(wizard.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
   await next.click();
   await expect(wizard.getByRole("heading", { name: "Step 2 of 4: Size and boards" })).toBeFocused();
+  await expect(wizard.getByRole("radiogroup", { name: "Units" })).toHaveCount(0);
   await next.click();
   await expect(wizard.getByRole("img", { name: /^Layout of the tail board/ })).toBeVisible();
   const tails = wizard.getByRole("textbox", { name: "Tails" });

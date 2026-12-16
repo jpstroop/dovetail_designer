@@ -24,6 +24,10 @@ function setUp() {
   return (): Design | undefined => onDesign.mock.lastCall?.[0];
 }
 
+function value(name: string): string {
+  return screen.getByRole<HTMLInputElement>("textbox", { name }).value;
+}
+
 function texts(): ReadonlyArray<string> {
   return screen
     .queryAllByRole("textbox")
@@ -33,7 +37,8 @@ function texts(): ReadonlyArray<string> {
 describe("JointScreen", () => {
   it("offers each joint type with what it looks like, a through joint taking just the proud", () => {
     setUp();
-    expect(screen.getAllByRole("radio")).toHaveLength(5);
+    const types = within(screen.getByRole("group", { name: "Joint type" }));
+    expect(types.getAllByRole("radio")).toHaveLength(5);
     screen.getByRole("radio", { name: /^Half-blind\s*a lap on the pin board/ });
     expect(texts()).toEqual(["Proud"]);
   });
@@ -51,6 +56,32 @@ describe("JointScreen", () => {
     screen.getByRole("radiogroup", { name: "Mitered corners" });
     screen.getByRole("radiogroup", { name: "Miter style" });
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("asks for the units before the joint type", () => {
+    setUp();
+    const units = screen.getByRole("radiogroup", { name: "Units" });
+    const type = screen.getByRole("group", { name: "Joint type" });
+    expect(units.compareDocumentPosition(type) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("turns the lengths and suggestions shown over to the units chosen, changing none", () => {
+    const last = setUp();
+    fireEvent.change(screen.getByRole("textbox", { name: "Proud" }), {
+      target: { value: "1/16" },
+    });
+    fireEvent.blur(screen.getByRole("textbox", { name: "Proud" }));
+    expect([value("Proud"), value("Chamfer")]).toEqual(["1⁄16″", "1⁄32″"]);
+    const before = last();
+    fireEvent.click(screen.getByRole("radio", { name: "Millimeters" }));
+    expect([value("Proud"), value("Chamfer")]).toEqual(["1.6 mm", "0.7 mm"]);
+    expect(last()).toEqual({ ...before, units: "mm" });
+    fireEvent.click(screen.getByRole("radio", { name: /^Secret mitered/ }));
+    expect(value("Lap")).toBe("6.3 mm");
+    expect(value("Edge to first pin")).toMatch(/ mm$/);
+    fireEvent.click(screen.getByRole("radio", { name: "Inches" }));
+    expect(value("Lap")).toBe("1⁄4″");
+    expect(value("Edge to first pin")).toMatch(/″$/);
   });
 
   it("keeps each screen's choice when two share a page", () => {

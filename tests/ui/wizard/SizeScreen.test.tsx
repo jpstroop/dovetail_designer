@@ -30,7 +30,7 @@ describe("SizeScreen", () => {
       "Pin board thickness",
       "Slope",
     ]);
-    screen.getByRole("radiogroup", { name: "Units" });
+    expect(screen.queryByRole("radiogroup", { name: "Units" })).toBeNull();
     screen.getByRole("combobox", { name: "Tail board wood" });
     screen.getByRole("combobox", { name: "Pin board wood" });
   });

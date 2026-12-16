@@ -59,7 +59,7 @@ describe("the core entry point", () => {
     }
     const offered = suggestions(design, evaluation);
     expect(WIZARD_SCREENS.map((screen) => screenQuestions(screen, design, offered).length)).toEqual(
-      [2, 7, 4, 0],
+      [3, 6, 4, 0],
     );
     const saved = serializeDocument(design);
     expect(serializeDocument(parseDocument(saved))).toBe(saved);

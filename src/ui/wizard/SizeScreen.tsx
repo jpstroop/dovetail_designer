@@ -4,7 +4,7 @@ import type { DesignFieldsProps } from "../controls/designFieldsProps";
 import { QuestionField } from "../controls/QuestionField";
 
 /**
- * The wizard's second screen: units, width, each board's thickness and wood, and the slope. A
+ * The wizard's second screen: the width, each board's thickness and wood, and the slope. A
  * joint with a miter takes one thickness for both boards.
  */
 export function SizeScreen({
