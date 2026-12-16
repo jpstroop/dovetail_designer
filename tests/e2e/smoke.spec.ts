@@ -127,8 +127,17 @@ test.describe("on a phone", () => {
   });
 });
 
-/** The page's own font, then the generic families a browser may put in its place. */
-const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
+/**
+ * The page's own font, the generic families a browser may put in its place, and a wide sans-serif
+ * that a phone or a Linux machine may use.
+ */
+const FONTS = [
+  undefined,
+  "sans-serif",
+  "serif",
+  "monospace",
+  'Verdana, "DejaVu Sans", sans-serif',
+] as const;
 
 /** Phone widths, in CSS pixels, from the narrowest in use to a large Android phone. */
 const PHONE_WIDTHS = [320, 375, 412] as const;
