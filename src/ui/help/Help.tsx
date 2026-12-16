@@ -160,8 +160,12 @@ function DesignsHelp(): JSX.Element {
         </li>
         <li>When the layout is shrunk, use the measurements and don’t trace it.</li>
         <li>
-          With the diagonal ruler, the drawing may be turned sideways on the page so that it prints
-          larger.
+          A wide drawing, such as one with the diagonal ruler, may be turned sideways on the page so
+          that it prints larger.
+        </li>
+        <li>
+          With the diagonal ruler, a small tail on a shrunk print may show one distance at its
+          center instead of two. Measure it from the center mark to each side.
         </li>
       </ul>
     </>
