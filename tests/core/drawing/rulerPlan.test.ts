@@ -190,13 +190,55 @@ describe("rulerPlan", () => {
     expect(placed.beside).toBeGreaterThan(0);
   });
 
+  it("shows a tail's distance once, at its center, when larger text would run the two together", () => {
+    const fitted = fittedOf(makeDesign({ width: 12, layout: { type: "even", tails: 12 } }));
+    const { dimensions, readings } = fitted.ruler;
+    const halves = readings.tails.map(({ sides }) => (sides[1] - sides[0]) / 2);
+    const narrowest = Math.min(...halves);
+    const planAt = (fontSize: number): RulerPlan =>
+      rulerPlan(fitted.design, fitted, fitted.sections, { ...fitted.dimensions, fontSize });
+    expect(fitted.ruler.beside).toHaveLength(2 * halves.length);
+    expect(narrowest).toBeGreaterThan(fitted.dimensions.fontSize);
+    expect(planAt(narrowest * 0.99).beside).toHaveLength(2 * halves.length);
+    const crowded = planAt(narrowest * 1.01);
+    expect(crowded.beside.map(({ text }) => text)).toEqual(
+      readings.tails.map(({ toSide }) => formatLength(toSide, "in")),
+    );
+    crowded.beside.forEach(({ position }, index) => {
+      expect(position[1]).toBeCloseTo(readings.tails[index]?.center.at ?? Number.NaN, 9);
+    });
+    expect(crowded.dimensions).toHaveLength(dimensions.length);
+  });
+
+  it("keeps the distances on their dimensions where larger text still fits", () => {
+    const fitted = fittedOf(makeDesign({ width: 12, layout: { type: "even", tails: 2 } }));
+    const fontSize = 1.1 * fitted.dimensions.fontSize;
+    const plans = { ...fitted.dimensions, fontSize };
+    const plan = rulerPlan(fitted.design, fitted, fitted.sections, plans);
+    expect(plan.beside).toEqual([]);
+    expect(plan.dimensions.map(({ label }) => label)).toEqual(
+      plan.readings.tails.flatMap(({ toSide }) =>
+        [toSide, toSide].map((at) => formatLength(at, "in")),
+      ),
+    );
+  });
+
+  it("leaves both distances of a crowded tail as they are in text of the usual size", () => {
+    const fitted = fittedOf(makeDesign({ width: 36, layout: { type: "graduated", ratio: 1.1 } }));
+    const { beside, dimensions } = fitted.ruler;
+    const heights = beside.map(({ position }) => position[1]);
+    const gaps = heights.slice(1).map((at, index) => at - (heights[index] ?? Number.NaN));
+    expect(Math.min(...gaps)).toBeLessThan(fitted.dimensions.fontSize);
+    expect(beside).toHaveLength(dimensions.filter(({ label }) => label === "").length);
+  });
+
   it("reaches the tail board's outline and its title past the ruler and every reading", () => {
     for (const design of DESIGNS) {
       const [fitted, plan] = planOf(design);
       const { fontSize } = fitted.dimensions;
       const outline = plan.view.tails[0] ?? [];
       const left = outline[0]?.[0] ?? Number.NaN;
-      expect(left).toBeLessThan(usualReach(fitted.design).left);
+      expect(left).toBeLessThan(usualReach(fitted.design, fontSize).left);
       for (const label of plan.labels) {
         expect(leftOf(label, fontSize)).toBeGreaterThan(left);
       }

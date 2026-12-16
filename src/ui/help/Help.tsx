@@ -155,7 +155,17 @@ function DesignsHelp(): JSX.Element {
       <h3>Printing</h3>
       <ul>
         <li>
-          Print prints the layout at full size, across several pages when it doesn’t fit on one.
+          Print prints the layout on one letter page, at full size when it fits and shrunk when it
+          doesn’t. The heading on the page gives the scale.
+        </li>
+        <li>When the layout is shrunk, use the measurements and don’t trace it.</li>
+        <li>
+          A wide drawing, such as one with the diagonal ruler, may be turned sideways on the page so
+          that it prints larger.
+        </li>
+        <li>
+          With the diagonal ruler, a small tail on a shrunk print may show one distance at its
+          center instead of two. Measure it from the center mark to each side.
         </li>
       </ul>
     </>

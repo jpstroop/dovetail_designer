@@ -11,16 +11,12 @@ import { sameElements } from "../../support/markupNodes";
 describe("DrawnMarkup", () => {
   it("draws the elements with their attributes and text as written", () => {
     const items = [
-      markup(
-        "svg",
-        { class: "calibration", viewBox: "0 0 2 1", role: "img", "aria-label": "Bar" },
-        [
-          markup("g", { class: "marks", "stroke-width": 0.5, "fill-opacity": 0.2 }, [
-            markup("text", { "text-anchor": "middle", "font-size": 2, dy: "0.35em" }, ["1″"]),
-            markup("path", { d: "M 0,0 L 1,1", "stroke-dasharray": "1 0.6" }),
-          ]),
-        ],
-      ),
+      markup("svg", { class: "bar", viewBox: "0 0 2 1", role: "img", "aria-label": "Bar" }, [
+        markup("g", { class: "marks", "stroke-width": 0.5, "fill-opacity": 0.2 }, [
+          markup("text", { "text-anchor": "middle", "font-size": 2, dy: "0.35em" }, ["1″"]),
+          markup("path", { d: "M 0,0 L 1,1", "stroke-dasharray": "1 0.6" }),
+        ]),
+      ]),
     ];
     const { container } = render(<DrawnMarkup markup={items} />);
     const svg = screen.getByRole("img", { name: "Bar" });

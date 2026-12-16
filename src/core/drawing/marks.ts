@@ -9,7 +9,6 @@ import { along } from "../geometry/vector";
 import { CONFIG } from "../config";
 import { everyOf } from "../everyOf";
 import type { Reach } from "./figureBounds";
-import { widen } from "./figureBounds";
 import { shortNumber } from "./shortNumber";
 import { svgPoint } from "./svgPath";
 import { tracedPath } from "./svgPath";
@@ -151,67 +150,47 @@ export function labelCorners(label: Label, fontSize: number): ReadonlyArray<Poin
   ]);
 }
 
-/** Widens a reach, in place, to take in the room every label's text takes. */
-export function widenToLabels(reach: Reach, labels: ReadonlyArray<Label>, fontSize: number): void {
-  for (const label of labels) {
-    for (const corner of labelCorners(label, fontSize)) {
-      widen(reach, corner);
-    }
-  }
-}
-
 /**
  * The marks of a marking: the dimensions with their notes, the running distances with their
  * leaders and the arrows down each column, or the ruler with its lines, readings, steps and
- * center-to-side dimensions; nothing for none. Widens `joint` to take in the joint's dimensions or
- * distances with their labels, and `reach` to take in the ruler and the lines from it.
+ * center-to-side dimensions; nothing for none. Widens `reach` to take in every line and arrow
+ * drawn.
  */
 export function marksOf(
   { dimensions: plan, ruler }: MarkingPlans,
   marking: Marking,
   reach: Reach,
-  joint: Reach,
 ): Marks {
   switch (marking) {
     case "none":
       return EMPTY_MARKS;
-    case "dimensions": {
-      const marks = merged(
-        plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, joint)),
-      );
-      const notes = plan.notes.map(noteLabel);
-      const beside = notes.slice(0, notes.length - plan.key.notes);
-      widenToLabels(joint, [...marks.labels, ...beside], plan.fontSize);
-      return { ...marks, labels: [...marks.labels, ...notes] };
-    }
-    case "distances": {
-      const labels = plan.ordinates.map((ordinate) => noteLabel(ordinate.note));
-      widenToLabels(joint, labels, plan.fontSize);
+    case "dimensions":
+      return merged([
+        ...plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
+        { ...EMPTY_MARKS, labels: plan.notes.map(noteLabel) },
+      ]);
+    case "distances":
       return {
         lines: [
-          ...plan.ordinates.map((ordinate) => tracedPath(ordinate.leader, false, joint)),
-          ...plan.runs.map((run) => tracedPath(run.line, false, joint)),
+          ...plan.ordinates.map((ordinate) => tracedPath(ordinate.leader, false, reach)),
+          ...plan.runs.map((run) => tracedPath(run.line, false, reach)),
         ],
         arrows: plan.runs.flatMap((run) =>
-          run.arrows.map((tip) => arrowHead(tip, DOWN_BACK, plan.fontSize, joint)),
+          run.arrows.map((tip) => arrowHead(tip, DOWN_BACK, plan.fontSize, reach)),
         ),
-        labels,
+        labels: plan.ordinates.map((ordinate) => noteLabel(ordinate.note)),
       };
-    }
-    case "ruler": {
-      const marks = merged(
-        ruler.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, joint)),
-      );
-      const beside = ruler.beside.map(noteLabel);
-      widenToLabels(joint, [...marks.labels, ...beside], plan.fontSize);
+    case "ruler":
       return merged([
         {
           lines: [ruler.ruler, ...ruler.carries].map((line) => tracedPath(line, false, reach)),
           arrows: [],
-          labels: [...ruler.labels.map(readingLabel), ...beside, ...ruler.steps.map(noteLabel)],
+          labels: [
+            ...ruler.labels.map(readingLabel),
+            ...[...ruler.beside, ...ruler.steps].map(noteLabel),
+          ],
         },
-        marks,
+        ...ruler.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
       ]);
-    }
   }
 }

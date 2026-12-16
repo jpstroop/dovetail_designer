@@ -7,9 +7,9 @@ import type { Markup } from "../drawing/markup";
 import { markup } from "../drawing/markup";
 import { markupText } from "../drawing/markup";
 
-const { ink, label, guide, light } = CONFIG.print.colors;
+const { ink, light } = CONFIG.print.colors;
 
-/** The print stylesheet's rules for the drawing, the calibration bar and the alignment marks. */
+/** The print stylesheet's rules for the drawing. */
 export const PRINT_STYLE = [
   `text{font-family:${CONFIG.print.font}}`,
   `.mark-line{fill:none;stroke:${ink};stroke-linecap:round}`,
@@ -20,11 +20,6 @@ export const PRINT_STYLE = [
   `.stipple{fill:${ink}}`,
   `.hidden-backing{stroke:${light}}`,
   `.sloped-face{fill:${light}}`,
-  `.alignment{fill:none;stroke:${guide}}`,
-  ".alignment .seam{stroke-dasharray:2 2}",
-  `.cal-bar{fill:${ink}}`,
-  `.cal-tick{stroke:${ink}}`,
-  `.cal-label{fill:${label}}`,
 ].join("");
 
 /**

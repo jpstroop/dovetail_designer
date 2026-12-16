@@ -4,14 +4,14 @@ import { it } from "vitest";
 import { SPECIES } from "../../../src/core/boards/species";
 import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
+import { textWidth } from "../../../src/core/drawing/dimensionPlan";
+import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import type { LayoutView } from "../../../src/core/drawing/layoutView";
 import { layoutView } from "../../../src/core/drawing/layoutView";
 import { usualReach } from "../../../src/core/drawing/layoutView";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { fittedOf } from "../../support/makeDesign";
-import { rectangle } from "../../../src/core/geometry/point";
 import { CONFIG } from "../../../src/core/config";
-import { halfTailJoint } from "../../support/makeDesign";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";
@@ -19,7 +19,9 @@ import { secretJoint } from "../../support/makeDesign";
 function view(design: Design): LayoutView {
   const settled = settle(design);
   const { frame, layout } = fittedOf(design);
-  return layoutView(settled, frame, jointSections(settled, frame, layout), usualReach(settled));
+  const fontSize = usualFontSize(settled.width);
+  const sections = jointSections(settled, frame, layout);
+  return layoutView(settled, frame, sections, usualReach(settled, fontSize), fontSize);
 }
 
 describe("layoutView", () => {
@@ -151,14 +153,16 @@ describe("layoutView", () => {
     const settled = settle(design);
     const { frame, layout } = fittedOf(design);
     const sections = jointSections(settled, frame, layout);
-    expect(usualReach(settled)).toEqual({
+    const fontSize = usualFontSize(settled.width);
+    const reach = usualReach(settled, fontSize);
+    expect(reach).toEqual({
       left: -0.75 * CONFIG.inch - 0.35 * 6 * CONFIG.inch,
       right: 0,
     });
     const usual = view(design);
-    expect(usual.tails[0]?.[0]).toEqual([usualReach(settled).left, 0]);
-    expect(usual.titles[0]?.position[0]).toBe(usualReach(settled).left);
-    const wide = layoutView(settled, frame, sections, { left: -500, right: 30 });
+    expect(usual.tails[0]?.[0]).toEqual([reach.left, 0]);
+    expect(usual.titles[0]?.position[0]).toBe(reach.left);
+    const wide = layoutView(settled, frame, sections, { left: -500, right: 30 }, fontSize);
     expect(wide.tails[0]?.[0]).toEqual([-500, 0]);
     expect(wide.tails[0]?.at(-1)).toEqual([-500, 6 * CONFIG.inch]);
     expect(wide.tails[0]?.slice(1, -1)).toEqual(usual.tails[0]?.slice(1, -1));
@@ -168,37 +172,16 @@ describe("layoutView", () => {
     expect(wide.pins[0]?.[0]?.[0]).toBeCloseTo((usual.pins[0]?.[0]?.[0] ?? 0) + 30, 9);
   });
 
-  it("bounds the joint from a little plain board to its proud ends, however narrow the board", () => {
-    const design = makeDesign({ proud: 0.125 });
-    const drawn = view(design);
-    const plain = -0.75 * CONFIG.inch - CONFIG.print.plainBoard;
-    expect(drawn.joint).toEqual(rectangle([plain, inches(0.125)], [0, inches(6)]));
-    const { frame, layout } = fittedOf(design);
-    const settled = settle(design);
-    const sections = jointSections(settled, frame, layout);
-    const left = -0.75 * CONFIG.inch - CONFIG.print.plainBoard / 2;
-    expect(layoutView(settled, frame, sections, { left, right: 0 }).joint[0]).toEqual([left, 0]);
-  });
-
-  it("gives each tail's sides at its widest, bottom to top", () => {
-    const drawn = view(makeDesign());
-    expect(drawn.tailSpans).toHaveLength(4);
-    const { tails } = fittedOf(makeDesign()).layout;
-    drawn.tailSpans.forEach(([low, high], index) => {
-      expect(low).toBeLessThan(tails[index]?.low ?? 0);
-      expect(high).toBeGreaterThan(tails[index]?.high ?? Infinity);
-    });
-  });
-
-  it("gives the corners of each view beside the main one", () => {
-    const count = (design: Design): number => view(design).besideCorners.length;
-    expect(count(makeDesign())).toBe(0);
-    for (const joint of [secretJoint(), halfTailJoint()]) {
-      const drawn = view(makeDesign({ joint }));
-      expect(drawn.besideCorners).toHaveLength(drawn.views.length - 1);
-      const beside = new Set(drawn.besideCorners.flat().map(String));
-      expect(drawn.pins.flat().every((point) => beside.has(String(point)))).toBe(true);
+  it("shows more of the tail board under larger text, so its title ends short of the joint", () => {
+    const settled = settle(makeDesign({ joint: secretJoint() }));
+    const usual = usualFontSize(settled.width);
+    const baseline = -0.75 * CONFIG.inch;
+    for (const times of [1, 2, 8]) {
+      const { left } = usualReach(settled, times * usual);
+      expect(left).toBeCloseTo(baseline - times * 0.35 * 6 * CONFIG.inch, 9);
+      expect(left + textWidth("Tail board, outside face", times * usual)).toBeLessThan(baseline);
     }
+    expect(usualReach(settled, usual / 2)).toEqual(usualReach(settled, usual));
   });
 
   it("draws a through joint in one view, with nothing hatched, dashed or titled", () => {

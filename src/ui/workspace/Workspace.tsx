@@ -70,9 +70,7 @@ export function Workspace({
           onChange={onChange}
         />
       </div>
-      {fitted !== undefined && figure !== undefined && (
-        <PrintTemplate figure={figure} lines={fitted.summary.lines} units={fitted.design.units} />
-      )}
+      {fitted !== undefined && <PrintTemplate fitted={fitted} marking={marking} />}
     </>
   );
 }

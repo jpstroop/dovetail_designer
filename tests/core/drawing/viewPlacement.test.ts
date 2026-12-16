@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { settle } from "../../../src/core/design/design";
+import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import { jointViewNames } from "../../../src/core/drawing/viewPlacement";
 import { viewPlacement } from "../../../src/core/drawing/viewPlacement";
 import { CONFIG } from "../../../src/core/config";
@@ -9,6 +10,8 @@ import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { placed } from "../../support/placed";
 import { secretJoint } from "../../support/makeDesign";
+
+const FONT_SIZE = usualFontSize(6 * CONFIG.inch);
 
 describe("jointViewNames", () => {
   it("gives every joint but a through one its ends, and mitered ones the pin board's end", () => {
@@ -41,7 +44,7 @@ describe("viewPlacement", () => {
     expect(placement.shift).toBeGreaterThan(0.75 * CONFIG.inch);
     expect(placement.edge).toBeGreaterThan(placement.shift + 0.75 * CONFIG.inch);
     expect(placement.stub).toBeCloseTo(0.375 * CONFIG.inch, 9);
-    expect(viewPlacement(settle(makeDesign()), 0)).toBeUndefined();
+    expect(viewPlacement(settle(makeDesign()), 0, FONT_SIZE)).toBeUndefined();
   });
 
   it("places the end views right of the face without the pin board's end", () => {
@@ -53,12 +56,25 @@ describe("viewPlacement", () => {
 
   it("moves the pin board's end and every view right of it clear of the main view's marks", () => {
     const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    const usual = viewPlacement(settled, 0);
-    const moved = viewPlacement(settled, 30);
+    const usual = viewPlacement(settled, 0, FONT_SIZE);
+    const moved = viewPlacement(settled, 30, FONT_SIZE);
     expect(moved?.shift).toBeCloseTo((usual?.shift ?? Number.NaN) + 30, 9);
     expect(moved?.edge).toBeCloseTo((usual?.edge ?? Number.NaN) + 30, 9);
     const halfBlind = settle(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    expect(viewPlacement(halfBlind, 30)).toEqual(viewPlacement(halfBlind, 0));
+    expect(viewPlacement(halfBlind, 30, FONT_SIZE)).toEqual(viewPlacement(halfBlind, 0, FONT_SIZE));
+  });
+
+  it("spaces the views farther apart for larger text", () => {
+    const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    const usual = viewPlacement(settled, 0, FONT_SIZE);
+    const enlarged = viewPlacement(settled, 0, 2 * FONT_SIZE);
+    const wider = FONT_SIZE * CONFIG.dimensions.columnSpacing;
+    expect(enlarged?.spacing).toBeCloseTo(2 * wider, 9);
+    expect(enlarged?.shift).toBeCloseTo(
+      (usual?.shift ?? Number.NaN) + CONFIG.views.pinEndSpacings * wider,
+      9,
+    );
+    expect(enlarged?.stub).toBe(usual?.stub);
   });
 
   it("puts the rebated ends in the middle of the column when they fit, else right of it", () => {

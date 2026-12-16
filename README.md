@@ -4,7 +4,7 @@
 
 Try it at [jopast.io/dtaw/dovetails](https://jopast.io/dtaw/dovetails/).
 
-A browser tool for designing dovetail joints. Set the width, the boards, the slope, the kind of joint and how the pins and tails are spaced, and it shows the corner in 3D, draws a dimensioned layout of the tail board at full size, and lists every pin and tail for marking out.
+A browser tool for designing dovetail joints. Set the width, the boards, the slope, the kind of joint and how the pins and tails are spaced, and it shows the corner in 3D, draws a dimensioned layout of the tail board, and lists every pin and tail for marking out.
 
 ## Features
 
@@ -12,7 +12,7 @@ A browser tool for designing dovetail joints. Set the width, the boards, the slo
 - Spaces the joint evenly, graduated, at random from a seed, or with every pin width you give.
 - Shows the assembled corner in 3D in the woods' colors, and takes it apart.
 - Draws the layout of the tail board's outside face, or of a secret mitered joint inside its laps, with every dimension, or with the distance of each edge from the top edge.
-- Prints the layout at full size, across several pages when it doesn't fit on one.
+- Prints the layout on one US letter page, at full size when it fits and shrunk when it doesn't.
 - Saves designs in the browser with New, Open, Save, Save as, Rename and Delete, and opens and downloads them as JSON files.
 
 Lengths are in inches or millimeters.
@@ -47,7 +47,7 @@ Lengths are in inches or millimeters.
 
 **File formats.** Design files and backups are JSON, described by two JSON Schemas: [`dovetail-design.schema.json`](https://jopast.io/dtaw/schemas/dovetail-design.schema.json) for one design and [`dovetail-designs.schema.json`](https://jopast.io/dtaw/schemas/dovetail-designs.schema.json) for a backup. They list every field, its allowed values and its default, for anyone writing or checking design files by hand. Downloaded files name their schema in a `"$schema"` field, so editors such as VS Code check and complete them as you type. The schemas are in `schema/` and ship with the package, as `dovetail-designer/schema/dovetail-design.schema.json` and `dovetail-designer/schema/dovetail-designs.schema.json`.
 
-**Printing.** Print prints only the layout, at full size. Each page has a calibration bar: if it doesn't measure what it says, print at 100% ("Actual size"), not "Fit to page". A layout bigger than a letter page is split across pages. The joint and its dimensions stay whole on one page when there's room; otherwise the pages meet between tails where they can.
+**Printing.** Print prints only the layout, on one US letter page: at full size when it fits, otherwise shrunk to fit. The heading gives the scale. When the layout is shrunk, mark out from the measurements and don't trace it. A wide drawing, such as one with the diagonal ruler, may be turned sideways on the page so that it prints larger. When shrinking would make the text too small to read, it is enlarged, so the print can be spaced differently from the screen. With the diagonal ruler, a small tail may then show one distance at its center instead of two: measure it from the center mark to each side.
 
 ## Running locally
 
@@ -97,7 +97,7 @@ What it gives:
 - **Answers checked as the app checks them.** `answerNumber(question, text, units)` reads typed text and returns the design it makes, or refuses it with the message the app shows beside the field. `showQuantity` shows a value as the fields do. A wood is one of `SPECIES_KEYS` (shown with `speciesName`) or a `#rrggbb` color; `isSpecies` checks one and `unknownSpecies` says why one won't do.
 - **Evaluation.** `evaluate(design)` fits the joint, or says why the design doesn't work in the app's words. A fitted design's `summary` has the lines describing the joint and a row for every pin and tail; `partName` and `SUMMARY_COLUMNS` name them as the app's table does, and `formatLength` shows a length.
 - **Design files.** `serializeDocument` writes a design as the app saves it, `designFileName(name)` names the file as the app downloads a design of that name, and `parseDocument` reads one back, rejecting a file that isn't a design with a `DocumentError`.
-- **The layout drawing.** `layoutFigure(fitted, marking)` draws the layout with its dimensions, running distances, diagonal ruler or nothing, and `layoutSvg(figure)` writes it as an SVG file at full size, sized in millimeters and colored as the app prints it. `MARKINGS` lists the markings in the order the app offers them, `MARKING_LABELS` names them, and `CONFIG.marking` is the one the app starts with. `printPages(figure, fitted.summary.lines, units)` gives the printed pages as the app prints them on US letter paper: each page's heading, its part of the drawing at full size with the marks to line pages up, and the calibration bar with its note. `printTitle(design)` gives the title the app prints them under, which browsers use to name a saved PDF. Write any of them as SVG with `markupText`, or as a file of its own with `standaloneSvg`.
+- **The layout drawing.** `layoutFigure(fitted, marking)` draws the layout with its dimensions, running distances, diagonal ruler or nothing, and `layoutSvg(figure)` writes it as an SVG file at full size, sized in millimeters and colored as the app prints it. `MARKINGS` lists the markings in the order the app offers them, `MARKING_LABELS` names them, and `CONFIG.marking` is the one the app starts with. `printPage(fitted, marking)` gives the one US letter page the app prints: the heading's `title`, `about` and `scaleNote`, the `scale` (1 at full size, less when shrunk to fit), the `drawing`, sized in inches at that scale, and the `orientation`, `"portrait"` or `"landscape"`, whichever prints the drawing larger. In a shrunk drawing, text that would print less than `CONFIG.print.leastText` high (7 points, in millimeters) is enlarged when the page has room, so the `drawing` can be spaced differently from `layoutFigure`'s. A drawing at full size keeps its usual text, which is smaller on narrow boards. `CONFIG.print` also has the page's size, margin and heading height, and the drawing's `area` in each orientation. Write the `drawing` as SVG with `markupText`, or as a file of its own with `standaloneSvg`. `printTitle(design)` gives the title the app prints the page under, which browsers use to name a saved PDF.
 
 ```ts
 import { evaluate } from "dovetail-designer/core";

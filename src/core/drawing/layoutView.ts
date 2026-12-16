@@ -1,7 +1,6 @@
 import { CONFIG } from "../config";
 import { speciesColor } from "../boards/species";
 import type { SettledDesign } from "../design/design";
-import type { Span } from "../geometry/point";
 import { rectangle } from "../geometry/point";
 import type { JointFrame } from "../joint/jointFrame";
 import type { JointSections } from "../joint/jointSections";
@@ -47,17 +46,6 @@ export interface LayoutView {
   readonly views: ReadonlyArray<ViewName>;
   /** Each view's title, when there is more than one view. */
   readonly titles: ReadonlyArray<Note>;
-  /**
-   * The joint in the main view: the width of the boards, from a little plain board before the
-   * baseline to the outside of the corner or the proud ends.
-   */
-  readonly joint: Face;
-  /**
-   * Each tail's low and high side at its widest, along v, bottom to top, any half tails included.
-   */
-  readonly tailSpans: ReadonlyArray<Span>;
-  /** Every corner of each view beside the main one, a list for each. */
-  readonly besideCorners: ReadonlyArray<Face>;
   /** The key to the fills and lines shown: the dots, the hatching and dashes, each when drawn. */
   readonly keys: ReadonlyArray<string>;
   /** Whether the joint shows on neither face, so the main view is the tail board's inside face. */
@@ -78,11 +66,13 @@ export interface MainViewReach {
 
 /**
  * The main view's reach without the ruler: the tail board shown `CONFIG.reachRatio` of the width
- * past the baseline, and no marks right of the pin board's outside face, since the end chain goes
- * beside any pin board's end.
+ * past the baseline, or of the width whose usual text is `fontSize` high when that is more, so the
+ * view's title stays over the board, and no marks right of the pin board's outside face, since the
+ * end chain goes beside any pin board's end.
  */
-export function usualReach(design: SettledDesign): MainViewReach {
-  return { left: -design.pinBoard.thickness - CONFIG.reachRatio * design.width, right: 0 };
+export function usualReach(design: SettledDesign, fontSize: number): MainViewReach {
+  const shown = Math.max(design.width, fontSize / CONFIG.dimensions.fontRatio);
+  return { left: -design.pinBoard.thickness - CONFIG.reachRatio * shown, right: 0 };
 }
 
 function tailBoardOutline(
@@ -127,21 +117,25 @@ function lapNote(design: SettledDesign, lap: Section, tails: ReadonlyArray<Secti
   return { position: [-lap[1][0] / 2, v], text: "Lap", anchor: "middle" };
 }
 
-/** The layout views of a fitted joint's outlines, the main view reaching as far as `reach`. */
+/**
+ * The layout views of a fitted joint's outlines, the main view reaching as far as `reach`, spaced
+ * for text `fontSize` high.
+ */
 export function layoutView(
   design: SettledDesign,
   frame: JointFrame,
   sections: JointSections,
   reach: MainViewReach,
+  fontSize: number,
 ): LayoutView {
   const baseline = design.pinBoard.thickness;
   const hidden = frame.tailLap > 0;
   const miters = sections.miters.map((miter) => rectangle([-baseline, 0], miter));
   const { lap } = sections;
-  const placement = viewPlacement(design, reach.right);
+  const placement = viewPlacement(design, reach.right, fontSize);
   const extra =
     placement === undefined
-      ? { tails: [], pins: [], hidden: [], hatched: [], titles: [], corners: [] }
+      ? { tails: [], pins: [], hidden: [], hatched: [], titles: [] }
       : extraViews(design, frame, sections, placement, reach.left);
   const dotted = lap === undefined ? sections.pins.map(faceOf) : [pinArea(lap, sections.pins)];
   return {
@@ -158,12 +152,6 @@ export function layoutView(
     hatched: extra.hatched,
     views: jointViewNames(design.joint),
     titles: extra.titles,
-    joint: rectangle(
-      [Math.max(reach.left, -baseline - CONFIG.print.plainBoard), frame.proud],
-      [0, design.width],
-    ),
-    tailSpans: sections.tails.map(([, , end, start]) => [start[1], end[1]]),
-    besideCorners: extra.corners,
     keys: [
       "Dotted areas are the pin board",
       ...(extra.hatched.length > 0 ? ["Hatched faces are mitered"] : []),

@@ -20,8 +20,6 @@ export interface ExtraViews {
   /** Faces that slope, as the views show them, to hatch. */
   readonly hatched: ReadonlyArray<Face>;
   readonly titles: ReadonlyArray<Note>;
-  /** Every corner of each view, a list for each. */
-  readonly corners: ReadonlyArray<Face>;
 }
 
 function titled(shown: boolean, position: Point2, text: string): ReadonlyArray<Note> {
@@ -65,13 +63,15 @@ export function extraViews(
   ];
   const middle = edge - (pin + stub) / 2;
   const top = width + 2 * spacing;
-  const pinFaces = [...(pinEnd ? sections.pins.map(end) : []), ...sloped, ...endMiters];
   return {
     tails: [above.tail, below.tail, ...rebated.map((view) => view.tail)],
-    pins: [...pinFaces, above.pin, below.pin, ...rebated.map((view) => view.pin)],
-    corners: [
-      ...(pinEnd ? [pinFaces.flat()] : []),
-      ...[above, below, ...rebated].map((view) => [...view.tail, ...view.pin]),
+    pins: [
+      ...(pinEnd ? sections.pins.map(end) : []),
+      ...sloped,
+      ...endMiters,
+      above.pin,
+      below.pin,
+      ...rebated.map((view) => view.pin),
     ],
     hidden: [...above.hidden, ...below.hidden],
     hatched: [...main, ...sloped, ...endMiters],

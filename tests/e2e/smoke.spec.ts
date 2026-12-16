@@ -10,7 +10,7 @@ import { stableShot } from "../support/browser";
 import { showRowFit } from "../support/showRowFit";
 import { titleRowFit } from "../support/titleRowFit";
 
-/** A mitered through design with every part a page heading can describe, in millimeters, on 20 pages. */
+/** A mitered through design with every part a page heading can describe, in millimeters. */
 const LONGEST_DESCRIPTION = {
   format: "dovetail-design",
   version: 1,
@@ -24,6 +24,9 @@ const LONGEST_DESCRIPTION = {
   joint: { type: "mitered", top: 12.7, bottom: 12.7, miter_style: "half_tail" },
   layout: { type: "even", tails: 12 },
 };
+
+/** A letter page within its half-inch margins, in CSS pixels. */
+const PRINTED_PAGE = { width: 7.5 * 96, height: 10 * 96 };
 
 /**
  * Expects the layout's Show label beside its choices, or above them only when they can't fit
@@ -44,6 +47,34 @@ async function expectShowFits(
     clipped: 0,
     outside: 0,
   });
+}
+
+/**
+ * Expects the printed layout to take one letter page within its margins, with the drawing whole,
+ * clear of the heading.
+ */
+async function expectOnePage(page: Page): Promise<void> {
+  const printed = page.getByRole("region", { name: "Printable layout" });
+  await expect(printed.getByRole("img")).toHaveCount(1);
+  const size = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    height: document.documentElement.scrollHeight,
+  }));
+  expect(size).toEqual(PRINTED_PAGE);
+  const sheet = await printed.locator(".print-sheet").boundingBox();
+  const head = await printed.locator(".print-head").boundingBox();
+  const drawing = await printed.getByRole("img").boundingBox();
+  if (sheet === null || head === null || drawing === null) {
+    throw new Error("Expected a printed sheet with a heading and a drawing.");
+  }
+  const slack = 0.5;
+  expect(drawing.x).toBeGreaterThanOrEqual(sheet.x - slack);
+  expect(drawing.y).toBeGreaterThanOrEqual(sheet.y - slack);
+  expect(drawing.x + drawing.width).toBeLessThanOrEqual(sheet.x + sheet.width + slack);
+  expect(drawing.y + drawing.height).toBeLessThanOrEqual(sheet.y + sheet.height + slack);
+  const below = drawing.y >= head.y + head.height - slack;
+  const turned = drawing.x + drawing.width <= head.x + slack;
+  expect(below || turned).toBe(true);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -580,14 +611,12 @@ test("zooms the drawing in, pans it and fits it again", async ({ page }) => {
   expect(await viewBox()).toEqual(fit);
 });
 
-test("prints only the full-size layout", async ({ page }) => {
+test("prints only the layout", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("region", { name: "Printable layout" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Layout drawing" })).toBeHidden();
   await expect(page.getByRole("complementary", { name: "Controls" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Dovetail Designer" })).toBeHidden();
-  const bar = await page.getByRole("img", { name: "Calibration bar, 2 inches" }).boundingBox();
-  expect(bar?.width).toBeCloseTo(2.2 * 96, 0);
   const printed = page.getByRole("region", { name: "Printable layout" });
   const color = (selector: string, property: string): Promise<string> =>
     printed
@@ -595,9 +624,6 @@ test("prints only the full-size layout", async ({ page }) => {
       .first()
       .evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
   expect(await color(".print-head", "color")).toBe("rgb(0, 0, 0)");
-  expect(await color(".cal-bar", "fill")).toBe("rgb(0, 0, 0)");
-  expect(await color(".cal-tick", "stroke")).toBe("rgb(0, 0, 0)");
-  expect(await color(".cal-label", "fill")).toBe("rgb(51, 51, 51)");
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await expect(page).toHaveTitle("through-even-6in-layout");
 });
@@ -660,62 +686,58 @@ test("prints the dimensions black in either theme, keeping them soft on screen",
   }
 });
 
-test("tiles a wide layout across letter pages that line up", async ({ page }) => {
-  await page.getByRole("textbox", { name: "Width", exact: true }).fill("20");
-  await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
-  await page.emulateMedia({ media: "print" });
-  const printed = page.getByRole("region", { name: "Printable layout" });
-  const tiles = printed.getByRole("img", { name: /^Full-size layout, page \d+$/ });
-  await expect(tiles).toHaveCount(6);
-  for (const tile of await tiles.all()) {
-    const [, , width = "", height = ""] = ((await tile.getAttribute("viewBox")) ?? "").split(" ");
-    const box = await tile.boundingBox();
-    expect(box?.width).toBeCloseTo((Number(width) / 25.4) * 96, 0);
-    expect(box?.height).toBeCloseTo((Number(height) / 25.4) * 96, 0);
-    expect(box?.width).toBeLessThanOrEqual(7.5 * 96 + 0.5);
-  }
-  expect((await printed.locator(".print-head").first().boundingBox())?.height).toBeCloseTo(
-    0.95 * 96,
-    0,
-  );
-  const guide = await printed
-    .locator(".alignment")
-    .first()
-    .evaluate((node) => getComputedStyle(node).stroke);
-  expect(guide).toBe("rgb(85, 85, 85)");
-});
-
-test("shows every line of each tiled page's heading for the longest description", async ({
-  page,
-}) => {
-  await page
-    .locator("header.dtaw-header")
-    .getByRole("button", { name: "Open", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog", { name: "Open design" });
-  await dialog.getByLabel("Open file…").setInputFiles({
-    name: "long.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(LONGEST_DESCRIPTION)),
+for (const width of ["3", "12", "36"]) {
+  test(`prints a ${width} inch board whole on one letter page`, async ({ page }) => {
+    const field = page.getByRole("textbox", { name: "Width", exact: true });
+    await field.fill(width);
+    await field.press("Enter");
+    await resize(page, PRINTED_PAGE);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".print-sheet.portrait")).toBeVisible();
+    await expectOnePage(page);
   });
-  await expect(dialog).toBeHidden();
-  await resize(page, { width: 7.5 * 96, height: 10 * 96 });
-  await page.emulateMedia({ media: "print" });
-  const heads = page.getByRole("region", { name: "Printable layout" }).locator(".print-head");
-  await expect(heads).toHaveCount(20);
-  await expect(heads.last()).toContainText(
-    "Mitered through dovetail (miters: bottom 12.7 mm, top 12.7 mm; half tails at the miters), " +
-      "1:7.5 slope (7.6°), 762.3 mm wide. Tail board: 19.1 mm thick, mahogany/sapele. " +
-      "Pin board: 19.1 mm thick, mahogany/sapele. Proud: 1.6 mm, ends chamfered 0.8 mm." +
-      "Full size, page 20 of 20",
-  );
-  const overflows = await heads.evaluateAll((all) =>
-    all.flatMap((head) => {
-      const bottom = head.getBoundingClientRect().bottom;
-      return [...head.querySelectorAll("h1, p, svg")]
-        .filter((part) => part.getBoundingClientRect().bottom > bottom)
-        .map((part) => part.textContent);
-    }),
-  );
-  expect(overflows).toEqual([]);
+}
+
+for (const { marking, orientation, scale } of [
+  { marking: "Dimensions", orientation: "portrait", scale: "23%" },
+  { marking: "Diagonal ruler", orientation: "landscape", scale: "13%" },
+]) {
+  test(`shows every line of the printed heading for the longest description, ${orientation}`, async ({
+    page,
+  }) => {
+    await page
+      .locator("header.dtaw-header")
+      .getByRole("button", { name: "Open", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Open design" });
+    await dialog.getByLabel("Open file…").setInputFiles({
+      name: "long.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(LONGEST_DESCRIPTION)),
+    });
+    await expect(dialog).toBeHidden();
+    await page.getByRole("radio", { name: marking }).click();
+    await resize(page, PRINTED_PAGE);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(`.print-sheet.${orientation}`)).toBeVisible();
+    await expectOnePage(page);
+    const head = page.getByRole("region", { name: "Printable layout" }).locator(".print-head");
+    await expect(head).toContainText(
+      "Mitered through dovetail (miters: bottom 12.7 mm, top 12.7 mm; half tails at the miters), " +
+        "1:7.5 slope (7.6°), 762.3 mm wide. Tail board: 19.1 mm thick, mahogany/sapele. " +
+        "Pin board: 19.1 mm thick, mahogany/sapele. Proud: 1.6 mm, ends chamfered 0.8 mm." +
+        `Scale: ${scale}. Use the measurements, don’t trace.`,
+    );
+    const hidden = await head.evaluate((node) => node.scrollHeight - node.clientHeight);
+    expect(hidden).toBeLessThanOrEqual(0);
+  });
+}
+
+test("prints a single sheet from the browser's own print to PDF", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chrome writes a PDF here.");
+  for (const marking of ["Dimensions", "Diagonal ruler"]) {
+    await page.getByRole("radio", { name: marking }).click();
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g), marking).toHaveLength(1);
+  }
 });
