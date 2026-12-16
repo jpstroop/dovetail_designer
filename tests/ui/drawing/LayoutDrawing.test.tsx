@@ -1,7 +1,6 @@
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -13,6 +12,7 @@ import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
 import type { Marking } from "../../../src/core/drawing/marks";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
+import { mediaQuery } from "../../support/mediaQuery";
 import { secretJoint } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 
@@ -41,13 +41,6 @@ function drawLayout(): { svg: Element; rerender: (marking: Marking) => void } {
 }
 
 describe("LayoutDrawing", () => {
-  afterEach(() => {
-    Object.defineProperty(window, "matchMedia", {
-      value: (query: string) => ({ matches: false, media: query }),
-      configurable: true,
-    });
-  });
-
   it("shows the layout and chooses its marking", () => {
     const fitted = fittedOf(makeDesign());
     const figure = layoutFigure(fitted, "dimensions");
@@ -143,10 +136,7 @@ describe("LayoutDrawing", () => {
   });
 
   it("starts folded on a phone", () => {
-    Object.defineProperty(window, "matchMedia", {
-      value: (query: string) => ({ matches: query === UI.phone, media: query }),
-      configurable: true,
-    });
+    mediaQuery(UI.phone, true);
     const figure = layoutFigure(fittedOf(makeDesign()), "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Layout" }).getAttribute("aria-expanded")).toBe(

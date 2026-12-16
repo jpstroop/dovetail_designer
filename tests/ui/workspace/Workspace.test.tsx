@@ -2,7 +2,6 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
-import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -12,6 +11,7 @@ import { START } from "../../../src/ui/state/designer";
 import { UI } from "../../../src/ui/uiConfig";
 import { Workspace } from "../../../src/ui/workspace/Workspace";
 import { inches } from "../../support/makeDesign";
+import { mediaQuery } from "../../support/mediaQuery";
 
 describe("Workspace", () => {
   it("shows the views of a design that works beside its controls", () => {
@@ -86,17 +86,6 @@ describe("Workspace", () => {
 });
 
 describe("Workspace sections", () => {
-  function matching(phone: boolean): void {
-    Object.defineProperty(window, "matchMedia", {
-      value: (query: string) => ({ matches: phone && query === UI.phone, media: query }),
-      configurable: true,
-    });
-  }
-
-  afterEach(() => {
-    matching(false);
-  });
-
   function sections(): ReadonlyArray<HTMLElement> {
     render(
       <Workspace
@@ -136,7 +125,7 @@ describe("Workspace sections", () => {
   });
 
   it("starts every section open on a phone but the layout drawing", () => {
-    matching(true);
+    mediaQuery(UI.phone, true);
     const folded = sections().filter((toggle) => !open(toggle));
     const drawing = within(screen.getByRole("region", { name: "Layout drawing" }));
     expect(folded).toEqual([drawing.getByRole("button", { name: "Layout" })]);
