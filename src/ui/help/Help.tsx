@@ -60,6 +60,10 @@ function DesigningHelp(): JSX.Element {
           dimmed.
         </li>
         <li>
+          Pins and tails can stand proud only on a through or mitered joint. Changing to any other
+          joint clears Proud and Chamfer.
+        </li>
+        <li>
           A mitered joint has a half pin or a half tail beside each miter. With Half-tail, the miter
           is cut from a wide end tail, square on its outer side, and there is no end pin. Tails
           counts only the full tails; each half tail takes half a tail’s share, and a custom layout
