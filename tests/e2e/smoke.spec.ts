@@ -161,7 +161,7 @@ for (const width of PHONE_WIDTHS) {
             step,
             overflow: 0,
             overlap: 0,
-            headerOverflow: 0,
+            pageOverflow: 0,
           });
           expect(fit.narrowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
           expect(fit.lowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
@@ -171,6 +171,31 @@ for (const width of PHONE_WIDTHS) {
     });
   });
 }
+
+test("keeps the layout's choices on one row inside a phone's window in any font", async ({
+  page,
+}) => {
+  const show = page.getByRole("radiogroup", { name: "Show" });
+  await expect(show).toBeVisible();
+  for (const width of PHONE_WIDTHS) {
+    await resize(page, { width, height: 812 });
+    await expect(show).toBeVisible();
+    for (const family of FONTS) {
+      const { pageOverflow } = await titleRowFit(page, family);
+      const radios = await show
+        .getByRole("radio")
+        .evaluateAll((all) => all.map((radio) => radio.getBoundingClientRect()));
+      expect({ width, family, pageOverflow }).toEqual({ width, family, pageOverflow: 0 });
+      expect({
+        width,
+        family,
+        rows: new Set(radios.map((box) => Math.round(box.top))).size,
+      }).toEqual({ width, family, rows: 1 });
+      expect(Math.min(...radios.map((box) => box.left))).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...radios.map((box) => box.right))).toBeLessThanOrEqual(width);
+    }
+  }
+});
 
 test("keeps Help and the theme switch in a phone's menu, where Escape closes only Help", async ({
   page,
