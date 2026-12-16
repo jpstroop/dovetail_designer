@@ -62,7 +62,7 @@ export function printPages(
   lines: ReadonlyArray<string>,
   units: Units,
 ): PrintedLayout {
-  const tiling = printTiles(figure.box);
+  const tiling = printTiles(figure);
   const count = tiling.tiles.length;
   const shapes = figureMarkup(figure);
   const marks = count > 1 ? [alignment(tiling.marks, figure.lineWidth)] : [];

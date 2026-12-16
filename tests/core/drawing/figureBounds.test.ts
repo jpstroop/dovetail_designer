@@ -4,6 +4,7 @@ import { it } from "vitest";
 import { boxOf } from "../../../src/core/drawing/figureBounds";
 import { emptyReach } from "../../../src/core/drawing/figureBounds";
 import { extent } from "../../../src/core/drawing/figureBounds";
+import { reachOf } from "../../../src/core/drawing/figureBounds";
 import { viewBoxOf } from "../../../src/core/drawing/figureBounds";
 import { widen } from "../../../src/core/drawing/figureBounds";
 import { CONFIG } from "../../../src/core/config";
@@ -14,6 +15,17 @@ describe("widen", () => {
     widen(reach, [2, -1]);
     widen(reach, [-3, 4]);
     expect(reach).toEqual({ left: -3, top: -1, right: 2, bottom: 4 });
+  });
+});
+
+describe("reachOf", () => {
+  it("bounds the points", () => {
+    expect(
+      reachOf([
+        [1, 5],
+        [3, 2],
+      ]),
+    ).toEqual({ left: 1, top: 2, right: 3, bottom: 5 });
   });
 });
 
