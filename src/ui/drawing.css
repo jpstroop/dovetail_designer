@@ -140,6 +140,14 @@
   }
 
   @media (max-width: 600px) {
+    .drawing .choice {
+      flex-wrap: wrap;
+    }
+    .drawing .dtaw-segmented {
+      flex: 1 1 0;
+      min-width: min-content;
+      max-width: max-content;
+    }
     .stage-problem,
     .view3d:has(> .section-body[hidden]) .stage-problem {
       position: fixed;
@@ -150,6 +158,12 @@
     .stage-problem .dtaw-problem {
       position: static;
       margin: 0 var(--space-4) var(--space-4);
+    }
+  }
+
+  @media (max-width: 359px) {
+    .drawing .dtaw-segment {
+      padding-inline: var(--space-2);
     }
   }
 }
