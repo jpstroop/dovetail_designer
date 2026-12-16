@@ -4,6 +4,7 @@ import { cornerCanvas } from "../support/browser";
 import { expectChanged } from "../support/browser";
 import { expectSame } from "../support/browser";
 import { openSample } from "../support/browser";
+import { resize } from "../support/browser";
 import { stableShot } from "../support/browser";
 
 test.beforeEach(async ({ page }) => {
@@ -74,7 +75,7 @@ test("folds the 3D view with its buttons and brings it back as it was", async ({
 });
 
 test("keeps the 3D view's buttons on one row beside its heading", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(page, { width: 1440, height: 900 });
   const view = page.getByRole("region", { name: "3D view" });
   const tops = await Promise.all(
     [
@@ -119,7 +120,7 @@ test.describe("on a phone", () => {
 });
 
 test("shows a problem that names no field under the folded 3D view's heading", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(page, { width: 1440, height: 900 });
   const view = page.getByRole("region", { name: "3D view" });
   await view.getByRole("button", { name: "3D view", exact: true }).click();
   const width = page.getByRole("textbox", { name: "Width", exact: true });
@@ -135,7 +136,7 @@ test("shows a problem that names no field under the folded 3D view's heading", a
 });
 
 test("keeps a problem that names no field in sight over the 3D view", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(page, { width: 1440, height: 900 });
   const width = page.getByRole("textbox", { name: "Width", exact: true });
   await width.fill("1/4");
   await width.press("Enter");

@@ -12,7 +12,8 @@ export interface DialogHint {
 /**
  * A modal dialog's shell, opened through `ref`: a heading naming it, a button that closes it and
  * an optional hint, above its contents. With `pressOutsideCloses`, a press outside the panel closes
- * it too. Its ids are its own, so any number can share a page.
+ * it too. Escape closes only it, even when it was opened from another dialog. Its ids are its own,
+ * so any number can share a page.
  */
 export function Dialog({
   ref,
@@ -40,6 +41,9 @@ export function Dialog({
       className={`dtaw-dialog ${className}`}
       aria-labelledby={titleId}
       aria-describedby={hint?.describes === true ? hintId : undefined}
+      onCancel={(ev) => {
+        ev.stopPropagation();
+      }}
       onClick={(ev) => {
         if (pressOutsideCloses && ev.target === ev.currentTarget) {
           ev.currentTarget.close();

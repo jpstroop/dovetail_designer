@@ -26,11 +26,15 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
   configurable: true,
 });
 
-/** jsdom has no media queries; none match, as on a screen with no preferences. */
+/** jsdom has no media queries; none match or change, as on a screen with no preferences. */
 Object.defineProperty(window, "matchMedia", {
-  value: (query: string): Pick<MediaQueryList, "matches" | "media"> => ({
-    matches: false,
+  value: (
+    query: string,
+  ): Pick<MediaQueryList, "media" | "matches" | "addEventListener" | "removeEventListener"> => ({
     media: query,
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
   }),
   configurable: true,
 });

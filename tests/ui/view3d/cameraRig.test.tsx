@@ -9,6 +9,7 @@ import { vi } from "vitest";
 import type { CameraRig } from "../../../src/ui/view3d/cameraRig";
 import { cameraRig } from "../../../src/ui/view3d/cameraRig";
 import { UI } from "../../../src/ui/uiConfig";
+import { mediaQuery } from "../../support/mediaQuery";
 
 const VIEW = UI.view3d;
 const EYE = new Vector3(...VIEW.eye).normalize();
@@ -24,13 +25,6 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.useRealTimers();
 });
-
-function reducedMotion(reduced: boolean): void {
-  Object.defineProperty(window, "matchMedia", {
-    value: (query: string) => ({ matches: reduced && query === UI.reducedMotion }),
-    configurable: true,
-  });
-}
 
 interface Rigged {
   readonly rig: CameraRig;
@@ -87,7 +81,7 @@ describe("cameraRig", () => {
   });
 
   it("resets the view at once when reduced motion is asked for", () => {
-    reducedMotion(true);
+    mediaQuery(UI.reducedMotion, true);
     const { rig, render } = rigged();
     rig.frame(new Sphere(new Vector3(), 10));
     rig.camera.position.set(0, 0, 50);
@@ -98,7 +92,6 @@ describe("cameraRig", () => {
   });
 
   it("glides back to the start, or stops where it is when disposed", () => {
-    reducedMotion(false);
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
     const { rig, render } = rigged();
     const around = new Sphere(new Vector3(), 10);
@@ -120,7 +113,7 @@ describe("cameraRig", () => {
   });
 
   it("stops a glide under way when the view is reset at once", () => {
-    reducedMotion(false);
+    const motion = mediaQuery(UI.reducedMotion, false);
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
     const { rig } = rigged();
     const around = new Sphere(new Vector3(), 10);
@@ -129,7 +122,7 @@ describe("cameraRig", () => {
     rig.reset(around);
     vi.advanceTimersByTime(VIEW.animationMs / 2);
     expect(rig.camera.position.distanceTo(homeOf(around))).toBeGreaterThan(1e-3);
-    reducedMotion(true);
+    motion.change(true);
     rig.reset(around);
     expectNear(rig.camera.position, homeOf(around));
     vi.advanceTimersByTime(VIEW.animationMs / 4);
@@ -139,7 +132,6 @@ describe("cameraRig", () => {
   });
 
   it("stops gliding when the view is turned", () => {
-    reducedMotion(false);
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
     const { rig, canvas } = rigged();
     const around = new Sphere(new Vector3(), 10);

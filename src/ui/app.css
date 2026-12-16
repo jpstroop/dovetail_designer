@@ -146,6 +146,9 @@
     .controls {
       max-width: none;
     }
+    .dtaw-toolbar-row .dtaw-button {
+      min-width: 44px;
+    }
     &:has(.stage-problem) {
       padding-bottom: 80px;
     }

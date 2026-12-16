@@ -4,7 +4,9 @@ import { cornerCanvas } from "../support/browser";
 import { expectChanged } from "../support/browser";
 import { openSample } from "../support/browser";
 import { pinsTable } from "../support/browser";
+import { resize } from "../support/browser";
 import { stableShot } from "../support/browser";
+import { titleRowFit } from "../support/titleRowFit";
 
 /** A mitered through design with every part a page heading can describe, in millimeters, on 20 pages. */
 const LONGEST_DESCRIPTION = {
@@ -42,7 +44,7 @@ test("opens straight to the saved design, without the start dialog", async ({ pa
 });
 
 test("puts the 3D view beside the controls, filling most of the height", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(page, { width: 1440, height: 900 });
   const canvas = await cornerCanvas(page).boundingBox();
   const controls = await page.getByRole("complementary", { name: "Controls" }).boundingBox();
   expect(canvas?.height).toBeGreaterThan(550);
@@ -50,7 +52,7 @@ test("puts the 3D view beside the controls, filling most of the height", async (
 });
 
 test("shows the layout open, its heading above the fold, and folds it", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(page, { width: 1440, height: 900 });
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
@@ -107,6 +109,120 @@ test.describe("on a phone", () => {
   });
 });
 
+/** The page's own font, then the generic families a browser may put in its place. */
+const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
+
+/** Phone widths, in CSS pixels, from the narrowest in use to a large Android phone. */
+const PHONE_WIDTHS = [320, 375, 412] as const;
+
+/** Below this width the design's name takes a line of its own above the row's buttons. */
+const NAMED_ROW_PX = 360;
+
+/** The smallest size of a button meant for a finger. */
+const TOUCH_TARGET_PX = 44;
+
+/** The least room the rename field needs while it is open. */
+const RENAME_FIELD_PX = 80;
+
+const LONG_NAME = "Blanket chest, bottom corner with the wide tails";
+
+for (const width of PHONE_WIDTHS) {
+  test.describe(`on a ${width} px phone`, () => {
+    test.use({ viewport: { width, height: 812 } });
+
+    test(`fits the title row in any font`, async ({ page }) => {
+      const header = page.locator("header.dtaw-header");
+      const row = header.locator(".dtaw-toolbar-row");
+      await expect(header.getByRole("button")).toHaveText(["Untitled", "Save", "Menu"]);
+      await expect(header.getByRole("status")).toHaveCount(0);
+      for (const step of ["short", "open", "long"] as const) {
+        if (step === "open") {
+          await row.getByRole("button", { name: "Rename Untitled" }).click();
+          await expect(row.getByRole("textbox", { name: "Design name" })).toBeFocused();
+        }
+        if (step === "long") {
+          await row.getByRole("textbox", { name: "Design name" }).fill(LONG_NAME);
+          await page.keyboard.press("Enter");
+          await expect(row.getByRole("button", { name: `Rename ${LONG_NAME}` })).toBeVisible();
+        }
+        for (const family of FONTS) {
+          const fit = await titleRowFit(page, family);
+          const buttons = fit.middles.slice(1);
+          const middle = buttons[0] ?? Infinity;
+          expect({ family, step, buttons }).toEqual({
+            family,
+            step,
+            buttons: buttons.map(() => middle),
+          });
+          if (width < NAMED_ROW_PX) expect(fit.nameBottom).toBeLessThanOrEqual(fit.buttonsTop);
+          else expect(Math.abs((fit.middles[0] ?? Infinity) - middle)).toBeLessThanOrEqual(1);
+          expect({ family, step, ...fit }).toMatchObject({
+            family,
+            step,
+            overflow: 0,
+            overlap: 0,
+            headerOverflow: 0,
+          });
+          expect(fit.narrowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+          expect(fit.lowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+          if (step === "open") expect(fit.fieldWidth).toBeGreaterThanOrEqual(RENAME_FIELD_PX);
+        }
+      }
+    });
+  });
+}
+
+test("keeps Help and the theme switch in a phone's menu, where Escape closes only Help", async ({
+  page,
+}) => {
+  await resize(page, { width: 375, height: 812 });
+  await page.locator(".dtaw-toolbar-row").getByRole("button", { name: "Menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu.getByRole("button")).toHaveText([
+    "Close",
+    "New",
+    "Open",
+    "Save as",
+    "Rename",
+    "Delete",
+    "Help",
+    "",
+  ]);
+  await expect(menu.getByRole("checkbox", { name: "Autosave" })).toBeVisible();
+  await expect(menu.getByRole("button", { name: /^(Light|Dark) mode$/ })).toBeVisible();
+  await menu.getByRole("button", { name: "Help" }).click();
+  const help = page.getByRole("dialog", { name: "Help" });
+  await expect(help).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});
+
+test("keeps every file action, Help and the theme switch in the header above a phone's width", async ({
+  page,
+}) => {
+  await resize(page, { width: 375, height: 812 });
+  for (const width of [601, 1280]) {
+    await resize(page, { width, height: 900 });
+    const header = page.locator("header.dtaw-header");
+    await expect(header.getByRole("button")).toHaveText([
+      "Untitled",
+      "New",
+      "Open",
+      "Save",
+      "Save as",
+      "Rename",
+      "Delete",
+      "Help",
+      "",
+    ]);
+    await expect(header.getByRole("status")).toBeVisible();
+    await expect(header.getByRole("button", { name: "Menu" })).toHaveCount(0);
+  }
+});
+
 test("collapses and expands a section of the controls", async ({ page }) => {
   const controls = page.getByRole("complementary", { name: "Controls" });
   const boards = controls.getByRole("button", { name: "Boards", exact: true });
@@ -123,7 +239,7 @@ test("collapses and expands a section of the controls", async ({ page }) => {
 
 test("keeps every segmented control's options on one row", async ({ page }) => {
   for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 800 });
+    await resize(page, { width, height: 800 });
     for (const joint of ["Through", "Mitered"]) {
       await page.getByRole("radio", { name: joint, exact: true }).click();
       const rows = await page
@@ -501,7 +617,7 @@ test("shows every line of each tiled page's heading for the longest description"
     buffer: Buffer.from(JSON.stringify(LONGEST_DESCRIPTION)),
   });
   await expect(dialog).toBeHidden();
-  await page.setViewportSize({ width: 7.5 * 96, height: 10 * 96 });
+  await resize(page, { width: 7.5 * 96, height: 10 * 96 });
   await page.emulateMedia({ media: "print" });
   const heads = page.getByRole("region", { name: "Printable layout" }).locator(".print-head");
   await expect(heads).toHaveCount(20);

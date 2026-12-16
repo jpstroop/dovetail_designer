@@ -1,3 +1,5 @@
+import { PHONE_SCREEN } from "dtaw-common";
+
 /**
  * Every setting the UI uses that isn't a slider's range or a drawing's size, in one place.
  */
@@ -5,7 +7,7 @@ export const UI = {
   /** The media query that asks for reduced motion. */
   reducedMotion: "(prefers-reduced-motion: reduce)",
   /** The media query for a phone's screen, the width below which the page stacks for one. */
-  phone: "(max-width: 600px)",
+  phone: PHONE_SCREEN,
   /** Zooming the layout drawing on screen. */
   zoom: {
     /** Each step of the zoom buttons and keys, and a double-click, zooms by this factor. */

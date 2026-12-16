@@ -2,12 +2,12 @@ import type { JSX } from "react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { FoldingSection } from "../../src/ui/FoldingSection";
 import { UI } from "../../src/ui/uiConfig";
+import { mediaQuery } from "../support/mediaQuery";
 
 function section(failing: boolean): JSX.Element {
   return (
@@ -115,17 +115,6 @@ describe("FoldingSection notice", () => {
 });
 
 describe("FoldingSection options", () => {
-  function matching(phone: boolean): void {
-    Object.defineProperty(window, "matchMedia", {
-      value: (query: string) => ({ matches: phone && query === UI.phone, media: query }),
-      configurable: true,
-    });
-  }
-
-  afterEach(() => {
-    matching(false);
-  });
-
   function drawing(): JSX.Element {
     return (
       <FoldingSection title="Layout" label="Layout drawing" className="drawing" foldedOn={UI.phone}>
@@ -151,7 +140,7 @@ describe("FoldingSection options", () => {
   });
 
   it("starts folded where its media query matches, and unfolds from its heading", () => {
-    matching(true);
+    mediaQuery(UI.phone, true);
     render(drawing());
     const heading = screen.getByRole("button", { name: "Layout" });
     expect(heading.getAttribute("aria-expanded")).toBe("false");
@@ -162,7 +151,7 @@ describe("FoldingSection options", () => {
   });
 
   it("starts open without a media query, even on a phone", () => {
-    matching(true);
+    mediaQuery(UI.phone, true);
     render(section(false));
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
   });

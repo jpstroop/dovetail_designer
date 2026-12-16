@@ -71,7 +71,7 @@ Other commands:
 The package also builds a React component, `DovetailDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag. It draws its 3D view with `three`, which installs with it. The page supplies React 19 and [`dtaw-common`](https://github.com/jpstroop/dtaw-common), which saves the designs and gives the look, as peer dependencies. The designer's `style.css` holds only its own styles: the page loads `dtaw-common`'s `tokens.css` and `components.css` before it, and puts `THEME_SCRIPT` in its head so the theme is set before the page draws. The designer follows the page's theme, and its theme switch changes it for the whole site.
 
 ```bash
-npm install github:jpstroop/dovetail_designer#<tag> github:jpstroop/dtaw-common#v0.6.0
+npm install github:jpstroop/dovetail_designer#<tag> github:jpstroop/dtaw-common#v0.7.0
 ```
 
 ```tsx
@@ -90,7 +90,7 @@ The package ships the designer's mark and icons too, from `public/`, so the page
 `dovetail-designer/core` is the designer without React, three.js or the browser, for programs such as a command-line tool that design and lay out dovetails the same way the app does. It runs in Node 24 and needs only `dtaw-common` beside it. Lengths are in millimeters throughout; a design's `units` only say how lengths are read and shown.
 
 ```bash
-npm install github:jpstroop/dovetail_designer#<tag> github:jpstroop/dtaw-common#v0.6.0
+npm install github:jpstroop/dovetail_designer#<tag> github:jpstroop/dtaw-common#v0.7.0
 ```
 
 What it gives:
