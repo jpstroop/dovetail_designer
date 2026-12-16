@@ -34,7 +34,7 @@ export const DESIGNER_START: DesignerState = {
   design: START,
   shown: 0,
   message: undefined,
-  marking: "dimensions",
+  marking: CONFIG.marking,
 };
 
 /**

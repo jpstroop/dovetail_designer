@@ -5,6 +5,8 @@ import { textWidth } from "../../../src/core/drawing/dimensionPlan";
 import { emptyReach } from "../../../src/core/drawing/figureBounds";
 import { EMPTY_MARKS } from "../../../src/core/drawing/marks";
 import { labelCorners } from "../../../src/core/drawing/marks";
+import { MARKING_LABELS } from "../../../src/core/drawing/marks";
+import { MARKINGS } from "../../../src/core/drawing/marks";
 import { marksOf } from "../../../src/core/drawing/marks";
 import { noteLabel } from "../../../src/core/drawing/marks";
 import { inches } from "../../support/makeDesign";
@@ -13,6 +15,18 @@ import { fittedOf } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign());
 const plan = fitted.dimensions;
+
+describe("MARKINGS", () => {
+  it("lists every marking in the order the app offers them, each with its name", () => {
+    expect(MARKINGS.map((marking) => MARKING_LABELS[marking])).toEqual([
+      "None",
+      "Dimensions",
+      "Distances from the top edge",
+      "Diagonal ruler",
+    ]);
+    expect(MARKINGS).toEqual(["none", "dimensions", "distances", "ruler"]);
+  });
+});
 
 describe("noteLabel", () => {
   it("sets a note level, y down", () => {

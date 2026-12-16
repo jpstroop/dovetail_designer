@@ -1,27 +1,26 @@
-import type { Joint } from "../joint/joint";
-import { keptMiterStyle } from "../joint/joint";
-import { miterStyleOf } from "../joint/joint";
-import { millimetersPer } from "../units/length";
-import { plainNumber } from "../units/length";
-import type { Design } from "./design";
+const ACCENTS = /[\u0300-\u036f]/g;
 
-function otherStyle(joint: Joint): ReadonlyArray<string> {
-  if (joint.type !== "mitered") {
-    return [];
-  }
-  const style = keptMiterStyle(miterStyleOf(joint));
-  return style === undefined ? [] : [style];
-}
+const OTHER_THAN_LETTERS_AND_DIGITS = /[^a-z0-9]+/g;
+
+const END_HYPHENS = /^-+|-+$/g;
 
 /**
- * A file name for a design, after its joint, layout and width: `half-blind-even-6in.json`, or
- * `mitered-half-tail-even-6in.json` for a mitered joint with half tails beside the miters.
+ * The designer's name, used as the fallback file name and as the namespace its designs are kept
+ * under.
  */
-export function designFileName(design: Design): string {
-  const width = plainNumber(design.width / millimetersPer(design.units));
-  const { joint } = design;
-  const name = [joint.type, ...otherStyle(joint)]
-    .map((part) => part.replaceAll("_", "-"))
-    .join("-");
-  return `${name}-${design.layout.type}-${width}${design.units}.json`;
+export const DESIGN_NAMESPACE = "dovetail-designer";
+
+/**
+ * The name a design's file is saved under, as the app downloads it: the design's name in
+ * lowercase letters, digits and hyphens, as in `chest-corners.json`, or `dovetail-designer.json`
+ * when nothing of the name is left.
+ */
+export function designFileName(name: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .replace(ACCENTS, "")
+    .toLowerCase()
+    .replace(OTHER_THAN_LETTERS_AND_DIGITS, "-")
+    .replace(END_HYPHENS, "");
+  return `${slug === "" ? DESIGN_NAMESPACE : slug}.json`;
 }

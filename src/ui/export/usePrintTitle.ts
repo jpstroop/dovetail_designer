@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { Design } from "../../core/design/design";
-import { printTitle } from "./printTitle";
+import { printTitle } from "../../core/print/printTitle";
 
 /**
  * Titles the page after a design while it prints, so a saved PDF takes the design's name, and
