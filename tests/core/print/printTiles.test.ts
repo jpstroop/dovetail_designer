@@ -104,6 +104,14 @@ describe("printTiles", () => {
     expect(steps.every((step) => holds(columns.slice(0, 1), across(step)))).toBe(true);
   });
 
+  it("keeps the steps and notes under the board whole on one row", () => {
+    const layout = { type: "graduated", tails: 4 } as const;
+    const figure = figureOf(makeDesign({ joint: JOINTS.through, layout, width: 7 }), "ruler");
+    const tiling = printTiles(figure);
+    expect(tiling.rows).toBeGreaterThan(1);
+    expect(holds(rowsOf(tiling), figure.parts.notes)).toBe(true);
+  });
+
   it("cuts a wide joint between its tails", () => {
     const figure = figureOf(makeDesign({ width: 14, layout: { type: "even" } }), "dimensions");
     const { marks, rows } = printTiles(figure);

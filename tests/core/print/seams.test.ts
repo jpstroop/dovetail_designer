@@ -75,6 +75,12 @@ describe("placeSeams", () => {
     expect(text[0]).toBeCloseTo(150 - seamClearance, 3);
   });
 
+  it("keeps a view whole rather than a line of text when both can't be", () => {
+    const guide = guideOf({ views: [[120, 290]], texts: [[60, 160]] });
+    const [seam = Infinity] = placeSeams(0, 300, PAGE, guide);
+    expect(seam - overlap / 2).toBeLessThanOrEqual(120);
+  });
+
   it("moves earlier seams back with a later one, so no page is too long", () => {
     const seams = placeSeams(0, 400, PAGE, guideOf({ joint: [300, 390] }));
     expect(seams[1]).toBeCloseTo(300 - seamClearance, 3);
