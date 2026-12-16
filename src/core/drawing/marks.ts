@@ -7,6 +7,7 @@ import type { Point2 } from "../geometry/point";
 import { rectangle } from "../geometry/point";
 import { along } from "../geometry/vector";
 import { CONFIG } from "../config";
+import { everyOf } from "../everyOf";
 import type { Reach } from "./figureBounds";
 import { shortNumber } from "./shortNumber";
 import { svgPoint } from "./svgPath";
@@ -40,6 +41,17 @@ export const EMPTY_MARKS: Marks = { lines: [], arrows: [], labels: [] };
  * a ruler laid diagonally across the tail board.
  */
 export type Marking = "none" | "dimensions" | "distances" | "ruler";
+
+/** Every marking, in the order the app offers them. */
+export const MARKINGS = everyOf<Marking>()(["none", "dimensions", "distances", "ruler"]);
+
+/** Each marking's name, as the app labels the choice. */
+export const MARKING_LABELS: Readonly<Record<Marking, string>> = {
+  none: "None",
+  dimensions: "Dimensions",
+  distances: "Distances from the top edge",
+  ruler: "Diagonal ruler",
+};
 
 /** The plans of a fitted joint's markings. */
 export type MarkingPlans = Pick<Fitted, "dimensions" | "ruler">;

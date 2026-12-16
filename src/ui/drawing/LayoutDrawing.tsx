@@ -11,15 +11,15 @@ import { figureCaption } from "../../core/drawing/figureText";
 import { viewBoxOf } from "../../core/drawing/figureBounds";
 import type { LayoutFigure } from "../../core/drawing/layoutFigure";
 import type { Marking } from "../../core/drawing/marks";
+import { MARKING_LABELS } from "../../core/drawing/marks";
+import { MARKINGS } from "../../core/drawing/marks";
 import { isFit } from "./zoom";
 import { zoomBox } from "./zoom";
 
-const MARKING_CHOICES: ReadonlyArray<Segment<Marking>> = [
-  { value: "none", label: "None" },
-  { value: "dimensions", label: "Dimensions" },
-  { value: "distances", label: "Distances from the top edge" },
-  { value: "ruler", label: "Diagonal ruler" },
-];
+const MARKING_CHOICES: ReadonlyArray<Segment<Marking>> = MARKINGS.map((value) => ({
+  value,
+  label: MARKING_LABELS[value],
+}));
 
 /**
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint

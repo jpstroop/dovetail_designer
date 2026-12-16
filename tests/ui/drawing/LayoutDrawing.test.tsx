@@ -55,6 +55,12 @@ describe("LayoutDrawing", () => {
     render(<LayoutDrawing figure={figure} printable onMarking={onMarking} />);
     screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
     screen.getByRole("radiogroup", { name: "Show" });
+    expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "None",
+      "Dimensions",
+      "Distances from the top edge",
+      "Diagonal ruler",
+    ]);
     const checked = screen.getByRole("radio", { checked: true });
     expect(checked.textContent).toBe("Dimensions");
     fireEvent.click(screen.getByRole("radio", { name: "None" }));
@@ -126,6 +132,12 @@ describe("LayoutDrawing", () => {
     screen.getByRole("heading", { name: "Layout" });
     fireEvent.click(toggle);
     screen.getByRole("radiogroup", { name: "Show" });
+    expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "None",
+      "Dimensions",
+      "Distances from the top edge",
+      "Diagonal ruler",
+    ]);
     screen.getByRole("button", { name: "Print" });
     screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
   });

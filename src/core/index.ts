@@ -33,6 +33,8 @@ export { figureLabel } from "./drawing/figureText";
 export type { LayoutFigure } from "./drawing/layoutFigure";
 export { layoutFigure } from "./drawing/layoutFigure";
 export type { Marking } from "./drawing/marks";
+export { MARKING_LABELS } from "./drawing/marks";
+export { MARKINGS } from "./drawing/marks";
 export type { Markup } from "./drawing/markup";
 export { markup } from "./drawing/markup";
 export { markupText } from "./drawing/markup";
