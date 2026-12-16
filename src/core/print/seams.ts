@@ -39,7 +39,8 @@ function bestBefore(choices: ReadonlyArray<Choice>, most: number): ReadonlyArray
       0,
       queue.findIndex(({ back }) => choice.back - back <= most),
     );
-    return queue.reduceRight((_, earliest) => earliest, choice);
+    const [earliest = choice] = queue;
+    return earliest;
   });
 }
 
@@ -109,10 +110,10 @@ function bestSeams(
  * Where the pages meet along one axis: the middle of each overlap, for a drawing `length` long from
  * `start` on pages at most `page` long. There are as many pages as it takes when every page is
  * full, and the room left over moves the seams back to keep the joint whole on one page, with its
- * dimensions, whenever it fits on one; then to cut between tails, through the middle of a pin, or
- * failing that of a tail; then to keep the other views and the text whole. A joint that can't be
- * whole may be cut more than once when that keeps the cuts between its tails. No two seams are closer
- * than the overlap, so a page only shares its edges with the pages beside it.
+ * dimensions, whenever there is enough of it; then to cut between tails, through the middle of a
+ * pin, or failing that of a tail; then to keep the other views and the text whole. A joint that
+ * can't be whole may be cut more than once when that keeps the cuts between its tails. No two seams
+ * are closer than the overlap, so a page only shares its edges with the pages beside it.
  */
 export function placeSeams(
   start: number,

@@ -52,7 +52,9 @@ export interface LayoutView {
    * baseline to the outside of the corner or the proud ends.
    */
   readonly joint: Face;
-  /** Each tail's low and high side at its widest, along v, bottom to top, any half tails included. */
+  /**
+   * Each tail's low and high side at its widest, along v, bottom to top, any half tails included.
+   */
   readonly tailSpans: ReadonlyArray<Span>;
   /** Every corner of each view beside the main one, a list for each. */
   readonly besideCorners: ReadonlyArray<Face>;

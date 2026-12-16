@@ -13,8 +13,8 @@ export interface CutGuide {
 }
 
 /**
- * What a seam, or several together, spoils. A part is cut when neither page at the seam holds it whole, and crossed when
- * the line the pages meet at runs through it.
+ * What a seam, or several together, spoils. A part is cut when neither page at the seam holds it
+ * whole, and crossed when the line the pages meet at runs through it.
  */
 export interface SeamCost {
   readonly jointCut: number;
