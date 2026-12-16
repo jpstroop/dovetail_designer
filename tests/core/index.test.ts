@@ -12,7 +12,7 @@ import { MARKING_LABELS } from "../../src/core/index";
 import { MARKINGS } from "../../src/core/index";
 import { newDesign } from "../../src/core/index";
 import { parseDocument } from "../../src/core/index";
-import { printPages } from "../../src/core/index";
+import { printPage } from "../../src/core/index";
 import { printTitle } from "../../src/core/index";
 import { screenQuestions } from "../../src/core/index";
 import { serializeDocument } from "../../src/core/index";
@@ -65,7 +65,7 @@ describe("the core entry point", () => {
     expect(serializeDocument(parseDocument(saved))).toBe(saved);
     const figure = layoutFigure(evaluation, "dimensions");
     expect(layoutSvg(figure)).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    expect(printPages(figure, evaluation.summary.lines, "in").pages).toHaveLength(1);
+    expect(printPage(figure, evaluation.summary.lines).scaleNote).toBe("Full size.");
   });
 
   it("names the files and the marking choices as the app does", () => {

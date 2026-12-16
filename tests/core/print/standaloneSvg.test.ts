@@ -34,8 +34,8 @@ describe("PRINT_STYLE", () => {
   });
 
   it("uses the print colors and font", () => {
-    const { ink, label, guide, light } = CONFIG.print.colors;
-    for (const color of [ink, label, guide, light, CONFIG.print.font]) {
+    const { ink, light } = CONFIG.print.colors;
+    for (const color of [ink, light, CONFIG.print.font]) {
       expect(PRINT_STYLE).toContain(color);
     }
   });

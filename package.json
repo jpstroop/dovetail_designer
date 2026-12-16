@@ -1,7 +1,7 @@
 {
   "name": "dovetail-designer",
   "version": "0.17.0",
-  "description": "Design dovetail joints and print a true-scale layout for marking out.",
+  "description": "Design dovetail joints and print a layout for marking out.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",

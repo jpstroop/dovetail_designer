@@ -2,48 +2,51 @@ import type { CSSProperties } from "react";
 import type { JSX } from "react";
 import { CONFIG } from "../../core/config";
 import type { LayoutFigure } from "../../core/drawing/layoutFigure";
-import { inchLength } from "../../core/print/printPages";
-import { printPages } from "../../core/print/printPages";
-import type { Units } from "../../core/units/length";
+import type { PageOrientation } from "../../core/print/printPage";
+import { inchLength } from "../../core/print/printPage";
+import { printPage } from "../../core/print/printPage";
 import { DrawnMarkup } from "../drawing/DrawnMarkup";
 
-const SIZES: CSSProperties & Readonly<Record<`--${string}`, string>> = {
-  "--print-head": inchLength(CONFIG.print.head),
-};
+const { head: HEAD, area: AREA } = CONFIG.print;
+
+function sizesOf(
+  orientation: PageOrientation,
+): CSSProperties & Readonly<Record<`--${string}`, string>> {
+  const { width, height } = AREA[orientation];
+  return {
+    "--print-head": inchLength(HEAD),
+    "--print-width": inchLength(width),
+    "--print-height": inchLength(HEAD + height),
+  };
+}
 
 /**
- * The printable layout: the drawing at full size, on one letter page or tiled across several that
- * overlap, with a calibration bar on each page to check the printer's scale and marks to line the
- * pages up. Hidden on screen; the print stylesheet shows only this, with each page's heading as
- * tall as `CONFIG.print.head` and its words running beside the calibration bar, then under it.
+ * The printable layout: one letter page with a heading that describes the joint and gives the
+ * drawing's scale, above the whole drawing. Hidden on screen; the print stylesheet shows only
+ * this, with the heading as tall as `CONFIG.print.head` and a landscape page turned sideways on
+ * the portrait sheet, so it prints the same whatever paper direction the browser allows.
  */
 export function PrintTemplate({
   figure,
   lines,
-  units,
 }: {
   readonly figure: LayoutFigure;
-  /** Lines describing the joint, shown on each page. */
+  /** Lines describing the joint, shown in the heading. */
   readonly lines: ReadonlyArray<string>;
-  readonly units: Units;
 }): JSX.Element {
-  const { pages, calibration, calibrationNote } = printPages(figure, lines, units);
+  const { orientation, title, about, scaleNote, drawing } = printPage(figure, lines);
   return (
-    <section className="print-template" aria-label="Printable layout" style={SIZES}>
-      {pages.map((page) => (
-        <div className="print-page" key={`${page.tile.row} ${page.tile.column}`}>
+    <section className="print-template" aria-label="Printable layout" style={sizesOf(orientation)}>
+      <div className={`print-sheet ${orientation}`}>
+        <div className="print-page">
           <div className="print-head">
-            <div className="calibration-row">
-              <DrawnMarkup markup={[calibration]} />
-              <p>{calibrationNote}</p>
-            </div>
-            <h1>{page.title}</h1>
-            <p>{page.about}</p>
-            <p>{page.placement}</p>
+            <h1>{title}</h1>
+            <p>{about}</p>
+            <p>{scaleNote}</p>
           </div>
-          <DrawnMarkup markup={[page.drawing]} />
+          <DrawnMarkup markup={[drawing]} />
         </div>
-      ))}
+      </div>
     </section>
   );
 }

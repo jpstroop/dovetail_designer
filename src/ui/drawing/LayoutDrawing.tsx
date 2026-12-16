@@ -28,7 +28,7 @@ const MARKING_CHOICES: ReadonlyArray<Segment<Marking>> = MARKINGS.map((value) =>
  * and it starts folded on a phone, so the controls come sooner. It zooms with its buttons, the +
  * and − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
  * zoomed in. The zoom is relative to the figure, so it stays when the figure changes. Print prints
- * the layout at full size.
+ * the layout on one page.
  */
 export function LayoutDrawing({
   figure,
@@ -64,7 +64,7 @@ export function LayoutDrawing({
           <button
             type="button"
             className="dtaw-button"
-            title="Print the layout at full size"
+            title="Print the layout on one page"
             disabled={!printable}
             onClick={() => {
               window.print();

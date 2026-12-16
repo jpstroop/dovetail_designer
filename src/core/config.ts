@@ -11,6 +11,10 @@ const LETTER_HEIGHT_INCHES = 11;
 
 const MARGIN_INCHES = 0.5;
 
+const HEAD_INCHES = 0.95;
+
+const PRINTED_HEIGHT_INCHES = 9.95;
+
 /**
  * Every default, threshold and ratio the core uses, in one place. Lengths are in millimeters;
  * ratios are fractions of the length named beside them.
@@ -234,58 +238,31 @@ export const CONFIG = {
     page: { width: LETTER_WIDTH_INCHES * INCH, height: LETTER_HEIGHT_INCHES * INCH },
     /** The margin on every side of a US letter page, as the stylesheet's page rule sets it. */
     margin: MARGIN_INCHES * INCH,
-    /** The height of each page's heading, above the drawing. */
-    head: 0.95 * INCH,
-    /** The most of each page the drawing fills: the page within its margins, below the heading. */
-    area: {
-      width: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES) * INCH,
-      height: 9 * INCH,
-    },
-    /** How much neighboring pages share, to tape them together. */
-    overlap: 0.75 * INCH,
-    /** How much plain board before the baseline stays on the page with the joint: 1⁄8″. */
-    plainBoard: INCH / 8,
-    /** How far the line that pages meet at keeps from what it goes around, where it can: 1⁄8″. */
-    seamClearance: INCH / 8,
-    /** How many equal parts of each pin and tail are tried for the line pages meet at. */
-    seamStops: 8,
-    /** About how far apart the crosses that line pages up are along each overlap. */
-    crossSpacing: 2 * INCH,
-    /** How far each arm of a cross reaches from its middle. */
-    crossArm: 4,
+    /** The height of the page's heading, above the drawing. */
+    head: HEAD_INCHES * INCH,
     /**
-     * The printed colors, as the stylesheet sets them: lines and text, the calibration bar's
-     * labels, the marks that line pages up, and the white under hidden lines and over sloped faces.
+     * The most the drawing fills, below the heading: in portrait, and in landscape, which is
+     * turned sideways on the same sheet. Each stops a little short of the sheet's bottom margin, so
+     * that no printer rounds it onto a second sheet.
      */
-    colors: { ink: "#000000", label: "#333333", guide: "#555555", light: "#ffffff" },
+    area: {
+      portrait: {
+        width: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES) * INCH,
+        height: (PRINTED_HEIGHT_INCHES - HEAD_INCHES) * INCH,
+      },
+      landscape: {
+        width: PRINTED_HEIGHT_INCHES * INCH,
+        height: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES - HEAD_INCHES) * INCH,
+      },
+    },
+    /** How much plain board before the baseline counts with the joint: 1⁄8″. */
+    plainBoard: INCH / 8,
+    /**
+     * The printed colors, as the stylesheet sets them: lines and text, and the white under hidden
+     * lines and over sloped faces.
+     */
+    colors: { ink: "#000000", light: "#ffffff" },
     /** The printed text's font, the shared sans-serif. */
     font: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
-  },
-  /**
-   * The calibration bar printed on each page, in its own units, with the rest of its drawing in
-   * fractions of an inch.
-   */
-  calibration: {
-    /** Each unit system's bar: its length, the space between ticks, and which ticks are labeled. */
-    bars: {
-      in: { length: 2, tick: 0.25, labelEvery: 1 },
-      mm: { length: 50, tick: 5, labelEvery: 10 },
-    },
-    /** Room left and right of the bar. */
-    inset: 0.1,
-    /** The whole drawing's height. */
-    height: 0.45,
-    /** Where the bar's top is. */
-    barTop: 0.05,
-    /** The bar's thickness. */
-    barHeight: 0.08,
-    /** Where the ticks end below the bar: a short one, and a labeled one. */
-    tickEnds: { short: 0.2, labeled: 0.3 },
-    /** The ticks' line width. */
-    tickWidth: 0.01,
-    /** Where the labels' baseline is. */
-    labelBaseline: 0.42,
-    /** The labels' font size. */
-    fontSize: 0.1,
   },
 } as const;

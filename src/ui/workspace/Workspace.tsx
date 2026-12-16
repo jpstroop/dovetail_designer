@@ -71,7 +71,7 @@ export function Workspace({
         />
       </div>
       {fitted !== undefined && figure !== undefined && (
-        <PrintTemplate figure={figure} lines={fitted.summary.lines} units={fitted.design.units} />
+        <PrintTemplate figure={figure} lines={fitted.summary.lines} />
       )}
     </>
   );

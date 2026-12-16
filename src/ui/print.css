@@ -23,11 +23,21 @@
       display: block;
       color: var(--print-ink);
     }
-    .print-page {
-      break-after: page;
+    .print-sheet {
+      width: var(--print-width);
+      height: var(--print-height);
+      overflow: hidden;
+      break-inside: avoid;
     }
-    .print-page:last-child {
-      break-after: auto;
+    .print-sheet.landscape {
+      width: var(--print-height);
+      height: var(--print-width);
+    }
+    .landscape .print-page {
+      width: var(--print-width);
+      height: var(--print-height);
+      transform-origin: top left;
+      transform: translateX(var(--print-height)) rotate(90deg);
     }
     .print-head {
       height: var(--print-head);
@@ -42,38 +52,11 @@
       font-size: 8pt;
       line-height: 9pt;
     }
-    .calibration-row {
-      float: right;
-      display: flex;
-      align-items: center;
-      gap: 8pt;
-      margin-left: 12pt;
-    }
-    .calibration-row p {
-      max-width: 2.2in;
-    }
-    .cal-bar {
-      fill: var(--print-ink);
-    }
-    .cal-tick {
-      stroke: var(--print-ink);
-    }
-    .cal-label {
-      font-family: var(--sans);
-      fill: var(--print-label);
-    }
-    .print-tile {
+    .print-drawing {
       display: block;
     }
-    .print-tile text {
+    .print-drawing text {
       font-family: var(--sans);
-    }
-    .alignment {
-      fill: none;
-      stroke: var(--print-guide);
-    }
-    .alignment .seam {
-      stroke-dasharray: 2 2;
     }
   }
 }
