@@ -3,6 +3,8 @@ import type { Marking } from "./drawing/marks";
 
 const INCH = 25.4;
 
+const POINTS_PER_INCH = 72;
+
 const DOT_SPACING = 1.2;
 
 const LETTER_WIDTH_INCHES = 8.5;
@@ -255,6 +257,12 @@ export const CONFIG = {
         height: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES - HEAD_INCHES) * INCH,
       },
     },
+    /** The least height of a shrunk drawing's text on paper: 7 points. */
+    leastText: (7 * INCH) / POINTS_PER_INCH,
+    /** How far past `leastText` enlarged text aims, as a ratio, so that few tries reach it. */
+    textRoom: 1.02,
+    /** The most times the drawing is laid out again with larger text to reach `leastText`. */
+    textTries: 12,
     /**
      * The printed colors, as the stylesheet sets them: lines and text, and the white under hidden
      * lines and over sloped faces.

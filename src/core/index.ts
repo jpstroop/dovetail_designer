@@ -50,7 +50,7 @@ export { JOINT_TYPES } from "./joint/joint";
 export type { Layout } from "./layout/layout";
 export type { LayoutType } from "./layout/layout";
 export { ParseError } from "./parseError";
-export type { PageOrientation } from "./print/printPage";
+export type { PageOrientation } from "./print/pageFit";
 export type { PrintPage } from "./print/printPage";
 export { inchLength } from "./print/printPage";
 export { printPage } from "./print/printPage";

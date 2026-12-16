@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 import type { JSX } from "react";
+import { useMemo } from "react";
 import { CONFIG } from "../../core/config";
-import type { LayoutFigure } from "../../core/drawing/layoutFigure";
-import type { PageOrientation } from "../../core/print/printPage";
+import type { Marking } from "../../core/drawing/marks";
+import type { Fitted } from "../../core/evaluate";
+import type { PageOrientation } from "../../core/print/pageFit";
 import { inchLength } from "../../core/print/printPage";
 import { printPage } from "../../core/print/printPage";
 import { DrawnMarkup } from "../drawing/DrawnMarkup";
@@ -27,14 +29,16 @@ function sizesOf(
  * the portrait sheet, so it prints the same whatever paper direction the browser allows.
  */
 export function PrintTemplate({
-  figure,
-  lines,
+  fitted,
+  marking,
 }: {
-  readonly figure: LayoutFigure;
-  /** Lines describing the joint, shown in the heading. */
-  readonly lines: ReadonlyArray<string>;
+  readonly fitted: Fitted;
+  readonly marking: Marking;
 }): JSX.Element {
-  const { orientation, title, about, scaleNote, drawing } = printPage(figure, lines);
+  const { orientation, title, about, scaleNote, drawing } = useMemo(
+    () => printPage(fitted, marking),
+    [fitted, marking],
+  );
   return (
     <section className="print-template" aria-label="Printable layout" style={sizesOf(orientation)}>
       <div className={`print-sheet ${orientation}`}>

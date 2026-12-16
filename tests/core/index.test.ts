@@ -65,7 +65,7 @@ describe("the core entry point", () => {
     expect(serializeDocument(parseDocument(saved))).toBe(saved);
     const figure = layoutFigure(evaluation, "dimensions");
     expect(layoutSvg(figure)).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    expect(printPage(figure, evaluation.summary.lines).scaleNote).toBe("Full size.");
+    expect(printPage(evaluation, "dimensions").scaleNote).toBe("Full size.");
   });
 
   it("names the files and the marking choices as the app does", () => {
