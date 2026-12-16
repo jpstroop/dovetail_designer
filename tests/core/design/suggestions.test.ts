@@ -9,6 +9,7 @@ import { suggestions } from "../../../src/core/design/suggestions";
 import { evaluate } from "../../../src/core/evaluate";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
+import { halfTailJoint } from "../../support/makeDesign";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 
@@ -213,8 +214,8 @@ describe("suggestions", () => {
   it("suggests no chamfer for a design that doesn't work", () => {
     const tooWide = makeDesign({ proud: 0.125, layout: { type: "even", pinWidth: inches(2) } });
     expect(suggested(tooWide).chamfer).toBeUndefined();
-    const lap = makeDesign({ proud: 0.125, joint: { type: "half_blind", lap: inches(1) } });
-    expect(suggested(lap).chamfer).toBeUndefined();
+    const uneven = makeDesign({ proud: 0.125, joint: halfTailJoint(), tailThickness: 0.5 });
+    expect(suggested(uneven).chamfer).toBeUndefined();
   });
 });
 

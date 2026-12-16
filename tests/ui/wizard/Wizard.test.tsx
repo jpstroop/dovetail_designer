@@ -112,7 +112,7 @@ const START = newDesign(inches(6), "in");
 const DESIGNS: ReadonlyArray<Design> = [
   START,
   { ...START, units: "mm", proud: inches(1 / 16), chamfer: inches(1 / 32) },
-  { ...START, joint: { type: "half_blind", lap: inches(1 / 4) }, proud: inches(1 / 16) },
+  { ...START, joint: { type: "half_blind", lap: inches(1 / 4) } },
   { ...START, joint: secretJoint() },
   { ...START, joint: halfTailJoint(), layout: { type: "custom", pinWidths: [10, 10, 10] } },
   { ...START, joint: { type: "mitered", bottom: inches(3 / 4) } },

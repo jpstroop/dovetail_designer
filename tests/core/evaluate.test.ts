@@ -135,6 +135,21 @@ describe("evaluate", () => {
     const result = evaluate(makeDesign({ joint: { type: "half_blind", lap: inches(1) } }));
     expect(result.kind === "failed" && result.message).toMatch(/^lap \(1″\) must be thinner/);
   });
+
+  it("refuses a design file that stands a half-blind joint proud", () => {
+    const file = {
+      format: "dovetail-design",
+      version: 1,
+      width: "6",
+      proud: "1/16",
+      joint: { type: "half_blind", lap: "1/4" },
+    };
+    expect(evaluate(parseDocument(JSON.stringify(file)))).toEqual({
+      kind: "failed",
+      message: "nothing stands proud on a half-blind joint; use 0",
+      field: "proud",
+    });
+  });
 });
 
 describe("the examples", () => {

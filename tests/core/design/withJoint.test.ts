@@ -20,23 +20,23 @@ describe("withJoint", () => {
     expect(withJoint(unweighted, BOTH)).toEqual({ ...unweighted, joint: BOTH });
   });
 
-  it("clears the proud and the chamfer for a mitered half-blind joint, where nothing stands proud", () => {
-    const proud = { ...makeDesign({ proud: 0.0625, chamfer: 0.03125 }) };
-    const joint: Joint = { type: "mitered_half_blind" };
-    const result = withJoint(proud, joint);
-    expect(result).toEqual({ ...proud, joint, proud: undefined, chamfer: undefined });
-    expect(withJoint(proud, { type: "through" })).toMatchObject({ proud: proud.proud });
-  });
-
-  it("clears the proud and the chamfer for a secret mitered joint", () => {
-    const proud = { ...makeDesign({ proud: 0.0625, chamfer: 0.03125 }) };
-    const joint: Joint = { type: "secret_mitered", lap: 5 };
+  it.each<Joint>([
+    { type: "half_blind", lap: 5 },
+    { type: "mitered_half_blind" },
+    { type: "secret_mitered", lap: 5 },
+  ])("clears the proud and the chamfer for a $type joint, where nothing stands proud", (joint) => {
+    const proud = makeDesign({ proud: 0.0625, chamfer: 0.03125 });
     expect(withJoint(proud, joint)).toEqual({
       ...proud,
       joint,
       proud: undefined,
       chamfer: undefined,
     });
+  });
+
+  it("keeps the proud and the chamfer for a mitered joint", () => {
+    const proud = makeDesign({ proud: 0.0625, chamfer: 0.03125 });
+    expect(withJoint(proud, BOTH)).toEqual({ ...proud, joint: BOTH });
   });
 
   it("turns any other layout into an even one for a secret mitered joint, keeping its tails", () => {

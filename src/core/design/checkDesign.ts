@@ -219,9 +219,9 @@ export function checkFields(design: Design): void {
  * 1000″, no more than 1000 tails (1001 pins in a custom layout) and no slope flatter than 1:0.001.
  * Then a random layout's range the right way up, a lap thinner than the pin board, or for a secret
  * mitered joint than both boards, both boards the same thickness for a joint with a miter, miters
- * that leave room for the dovetails, nothing proud on a mitered half-blind or a secret mitered
- * joint, and a chamfer less than the proud and only with a proud. Throws a {@link DesignError} for
- * the first problem.
+ * that leave room for the dovetails, nothing proud on a joint where {@link nothingProud} says so,
+ * and a chamfer less than the proud and only with a proud. Throws a {@link DesignError} for the
+ * first problem.
  */
 export function checkDesign(design: Design): SettledDesign {
   checkWithin(design, {

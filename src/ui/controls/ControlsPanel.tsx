@@ -17,8 +17,8 @@ const BOARD_FIELDS: ReadonlyArray<FieldPath> = ["tail_board", "pin_board"];
 
 /**
  * Every field of the design, applied as it changes, in panels that open and close: joint, size,
- * boards and layout. The proud and chamfer are left out for a mitered half-blind or secret mitered
- * joint, where nothing stands proud. A problem shows beside the field it names, opening its panel.
+ * boards and layout. The proud and chamfer are left out for a joint where nothing stands proud. A
+ * problem shows beside the field it names, opening its panel.
  */
 export function ControlsPanel({
   design,

@@ -42,7 +42,7 @@ describe("JointScreen", () => {
     const last = setUp();
     fireEvent.click(screen.getByRole("radio", { name: /^Half-blind/ }));
     expect(last()?.joint.type).toBe("half_blind");
-    expect(texts()).toEqual(["Lap", "Proud"]);
+    expect(texts()).toEqual(["Lap"]);
     fireEvent.click(screen.getByRole("radio", { name: /^Secret mitered/ }));
     expect(texts()).toEqual(["Lap", "Edge to first pin"]);
     fireEvent.click(screen.getByRole("radio", { name: /^Mitered half-blind/ }));

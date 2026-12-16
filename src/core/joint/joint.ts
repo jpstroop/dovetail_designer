@@ -133,15 +133,15 @@ export function hasMiter(joint: Joint): joint is MiteredJointKind {
 }
 
 /**
- * Whether nothing can stand proud on a joint, because no end grain shows: a mitered half-blind
- * or a secret mitered joint.
+ * Whether nothing can stand proud on a joint: a half-blind joint, whose lap hides the tails, or a
+ * mitered half-blind or secret mitered joint.
  */
 export function nothingProud(joint: Joint): boolean {
   switch (joint.type) {
     case "through":
-    case "half_blind":
     case "mitered":
       return false;
+    case "half_blind":
     case "mitered_half_blind":
     case "secret_mitered":
       return true;
