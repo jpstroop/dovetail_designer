@@ -50,7 +50,7 @@ describe("PrintTemplate", () => {
       container
         .querySelector<HTMLElement>(".print-template")
         ?.style.getPropertyValue("--print-head"),
-    ).toBe("0.85in");
+    ).toBe("0.95in");
   });
 
   it("tiles a big layout across pages with alignment marks", () => {

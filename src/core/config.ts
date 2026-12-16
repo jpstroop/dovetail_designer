@@ -235,7 +235,7 @@ export const CONFIG = {
     /** The margin on every side of a US letter page, as the stylesheet's page rule sets it. */
     margin: MARGIN_INCHES * INCH,
     /** The height of each page's heading, above the drawing. */
-    head: 0.85 * INCH,
+    head: 0.95 * INCH,
     /** The most of each page the drawing fills: the page within its margins, below the heading. */
     area: {
       width: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES) * INCH,
