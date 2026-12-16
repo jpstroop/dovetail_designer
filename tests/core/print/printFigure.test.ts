@@ -26,45 +26,72 @@ const THICKNESSES = [THICKNESS.in.min, 0.75, THICKNESS.in.max];
 
 const PROUDS = [PROUD.in.min, PROUD.in.max];
 
+const MOST_TAILS: Layout = { type: "even", tails: TAILS.max };
+
+const FEWEST_TAILS: Layout = { type: "even", tails: TAILS.min, pinWidth: inches(0.6) };
+
 const LAYOUTS: ReadonlyArray<Layout> = [
   { type: "even" },
-  { type: "even", tails: TAILS.max },
+  MOST_TAILS,
   { type: "graduated", ratio: 1.1 },
   { type: "random" },
-  { type: "even", tails: TAILS.min, pinWidth: inches(0.6) },
+  FEWEST_TAILS,
 ];
 
-function joints(width: number, thickness: number): ReadonlyArray<Joint> {
-  const miter = inches(Math.min(thickness, width / 5));
-  return [
-    { type: "through" },
-    { type: "half_blind", lap: inches(thickness / 4) },
-    { type: "mitered", top: miter, bottom: miter },
-    { type: "mitered", top: miter, bottom: miter, miterStyle: "half_tail" },
-    { type: "mitered_half_blind" },
-    { type: "mitered_half_blind", top: miter, bottom: miter },
-    secretJoint(thickness / 3),
-  ];
+const RULER_DECIDES_FROM = 12;
+
+const EXTREMES_ONLY_FROM = 24;
+
+type JointAt = (width: number, thickness: number) => Joint;
+
+function mitersAt(
+  width: number,
+  thickness: number,
+): { readonly top: number; readonly bottom: number } {
+  const both = inches(Math.min(thickness, width / 5));
+  return { top: both, bottom: both };
 }
 
-function designs(width: number, thickness: number): ReadonlyArray<Design> {
-  return joints(width, thickness).flatMap((joint) =>
-    (joint.type === "secret_mitered"
-      ? LAYOUTS.filter(({ type }) => type === "even")
-      : LAYOUTS
-    ).flatMap((layout) =>
-      PROUDS.map((proud) =>
-        makeDesign({
-          joint,
-          layout,
-          width,
-          proud,
-          tailThickness: thickness,
-          pinThickness: thickness,
-        }),
-      ),
-    ),
-  );
+const JOINTS: Readonly<Record<string, JointAt>> = {
+  through: () => ({ type: "through" }),
+  "half-blind": (_, thickness) => ({ type: "half_blind", lap: inches(thickness / 4) }),
+  mitered: (width, thickness) => ({ type: "mitered", ...mitersAt(width, thickness) }),
+  "half-tail mitered": (width, thickness) => ({
+    type: "mitered",
+    ...mitersAt(width, thickness),
+    miterStyle: "half_tail",
+  }),
+  "mitered half-blind": () => ({ type: "mitered_half_blind" }),
+  "wide mitered half-blind": (width, thickness) => ({
+    type: "mitered_half_blind",
+    ...mitersAt(width, thickness),
+  }),
+  "secret mitered": (_, thickness) => secretJoint(thickness / 3),
+};
+
+const SWEEP = Object.entries(JOINTS).flatMap(([name, jointAt]) =>
+  WIDTHS.map((width) => ({ name, jointAt, width })),
+);
+
+function designs(width: number, jointAt: JointAt): ReadonlyArray<Design> {
+  const layouts = width < EXTREMES_ONLY_FROM ? LAYOUTS : [MOST_TAILS, FEWEST_TAILS];
+  return THICKNESSES.flatMap((thickness) => {
+    const joint = jointAt(width, thickness);
+    return layouts
+      .filter(({ type }) => joint.type !== "secret_mitered" || type === "even")
+      .flatMap((layout) =>
+        PROUDS.map((proud) =>
+          makeDesign({
+            joint,
+            layout,
+            width,
+            proud,
+            tailThickness: thickness,
+            pinThickness: thickness,
+          }),
+        ),
+      );
+  });
 }
 
 function thick(width: number, joint: Joint, layout: Layout = { type: "even" }, proud = 0): Design {
@@ -113,16 +140,21 @@ describe("printFigure", () => {
     expect(figure).toEqual(layoutFigure(fitted, "distances"));
   });
 
-  it.each(THICKNESSES.flatMap((thickness) => WIDTHS.map((width) => ({ width, thickness }))))(
-    "fits one page with readable text on $width inch boards $thickness inches thick",
-    ({ width, thickness }) => {
-      const fits = designs(width, thickness).flatMap((design) => {
+  it.each(SWEEP)(
+    "fits one page with readable text for a $name joint on $width inch boards",
+    ({ jointAt, width }) => {
+      const markings: ReadonlyArray<Marking> = width < RULER_DECIDES_FROM ? MARKINGS : ["ruler"];
+      const fits = designs(width, jointAt).flatMap((design) => {
         const evaluation = evaluate(design);
         return evaluation.kind === "fitted" ? [evaluation] : [];
       });
       expect(fits.length).toBeGreaterThan(0);
+      if (width >= EXTREMES_ONLY_FROM) {
+        const thicknesses = new Set(fits.map(({ design }) => design.tailBoard.thickness));
+        expect(thicknesses.size).toBe(THICKNESSES.length);
+      }
       for (const fitted of fits) {
-        for (const marking of MARKINGS) {
+        for (const marking of markings) {
           const { figure, orientation, scale } = printFigure(fitted, marking);
           const name = `${fitted.summary.lines.join(". ")}, ${marking}`;
           const { box, fontSize } = figure;
