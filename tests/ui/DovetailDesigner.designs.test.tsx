@@ -211,7 +211,7 @@ describe("DovetailDesigner with saved designs", () => {
     await dialog.findByText("Kept");
   });
 
-  it.each(["Chest corners", "Café chest, No. 2", "日本"])(
+  it.each(["Chest corners", "Café chest, No. 2", "Résumé box", "日本"])(
     "downloads the design named %j under the core's file name for it",
     async (name) => {
       await keep(START, name);

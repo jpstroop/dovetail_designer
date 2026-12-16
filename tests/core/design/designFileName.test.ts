@@ -9,6 +9,7 @@ describe("designFileName", () => {
     ["Chest corners", "chest-corners.json"],
     ["Blanket chest", "blanket-chest.json"],
     ["Café chest, No. 2", "cafe-chest-no-2.json"],
+    ["Résumé box", "resume-box.json"],
     ["  --Drawer (walnut)!  ", "drawer-walnut.json"],
     ["ＢＯＸ ２", "box-2.json"],
     ["Through, 5 tails", "through-5-tails.json"],
