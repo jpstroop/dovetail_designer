@@ -83,8 +83,6 @@ import { DovetailDesigner } from "dovetail-designer";
 <DovetailDesigner />;
 ```
 
-The package ships the designer's mark and icons too, from `public/`, so the page can link them without copying them: `dovetail-designer/mark.svg` (the color mark) and `dovetail-designer/mark-small.svg` (drawn for 32 px and below, and the one to use as the SVG favicon), `dovetail-designer/mark-mono.svg` (one color), `dovetail-designer/favicon.ico` (16, 32 and 48 px) and `favicon-16.png`, `favicon-32.png` and `favicon-48.png`, `dovetail-designer/apple-touch-icon.png`, and `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` for a web manifest.
-
 ## Use in other programs
 
 `dovetail-designer/core` is the designer without React, three.js or the browser, for programs such as a command-line tool that design and lay out dovetails the same way the app does. It runs in Node 24 and needs only `dtaw-common` beside it. Lengths are in millimeters throughout; a design's `units` only say how lengths are read and shown.
