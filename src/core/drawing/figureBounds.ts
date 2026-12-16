@@ -33,15 +33,6 @@ export function widen(reach: Reach, [x, y]: Point2): void {
   reach.bottom = Math.max(reach.bottom, y);
 }
 
-/** The bounds of the points. */
-export function reachOf(points: ReadonlyArray<Point2>): Reach {
-  const reach = emptyReach();
-  for (const point of points) {
-    widen(reach, point);
-  }
-  return reach;
-}
-
 function padded({ left, top, right, bottom }: Reach, pad: number): readonly [Point2, Point2] {
   return [
     [left - pad, top - pad],
@@ -51,7 +42,11 @@ function padded({ left, top, right, bottom }: Reach, pad: number): readonly [Poi
 
 /** The lowest and highest corners of the points' bounds, `pad` farther out all around. */
 export function extent(points: ReadonlyArray<Point2>, pad: number): readonly [Point2, Point2] {
-  return padded(reachOf(points), pad);
+  const reach = emptyReach();
+  for (const point of points) {
+    widen(reach, point);
+  }
+  return padded(reach, pad);
 }
 
 /** The box around a reach, `CONFIG.figure.margin` farther out all around. */

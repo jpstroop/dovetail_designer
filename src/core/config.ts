@@ -255,8 +255,6 @@ export const CONFIG = {
         height: (LETTER_WIDTH_INCHES - 2 * MARGIN_INCHES - HEAD_INCHES) * INCH,
       },
     },
-    /** How much plain board before the baseline counts with the joint: 1⁄8″. */
-    plainBoard: INCH / 8,
     /**
      * The printed colors, as the stylesheet sets them: lines and text, and the white under hidden
      * lines and over sloped faces.
