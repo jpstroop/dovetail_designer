@@ -471,3 +471,24 @@ test("tiles a wide layout across letter pages that line up", async ({ page }) =>
     .evaluate((node) => getComputedStyle(node).stroke);
   expect(guide).toBe("rgb(85, 85, 85)");
 });
+
+test("shows every line of each tiled page's heading, even for a long description", async ({
+  page,
+}) => {
+  await page.getByRole("radio", { name: "Secret mitered", exact: true }).click();
+  await page.getByRole("textbox", { name: "Width", exact: true }).fill("20");
+  await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
+  await page.setViewportSize({ width: 7.5 * 96, height: 10 * 96 });
+  await page.emulateMedia({ media: "print" });
+  const heads = page.getByRole("region", { name: "Printable layout" }).locator(".print-head");
+  await expect(heads).toHaveCount(12);
+  const overflows = await heads.evaluateAll((all) =>
+    all.flatMap((head) => {
+      const bottom = head.getBoundingClientRect().bottom;
+      return [...head.querySelectorAll("h1, p, svg")]
+        .filter((part) => part.getBoundingClientRect().bottom > bottom)
+        .map((part) => part.textContent);
+    }),
+  );
+  expect(overflows).toEqual([]);
+});

@@ -15,7 +15,7 @@ const SIZES: CSSProperties & Readonly<Record<`--${string}`, string>> = {
  * The printable layout: the drawing at full size, on one letter page or tiled across several that
  * overlap, with a calibration bar on each page to check the printer's scale and marks to line the
  * pages up. Hidden on screen; the print stylesheet shows only this, with each page's heading as
- * tall as `CONFIG.print.head`.
+ * tall as `CONFIG.print.head` and its words running beside the calibration bar, then under it.
  */
 export function PrintTemplate({
   figure,
@@ -33,15 +33,13 @@ export function PrintTemplate({
       {pages.map((page) => (
         <div className="print-page" key={`${page.tile.row} ${page.tile.column}`}>
           <div className="print-head">
-            <div>
-              <h1>{page.title}</h1>
-              <p>{page.about}</p>
-              <p>{page.placement}</p>
-            </div>
             <div className="calibration-row">
               <DrawnMarkup markup={[calibration]} />
               <p>{calibrationNote}</p>
             </div>
+            <h1>{page.title}</h1>
+            <p>{page.about}</p>
+            <p>{page.placement}</p>
           </div>
           <DrawnMarkup markup={[page.drawing]} />
         </div>

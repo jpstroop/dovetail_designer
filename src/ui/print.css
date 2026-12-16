@@ -30,10 +30,6 @@
       break-after: auto;
     }
     .print-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12pt;
       height: var(--print-head);
       overflow: hidden;
     }
@@ -44,12 +40,14 @@
     .print-head p {
       margin: 0 0 2pt;
       font-size: 8pt;
+      line-height: 9pt;
     }
     .calibration-row {
+      float: right;
       display: flex;
       align-items: center;
       gap: 8pt;
-      flex: none;
+      margin-left: 12pt;
     }
     .calibration-row p {
       max-width: 2.2in;
