@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 import { cornerCanvas } from "../support/browser";
@@ -6,6 +7,7 @@ import { openSample } from "../support/browser";
 import { pinsTable } from "../support/browser";
 import { resize } from "../support/browser";
 import { stableShot } from "../support/browser";
+import { showRowFit } from "../support/showRowFit";
 import { titleRowFit } from "../support/titleRowFit";
 
 /** A mitered through design with every part a page heading can describe, in millimeters, on 20 pages. */
@@ -22,6 +24,27 @@ const LONGEST_DESCRIPTION = {
   joint: { type: "mitered", top: 12.7, bottom: 12.7, miter_style: "half_tail" },
   layout: { type: "even", tails: 12 },
 };
+
+/**
+ * Expects the layout's Show label beside its choices, or above them only when they can't fit
+ * beside it, with the choices on one row and everything readable inside the window.
+ */
+async function expectShowFits(
+  page: Page,
+  width: number,
+  family: string | undefined,
+): Promise<void> {
+  const fit = await showRowFit(page);
+  expect({ width, family, ...fit }).toEqual({
+    width,
+    family,
+    placement: fit.fitsBeside ? "beside" : "above",
+    fitsBeside: fit.fitsBeside,
+    rows: 1,
+    clipped: 0,
+    outside: 0,
+  });
+}
 
 test.beforeEach(async ({ page }) => {
   await openSample(page);
@@ -71,7 +94,7 @@ test("shows the layout open, its heading above the fold, and folds it", async ({
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("starts only the layout folded, opens it with Show beside its choices, prints it folded", async ({
+  test("starts only the layout folded, opens it with Show beside its choices or above them, prints it folded", async ({
     page,
   }) => {
     const main = page.getByRole("main");
@@ -90,15 +113,10 @@ test.describe("on a phone", () => {
     await heading.click();
     await expect(heading).toHaveAttribute("aria-expanded", "true");
     await expect(drawing).toBeVisible();
-    const label = await page
-      .getByRole("region", { name: "Layout drawing" })
-      .getByText("Show", { exact: true })
-      .boundingBox();
-    const choices = await show.boundingBox();
-    const middle = (label?.y ?? 0) + (label?.height ?? 0) / 2;
-    expect(middle).toBeGreaterThan(choices?.y ?? 0);
-    expect(middle).toBeLessThan((choices?.y ?? 0) + (choices?.height ?? 0));
-    expect((label?.x ?? 0) + (label?.width ?? 0)).toBeLessThanOrEqual(choices?.x ?? 0);
+    await expect(
+      page.getByRole("region", { name: "Layout drawing" }).getByText("Show", { exact: true }),
+    ).toBeVisible();
+    await expectShowFits(page, 375, undefined);
     await heading.click();
     await main.getByRole("button", { name: "Pins and tails", exact: true }).click();
     await expect(pinsTable(page)).toBeHidden();
@@ -109,8 +127,17 @@ test.describe("on a phone", () => {
   });
 });
 
-/** The page's own font, then the generic families a browser may put in its place. */
-const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
+/**
+ * The page's own font, the generic families a browser may put in its place, and a wide sans-serif
+ * that a phone or a Linux machine may use.
+ */
+const FONTS = [
+  undefined,
+  "sans-serif",
+  "serif",
+  "monospace",
+  'Verdana, "DejaVu Sans", sans-serif',
+] as const;
 
 /** Phone widths, in CSS pixels, from the narrowest in use to a large Android phone. */
 const PHONE_WIDTHS = [320, 375, 412] as const;
@@ -161,7 +188,7 @@ for (const width of PHONE_WIDTHS) {
             step,
             overflow: 0,
             overlap: 0,
-            headerOverflow: 0,
+            pageOverflow: 0,
           });
           expect(fit.narrowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
           expect(fit.lowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
@@ -171,6 +198,22 @@ for (const width of PHONE_WIDTHS) {
     });
   });
 }
+
+test("keeps the layout's Show label and choices readable inside a phone's window in any font", async ({
+  page,
+}) => {
+  const show = page.getByRole("radiogroup", { name: "Show" });
+  await expect(show).toBeVisible();
+  for (const width of PHONE_WIDTHS) {
+    await resize(page, { width, height: 812 });
+    await expect(show).toBeVisible();
+    for (const family of FONTS) {
+      const { pageOverflow } = await titleRowFit(page, family);
+      expect({ width, family, pageOverflow }).toEqual({ width, family, pageOverflow: 0 });
+      await expectShowFits(page, width, family);
+    }
+  }
+});
 
 test("keeps Help and the theme switch in a phone's menu, where Escape closes only Help", async ({
   page,

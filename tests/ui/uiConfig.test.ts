@@ -7,7 +7,7 @@ import { it } from "vitest";
 import { UI } from "../../src/ui/uiConfig";
 
 describe("UI", () => {
-  it("is the phone width every stylesheet stacks the page at", () => {
+  it("is the phone and narrow phone widths every stylesheet asks for", () => {
     const folder = join(import.meta.dirname, "../../src/ui");
     const widths = readdirSync(folder)
       .filter((name) => name.endsWith(".css"))
@@ -16,6 +16,6 @@ describe("UI", () => {
       ])
       .map((match) => `(${match[1] ?? ""})`);
     expect(widths.length).toBeGreaterThan(1);
-    expect(new Set(widths)).toEqual(new Set([UI.phone]));
+    expect(new Set(widths)).toEqual(new Set([UI.phone, UI.narrowPhone]));
   });
 });

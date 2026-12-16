@@ -14,8 +14,8 @@ export interface TitleRowFit {
   readonly fieldWidth: number;
   /** How far the row's parts reach past its sides. */
   readonly overflow: number;
-  /** How far the header reaches past the window's sides. */
-  readonly headerOverflow: number;
+  /** How far the page, or its header, reaches past the window's sides. */
+  readonly pageOverflow: number;
   /** How far the header reaches below the top of the workspace under it. */
   readonly overlap: number;
 }
@@ -51,8 +51,9 @@ export function titleRowFit(page: Page, family?: string): Promise<TitleRowFit> {
       lowest: Math.min(...buttons.map((box) => box.height)),
       fieldWidth: field === null ? 0 : field.getBoundingClientRect().width,
       overflow: Math.max(row.scrollWidth - row.clientWidth, name.scrollWidth - name.clientWidth),
-      headerOverflow: Math.max(
+      pageOverflow: Math.max(
         0,
+        document.documentElement.scrollWidth - document.documentElement.clientWidth,
         header.scrollWidth - header.clientWidth,
         -header.getBoundingClientRect().left,
         header.getBoundingClientRect().right - innerWidth,
