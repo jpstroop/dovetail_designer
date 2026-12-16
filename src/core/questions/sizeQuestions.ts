@@ -193,10 +193,9 @@ export function boardQuestions(
   ];
 }
 
-/** The size and boards questions, in order: units, width, the boards and the slope. */
+/** The size and boards questions, in order: the width, the boards and the slope. */
 export function sizeQuestions(design: Design, suggestions: Suggestions): ReadonlyArray<Question> {
   return [
-    unitsQuestion(design),
     widthQuestion(design),
     ...boardQuestions(design, suggestions),
     slopeQuestion(design, suggestions),

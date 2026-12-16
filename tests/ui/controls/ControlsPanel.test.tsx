@@ -48,6 +48,21 @@ describe("ControlsPanel", () => {
     expect(screen.queryByRole("button", { name: "Use the suggested proud" })).toBeNull();
   });
 
+  it("asks the joint type first, and the units at the top of the size", () => {
+    setUp();
+    const names = (region: string): ReadonlyArray<string> =>
+      [
+        ...screen
+          .getByRole("region", { name: region })
+          .querySelectorAll("[role='radiogroup'], .dtaw-field-row > label"),
+      ].map((field) => field.getAttribute("aria-label") ?? field.textContent);
+    expect(screen.getAllByRole("region")).toEqual(
+      ["Joint", "Size", "Boards", "Layout"].map((name) => screen.getByRole("region", { name })),
+    );
+    expect(names("Joint")).toEqual(["Joint type"]);
+    expect(names("Size")).toEqual(["Units", "Width", "Slope", "Proud"]);
+  });
+
   it("covers both boards", () => {
     const { last } = setUp();
     type("Tail board thickness", "1/2");

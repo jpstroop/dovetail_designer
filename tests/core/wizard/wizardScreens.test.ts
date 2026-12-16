@@ -10,6 +10,7 @@ import { WIZARD_TITLE } from "../../../src/core/wizard/wizardScreens";
 import { canGoOn } from "../../../src/core/wizard/wizardScreens";
 import { layoutProblem } from "../../../src/core/wizard/wizardScreens";
 import { screenHeading } from "../../../src/core/wizard/wizardScreens";
+import { answerNumber } from "../../../src/core/wizard/answer";
 import { screenQuestions } from "../../../src/core/wizard/wizardScreens";
 import { WIZARD_SCREENS } from "../../../src/core/wizard/wizardState";
 import { inches } from "../../support/makeDesign";
@@ -40,17 +41,43 @@ describe("the wizard's wording", () => {
 });
 
 describe("screenQuestions", () => {
-  it("asks the joint type, its sizes, then the proud and any chamfer", () => {
-    expect(labels("joint", START)).toEqual(["Joint type", "Proud"]);
+  it("asks the units, the joint type, its sizes, then the proud and any chamfer", () => {
+    expect(labels("joint", START)).toEqual(["Units", "Joint type", "Proud"]);
     const lapped: Design = { ...START, joint: { type: "half_blind", lap: 5 } };
-    expect(labels("joint", lapped)).toEqual(["Joint type", "Lap"]);
-    expect(labels("joint", { ...START, proud: 1 })).toEqual(["Joint type", "Proud", "Chamfer"]);
-    expect(labels("joint", { ...START, proud: 0, chamfer: 1 })).toEqual(["Joint type", "Proud"]);
+    expect(labels("joint", lapped)).toEqual(["Units", "Joint type", "Lap"]);
+    expect(labels("joint", { ...START, proud: 1 })).toEqual([
+      "Units",
+      "Joint type",
+      "Proud",
+      "Chamfer",
+    ]);
+    expect(labels("joint", { ...START, proud: 0, chamfer: 1 })).toEqual([
+      "Units",
+      "Joint type",
+      "Proud",
+    ]);
+  });
+
+  it("reads the first lengths in the units chosen before them", () => {
+    const [units] = screenQuestions("joint", START, offered(START));
+    if (units?.kind !== "choice") {
+      throw new Error("Expected the units first.");
+    }
+    const metric = units.choices.find(({ value }) => value === "mm")?.choose();
+    expect(metric).toEqual({ ...START, units: "mm" });
+    const design = metric ?? START;
+    const proud = screenQuestions("joint", design, offered(design)).at(-1);
+    if (proud?.kind !== "number") {
+      throw new Error("Expected the proud last.");
+    }
+    expect(answerNumber(proud, "2", design.units)).toEqual({
+      kind: "taken",
+      design: { ...START, units: "mm", proud: 2 },
+    });
   });
 
   it("asks the size and boards, the layout, and nothing beside the name", () => {
     expect(labels("size", START)).toEqual([
-      "Units",
       "Width",
       "Tail board thickness",
       "Tail board wood",

@@ -4,10 +4,12 @@ import { jointTypeQuestion } from "../../core/questions/jointQuestions";
 import type { DesignFieldsProps } from "../controls/designFieldsProps";
 import { JointFields } from "../controls/JointControls";
 import { ProudFields } from "../controls/SizeFields";
+import { UnitsField } from "../controls/SizeFields";
 
 /**
- * The wizard's first screen: the joint type, each with what it looks like, then only the sizes
- * that type takes, and the proud and chamfer where something can stand proud.
+ * The wizard's first screen: the units its lengths are shown in, the joint type, each with what it
+ * looks like, then only the sizes that type takes, and the proud and chamfer where something can
+ * stand proud.
  */
 export function JointScreen({
   design,
@@ -19,6 +21,7 @@ export function JointScreen({
   const { label, choices, chosen } = jointTypeQuestion(design);
   return (
     <>
+      <UnitsField design={design} onChange={onChange} />
       <fieldset className="options">
         <legend>{label}</legend>
         {choices.map((choice) => (

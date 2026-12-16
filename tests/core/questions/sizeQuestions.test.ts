@@ -130,9 +130,8 @@ describe("board questions", () => {
 });
 
 describe("sizeQuestions", () => {
-  it("asks the units, width, boards and slope, in order", () => {
+  it("asks the width, boards and slope, in order", () => {
     expect(labelsOf(sizeQuestions(MITERED, offered(MITERED)))).toEqual([
-      "Units",
       "Width",
       "Board thickness (both boards)",
       "Tail board wood",
