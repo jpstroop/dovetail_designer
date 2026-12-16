@@ -4,7 +4,10 @@ const OTHER_THAN_LETTERS_AND_DIGITS = /[^a-z0-9]+/g;
 
 const END_HYPHENS = /^-+|-+$/g;
 
-/** The name the designer keeps its designs under in the browser and saves its backups under. */
+/**
+ * The designer's name, used as the fallback file name and as the namespace its designs are kept
+ * under.
+ */
 export const DESIGN_NAMESPACE = "dovetail-designer";
 
 /**
