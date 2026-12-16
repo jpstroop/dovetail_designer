@@ -1,4 +1,4 @@
-const ACCENTS = /[̀-ͯ]/g;
+const ACCENTS = /[\u0300-\u036f]/g;
 
 const OTHER_THAN_LETTERS_AND_DIGITS = /[^a-z0-9]+/g;
 
