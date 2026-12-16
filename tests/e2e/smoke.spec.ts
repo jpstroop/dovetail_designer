@@ -593,7 +593,7 @@ test("serves every icon the page links to", async ({ page }) => {
   const hrefs = await page
     .locator('head link[rel="icon"], head link[rel="apple-touch-icon"]')
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-  expect(hrefs).toHaveLength(3);
+  expect(hrefs).toEqual(["./mark-small.svg"]);
   for (const href of hrefs) {
     const response = await page.request.get(new URL(href, page.url()).href);
     expect(response.ok(), href).toBe(true);
