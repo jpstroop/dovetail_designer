@@ -108,3 +108,21 @@ export async function openSample(page: Page): Promise<void> {
   await expect(pinsTable(page).getByRole("row")).toHaveCount(10);
   expect(errors).toEqual([]);
 }
+
+/** The widest window, in CSS pixels, that the page lays out for a phone's screen. */
+const PHONE_SCREEN_PX = 600;
+
+/**
+ * Sets the window to `size` and waits for the page to follow it. Setting the size returns before
+ * the page has handled the resize, and the header switches between its phone and wide toolbars
+ * only once the media query reports the change, so measuring at once can find the old layout.
+ */
+export async function resize(
+  page: Page,
+  size: { readonly width: number; readonly height: number },
+): Promise<void> {
+  await page.setViewportSize(size);
+  await expect(page.locator(".dtaw-toolbar-phone")).toHaveCount(
+    size.width <= PHONE_SCREEN_PX ? 1 : 0,
+  );
+}
