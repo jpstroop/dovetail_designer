@@ -3,7 +3,6 @@ import type { FittedJoint } from "../joint/fitJoint";
 import type { JointSections } from "../joint/jointSections";
 import { tailFlare } from "../joint/jointSections";
 import { edgesAt } from "../layout/pinLayout";
-import type { InsetPolygon } from "./insetPolygon";
 import { bevel } from "./bevel";
 import { acrossY } from "./lift";
 import { alongX } from "./lift";
@@ -33,64 +32,6 @@ function acrossTailBoard(section: Quad, from: number, to: number): Prism {
   );
 }
 
-function proudPiece(
-  section: Quad,
-  face: InsetPolygon,
-  from: number,
-  to: number,
-  chamfer: number,
-): ReadonlyArray<Solid> {
-  if (chamfer <= 0) {
-    return [acrossTailBoard(section, from, to)];
-  }
-  return [
-    bevel(face, section, alongX, from, from + chamfer),
-    acrossTailBoard(section, from + chamfer, to),
-  ];
-}
-
-function insetAll(quad: Quad, inset: number): InsetPolygon {
-  return [
-    [quad[0], inset],
-    [quad[1], inset],
-    [quad[2], inset],
-    [quad[3], inset],
-  ];
-}
-
-interface LapSpan {
-  readonly low: number;
-  readonly high: number;
-  readonly under: boolean;
-}
-
-function lapPieces(
-  { frame, layout, chamfer }: FittedJoint,
-  tailThickness: number,
-): ReadonlyArray<Solid> {
-  const spans: Array<LapSpan> = [];
-  let below: number | undefined;
-  for (const pin of layout.pins) {
-    const [low, high] = edgesAt(pin, layout.inset);
-    if (below !== undefined) {
-      spans.push({ low: below, high: low, under: false });
-    }
-    spans.push({ low, high, under: true });
-    below = high;
-  }
-  const last = spans.length - 1;
-  return spans.flatMap(({ low, high, under }, index) => {
-    const section = rectangle([0, frame.lap], [low, high]);
-    const face: InsetPolygon = [
-      [section[0], index === 0 ? chamfer : 0],
-      [section[1], under ? 0 : chamfer],
-      [section[2], index === last ? chamfer : 0],
-      [section[3], chamfer],
-    ];
-    return proudPiece(section, face, -frame.pinProud, tailThickness, chamfer);
-  });
-}
-
 function tailPieces(
   design: SettledDesign,
   fitted: FittedJoint,
@@ -98,11 +39,11 @@ function tailPieces(
 ): ReadonlyArray<Solid> {
   const { frame, layout, chamfer } = fitted;
   const thickness = design.tailBoard.thickness;
-  if (frame.tailProud <= 0 || chamfer <= 0) {
+  if (chamfer <= 0) {
     return sections.tails.map((section) => acrossTailBoard(section, 0, thickness));
   }
   const baseline = design.pinBoard.thickness;
-  const end = frame.tailStart - frame.tailProud;
+  const end = frame.tailStart - frame.proud;
   const depth = end + chamfer;
   const flare = tailFlare(design, frame, layout, end);
   const flareAtDepth = tailFlare(design, frame, layout, depth);
@@ -117,10 +58,7 @@ function tailPieces(
     ];
     const endFace = rectangle([0, thickness], [endLow, endHigh]);
     const baseFace = rectangle([0, thickness], [low, high]);
-    return [
-      bevel(insetAll(endFace, chamfer), baseFace, acrossY, end, depth),
-      acrossTailBoard(body, 0, thickness),
-    ];
+    return [bevel(endFace, baseFace, acrossY, end, chamfer), acrossTailBoard(body, 0, thickness)];
   });
 }
 
@@ -129,21 +67,14 @@ function pinPieces(
   sections: JointSections,
   tailThickness: number,
 ): ReadonlyArray<Solid> {
-  const narrowInset = frame.lap > 0 ? 0 : chamfer;
-  return sections.pins.flatMap((section) =>
-    proudPiece(
-      section,
-      [
-        [section[0], chamfer],
-        [section[1], chamfer],
-        [section[2], narrowInset],
-        [section[3], chamfer],
-      ],
-      -frame.pinProud,
-      tailThickness,
-      chamfer,
-    ),
-  );
+  const end = -frame.proud;
+  if (chamfer <= 0) {
+    return sections.pins.map((section) => acrossTailBoard(section, end, tailThickness));
+  }
+  return sections.pins.flatMap((section) => [
+    bevel(section, section, alongX, end, chamfer),
+    acrossTailBoard(section, end + chamfer, tailThickness),
+  ]);
 }
 
 /** The convex pieces of each board at the joint, past where the boards run on. */
@@ -212,6 +143,7 @@ export function jointPieces(
   sections: JointSections,
 ): JointPieces {
   const { frame } = fitted;
+  const { lap } = sections;
   const tail = design.tailBoard.thickness;
   const pin = design.pinBoard.thickness;
   const width = design.width;
@@ -243,7 +175,7 @@ export function jointPieces(
     tail: [...tailPieces(design, fitted, sections), ...tailMiters],
     pin: [
       ...pinPieces(fitted, sections, tail),
-      ...(frame.lap > 0 ? lapPieces(fitted, tail) : []),
+      ...(lap === undefined ? [] : [acrossTailBoard(lap, 0, tail)]),
       ...miterPrisms(sections.miters, pinSide),
     ],
   };

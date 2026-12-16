@@ -37,10 +37,7 @@ export function jointLayoutDefaults(
     inset: slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart),
     units: design.units,
     pinThickness: design.pinBoard.thickness,
-    cutInset: slopeInset(
-      design.slope,
-      design.pinBoard.thickness - frame.tailStart + frame.tailProud,
-    ),
+    cutInset: slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart + frame.proud),
     halfTails: halfTails(design.joint),
     miterEdges: miterEdgesOf(design.joint),
   });
@@ -63,5 +60,5 @@ export function fitJoint(design: SettledDesign): FittedJoint {
     },
     design.units,
   );
-  return { frame, layout, ...proudChamfer(design, frame, layout) };
+  return { frame, layout, ...proudChamfer(design, layout) };
 }
