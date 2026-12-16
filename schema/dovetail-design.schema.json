@@ -44,13 +44,13 @@
     "proud": {
       "$ref": "#/$defs/length",
       "title": "Proud",
-      "description": "How far exposed pins and tails stand proud of the mating faces.",
+      "description": "How far exposed pins and tails stand proud of the mating faces. Only a through or mitered joint can stand proud; for any other joint, set 0 or leave it out.",
       "default": 0
     },
     "chamfer": {
       "$ref": "#/$defs/length",
       "title": "Chamfer",
-      "description": "The 45 degree chamfer around every proud end. Half the proud, made smaller to fit, when left out."
+      "description": "The 45 degree chamfer around every proud end. Half the proud, made smaller to fit, when left out. Only a through or mitered joint can stand proud; for any other joint, set 0 or leave it out."
     },
     "tail_board": {
       "$ref": "#/$defs/board",
