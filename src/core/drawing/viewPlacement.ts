@@ -49,16 +49,20 @@ export interface ViewPlacement {
  * board's end to the right of the main view, clear of whatever the main view marks up to `clear`
  * right of the pin board's outside face; to the right of that, clear of its dimensions, a column
  * with the top end at the top and the bottom end at the bottom; and any rebated ends, in the
- * middle of the column when there is room, or right of it.
+ * middle of the column when there is room, or right of it. The room between the views
+ * suits text `fontSize` high.
  */
-export function viewPlacement(design: SettledDesign, clear: number): ViewPlacement | undefined {
+export function viewPlacement(
+  design: SettledDesign,
+  clear: number,
+  fontSize: number,
+): ViewPlacement | undefined {
   const names = jointViewNames(design.joint);
   if (names.length === 1) {
     return undefined;
   }
-  const sizes = CONFIG.dimensions;
   const views = CONFIG.views;
-  const spacing = design.width * sizes.fontRatio * sizes.columnSpacing;
+  const spacing = fontSize * CONFIG.dimensions.columnSpacing;
   const pin = design.pinBoard.thickness;
   const tail = design.tailBoard.thickness;
   const width = design.width;

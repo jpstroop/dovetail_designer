@@ -11,6 +11,7 @@ import { chain } from "./dimensionPlan";
 import { chainDepth } from "./dimensionPlan";
 import { keyLineAt } from "./dimensionPlan";
 import { textWidth } from "./dimensionPlan";
+import { usualFontSize } from "./dimensionPlan";
 import type { LayoutView } from "./layoutView";
 import { layoutView } from "./layoutView";
 import type { Note } from "./note";
@@ -63,13 +64,24 @@ function stepTexts(
   ];
 }
 
+function oncePerTail(labels: ReadonlyArray<Note>, fontSize: number): ReadonlyArray<Note> {
+  const [low, high] = labels;
+  if (low === undefined || high === undefined) {
+    return labels;
+  }
+  const [u, bottom] = low.position;
+  const top = high.position[1];
+  return top - bottom < fontSize ? [{ ...low, position: [u, (bottom + top) / 2] }] : labels;
+}
+
 /**
  * Plans the ruler of a fitted joint's layout drawing, from the dimension plan's font size and the
  * place of its notes. The ruler's span end sits just clear of the baseline and its 0 end farther
  * left, and the tail board's outline reaches past the 0 end and the center readings. The
  * center-to-side dimensions run along the end of the tail board, labeled to the nearest reading
  * step, with a step saying so whenever one is rounded, and any pin board's end moves right, clear
- * of them.
+ * of them. In text larger than usual, a tail whose two distances would run into each other shows
+ * the one distance, the same both ways, at its center.
  */
 export function rulerPlan(
   design: SettledDesign,
@@ -115,12 +127,15 @@ export function rulerPlan(
       zero[0] - textWidth(zeroText, fontSize) / 2,
       ...centers.map(({ position, text }) => position[0] - textWidth(text, fontSize)),
     ) - pad;
-  const beside = chains.flatMap((item) => item.labels);
+  const enlarged = fontSize > usualFontSize(width);
+  const beside = chains.flatMap(({ labels }) =>
+    enlarged ? oncePerTail(labels, fontSize) : labels,
+  );
   const right = frame.proud + chainDepth(beside, spacing, fontSize);
   const step = formatLength(readings.step, units);
   return {
     readings,
-    view: layoutView(design, frame, sections, { left, right }),
+    view: layoutView(design, frame, sections, { left, right }, fontSize),
     ruler: [zero, onRuler(width)],
     carries: tails.map(({ center }) => [onRuler(center.at), [end, center.at]]),
     dimensions: chains.flatMap((item) => item.dimensions),

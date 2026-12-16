@@ -85,6 +85,11 @@ function edgesOf(values: ReadonlyArray<number>, units: Units): ReadonlyArray<num
   return edges;
 }
 
+/** The layout drawing's usual text height for a board `width` wide, as the screen shows it. */
+export function usualFontSize(width: number): number {
+  return width * SIZES.fontRatio;
+}
+
 /** How wide a line of text runs at a font size, both in millimeters. */
 export function textWidth(text: string, fontSize: number): number {
   return fontSize * text.length * SIZES.glyphWidth;
@@ -191,32 +196,39 @@ function distanceColumns(
   };
 }
 
+function pinEndShift(design: SettledDesign, fontSize: number): number {
+  return viewPlacement(design, usualReach(design, fontSize).right, fontSize)?.shift ?? 0;
+}
+
 /**
- * Plans the dimensions and notes of a fitted joint's layout drawing. Chains run along the baseline
- * and along the end (the pins' narrow faces and the tails' wide ends), giving every pin, tail and
- * miter width, with edges closer than the smallest size shown (1⁄64″ or 0.1 mm) taken as one, so
- * a pin that comes to a point or nearly does has no width at its end; a label too long for its
- * segment moves out to a second column, beside an unlabeled dimension. The overall width runs
- * beyond the end chain; the tail length, any lap and any proud run along the top, and notes give
- * the slope, any laps on both boards and any chamfer. When the drawing shows the pin board's end
- * beside the face, the end chain and the overall width go beside the pin board's end, where the
- * pins are marked. The end views repeat no size the face gives, so they have no dimensions.
+ * Plans the dimensions and notes of a fitted joint's layout drawing, in text `fontSize` high.
+ * Chains run along the baseline and along the end (the pins' narrow faces and the tails' wide
+ * ends), giving every pin, tail and miter width, with edges closer than the smallest size shown
+ * (1⁄64″ or 0.1 mm) taken as one, so a pin that comes to a point or nearly does has no width at its
+ * end; a label too long for its segment moves out to a second column, beside an unlabeled
+ * dimension. The overall width runs beyond the end chain; the tail length, any lap and any proud
+ * run along the top, and notes give the slope, any laps on both boards and any chamfer. When the
+ * drawing shows the pin board's end beside the face, the end chain and the overall width go beside
+ * the pin board's end, where the pins are marked. The end views repeat no size the face gives, so
+ * they have no dimensions.
  *
  * Drawn instead of the dimensions, running distances give every inner edge's distance from the
  * top edge, at the baseline on the left and at the end on the right, each with an extension line
  * from its corner, spread apart with bent lines when crowded. Each column starts at 0 on the top
  * edge, and a run of arrows leads down it from one distance to the next.
  */
-export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): DimensionPlan {
+export function dimensionPlan(
+  design: SettledDesign,
+  fitted: FittedJoint,
+  fontSize: number,
+): DimensionPlan {
   const { units, width } = design;
   const { frame, layout } = fitted;
-  const fontSize = width * SIZES.fontRatio;
   const spacing = fontSize * SIZES.columnSpacing;
   const baseline = -design.pinBoard.thickness;
   const end = -frame.tailStart;
   const right = frame.proud;
-  const placement = viewPlacement(design, usualReach(design).right);
-  const shift = placement?.shift ?? 0;
+  const shift = pinEndShift(design, fontSize);
   const endAt = end + shift;
   const rightAt = right + shift;
   const outer = [0, frame.spanStart, frame.spanEnd, width];
@@ -229,7 +241,6 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
     units,
   );
   const topEdges = edgesOf([baseline, end, 0, right], units);
-  const lettering = { fontSize, units };
   const format = (low: number, high: number): string => formatLength(high - low, units);
   const baselineChain = chain({
     fontSize,
@@ -256,7 +267,7 @@ export function dimensionPlan(design: SettledDesign, fitted: FittedJoint): Dimen
     step: -spacing,
   });
   const distances = distanceColumns(
-    { ...lettering, spacing, top: width },
+    { fontSize, units, spacing, top: width },
     { edges: baselineEdges, corner: baseline, beyond: baseline },
     { edges: endEdges, corner: endAt, beyond: rightAt },
   );

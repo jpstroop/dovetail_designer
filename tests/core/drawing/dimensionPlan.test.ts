@@ -10,6 +10,7 @@ import type { Note } from "../../../src/core/drawing/note";
 import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import { keyLineAt } from "../../../src/core/drawing/dimensionPlan";
 import { textWidth } from "../../../src/core/drawing/dimensionPlan";
+import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
 import { fittedOf } from "../../support/makeDesign";
 import { halfTailJoint } from "../../support/makeDesign";
@@ -23,7 +24,8 @@ const ROUNDING_NOTE = "~ marks sizes rounded to the nearest 1⁄64″";
 const CHAMFER_NOTE = "proud ends chamfered";
 
 function plan(design: Design): DimensionPlan {
-  return dimensionPlan(settle(design), fittedOf(design));
+  const settled = settle(design);
+  return dimensionPlan(settled, fittedOf(design), usualFontSize(settled.width));
 }
 
 function beside(result: DimensionPlan): ReadonlyArray<Note> {
@@ -92,7 +94,7 @@ describe("dimensionPlan", () => {
 
   it("dimensions the miters and half tails at the baseline and beside the pin board's end", () => {
     const design = makeDesign({ joint: halfTailJoint(), proud: 0.0625 });
-    const shift = viewPlacement(settle(design), 0)?.shift ?? 0;
+    const shift = viewPlacement(settle(design), 0, usualFontSize(design.width))?.shift ?? 0;
     const result = plan(design);
     const from = (u: number, low: number, high: number): boolean =>
       result.dimensions.some(
@@ -245,7 +247,7 @@ describe("dimensionPlan", () => {
 
   it("dimensions a mitered half-blind joint's pins beside the pin board's end", () => {
     const design = makeDesign({ joint: { type: "mitered_half_blind" } });
-    const placement = viewPlacement(settle(design), 0);
+    const placement = viewPlacement(settle(design), 0, usualFontSize(design.width));
     if (placement === undefined) {
       throw new Error("No views beside the face.");
     }
