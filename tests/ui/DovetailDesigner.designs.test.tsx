@@ -9,6 +9,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../src/core/design/design";
+import { designFileName } from "../../src/core/design/designFileName";
 import { serializeCollection } from "../../src/core/document/collection";
 import { serializeDocument } from "../../src/core/document/writeDocument";
 import { START } from "../../src/ui/state/designer";
@@ -209,6 +210,28 @@ describe("DovetailDesigner with saved designs", () => {
     const dialog = within(await screen.findByRole("dialog", { name: "Open design" }));
     await dialog.findByText("Kept");
   });
+
+  it.each(["Chest corners", "Café chest, No. 2", "日本"])(
+    "downloads the design named %j under the core's file name for it",
+    async (name) => {
+      await keep(START, name);
+      Object.defineProperty(URL, "createObjectURL", { value: () => "blob:", configurable: true });
+      Object.defineProperty(URL, "revokeObjectURL", { value: () => undefined, configurable: true });
+      const downloads: Array<string> = [];
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        downloads.push(this.download);
+      });
+      await renderApp();
+      click("Open");
+      const dialog = within(await screen.findByRole("dialog", { name: "Open design" }));
+      fireEvent.click(await dialog.findByRole("button", { name: `Download “${name}”` }));
+      await waitFor(() => {
+        expect(downloads).toEqual([designFileName(name)]);
+      });
+    },
+  );
 
   it("shows storage that is full in the header", async () => {
     await renderApp();

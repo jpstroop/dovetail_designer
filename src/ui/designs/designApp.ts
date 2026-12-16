@@ -3,6 +3,7 @@ import { DocumentError as UnreadableDocument } from "dtaw-common";
 import { attempt } from "dtaw-common/core";
 import { problemText } from "../../core/fieldProblem";
 import type { Design } from "../../core/design/design";
+import { DESIGN_NAMESPACE } from "../../core/design/designFileName";
 import { parseCollection } from "../../core/document/collection";
 import { serializeCollection } from "../../core/document/collection";
 import { DocumentError } from "../../core/document/documentError";
@@ -27,7 +28,7 @@ function forSaving<T>(parse: (text: string) => T): (text: string) => T {
  * `DocumentError`, with the reader's message, so saving shows the message to the user.
  */
 export const DESIGN_APP: DesignApp<Design> = {
-  namespace: "dovetail-designer",
+  namespace: DESIGN_NAMESPACE,
   words: { singular: "design", plural: "designs" },
   codec: { serialize: serializeDocument, parse: forSaving(parseDocument) },
   backup: { serialize: serializeCollection, parse: forSaving(parseCollection) },

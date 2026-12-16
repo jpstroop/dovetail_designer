@@ -11,6 +11,7 @@ export type { SettledBoard } from "./design/design";
 export type { SettledDesign } from "./design/design";
 export { newDesign } from "./design/design";
 export { DesignError } from "./design/designError";
+export { designFileName } from "./design/designFileName";
 export { designName } from "./design/designName";
 export type { Suggestions } from "./design/suggestions";
 export { suggestions } from "./design/suggestions";

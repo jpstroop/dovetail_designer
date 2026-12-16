@@ -4,12 +4,16 @@ import { resolve } from "node:path";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { designFileName } from "../../src/core/index";
 import { evaluate } from "../../src/core/index";
 import { layoutFigure } from "../../src/core/index";
 import { layoutSvg } from "../../src/core/index";
+import { MARKING_LABELS } from "../../src/core/index";
+import { MARKINGS } from "../../src/core/index";
 import { newDesign } from "../../src/core/index";
 import { parseDocument } from "../../src/core/index";
 import { printPages } from "../../src/core/index";
+import { printTitle } from "../../src/core/index";
 import { screenQuestions } from "../../src/core/index";
 import { serializeDocument } from "../../src/core/index";
 import { suggestions } from "../../src/core/index";
@@ -62,6 +66,13 @@ describe("the core entry point", () => {
     const figure = layoutFigure(evaluation, "dimensions");
     expect(layoutSvg(figure)).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
     expect(printPages(figure, evaluation.summary.lines, "in").pages).toHaveLength(1);
+  });
+
+  it("names the files and the marking choices as the app does", () => {
+    const design = newDesign(152.4, "in");
+    expect(designFileName("Chest corners")).toBe("chest-corners.json");
+    expect(printTitle(design)).toBe("through-even-6in-layout");
+    expect(MARKINGS.map((marking) => MARKING_LABELS[marking])).toContain("Diagonal ruler");
   });
 
   it("finds static, type, re-exported, side-effect and dynamic imports", () => {
