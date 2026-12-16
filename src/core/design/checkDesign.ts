@@ -197,6 +197,19 @@ function raise(problem: DesignError | undefined): void {
   }
 }
 
+function checkNothingProud({ joint, proud = 0, chamfer = 0 }: Design): void {
+  if (!nothingProud(joint)) {
+    return;
+  }
+  const none = `nothing stands proud on ${jointName(joint)}`;
+  if (proud > 0) {
+    throw new DesignError(`${none}; use 0`);
+  }
+  if (chamfer > 0) {
+    throw new DesignError(`${none}, so there is nothing to chamfer`);
+  }
+}
+
 /**
  * Checks each of a design's fields on its own: lengths in range, whole numbers whole, species
  * known, the even layout for a joint that takes only that, a custom layout's lists the right
@@ -215,15 +228,16 @@ export function checkFields(design: Design): void {
 
 /**
  * Checks a design's fields and the rules between them, giving the design with its defaults filled
- * in. Beyond {@link checkFields}, it holds the design to what can be worked out: no length over
- * 1000″, no more than 1000 tails (1001 pins in a custom layout) and no slope flatter than 1:0.001.
- * Then a random layout's range the right way up, a lap thinner than the pin board, or for a secret
- * mitered joint than both boards, both boards the same thickness for a joint with a miter, miters
- * that leave room for the dovetails, nothing proud on a joint where {@link nothingProud} says so,
- * and a chamfer less than the proud and only with a proud. Throws a {@link DesignError} for the
- * first problem.
+ * in. First, nothing proud and no chamfer on a joint where {@link nothingProud} says so, a problem
+ * that names no field because such a joint offers neither. Beyond {@link checkFields}, it holds the
+ * design to what can be worked out: no length over 1000″, no more than 1000 tails (1001 pins in a
+ * custom layout) and no slope flatter than 1:0.001. Then a random layout's range the right way up,
+ * a lap thinner than the pin board, or for a secret mitered joint than both boards, both boards the
+ * same thickness for a joint with a miter, miters that leave room for the dovetails, and a chamfer
+ * less than the proud and only with a proud. Throws a {@link DesignError} for the first problem.
  */
 export function checkDesign(design: Design): SettledDesign {
+  checkNothingProud(design);
   checkWithin(design, {
     units: design.units,
     longest: CONFIG.longest,
@@ -253,15 +267,6 @@ export function checkDesign(design: Design): SettledDesign {
     throw new DesignError(NO_DOVETAIL_WIDTH);
   }
   raise(edgeProblem(settled));
-  if (nothingProud(joint)) {
-    const none = `nothing stands proud on ${jointName(joint)}`;
-    if ((design.proud ?? 0) > 0) {
-      throw new DesignError(`${none}; use 0`, "proud");
-    }
-    if ((design.chamfer ?? 0) > 0) {
-      throw new DesignError(`${none}, so there is nothing to chamfer`, "chamfer");
-    }
-  }
   if (chamfer !== undefined && proud > 0 && proud <= chamfer) {
     throw new DesignError(
       `chamfer (${formatLength(chamfer, units)}) must be less than the proud ` +

@@ -147,7 +147,7 @@ describe("evaluate", () => {
     expect(evaluate(parseDocument(JSON.stringify(file)))).toEqual({
       kind: "failed",
       message: "nothing stands proud on a half-blind joint; use 0",
-      field: "proud",
+      field: undefined,
     });
   });
 });

@@ -194,17 +194,19 @@ describe("checkDesign", () => {
     ["a half-blind joint", { type: "half_blind", lap: inches(0.25) }],
     ["a mitered half-blind joint", { type: "mitered_half_blind" }],
     ["a secret mitered joint", secretJoint()],
-  ])("rejects a proud or a chamfer on %s", (name, joint) => {
-    expect(
-      problemOf(() => {
-        checkDesign(makeDesign({ joint, proud: 1 / 16 }));
-      }),
-    ).toBe(`proud: nothing stands proud on ${name}; use 0`);
-    expect(
-      problemOf(() => {
-        checkDesign(makeDesign({ joint, chamfer: 1 / 32 }));
-      }),
-    ).toBe(`chamfer: nothing stands proud on ${name}, so there is nothing to chamfer`);
+  ])("rejects any proud or chamfer on %s, naming no field", (name, joint) => {
+    for (const size of [1 / 32, 1001]) {
+      expect(
+        problemOf(() => {
+          checkDesign(makeDesign({ joint, proud: size }));
+        }),
+      ).toBe(`nothing stands proud on ${name}; use 0`);
+      expect(
+        problemOf(() => {
+          checkDesign(makeDesign({ joint, chamfer: size }));
+        }),
+      ).toBe(`nothing stands proud on ${name}, so there is nothing to chamfer`);
+    }
     expect(() => {
       checkDesign(makeDesign({ joint, proud: 0, chamfer: 0 }));
     }).not.toThrow();

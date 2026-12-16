@@ -7,6 +7,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../../src/core/design/design";
+import { parseDocument } from "../../../src/core/document/readDocument";
 import { START } from "../../../src/ui/state/designer";
 import { UI } from "../../../src/ui/uiConfig";
 import { Workspace } from "../../../src/ui/workspace/Workspace";
@@ -44,6 +45,33 @@ describe("Workspace", () => {
     expect(screen.getByRole("main").className).toBe("views stale");
     screen.getByText("Nothing to show until the design works.");
     expect(screen.getByRole("alert").textContent).toMatch(/^Pins add up to/);
+  });
+
+  it.each([
+    [{ proud: "1/16" }, "Nothing stands proud on a half-blind joint; use 0"],
+    [
+      { chamfer: "1/32" },
+      "Nothing stands proud on a half-blind joint, so there is nothing to chamfer",
+    ],
+  ])("says why a half-blind design file with %o isn't drawn", (sizes, message) => {
+    const file = {
+      format: "dovetail-design",
+      version: 1,
+      width: "6",
+      joint: { type: "half_blind", lap: "1/4" },
+      ...sizes,
+    };
+    render(
+      <Workspace
+        design={parseDocument(JSON.stringify(file))}
+        shown={0}
+        marking="dimensions"
+        onChange={vi.fn()}
+        onMarking={vi.fn()}
+      />,
+    );
+    screen.getByText("Nothing to show until the design works.");
+    expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([message]);
   });
 
   it("passes changes to the design and the marking on", () => {
