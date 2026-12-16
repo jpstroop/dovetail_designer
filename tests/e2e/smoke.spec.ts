@@ -6,6 +6,21 @@ import { openSample } from "../support/browser";
 import { pinsTable } from "../support/browser";
 import { stableShot } from "../support/browser";
 
+/** A mitered through design with every part a page heading can describe, in millimeters, on 20 pages. */
+const LONGEST_DESCRIPTION = {
+  format: "dovetail-design",
+  version: 1,
+  units: "mm",
+  width: 762.3,
+  slope: "1:7.5",
+  proud: 1.6,
+  chamfer: 0.8,
+  tail_board: { thickness: 19.1, species: "mahogany" },
+  pin_board: { thickness: 19.1, species: "mahogany" },
+  joint: { type: "mitered", top: 12.7, bottom: 12.7, miter_style: "half_tail" },
+  layout: { type: "even", tails: 12 },
+};
+
 test.beforeEach(async ({ page }) => {
   await openSample(page);
 });
@@ -462,7 +477,7 @@ test("tiles a wide layout across letter pages that line up", async ({ page }) =>
   await expect(tiles).toHaveCount(6);
   expect((await tiles.first().boundingBox())?.width).toBeCloseTo(7.5 * 96, 0);
   expect((await printed.locator(".print-head").first().boundingBox())?.height).toBeCloseTo(
-    0.85 * 96,
+    0.95 * 96,
     0,
   );
   const guide = await printed
@@ -472,16 +487,30 @@ test("tiles a wide layout across letter pages that line up", async ({ page }) =>
   expect(guide).toBe("rgb(85, 85, 85)");
 });
 
-test("shows every line of each tiled page's heading, even for a long description", async ({
+test("shows every line of each tiled page's heading for the longest description", async ({
   page,
 }) => {
-  await page.getByRole("radio", { name: "Secret mitered", exact: true }).click();
-  await page.getByRole("textbox", { name: "Width", exact: true }).fill("20");
-  await page.getByRole("textbox", { name: "Width", exact: true }).press("Enter");
+  await page
+    .locator("header.dtaw-header")
+    .getByRole("button", { name: "Open", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Open design" });
+  await dialog.getByLabel("Open file…").setInputFiles({
+    name: "long.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(LONGEST_DESCRIPTION)),
+  });
+  await expect(dialog).toBeHidden();
   await page.setViewportSize({ width: 7.5 * 96, height: 10 * 96 });
   await page.emulateMedia({ media: "print" });
   const heads = page.getByRole("region", { name: "Printable layout" }).locator(".print-head");
-  await expect(heads).toHaveCount(12);
+  await expect(heads).toHaveCount(20);
+  await expect(heads.last()).toContainText(
+    "Mitered through dovetail (miters: bottom 12.7 mm, top 12.7 mm; half tails at the miters), " +
+      "1:7.5 slope (7.6°), 762.3 mm wide. Tail board: 19.1 mm thick, mahogany/sapele. " +
+      "Pin board: 19.1 mm thick, mahogany/sapele. Proud: 1.6 mm, ends chamfered 0.8 mm." +
+      "Full size, page 20 of 20",
+  );
   const overflows = await heads.evaluateAll((all) =>
     all.flatMap((head) => {
       const bottom = head.getBoundingClientRect().bottom;
