@@ -667,7 +667,13 @@ test("tiles a wide layout across letter pages that line up", async ({ page }) =>
   const printed = page.getByRole("region", { name: "Printable layout" });
   const tiles = printed.getByRole("img", { name: /^Full-size layout, page \d+$/ });
   await expect(tiles).toHaveCount(6);
-  expect((await tiles.first().boundingBox())?.width).toBeCloseTo(7.5 * 96, 0);
+  for (const tile of await tiles.all()) {
+    const [, , width = "", height = ""] = ((await tile.getAttribute("viewBox")) ?? "").split(" ");
+    const box = await tile.boundingBox();
+    expect(box?.width).toBeCloseTo((Number(width) / 25.4) * 96, 0);
+    expect(box?.height).toBeCloseTo((Number(height) / 25.4) * 96, 0);
+    expect(box?.width).toBeLessThanOrEqual(7.5 * 96 + 0.5);
+  }
   expect((await printed.locator(".print-head").first().boundingBox())?.height).toBeCloseTo(
     0.95 * 96,
     0,

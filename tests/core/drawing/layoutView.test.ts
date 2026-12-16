@@ -9,7 +9,9 @@ import { layoutView } from "../../../src/core/drawing/layoutView";
 import { usualReach } from "../../../src/core/drawing/layoutView";
 import { jointSections } from "../../../src/core/joint/jointSections";
 import { fittedOf } from "../../support/makeDesign";
+import { rectangle } from "../../../src/core/geometry/point";
 import { CONFIG } from "../../../src/core/config";
+import { halfTailJoint } from "../../support/makeDesign";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";
@@ -164,6 +166,39 @@ describe("layoutView", () => {
     expect(wide.titles[0]?.position).toEqual([-500, usual.titles[0]?.position[1]]);
     expect(wide.titles[1]?.position[0]).toBeCloseTo((usual.titles[1]?.position[0] ?? 0) + 30, 9);
     expect(wide.pins[0]?.[0]?.[0]).toBeCloseTo((usual.pins[0]?.[0]?.[0] ?? 0) + 30, 9);
+  });
+
+  it("bounds the joint from a little plain board to its proud ends, however narrow the board", () => {
+    const design = makeDesign({ proud: 0.125 });
+    const drawn = view(design);
+    const plain = -0.75 * CONFIG.inch - CONFIG.print.plainBoard;
+    expect(drawn.joint).toEqual(rectangle([plain, inches(0.125)], [0, inches(6)]));
+    const { frame, layout } = fittedOf(design);
+    const settled = settle(design);
+    const sections = jointSections(settled, frame, layout);
+    const left = -0.75 * CONFIG.inch - CONFIG.print.plainBoard / 2;
+    expect(layoutView(settled, frame, sections, { left, right: 0 }).joint[0]).toEqual([left, 0]);
+  });
+
+  it("gives each tail's sides at its widest, bottom to top", () => {
+    const drawn = view(makeDesign());
+    expect(drawn.tailSpans).toHaveLength(4);
+    const { tails } = fittedOf(makeDesign()).layout;
+    drawn.tailSpans.forEach(([low, high], index) => {
+      expect(low).toBeLessThan(tails[index]?.low ?? 0);
+      expect(high).toBeGreaterThan(tails[index]?.high ?? Infinity);
+    });
+  });
+
+  it("gives the corners of each view beside the main one", () => {
+    const count = (design: Design): number => view(design).besideCorners.length;
+    expect(count(makeDesign())).toBe(0);
+    for (const joint of [secretJoint(), halfTailJoint()]) {
+      const drawn = view(makeDesign({ joint }));
+      expect(drawn.besideCorners).toHaveLength(drawn.views.length - 1);
+      const beside = new Set(drawn.besideCorners.flat().map(String));
+      expect(drawn.pins.flat().every((point) => beside.has(String(point)))).toBe(true);
+    }
   });
 
   it("draws a through joint in one view, with nothing hatched, dashed or titled", () => {

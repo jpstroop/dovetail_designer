@@ -1,5 +1,10 @@
 import type { Box } from "../drawing/figureBounds";
+import type { Reach } from "../drawing/figureBounds";
+import type { LayoutFigure } from "../drawing/layoutFigure";
+import { shortNumber } from "../drawing/shortNumber";
 import { CONFIG } from "../config";
+import type { Span } from "../geometry/point";
+import { placeSeams } from "./seams";
 
 /** One printed page's window onto the figure, in millimeters. */
 export interface Tile {
@@ -26,15 +31,21 @@ export interface Tiling {
 
 const { area: PAGE, overlap: OVERLAP, crossSpacing: CROSS_SPACING } = CONFIG.print;
 
-function count(length: number, page: number): number {
-  return length <= page ? 1 : Math.ceil((length - OVERLAP) / (page - OVERLAP));
+function cuts(start: number, length: number, seams: ReadonlyArray<number>): ReadonlyArray<Span> {
+  const half = OVERLAP / 2;
+  const lows = [start, ...seams.map((seam) => seam - half)];
+  const highs = [...seams.map((seam) => seam + half), start + length];
+  return lows.flatMap((low, index) =>
+    highs.slice(index, index + 1).map((high): Span => [low, high]),
+  );
 }
 
-function seams(start: number, pages: number, page: number): ReadonlyArray<number> {
-  return Array.from(
-    { length: pages - 1 },
-    (_, index) => start + (index + 1) * (page - OVERLAP) + OVERLAP / 2,
-  );
+function across({ left, right }: Readonly<Reach>): Span {
+  return [left, right];
+}
+
+function down({ top, bottom }: Readonly<Reach>): Span {
+  return [top, bottom];
 }
 
 function stations(start: number, length: number): ReadonlyArray<number> {
@@ -45,44 +56,53 @@ function stations(start: number, length: number): ReadonlyArray<number> {
 
 /**
  * Cuts a figure into pages that overlap by `CONFIG.print.overlap`, or leaves it on one page when it
- * fits. Marks run along the middle of every overlap, with crosses about `CONFIG.print.crossSpacing`
- * apart, so the pages line up when one is laid over the next.
+ * fits, keeping its joint and other parts whole where {@link placeSeams} can. Marks run along the
+ * middle of every overlap, with crosses about `CONFIG.print.crossSpacing` apart, so the pages line
+ * up when one is laid over the next.
  */
-export function printTiles(box: Box): Tiling {
-  const columns = count(box.width, PAGE.width);
-  const rows = count(box.height, PAGE.height);
-  const width = Math.min(box.width, PAGE.width);
-  const height = Math.min(box.height, PAGE.height);
-  const tiles = Array.from({ length: rows * columns }, (_, index): Tile => {
-    const row = Math.floor(index / columns);
-    const column = index % columns;
-    return {
-      row,
-      column,
-      box: {
-        x: box.x + column * (PAGE.width - OVERLAP),
-        y: box.y + row * (PAGE.height - OVERLAP),
-        width,
-        height,
-      },
-    };
+export function printTiles({ box, parts }: Pick<LayoutFigure, "box" | "parts">): Tiling {
+  const { joint, marked, tails, views, notes, labels } = parts;
+  const columnSeams = placeSeams(box.x, box.width, PAGE.width, {
+    joint: across(joint),
+    marked: across(marked),
+    tails: [],
+    views: views.map(across),
+    texts: labels.map(across),
   });
-  const across = seams(box.x, columns, PAGE.width);
-  const down = seams(box.y, rows, PAGE.height);
+  const rowSeams = placeSeams(box.y, box.height, PAGE.height, {
+    joint: down(joint),
+    marked: down(marked),
+    tails,
+    views: views.map(down),
+    texts: [notes, ...labels.map(down)],
+  });
+  const columns = cuts(box.x, box.width, columnSeams);
+  const rows = cuts(box.y, box.height, rowSeams);
   const right = box.x + box.width;
   const bottom = box.y + box.height;
   return {
-    rows,
-    columns,
-    tiles,
+    rows: rows.length,
+    columns: columns.length,
+    tiles: rows.flatMap(([top, low], row) =>
+      columns.map(([left, far], column): Tile => ({
+        row,
+        column,
+        box: {
+          x: shortNumber(left),
+          y: shortNumber(top),
+          width: shortNumber(far - left),
+          height: shortNumber(low - top),
+        },
+      })),
+    ),
     marks: {
       lines: [
-        ...across.map((x) => [x, box.y, x, bottom] as const),
-        ...down.map((y) => [box.x, y, right, y] as const),
+        ...columnSeams.map((x) => [x, box.y, x, bottom] as const),
+        ...rowSeams.map((y) => [box.x, y, right, y] as const),
       ],
       crosses: [
-        ...across.flatMap((x) => stations(box.y, box.height).map((y) => [x, y] as const)),
-        ...down.flatMap((y) => stations(box.x, box.width).map((x) => [x, y] as const)),
+        ...columnSeams.flatMap((x) => stations(box.y, box.height).map((y) => [x, y] as const)),
+        ...rowSeams.flatMap((y) => stations(box.x, box.width).map((x) => [x, y] as const)),
       ],
     },
   };

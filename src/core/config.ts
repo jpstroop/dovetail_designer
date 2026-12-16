@@ -243,6 +243,12 @@ export const CONFIG = {
     },
     /** How much neighboring pages share, to tape them together. */
     overlap: 0.75 * INCH,
+    /** How much plain board before the baseline stays on the page with the joint: 1⁄8″. */
+    plainBoard: INCH / 8,
+    /** How far the line that pages meet at keeps from what it goes around, where it can: 1⁄8″. */
+    seamClearance: INCH / 8,
+    /** How many equal parts of each pin and tail are tried for the line pages meet at. */
+    seamStops: 8,
     /** About how far apart the crosses that line pages up are along each overlap. */
     crossSpacing: 2 * INCH,
     /** How far each arm of a cross reaches from its middle. */

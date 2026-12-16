@@ -4,10 +4,13 @@ import type { Note } from "./note";
 import type { ViewName } from "./viewPlacement";
 import type { Point2 } from "../geometry/point";
 import { CONFIG } from "../config";
+import type { FigureParts } from "./figureParts";
+import { figureParts } from "./figureParts";
 import type { Box } from "./figureBounds";
 import { boxOf } from "./figureBounds";
 import { emptyReach } from "./figureBounds";
 import { extent } from "./figureBounds";
+import { reachOf } from "./figureBounds";
 import { widen } from "./figureBounds";
 import { hatchLines } from "./hatching";
 import { stippleDots } from "./hatching";
@@ -16,6 +19,7 @@ import type { Marking } from "./marks";
 import type { MarkingPlans } from "./marks";
 import type { Marks } from "./marks";
 import { labelCorners } from "./marks";
+import { widenToLabels } from "./marks";
 import { marksOf } from "./marks";
 import { noteLabel } from "./marks";
 import { shortNumber } from "./shortNumber";
@@ -59,6 +63,8 @@ export interface LayoutFigure {
   readonly marking: Marking;
   /** The dimensions, the running distances or the ruler; nothing for no marking. */
   readonly marks: Marks;
+  /** What to keep whole when the drawing is cut into pages. */
+  readonly parts: FigureParts;
 }
 
 const { lineRatio: LINE_RATIO, padRatio: PAD_RATIO } = CONFIG.figure;
@@ -130,19 +136,18 @@ export function layoutFigure(
   const view = marking === "ruler" ? drawing.ruler.view : drawing.view;
   const { fontSize } = drawing.dimensions;
   const reach = emptyReach();
-  const marks = marksOf(drawing, marking, reach);
+  const joint = reachOf(view.joint.map(svgPoint));
+  const marked = { ...joint };
+  const marks = marksOf(drawing, marking, reach, marked);
+  widen(reach, [marked.left, marked.top]);
+  widen(reach, [marked.right, marked.bottom]);
   const tails = view.tails.map((face) => tracedPath(face, true, reach));
   const pins = view.pins.map((face) => tracedPath(face, true, reach));
   const dotted = view.dotted.map((face) => tracedPath(face, true, reach));
   const lapLabels = view.lapNotes.map((note): Label => ({ ...noteLabel(note), angle: 90 }));
   const titles = [...view.titles, ...keyNotes(view.keys, drawing, marking)].map(noteLabel);
-  for (const labels of [marks.labels, titles, lapLabels]) {
-    for (const label of labels) {
-      for (const corner of labelCorners(label, fontSize)) {
-        widen(reach, corner);
-      }
-    }
-  }
+  const labels = [...marks.labels, ...titles, ...lapLabels];
+  widenToLabels(reach, labels, fontSize);
   return {
     box: boxOf(reach),
     fontSize: shortNumber(fontSize),
@@ -163,5 +168,14 @@ export function layoutFigure(
     hidden: view.hidden,
     marking,
     marks,
+    parts: figureParts({
+      view,
+      joint,
+      marked,
+      labels,
+      fontSize,
+      key: drawing.dimensions.key,
+      lines: notesShown(drawing, marking) + view.keys.length,
+    }),
   };
 }
