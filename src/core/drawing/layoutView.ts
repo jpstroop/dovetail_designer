@@ -10,6 +10,7 @@ import type { Face } from "../geometry/face";
 import type { ViewName } from "./viewPlacement";
 import { extraViews } from "./extraViews";
 import { faceOf } from "../geometry/face";
+import { lapNote } from "./lapNote";
 import { jointViewNames } from "./viewPlacement";
 import { viewPlacement } from "./viewPlacement";
 
@@ -36,7 +37,7 @@ export interface LayoutView {
    * with the tails.
    */
   readonly dotted: ReadonlyArray<Face>;
-  /** The lap's name, set along it across from the tail end nearest the middle of the width. */
+  /** The lap's name, set along it clear of the lines that marks carry across it. */
   readonly lapNotes: ReadonlyArray<Note>;
   /** Edges hidden behind an end view's end, as open lines, to dash. */
   readonly hiddenLines: ReadonlyArray<Face>;
@@ -106,20 +107,10 @@ function pinArea(
   ]);
 }
 
-function lapNote(design: SettledDesign, lap: Section, tails: ReadonlyArray<Section>): Note {
-  const middle = design.width / 2;
-  const v = tails
-    .map(([, , end, start]) => (end[1] + start[1]) / 2)
-    .reduce(
-      (best, at) => (Math.abs(at - middle) < Math.abs(best - middle) ? at : best),
-      Number.POSITIVE_INFINITY,
-    );
-  return { position: [-lap[1][0] / 2, v], text: "Lap", anchor: "middle" };
-}
-
 /**
  * The layout views of a fitted joint's outlines, the main view reaching as far as `reach`, spaced
- * for text `fontSize` high.
+ * for text `fontSize` high. The lap's name stays clear of the lines its marks carry across the lap,
+ * at `lines`, in order up the width.
  */
 export function layoutView(
   design: SettledDesign,
@@ -127,6 +118,7 @@ export function layoutView(
   sections: JointSections,
   reach: MainViewReach,
   fontSize: number,
+  lines: ReadonlyArray<number>,
 ): LayoutView {
   const baseline = design.pinBoard.thickness;
   const hidden = frame.tailLap > 0;
@@ -147,7 +139,7 @@ export function layoutView(
     ],
     pins: extra.pins,
     dotted,
-    lapNotes: lap === undefined ? [] : [lapNote(design, lap, sections.tails)],
+    lapNotes: lap === undefined ? [] : [lapNote(lap, sections.tails, lines, fontSize)],
     hiddenLines: extra.hidden,
     hatched: extra.hatched,
     views: jointViewNames(design.joint),

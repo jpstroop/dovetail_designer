@@ -3,6 +3,7 @@ import type { FittedJoint } from "../joint/fitJoint";
 import type { JointSections } from "../joint/jointSections";
 import type { DimensionPlan } from "./dimensionPlan";
 import { dimensionPlan } from "./dimensionPlan";
+import { pinEndLines } from "./lapNote";
 import type { LayoutView } from "./layoutView";
 import { layoutView } from "./layoutView";
 import { usualReach } from "./layoutView";
@@ -24,8 +25,10 @@ export function drawingPlans(
   fontSize: number,
 ): DrawingPlans {
   const dimensions = dimensionPlan(design, joint, fontSize);
+  const reach = usualReach(design, fontSize);
+  const lines = pinEndLines(sections.pins);
   return {
-    view: layoutView(design, joint.frame, sections, usualReach(design, fontSize), fontSize),
+    view: layoutView(design, joint.frame, sections, reach, fontSize, lines),
     dimensions,
     ruler: rulerPlan(design, joint, sections, dimensions),
   };

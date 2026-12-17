@@ -6,6 +6,7 @@ import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
 import { textWidth } from "../../../src/core/drawing/dimensionPlan";
 import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
+import { pinEndLines } from "../../../src/core/drawing/lapNote";
 import type { LayoutView } from "../../../src/core/drawing/layoutView";
 import { layoutView } from "../../../src/core/drawing/layoutView";
 import { usualReach } from "../../../src/core/drawing/layoutView";
@@ -21,7 +22,8 @@ function view(design: Design): LayoutView {
   const { frame, layout } = fittedOf(design);
   const fontSize = usualFontSize(settled.width);
   const sections = jointSections(settled, frame, layout);
-  return layoutView(settled, frame, sections, usualReach(settled, fontSize), fontSize);
+  const lines = pinEndLines(sections.pins);
+  return layoutView(settled, frame, sections, usualReach(settled, fontSize), fontSize, lines);
 }
 
 describe("layoutView", () => {
@@ -162,7 +164,7 @@ describe("layoutView", () => {
     const usual = view(design);
     expect(usual.tails[0]?.[0]).toEqual([reach.left, 0]);
     expect(usual.titles[0]?.position[0]).toBe(reach.left);
-    const wide = layoutView(settled, frame, sections, { left: -500, right: 30 }, fontSize);
+    const wide = layoutView(settled, frame, sections, { left: -500, right: 30 }, fontSize, []);
     expect(wide.tails[0]?.[0]).toEqual([-500, 0]);
     expect(wide.tails[0]?.at(-1)).toEqual([-500, 6 * CONFIG.inch]);
     expect(wide.tails[0]?.slice(1, -1)).toEqual(usual.tails[0]?.slice(1, -1));
