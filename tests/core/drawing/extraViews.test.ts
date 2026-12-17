@@ -100,6 +100,25 @@ describe("extraViews", () => {
     expect(result.hatched).toEqual([]);
   });
 
+  it("titles a raised top end right above it, leaving every other title in place", () => {
+    const design = makeDesign({
+      joint: secretJoint(),
+      layout: { type: "even" },
+      width: 4,
+      pinThickness: 2,
+    });
+    const { raised, spacing } = placed(design);
+    const { tails, pins, titles } = views(design);
+    const top = Math.max(...[tails[0], pins[0]].flatMap((face) => (face ?? []).map(([, v]) => v)));
+    const width = 4 * CONFIG.inch;
+    expect(top).toBeCloseTo(width + raised, 9);
+    const heights = new Map(titles.map(({ text, position }) => [text, position[1]]));
+    expect(heights.get("Top end")).toBeCloseTo(top + 2 * spacing, 9);
+    expect(heights.get("Tail board, inside face")).toBe(width + 2 * spacing);
+    expect(heights.get("Bottom end")).toBe(-spacing);
+    expect(heights.get("Rebated ends")).toBeCloseTo(width + spacing, 9);
+  });
+
   it("draws a mitered joint's pin board end with its sockets open and its miters hatched", () => {
     const design = makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } });
     const { shift } = placed(design);

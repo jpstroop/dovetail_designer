@@ -11,9 +11,67 @@ import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { placed } from "../../support/placed";
 import { secretJoint } from "../../support/makeDesign";
+import type { SliderRange } from "../../../src/ui/controls/sliders";
+import { SLIDERS } from "../../../src/ui/controls/sliders";
+import type { Joint } from "../../../src/core/joint/joint";
+import { jointFrame } from "../../../src/core/joint/jointFrame";
+import type { Units } from "../../../src/core/units/length";
+import { millimetersPer } from "../../../src/core/units/length";
+import type { Boards } from "../../../src/core/drawing/cornerEnds";
 
 const PIN = 0.75 * CONFIG.inch;
 const TAIL = 0.5 * CONFIG.inch;
+
+function settings({ min, max, step }: SliderRange, per: number): ReadonlyArray<number> {
+  const count = Math.round((max - min) / step) + 1;
+  return Array.from({ length: count }, (_, at) => (min + at * step) * per);
+}
+
+function heights({ tail, pin, hidden }: Boards): readonly [number, number] {
+  let low = Number.POSITIVE_INFINITY;
+  let high = Number.NEGATIVE_INFINITY;
+  for (const face of [tail, pin, ...hidden]) {
+    for (const [, v] of face) {
+      low = Math.min(low, v);
+      high = Math.max(high, v);
+    }
+  }
+  return [low, high];
+}
+
+const JOINTS: Readonly<Record<Exclude<Joint["type"], "through">, Joint>> = {
+  half_blind: { type: "half_blind", lap: 0.5 },
+  mitered: { type: "mitered", top: 1 },
+  mitered_half_blind: { type: "mitered_half_blind" },
+  secret_mitered: { type: "secret_mitered", lap: 0.5 },
+};
+
+const UNIT_SYSTEMS: ReadonlyArray<Units> = ["in", "mm"];
+
+const SWEEPS = Object.values(JOINTS).flatMap((joint) =>
+  UNIT_SYSTEMS.map((units) => ({ name: joint.type, joint, units })),
+);
+
+function misplaced(joint: Joint, width: number, tail: number, pin: number): string | undefined {
+  const design = makeDesign({
+    joint,
+    width: width / CONFIG.inch,
+    tailThickness: tail / CONFIG.inch,
+    pinThickness: pin / CONFIG.inch,
+  });
+  const settled = settle(design);
+  const placement = placed(design);
+  const { above, below } = cornerEnds(settled, jointFrame(settled), placement, false);
+  const [topLow] = heights(above);
+  const [bottomLow, bottomHigh] = heights(below);
+  const gap = Math.max(
+    width - 2 * (tail + placement.stub),
+    CONFIG.views.endSpacings * placement.spacing,
+  );
+  const kept = Math.abs(bottomLow) < CONFIG.sameLength;
+  const spaced = Math.abs(topLow - bottomHigh - gap) < CONFIG.sameLength;
+  return kept && spaced ? undefined : `${width} wide, ${tail} and ${pin} thick`;
+}
 
 function ends(design: Design, withRebated = false): CornerEnds {
   return cornerEnds(settle(design), fittedOf(design).frame, placed(design), withRebated);
@@ -73,4 +131,25 @@ describe("cornerEnds", () => {
     expect(both?.tail[1]).toEqual([at[0] - apart - lap, at[1] - apart + lap]);
     expect(both?.hidden).toEqual([]);
   });
+
+  it.each(SWEEPS)(
+    "keeps a gap between a $name joint's ends at every size the sliders allow in $units",
+    ({ joint, units }) => {
+      const per = millimetersPer(units);
+      const widths = settings(SLIDERS.width[units], per);
+      const thicknesses = settings(SLIDERS.thickness[units], per);
+      const thinnest = Math.min(...thicknesses);
+      const thickest = Math.max(...thicknesses);
+      const problems = widths.flatMap((width) =>
+        thicknesses.flatMap((thickness) =>
+          (joint.type === "half_blind" ? [thinnest, thickness, thickest] : [thickness]).flatMap(
+            (pin) => misplaced(joint, width, thickness, pin) ?? [],
+          ),
+        ),
+      );
+      expect(widths.at(-1)).toBeCloseTo(SLIDERS.width[units].max * per, 9);
+      expect(thickest).toBeCloseTo(SLIDERS.thickness[units].max * per, 9);
+      expect(problems).toEqual([]);
+    },
+  );
 });

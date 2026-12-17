@@ -42,7 +42,7 @@ export function extraViews(
   placement: ViewPlacement,
   left: number,
 ): ExtraViews {
-  const { shift, edge, stub, spacing } = placement;
+  const { shift, edge, raised, stub, spacing } = placement;
   const pin = design.pinBoard.thickness;
   const tail = design.tailBoard.thickness;
   const width = design.width;
@@ -82,7 +82,7 @@ export function extraViews(
         anchor: "start",
       },
       ...titled(pinEnd, [shift - pin / 2, top], "Pin board, end"),
-      { position: [middle, top], text: "Top end", anchor: "middle" },
+      { position: [middle, top + raised], text: "Top end", anchor: "middle" },
       { position: [middle, -spacing], text: "Bottom end", anchor: "middle" },
       ...titled(
         rebated.length > 0,

@@ -124,6 +124,8 @@ export const CONFIG = {
     pinEndSpacings: 2,
     /** How far right of the main view's dimensions the column of end views starts, in spacings. */
     columnSpacings: 6,
+    /** The least space between the top end and the bottom end, one above the other, in spacings. */
+    endSpacings: 1,
     /** Space between the column of end views and the rebated ends, in spacings. */
     rebatedSpacings: 2,
     /** How far each board runs past the corner in the end views: this fraction of the pin board. */

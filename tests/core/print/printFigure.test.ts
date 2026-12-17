@@ -11,6 +11,7 @@ import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { printFigure } from "../../../src/core/print/printFigure";
 import { SLIDERS } from "../../../src/ui/controls/sliders";
+import { endViewOverlaps } from "../../support/endViews";
 import { fittedOf } from "../../support/makeDesign";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
@@ -72,6 +73,10 @@ const JOINTS: Readonly<Record<string, JointAt>> = {
 const SWEEP = Object.entries(JOINTS).flatMap(([name, jointAt]) =>
   WIDTHS.map((width) => ({ name, jointAt, width })),
 );
+
+const ALL_FIT_FROM = 4;
+
+const END_SWEEP = SWEEP.filter(({ name }) => name !== "through");
 
 function designs(width: number, jointAt: JointAt): ReadonlyArray<Design> {
   const layouts = width < EXTREMES_ONLY_FROM ? LAYOUTS : [MOST_TAILS, FEWEST_TAILS];
@@ -167,4 +172,45 @@ describe("printFigure", () => {
       }
     },
   );
+
+  it.each(END_SWEEP)(
+    "keeps the ends and their titles clear for a $name joint on $width inch boards",
+    ({ jointAt, width }) => {
+      const thicknesses = [THICKNESS.in.min, 0.75, 1.5, THICKNESS.in.max];
+      const tried = thicknesses.map((thickness) =>
+        makeDesign({
+          joint: jointAt(width, thickness),
+          layout: { type: "even", tails: 1, pinWidth: inches(thickness / 3 + 1 / 16) },
+          width,
+          tailThickness: thickness,
+          pinThickness: thickness,
+        }),
+      );
+      const fits = tried.flatMap((design) => {
+        const evaluation = evaluate(design);
+        return evaluation.kind === "fitted" ? [evaluation] : [];
+      });
+      expect(fits.length).toBeGreaterThan(0);
+      if (width >= ALL_FIT_FROM) {
+        expect(fits.length).toBe(thicknesses.length);
+      }
+      for (const fitted of fits) {
+        for (const marking of MARKINGS) {
+          const name = `${fitted.summary.lines.join(". ")}, ${marking}`;
+          expect(endViewOverlaps(layoutFigure(fitted, marking)), name).toEqual([]);
+          expect(endViewOverlaps(printFigure(fitted, marking).figure), name).toEqual([]);
+        }
+      }
+    },
+  );
+
+  it("keeps the ends and their titles clear in text enlarged for a shrunk print", () => {
+    const fitted = fittedOf(thick(4, secretJoint(0.5)));
+    for (const marking of MARKINGS) {
+      const { figure, scale } = printFigure(fitted, marking);
+      expect(scale).toBeLessThan(1);
+      expect(figure.fontSize).toBeGreaterThan(fitted.dimensions.fontSize);
+      expect(endViewOverlaps(figure)).toEqual([]);
+    }
+  });
 });

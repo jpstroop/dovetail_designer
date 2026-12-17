@@ -77,6 +77,28 @@ describe("viewPlacement", () => {
     expect(enlarged?.stub).toBe(usual?.stub);
   });
 
+  it("raises the top end only where the boards leave too little room above the bottom end", () => {
+    const joint = secretJoint();
+    const crowded = placed(makeDesign({ joint, width: 4, pinThickness: 2 }));
+    expect(crowded.raised).toBeCloseTo(2 * CONFIG.inch + crowded.spacing, 9);
+    const touching = placed(makeDesign({ joint, width: 6, pinThickness: 2 }));
+    expect(touching.raised).toBeCloseTo(touching.spacing, 9);
+    expect(placed(makeDesign({ joint, width: 6.5, pinThickness: 2 })).raised).toBe(0);
+    expect(placed(makeDesign({ joint })).raised).toBe(0);
+  });
+
+  it("leaves the pin board's end, the column and the rebated ends where they are", () => {
+    const design = makeDesign({ joint: secretJoint(), width: 4, pinThickness: 2 });
+    const { edge, rebated, apart, stub, spacing } = placed(design);
+    const pin = 2 * CONFIG.inch;
+    expect(edge).toBeCloseTo(CONFIG.views.columnSpacings * spacing + pin + stub, 9);
+    expect(rebated[0]).toBeCloseTo(
+      edge + CONFIG.views.rebatedSpacings * spacing + pin + stub + apart,
+      9,
+    );
+    expect(rebated[1]).toBeCloseTo(4 * CONFIG.inch - pin - stub, 9);
+  });
+
   it("puts the rebated ends in the middle of the column when they fit, else right of it", () => {
     const wide = placed(makeDesign({ joint: secretJoint() }));
     expect(wide.rebated[0]).toBeCloseTo(wide.edge + wide.apart, 9);
