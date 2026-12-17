@@ -29,13 +29,15 @@ export function pageFit(box: Pick<Box, "width" | "height">): PageFit {
 }
 
 /**
- * A scale in words: "Full size.", or a percentage to two figures, at most 99% so that a shrunk
- * drawing never claims to be full size, with a warning not to trace it.
+ * A scale in words, as a ratio to at most two decimal places: "Scale: 1:1." at full size, and
+ * otherwise 1:1.01 or more, so that a shrunk drawing never claims to be full size, with a warning
+ * not to trace it.
  */
 export function scaleNote(scale: number): string {
   if (scale === 1) {
-    return "Full size.";
+    return "Scale: 1:1.";
   }
-  const percent = Number(Math.min(scale * 100, 99).toPrecision(2));
-  return `Scale: ${percent}%. Use the measurements, don’t trace.`;
+  const parts = CONFIG.print.ratioParts;
+  const ratio = Math.max(parts + 1, Math.round(parts / scale)) / parts;
+  return `Scale: 1:${ratio}. Use the measurements, don’t trace.`;
 }

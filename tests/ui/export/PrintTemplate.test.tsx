@@ -27,13 +27,13 @@ describe("PrintTemplate", () => {
     render(<PrintTemplate fitted={fitted} marking="dimensions" />);
     screen.getByRole("heading", { name: "Dovetail layout" });
     screen.getByText(`${fitted.summary.lines.join(". ")}.`);
-    screen.getByText("Full size.");
+    screen.getByText("Scale: 1:1.");
   });
 
   it("prints a big layout whole on one page, saying its scale", () => {
     render(<PrintTemplate fitted={boardOf(14)} marking="dimensions" />);
     expect(screen.getAllByRole("img")).toHaveLength(1);
-    screen.getByText(/^Scale: \d\d%\. Use the measurements, don’t trace\.$/);
+    screen.getByText(/^Scale: 1:\d+(\.\d{1,2})?\. Use the measurements, don’t trace\.$/);
   });
 
   it("prints the ruler when the layout shows it", () => {

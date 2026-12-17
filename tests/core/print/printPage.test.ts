@@ -28,7 +28,7 @@ describe("printPage", () => {
       orientation: "portrait",
       title: "Dovetail layout",
       scale: 1,
-      scaleNote: "Full size.",
+      scaleNote: "Scale: 1:1.",
     });
     expect(page.drawing.attributes).toEqual({
       class: "print-drawing",

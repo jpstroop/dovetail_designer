@@ -263,6 +263,8 @@ export const CONFIG = {
     textRoom: 1.02,
     /** The most times the drawing is laid out again with larger text to reach `leastText`. */
     textTries: 12,
+    /** The heading's scale ratio is rounded to this many parts of 1: two decimal places. */
+    ratioParts: 100,
     /**
      * The printed colors, as the stylesheet sets them: lines and text, and the white under hidden
      * lines and over sloped faces.

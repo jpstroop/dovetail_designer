@@ -156,7 +156,7 @@ function DesignsHelp(): JSX.Element {
       <ul>
         <li>
           Print prints the layout on one letter page, at full size when it fits and shrunk when it
-          doesn’t. The heading on the page gives the scale.
+          doesn’t. The heading on the page gives the scale as a ratio, such as 1:1.72.
         </li>
         <li>When the layout is shrunk, use the measurements and don’t trace it.</li>
         <li>
