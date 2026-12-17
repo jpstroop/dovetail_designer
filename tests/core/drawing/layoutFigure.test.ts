@@ -161,8 +161,8 @@ function crosses(line: readonly [Point2, Point2], room: Room): boolean {
 }
 
 function crowdedSizes(figure: LayoutFigure): ReadonlyArray<string> {
-  const { marks, fontSize } = figure;
-  const sizes = marks.labels.map((label) => ({
+  const { marks, titles, fontSize } = figure;
+  const sizes = [...marks.labels, ...titles].map((label) => ({
     text: label.text,
     room: roomOf(label, fontSize),
   }));
@@ -323,7 +323,7 @@ describe("layoutFigure", () => {
     }
   });
 
-  it("keeps every size clear of the others and of every line on practical layouts", () => {
+  it("keeps every size clear of the others, the titles and every line on practical layouts", () => {
     const crowded = practicalDesigns().flatMap((design) => {
       const problems = crowdedSizes(layoutFigure(fittedOf(design), "dimensions"));
       return problems.map((problem) => `${Math.round(design.width / CONFIG.inch)}″: ${problem}`);

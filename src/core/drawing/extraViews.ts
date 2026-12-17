@@ -10,6 +10,7 @@ import { cornerEnds } from "./cornerEnds";
 import type { Note } from "./note";
 import type { ViewPlacement } from "./viewPlacement";
 import { jointViewNames } from "./viewPlacement";
+import { PIN_END_TITLE } from "./viewPlacement";
 
 /** The faces of extra views and the titles naming every view. */
 export interface ExtraViews {
@@ -81,7 +82,7 @@ export function extraViews(
         text: hidden ? "Tail board, inside face" : "Tail board, outside face",
         anchor: "start",
       },
-      ...titled(pinEnd, [shift - pin / 2, top], "Pin board, end"),
+      ...titled(pinEnd, [shift - pin / 2, top], PIN_END_TITLE),
       { position: [middle, top + raised], text: "Top end", anchor: "middle" },
       { position: [middle, -spacing], text: "Bottom end", anchor: "middle" },
       ...titled(

@@ -6,6 +6,9 @@ import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import { jointViewNames } from "../../../src/core/drawing/viewPlacement";
 import { viewPlacement } from "../../../src/core/drawing/viewPlacement";
 import { pinEndShift } from "../../../src/core/drawing/viewPlacement";
+import { titleClear } from "../../../src/core/drawing/viewPlacement";
+import { PIN_END_TITLE } from "../../../src/core/drawing/viewPlacement";
+import { textWidth } from "../../../src/core/drawing/dimensionChain";
 import { CONFIG } from "../../../src/core/config";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
@@ -85,6 +88,19 @@ describe("viewPlacement", () => {
     );
     const halfBlind = settle(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
     expect(pinEndShift(halfBlind, 30, FONT_SIZE)).toBe(0);
+  });
+
+  it("clears the pin board's end title of sizes reaching past the face beside it", () => {
+    const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    const pin = 0.75 * CONFIG.inch;
+    const titleLeft = (reach: number): number =>
+      pinEndShift(settled, titleClear(settled, reach, FONT_SIZE), FONT_SIZE) -
+      pin / 2 -
+      textWidth(PIN_END_TITLE, FONT_SIZE) / 2;
+    expect(titleClear(settled, 0, FONT_SIZE)).toBe(0);
+    expect(titleClear(settled, Number.NEGATIVE_INFINITY, FONT_SIZE)).toBe(0);
+    expect(titleClear(settled, 30, FONT_SIZE)).toBeGreaterThan(0);
+    expect(titleLeft(30)).toBeCloseTo(30 + FONT_SIZE * CONFIG.dimensions.outsideGap, 9);
   });
 
   it("spaces the views farther apart for larger text", () => {

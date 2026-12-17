@@ -19,8 +19,10 @@ import type { Leader } from "./chainLeaders";
 import type { ChainSpec } from "./dimensionChain";
 import { chain } from "./dimensionChain";
 import { chainDepth } from "./dimensionChain";
-import { usualReach } from "./layoutView";
+import { labelCorners } from "./marks";
+import { noteLabel } from "./marks";
 import { pinEndShift } from "./viewPlacement";
+import { titleClear } from "./viewPlacement";
 
 /** Every dimension, note and running distance of a joint's layout drawing. */
 export interface DimensionPlan {
@@ -34,6 +36,11 @@ export interface DimensionPlan {
   readonly key: KeyPlace;
   /** The sizes crowded at the ends of the board, set off to the side on leaders. */
   readonly leaders: ReadonlyArray<Leader>;
+  /**
+   * How far right of the pin board's outside face, along u, the main view's marks count as
+   * reaching, so any pin board's end view keeps its title clear of the sizes along the top.
+   */
+  readonly right: number;
   /**
    * How far right along u the end chain and the overall width reach, in whichever view they are
    * beside.
@@ -127,6 +134,12 @@ function widthChains({ units, width }: SettledDesign, { frame, layout }: FittedJ
   };
 }
 
+function rightmost(notes: ReadonlyArray<Note>, fontSize: number): number {
+  return Math.max(
+    ...notes.flatMap((note) => labelCorners(noteLabel(note), fontSize).map(([u]) => u)),
+  );
+}
+
 /**
  * Plans the dimensions and notes of a fitted joint's layout drawing, in text `fontSize` high.
  * Chains run along the baseline and along the end (the pins' narrow faces and the tails' wide
@@ -143,7 +156,8 @@ function widthChains({ units, width }: SettledDesign, { frame, layout }: FittedJ
  * the last one's size past the chain's end where it would run into the one before, and notes give
  * the slope, any laps on both boards and any chamfer. When the drawing shows the pin board's end
  * beside the face, the end chain and the overall width go beside the pin board's end, where the
- * pins are marked. The end views repeat no size the face gives, so they have no dimensions.
+ * pins are marked, moved right where the sizes along the top would run into its title. The end
+ * views repeat no size the face gives, so they have no dimensions.
  *
  * Drawn instead of the dimensions, running distances give every inner edge's distance from the
  * top edge, at the baseline on the left and at the end on the right, each with an extension line
@@ -161,12 +175,21 @@ export function dimensionPlan(
   const baseline = -design.pinBoard.thickness;
   const end = -frame.tailStart;
   const right = frame.proud;
-  const shift = pinEndShift(design, usualReach(design, fontSize).right, fontSize);
+  const widths = widthChains(design, fitted);
+  const format = (low: number, high: number): string => formatLength(high - low, units);
+  const topChain = chain({
+    fontSize,
+    format,
+    edges: edgesOf([baseline, end, 0, right], units),
+    place: (u) => [u, width],
+    first: -spacing,
+    step: -spacing,
+    pieces: undefined,
+  });
+  const clear = titleClear(design, rightmost(topChain.labels, fontSize), fontSize);
+  const shift = pinEndShift(design, clear, fontSize);
   const endAt = end + shift;
   const rightAt = right + shift;
-  const widths = widthChains(design, fitted);
-  const topEdges = edgesOf([baseline, end, 0, right], units);
-  const format = (low: number, high: number): string => formatLength(high - low, units);
   const baselineChain = chain({
     ...widths.baseline,
     fontSize,
@@ -182,15 +205,6 @@ export function dimensionPlan(
     place: (v) => [endAt, v],
     first: right - end + spacing,
     step: spacing,
-  });
-  const topChain = chain({
-    fontSize,
-    format,
-    edges: topEdges,
-    place: (u) => [u, width],
-    first: -spacing,
-    step: -spacing,
-    pieces: undefined,
   });
   const distances = distanceColumns(
     { fontSize, units, spacing, top: width },
@@ -220,6 +234,7 @@ export function dimensionPlan(
     dimensions: [...chains.flatMap((item) => item.dimensions), overall],
     notes: [...chains.flatMap((item) => item.labels), ...lines.map(noteAt)],
     leaders: chains.flatMap((item) => item.leaders),
+    right: clear,
     marked: rightAt + overall.offset + fontSize / 2,
     key,
     ...distances,

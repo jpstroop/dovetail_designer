@@ -10,7 +10,6 @@ import { newDesign } from "../../../src/core/design/design";
 import { jointOfType } from "../../../src/core/design/designOfType";
 import { withJoint } from "../../../src/core/design/withJoint";
 import { pinEndShift } from "../../../src/core/drawing/viewPlacement";
-import { usualReach } from "../../../src/core/drawing/layoutView";
 import type { JointType } from "../../../src/core/joint/joint";
 
 const ENDED: ReadonlyArray<JointType> = ["half_blind", "mitered", "mitered_half_blind"];
@@ -38,11 +37,7 @@ describe("drawingPlans", () => {
         const start = newDesign(inches(width), "in");
         const fitted = fittedOf(withJoint(start, jointOfType(start, type)));
         const { design, dimensions, view } = fitted;
-        const shift = pinEndShift(
-          design,
-          usualReach(design, dimensions.fontSize).right,
-          dimensions.fontSize,
-        );
+        const shift = pinEndShift(design, dimensions.right, dimensions.fontSize);
         const beyond = [...view.tails, ...view.pins]
           .flat()
           .map(([u]) => u)
@@ -51,5 +46,21 @@ describe("drawingPlans", () => {
         expect(Math.min(...beyond)).toBeGreaterThan(dimensions.marked);
       }
     }
+  });
+
+  it("moves the pin board's end view right, its title clear of the sizes along the top", () => {
+    const fitted = fittedOf(
+      makeDesign({
+        joint: { type: "mitered_half_blind" },
+        width: 24,
+        tailThickness: 0.5,
+        pinThickness: 0.5,
+      }),
+    );
+    const { design, dimensions, view } = fitted;
+    expect(dimensions.right).toBeGreaterThan(0);
+    const shift = pinEndShift(design, dimensions.right, dimensions.fontSize);
+    const [, title] = view.titles;
+    expect(title?.position[0]).toBeCloseTo(shift - design.pinBoard.thickness / 2, 9);
   });
 });

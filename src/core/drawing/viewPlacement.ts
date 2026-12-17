@@ -2,6 +2,7 @@ import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
 import type { Joint } from "../joint/joint";
+import { textWidth } from "./dimensionChain";
 
 /**
  * One view of the layout drawing: the tail board's outside face, or its inside face for a joint
@@ -47,6 +48,26 @@ export interface ViewPlacement {
   readonly stub: number;
   /** The spacing of the dimension columns, which sets the room left for titles. */
   readonly spacing: number;
+}
+
+/** The title over the pin board's end view. */
+export const PIN_END_TITLE = "Pin board, end";
+
+/**
+ * How far right of the pin board's outside face to count the main view's marks as reaching, so
+ * that the pin board's end view, as `pinEndShift` puts it, keeps its title clear of sizes reaching
+ * `reach` right of the face beside it; 0 where the title has room.
+ */
+export function titleClear(design: SettledDesign, reach: number, fontSize: number): number {
+  const spacing = fontSize * CONFIG.dimensions.columnSpacing;
+  return Math.max(
+    0,
+    reach +
+      fontSize * CONFIG.dimensions.outsideGap +
+      textWidth(PIN_END_TITLE, fontSize) / 2 -
+      CONFIG.views.pinEndSpacings * spacing -
+      design.pinBoard.thickness / 2,
+  );
 }
 
 /**

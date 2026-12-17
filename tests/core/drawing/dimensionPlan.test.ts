@@ -391,6 +391,7 @@ describe("dimensionPlan", () => {
       const at = (overall?.start[0] ?? 0) + (overall?.offset ?? 0) + result.fontSize / 2;
       expect(result.marked).toBeCloseTo(at, 9);
       expect(overall?.start[0]).toBeGreaterThanOrEqual(proud);
+      expect(result.right).toBe(0);
     }
   });
 

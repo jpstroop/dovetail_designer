@@ -29,7 +29,7 @@ export function drawingPlans(
       design,
       joint.frame,
       sections,
-      { ...usualReach(design, fontSize), marked: dimensions.marked },
+      { ...usualReach(design, fontSize), right: dimensions.right, marked: dimensions.marked },
       fontSize,
     ),
     dimensions,
