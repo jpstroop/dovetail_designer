@@ -132,18 +132,18 @@ function widthChains({ units, width }: SettledDesign, { frame, layout }: FittedJ
  * Chains run along the baseline and along the end (the pins' narrow faces and the tails' wide
  * ends), giving every pin, tail and miter width, with edges closer than the smallest size shown
  * (1⁄64″ or 0.1 mm) taken as one, so a pin that comes to a point or nearly does has no width at its
- * end. Along the baseline and the end, a size several pins or tails share is written once,
- * followed by "typ.", on the first of them with room for it inline, or else on the middle one, and
- * left off the rest; each miter's size is written. A label too long for its segment moves out to a
- * second column, beside an unlabeled dimension. Where a size moved out at either end of the board,
- * out to the end pin, is taller than its segment, every size moved out there goes off to the side
- * past the end pin's inner edge on a leader, stacked in order with any next ones they would crowd,
- * clear of the overall width's extension lines. The overall width runs
- * beyond the end chain, and the column of end views clear of it; the tail length, any lap and any
- * proud run along the top, each written, and notes give the slope, any laps on both boards and
- * any chamfer. When the drawing shows the pin board's end beside the face, the end chain and the
- * overall width go beside the pin board's end, where the pins are marked. The end views repeat no
- * size the face gives, so they have no dimensions.
+ * end. Along the baseline and the end, a size several pins or tails share is written once, followed
+ * by "typ.", on the first of them with room for it inline, or else on the middle one, and left off
+ * the rest; each miter's size is written. A label too long for its segment moves out to a second
+ * column, beside an unlabeled dimension. Where a size moved out at either end of the board, out to
+ * the end pin, is taller than its segment, every size moved out there goes off to the side past the
+ * end pin's inner edge on a leader, stacked in order with any next ones they would crowd, clear of
+ * the overall width's extension lines. The overall width runs beyond the end chain, and the column
+ * of end views clear of it; the tail length, any lap and any proud run along the top, each written,
+ * and notes give the slope, any laps on both boards and any chamfer. When the drawing shows the pin
+ * board's end beside the face, the end chain and the overall width go beside the pin board's end,
+ * where the pins are marked. The end views repeat no size the face gives, so they have no
+ * dimensions.
  *
  * Drawn instead of the dimensions, running distances give every inner edge's distance from the
  * top edge, at the baseline on the left and at the end on the right, each with an extension line
