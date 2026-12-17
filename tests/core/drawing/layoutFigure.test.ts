@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -6,15 +8,21 @@ import type { Point2 } from "../../../src/core/geometry/point";
 import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { labelCorners } from "../../../src/core/drawing/marks";
+import type { Label } from "../../../src/core/drawing/marks";
+import { extent } from "../../../src/core/drawing/figureBounds";
+import { lineOutside } from "../../../src/core/geometry/lineOutside";
+import type { Room } from "../../../src/core/geometry/lineOutside";
 import { MARKINGS } from "../../../src/core/drawing/marks";
 import type { Design } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { printFigure } from "../../../src/core/print/printFigure";
+import { parseDocument } from "../../../src/core/document/readDocument";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";
+import { halfTailJoint } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign({ proud: 1 / 16 }));
 const all = layoutFigure(fitted, "dimensions");
@@ -70,7 +78,7 @@ const THICK_SECRET = makeDesign({
 });
 
 const WIDE_GRADUATED = makeDesign({
-  joint: HALF_BLIND,
+  joint: { type: "half_blind", lap: inches(0.75) },
   layout: { type: "graduated" },
   width: 36,
   tailThickness: 2,
@@ -92,6 +100,94 @@ function linesAtLapLabel(figure: LayoutFigure): ReadonlyArray<string> {
       Math.min(...points.map(([, y]) => y)) < Math.max(...ys) + pad
     );
   });
+}
+
+const PRACTICAL_JOINTS: ReadonlyArray<readonly [string, Joint]> = [
+  ["through", { type: "through" }],
+  ["half-blind, 1⁄8″ lap", { type: "half_blind", lap: inches(0.125) }],
+  ["half-blind, 3⁄16″ lap", HALF_BLIND],
+  ["mitered, 3⁄8″ shoulders", { type: "mitered", top: inches(0.375), bottom: inches(0.375) }],
+  ["mitered, 1⁄8″ shoulders", { type: "mitered", top: inches(0.125), bottom: inches(0.125) }],
+  ["mitered, 1⁄4″ shoulders", { type: "mitered", top: inches(0.25), bottom: inches(0.25) }],
+  ["mitered, 1⁄2″ and 1⁄4″ shoulders", { type: "mitered", top: inches(0.5), bottom: inches(0.25) }],
+  ["half tails", halfTailJoint()],
+  ["secret mitered", secretJoint()],
+  ["mitered half-blind", { type: "mitered_half_blind" }],
+];
+
+const PRACTICAL_LAYOUTS: ReadonlyArray<Layout> = [
+  { type: "even" },
+  { type: "even", tails: 3, pinWidth: inches(0.5) },
+  { type: "graduated" },
+];
+
+function practicalDesigns(joint: Joint): ReadonlyArray<Design> {
+  return [4, 5, 6, 8, 10, 12, 16, 18, 24].flatMap((width) =>
+    [0.5, 0.75].flatMap((thickness) =>
+      PRACTICAL_LAYOUTS.filter(
+        ({ type }) => joint.type !== "secret_mitered" || type === "even",
+      ).flatMap((layout) =>
+        (joint.type === "through" || joint.type === "mitered" ? [0, 1 / 16, 3 / 16] : [0]).map(
+          (proud) =>
+            makeDesign({
+              width,
+              joint,
+              layout,
+              proud,
+              tailThickness: thickness,
+              pinThickness: thickness,
+            }),
+        ),
+      ),
+    ),
+  );
+}
+
+function roomOf(label: Label, fontSize: number): Room {
+  return extent(labelCorners(label, fontSize), -fontSize * 0.02);
+}
+
+function overlapping([low, high]: Room, [otherLow, otherHigh]: Room): boolean {
+  return (
+    low[0] < otherHigh[0] && otherLow[0] < high[0] && low[1] < otherHigh[1] && otherLow[1] < high[1]
+  );
+}
+
+function crosses(line: readonly [Point2, Point2], room: Room): boolean {
+  const [[fromX, fromY], [toX, toY]] = line;
+  const [[lowX, lowY], [highX, highY]] = room;
+  if (
+    Math.max(fromX, toX) < lowX ||
+    Math.min(fromX, toX) > highX ||
+    Math.max(fromY, toY) < lowY ||
+    Math.min(fromY, toY) > highY
+  ) {
+    return false;
+  }
+  const outside = lineOutside(line, room);
+  return outside.length !== 1 || outside[0] !== line;
+}
+
+function crowdedSizes(figure: LayoutFigure): ReadonlyArray<string> {
+  const { marks, titles, fontSize } = figure;
+  const sizes = [...marks.labels, ...titles].map((label) => ({
+    text: label.text,
+    room: roomOf(label, fontSize),
+  }));
+  const lines = marks.lines.flatMap((line) => {
+    const points = pathPoints([line]);
+    return points.flatMap((point, index): ReadonlyArray<readonly [Point2, Point2]> => {
+      const next = points[index + 1];
+      return next === undefined ? [] : [[point, next]];
+    });
+  });
+  return sizes.flatMap(({ text, room }, index) => [
+    ...sizes
+      .slice(index + 1)
+      .filter((other) => overlapping(room, other.room))
+      .map((other) => `${text} runs into ${other.text}`),
+    ...lines.filter((line) => crosses(line, room)).map(() => `a line runs through ${text}`),
+  ]);
 }
 
 describe("layoutFigure", () => {
@@ -193,7 +289,7 @@ describe("layoutFigure", () => {
     for (const design of designs) {
       const lapped = fittedOf(design);
       for (const figure of [layoutFigure(lapped, "ruler"), printFigure(lapped, "ruler").figure]) {
-        expect(figure.lapLabels).toHaveLength(1);
+        expect(figure.lapLabels).toHaveLength(lapped.frame.lap < figure.fontSize ? 0 : 1);
         expect(linesAtLapLabel(figure)).toEqual([]);
       }
     }
@@ -232,6 +328,44 @@ describe("layoutFigure", () => {
       const places = MARKINGS.map((marking) => layoutFigure(lapped, marking).lapLabels[0]?.y);
       expect(new Set(places).size).toBe(1);
       expect(Math.abs(-(places[0] ?? 0) - middle)).toBeCloseTo(nearest, 3);
+    }
+  });
+
+  it.each(PRACTICAL_JOINTS)(
+    "keeps every size clear of the others, the titles and every line on practical %s layouts",
+    (_name, joint) => {
+      const crowded = practicalDesigns(joint).flatMap((design) => {
+        const problems = crowdedSizes(layoutFigure(fittedOf(design), "dimensions"));
+        return problems.map((problem) => `${Math.round(design.width / CONFIG.inch)}″: ${problem}`);
+      });
+      expect(crowded).toEqual([]);
+    },
+  );
+
+  it("keeps the sizes along the top apart on lapped joints and on the blanket chest", () => {
+    const lapped = (width: number, thickness: number, lap: number): Design =>
+      makeDesign({
+        width,
+        joint: { type: "half_blind", lap: inches(lap) },
+        layout: { type: "even" },
+        tailThickness: thickness,
+        pinThickness: thickness,
+      });
+    const chest = parseDocument(
+      readFileSync(join(import.meta.dirname, "../../fixtures/examples/blanket_chest.json"), "utf8"),
+    );
+    const designs = [
+      lapped(10, 0.75, 0.1875),
+      lapped(6, 0.5, 0.1875),
+      lapped(8, 0.5, 0.125),
+      makeDesign({ width: 8, joint: secretJoint(), layout: { type: "even" } }),
+      chest,
+    ];
+    for (const design of designs) {
+      const figure = layoutFigure(fittedOf(design), "dimensions");
+      const top = figure.marks.labels.filter(({ y }) => y < -design.width);
+      expect(top.length).toBeGreaterThan(1);
+      expect(crowdedSizes(figure)).toEqual([]);
     }
   });
 

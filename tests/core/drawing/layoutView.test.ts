@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { SPECIES } from "../../../src/core/boards/species";
 import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
-import { textWidth } from "../../../src/core/drawing/dimensionPlan";
+import { textWidth } from "../../../src/core/drawing/dimensionChain";
 import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import type { LayoutView } from "../../../src/core/drawing/layoutView";
 import { layoutView } from "../../../src/core/drawing/layoutView";
@@ -18,10 +18,11 @@ import { secretJoint } from "../../support/makeDesign";
 
 function view(design: Design): LayoutView {
   const settled = settle(design);
-  const { frame, layout } = fittedOf(design);
+  const { frame, layout, dimensions } = fittedOf(design);
   const fontSize = usualFontSize(settled.width);
   const sections = jointSections(settled, frame, layout);
-  return layoutView(settled, frame, sections, usualReach(settled, fontSize), fontSize);
+  const reach = { ...usualReach(settled, fontSize), marked: dimensions.marked };
+  return layoutView(settled, frame, sections, reach, fontSize);
 }
 
 describe("layoutView", () => {
@@ -107,6 +108,21 @@ describe("layoutView", () => {
     expect(note?.position[1]).not.toBeCloseTo(3 * CONFIG.inch, 3);
   });
 
+  it("leaves out the lap's name where the lap is thinner than the text is high", () => {
+    const fontSize = usualFontSize(inches(8));
+    for (const [lap, shown] of [
+      [0.125, 0],
+      [fontSize / CONFIG.inch, 1],
+    ] as const) {
+      const result = view(
+        makeDesign({ width: 8, joint: { type: "half_blind", lap: inches(lap) } }),
+      );
+      expect(result.lapNotes).toHaveLength(shown);
+    }
+    const secret = view(makeDesign({ width: 12, joint: secretJoint(0.1875) }));
+    expect(secret.lapNotes).toEqual([]);
+  });
+
   it("adds the miters to the tail board", () => {
     const result = view(makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } }));
     expect(result.tails[1]).toEqual([
@@ -151,10 +167,11 @@ describe("layoutView", () => {
   it("reaches as far as asked, by default a share of the width left and nothing right", () => {
     const design = makeDesign({ joint: { type: "mitered_half_blind" } });
     const settled = settle(design);
-    const { frame, layout } = fittedOf(design);
+    const { frame, layout, dimensions } = fittedOf(design);
     const sections = jointSections(settled, frame, layout);
     const fontSize = usualFontSize(settled.width);
     const reach = usualReach(settled, fontSize);
+    const { marked } = dimensions;
     expect(reach).toEqual({
       left: -0.75 * CONFIG.inch - 0.35 * 6 * CONFIG.inch,
       right: 0,
@@ -162,7 +179,7 @@ describe("layoutView", () => {
     const usual = view(design);
     expect(usual.tails[0]?.[0]).toEqual([reach.left, 0]);
     expect(usual.titles[0]?.position[0]).toBe(reach.left);
-    const wide = layoutView(settled, frame, sections, { left: -500, right: 30 }, fontSize);
+    const wide = layoutView(settled, frame, sections, { left: -500, right: 30, marked }, fontSize);
     expect(wide.tails[0]?.[0]).toEqual([-500, 0]);
     expect(wide.tails[0]?.at(-1)).toEqual([-500, 6 * CONFIG.inch]);
     expect(wide.tails[0]?.slice(1, -1)).toEqual(usual.tails[0]?.slice(1, -1));

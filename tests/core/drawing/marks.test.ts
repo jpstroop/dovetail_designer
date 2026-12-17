@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { textWidth } from "../../../src/core/drawing/dimensionPlan";
+import { textWidth } from "../../../src/core/drawing/dimensionChain";
 import { emptyReach } from "../../../src/core/drawing/figureBounds";
 import { EMPTY_MARKS } from "../../../src/core/drawing/marks";
 import { labelCorners } from "../../../src/core/drawing/marks";
@@ -12,6 +12,7 @@ import { noteLabel } from "../../../src/core/drawing/marks";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
+import { newDesign } from "../../../src/core/design/design";
 
 const fitted = fittedOf(makeDesign());
 const plan = fitted.dimensions;
@@ -83,6 +84,19 @@ describe("marksOf", () => {
     const distances = marksOf(fitted, "distances", emptyReach(), []);
     expect(distances.labels).toHaveLength(plan.ordinates.length);
     expect(distances.lines).toHaveLength(plan.ordinates.length + plan.runs.length);
+  });
+
+  it("draws each leader and its size with the dimensions", () => {
+    const narrow = fittedOf(newDesign(inches(6), "in"));
+    const { leaders, notes, dimensions } = narrow.dimensions;
+    expect(leaders).toHaveLength(1);
+    const marks = marksOf(narrow, "dimensions", emptyReach(), []);
+    expect(marks.lines).toHaveLength(4 * dimensions.length + leaders.length);
+    expect(marks.lines.at(-1)).toMatch(/^M [-\d.]+,[-\d.]+ L [-\d.]+,[-\d.]+ L [-\d.]+,[-\d.]+$/);
+    expect(marks.labels.map(({ text }) => text).slice(-notes.length - 1)).toEqual([
+      ...notes.map(({ text }) => text),
+      ...leaders.map(({ note }) => note.text),
+    ]);
   });
 
   it("draws the ruler, a line to each tail and its dimensions, with its readings and steps", () => {

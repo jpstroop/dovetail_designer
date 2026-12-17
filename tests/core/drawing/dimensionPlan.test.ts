@@ -3,21 +3,26 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Design } from "../../../src/core/design/design";
 import { settle } from "../../../src/core/design/design";
-import type { Dimension } from "../../../src/core/drawing/dimensionPlan";
+import type { Dimension } from "../../../src/core/drawing/dimensionChain";
 import { viewPlacement } from "../../../src/core/drawing/viewPlacement";
 import type { DimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import type { Note } from "../../../src/core/drawing/note";
 import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import { keyLineAt } from "../../../src/core/drawing/dimensionPlan";
-import { textWidth } from "../../../src/core/drawing/dimensionPlan";
+import { textWidth } from "../../../src/core/drawing/dimensionChain";
+import { TYPICAL } from "../../../src/core/drawing/dimensionChain";
 import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
+import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { fittedOf } from "../../support/makeDesign";
 import { halfTailJoint } from "../../support/makeDesign";
 import { CONFIG } from "../../../src/core/config";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";
+import { newDesign } from "../../../src/core/design/design";
+
+const SPACING = CONFIG.dimensions.columnSpacing;
 
 const SLOPE_NOTE = "slope 1:7 (8.1°)";
 const ROUNDING_NOTE = "~ marks sizes rounded to the nearest 1⁄64″";
@@ -29,9 +34,12 @@ function plan(design: Design): DimensionPlan {
 }
 
 function beside(result: DimensionPlan): ReadonlyArray<Note> {
-  return result.notes.filter(
-    ({ text }) => text !== SLOPE_NOTE && text !== ROUNDING_NOTE && !text.startsWith(CHAMFER_NOTE),
-  );
+  return [
+    ...result.notes.filter(
+      ({ text }) => text !== SLOPE_NOTE && text !== ROUNDING_NOTE && !text.startsWith(CHAMFER_NOTE),
+    ),
+    ...result.leaders.map(({ note }) => note),
+  ];
 }
 
 function counts(labels: ReadonlyArray<string>): Readonly<Record<string, number>> {
@@ -69,19 +77,23 @@ function cramped(): DimensionPlan {
 }
 
 describe("dimensionPlan", () => {
-  it("dimensions every width once", () => {
+  it("dimensions every width, writing a size several share once, followed by typ.", () => {
     const result = plan(makeDesign());
     expect(result.fontSize).toBeCloseTo((6 * CONFIG.inch) / 50, 12);
     expect(texts(result)).toEqual({
-      "1″": 4,
-      "1⁄2″": 3,
-      "1⁄4″": 2,
-      "~1 7⁄32″": 4,
-      "~9⁄32″": 3,
-      "~9⁄64″": 2,
+      "1″ typ.": 1,
+      "1⁄2″ typ.": 1,
+      "1⁄4″ typ.": 1,
+      "~1 7⁄32″ typ.": 1,
+      "~9⁄32″ typ.": 1,
+      "~9⁄64″ typ.": 1,
       "3⁄4″": 1,
       "6″": 1,
     });
+    expect(
+      atU(result, -0.75 * CONFIG.inch).filter(({ start, end }) => start[0] === end[0]),
+    ).toHaveLength(9);
+    expect(atU(result, 0).filter(({ start, end }) => start[0] === end[0])).toHaveLength(9);
     expect(result.notes.slice(-2).map(({ text }) => text)).toEqual([SLOPE_NOTE, ROUNDING_NOTE]);
     const [slope, rounding] = result.notes.slice(-2);
     expect(result.key.at).toEqual(slope?.position);
@@ -94,7 +106,7 @@ describe("dimensionPlan", () => {
 
   it("dimensions the miters and half tails at the baseline and beside the pin board's end", () => {
     const design = makeDesign({ joint: halfTailJoint(), proud: 0.0625 });
-    const shift = viewPlacement(settle(design), 0, usualFontSize(design.width))?.shift ?? 0;
+    const shift = viewPlacement(settle(design), 0, 0, usualFontSize(design.width))?.shift ?? 0;
     const result = plan(design);
     const from = (u: number, low: number, high: number): boolean =>
       result.dimensions.some(
@@ -130,18 +142,152 @@ describe("dimensionPlan", () => {
     }
   });
 
-  it("moves cramped labels beside a second column", () => {
+  it("moves cramped labels beside a second column, leaving the rest of a shared size unlabeled", () => {
     const result = cramped();
-    const unlabeled = result.dimensions.filter(({ label }) => label === "");
+    const spacing = result.fontSize * SPACING;
+    const second = result.dimensions.filter(
+      ({ start, end, offset }) =>
+        start[0] === end[0] && Math.abs(Math.abs(offset) - 2 * spacing) < 1e-9,
+    );
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.every(({ label }) => label === "")).toBe(true);
     const moved = beside(result);
-    expect(unlabeled).toHaveLength(moved.length);
     expect(new Set(moved.map(({ anchor }) => anchor))).toEqual(new Set(["start", "end", "middle"]));
-    const starting = moved.filter(({ anchor, text }) => anchor === "start" && text === "~5⁄64″");
-    expect(starting).toHaveLength(3);
+    expect(counts(moved.map(({ text }) => text))).toEqual({
+      "1⁄4″ typ.": 1,
+      "3⁄8″ typ.": 1,
+      "~5⁄64″ typ.": 1,
+      "~9⁄32″ typ.": 1,
+      "1⁄4″": 1,
+    });
+    const quiet = atU(result, -0.875 * CONFIG.inch).filter(
+      ({ label, offset }) => label === "" && Math.abs(offset + spacing) < 1e-9,
+    );
+    expect(quiet).toHaveLength(4);
     const overall = result.dimensions.at(-1);
     expect(overall?.label).toBe("4 1⁄2″");
     const furthest = Math.max(...atU(result, -0.25 * CONFIG.inch).map(({ offset }) => offset));
     expect(overall?.offset).toBeGreaterThan(furthest);
+  });
+
+  it("writes a shared size on the first width with room for it inline, else the middle one", () => {
+    const result = plan(makeDesign());
+    const baseline = atU(result, -0.75 * CONFIG.inch);
+    const tails = baseline.filter(
+      ({ start, end }) => Math.abs(end[1] - start[1] - inches(1)) < 1e-9,
+    );
+    expect(tails.map(({ label }) => label)).toEqual(["1″ typ.", "", "", ""]);
+    expect(new Set(tails.map(({ offset }) => offset))).toEqual(
+      new Set([-result.fontSize * SPACING]),
+    );
+    const pins = baseline.filter(
+      ({ start, end }) => Math.abs(end[1] - start[1] - inches(0.5)) < 1e-9,
+    );
+    expect(pins).toHaveLength(3);
+    const middle = pins[1];
+    const note = beside(result).find(({ text }) => text === "1⁄2″ typ.");
+    expect(note?.position[1]).toBeCloseTo(((middle?.start[1] ?? 0) + (middle?.end[1] ?? 0)) / 2, 9);
+  });
+
+  it("sets an end pin's size narrower than the text off to the side on a leader", () => {
+    const design = newDesign(inches(6), "in");
+    const result = plan(design);
+    const { fontSize, leaders } = result;
+    const spacing = fontSize * SPACING;
+    const width = inches(6);
+    expect(leaders).toHaveLength(1);
+    const [leader] = leaders;
+    const ends = atU(result, 0).filter(({ start, end }) => start[0] === end[0]);
+    const top = ends.at(-1);
+    const bottom = ends[0];
+    expect(top?.label).toBe("");
+    expect(top?.offset).toBeCloseTo(2 * spacing, 9);
+    expect(bottom?.label).toBe("");
+    const inner = top?.start[1] ?? 0;
+    expect(width - inner).toBeLessThan(fontSize);
+    expect(leader?.note.text).toBe("~5⁄64″ typ.");
+    expect(leader?.note.anchor).toBe("start");
+    const [onLine, shoulder, tip] = leader?.line ?? [];
+    expect(onLine).toEqual([
+      expect.closeTo(2 * spacing, 9),
+      expect.closeTo((inner + width) / 2, 9),
+    ]);
+    expect(shoulder?.[1]).toBe(onLine?.[1]);
+    const extensionEnd = 2 * spacing + fontSize * CONFIG.figure.gapRatio;
+    expect(shoulder?.[0]).toBeGreaterThan(extensionEnd);
+    const [noteU, noteV] = leader?.note.position ?? [0, 0];
+    expect(tip?.[1]).toBe(noteV);
+    expect(noteU).toBeGreaterThan(tip?.[0] ?? 0);
+    expect(noteV + fontSize / 2).toBeLessThan(inner);
+    expect(noteV - fontSize / 2).toBeGreaterThan(ends.at(-2)?.start[1] ?? width);
+    expect(beside(result).filter(({ position }) => position[1] > inner)).toEqual([]);
+  });
+
+  it.each([
+    [12, 0.75, 0.25],
+    [6, 0.5, 0.125],
+  ])(
+    "sets a %s″ mitered joint's narrow end pins' sizes on leaders past the pins, writing each miter",
+    (width, thickness, miter) => {
+      const design = makeDesign({
+        width,
+        tailThickness: thickness,
+        pinThickness: thickness,
+        joint: { type: "mitered", top: inches(miter), bottom: inches(miter) },
+        layout: { type: "even" },
+      });
+      const { layout } = fittedOf(design);
+      const result = plan(design);
+      const [first] = layout.pins;
+      const last = layout.pins.at(-1);
+      const notes = result.leaders.map(({ note }) => note);
+      const inward = notes.filter(
+        ({ position: [, v] }) =>
+          v - result.fontSize / 2 > (first?.high ?? 0) ||
+          v + result.fontSize / 2 < (last?.low ?? 0),
+      );
+      expect(inward).toEqual(notes);
+      const [low, high] = first === undefined ? [0, 0] : edgesAt(first, layout.inset);
+      expect(high - low).toBeLessThan(result.fontSize);
+      const endPin = `${formatLength(high - low, "in")} ${TYPICAL}`;
+      expect(notes.map(({ text }) => text)).toContain(endPin);
+      expect(result.notes.map(({ text }) => text)).not.toContain(endPin);
+      const miterSize = formatLength(inches(miter), "in");
+      expect(texts(result)[miterSize]).toBe(4);
+    },
+  );
+
+  it("writes each miter's size, even where a pin or tail shares it", () => {
+    const result = plan(
+      makeDesign({
+        width: 5,
+        tailThickness: 0.5,
+        pinThickness: 0.5,
+        joint: { type: "mitered", top: inches(0.5), bottom: inches(0.25) },
+        layout: { type: "even", tails: 3, pinWidth: inches(0.5) },
+      }),
+    );
+    const at = (u: number, low: number, high: number): Dimension | undefined =>
+      atU(result, u).find(
+        ({ start, end }) =>
+          Math.abs(start[1] - inches(low)) < 1e-6 && Math.abs(end[1] - inches(high)) < 1e-6,
+      );
+    const baseline = -0.5 * CONFIG.inch;
+    expect(at(baseline, 4.5, 5)?.label).toBe("1⁄2″");
+    expect(at(baseline, 0, 0.25)?.offset).toBeCloseTo(-2 * result.fontSize * SPACING, 9);
+    const written = beside(result).filter(({ text }) => text === "1⁄4″");
+    expect(written.length).toBeGreaterThanOrEqual(2);
+    expect(texts(result)["1⁄2″ typ."]).toBe(1);
+  });
+
+  it("writes each size along the top, shared or not", () => {
+    const result = plan(makeDesign({ joint: secretJoint(0.375), layout: { type: "even" } }));
+    const top = result.dimensions.filter(
+      ({ start, end }) => start[1] === end[1] && Math.abs(start[1] - inches(6)) < 1e-6,
+    );
+    expect(top).toHaveLength(2);
+    const written = [...top.map(({ label }) => label), ...beside(result).map(({ text }) => text)];
+    expect(written.filter((text) => text === "3⁄8″")).toHaveLength(2);
   });
 
   it("measures each inner edge from the top, from its corner", () => {
@@ -228,6 +374,43 @@ describe("dimensionPlan", () => {
     );
     const chain = Math.max(...atU(roomy, 0).map(({ offset }) => offset));
     expect(roomy.dimensions.at(-1)?.offset).toBeCloseTo(chain + roomy.fontSize * 2.2, 12);
+    const led = plan(newDesign(inches(6), "in"));
+    const [leader] = led.leaders;
+    const past = (leader?.note.position[0] ?? 0) + textWidth(leader?.note.text ?? "", led.fontSize);
+    expect(led.dimensions.at(-1)?.offset).toBeCloseTo(past + led.fontSize * 2.2, 12);
+  });
+
+  it("says how far right the end chain and overall width reach", () => {
+    for (const design of [
+      makeDesign({ proud: 0.125 }),
+      makeDesign({ joint: { type: "mitered_half_blind" } }),
+    ]) {
+      const result = plan(design);
+      const overall = result.dimensions.at(-1);
+      const proud = fittedOf(design).frame.proud;
+      const at = (overall?.start[0] ?? 0) + (overall?.offset ?? 0) + result.fontSize / 2;
+      expect(result.marked).toBeCloseTo(at, 9);
+      expect(overall?.start[0]).toBeGreaterThanOrEqual(proud);
+      expect(result.right).toBe(0);
+    }
+  });
+
+  it("leaves the pin board's end where it is for a size past the top chain's end", () => {
+    const design = makeDesign({
+      width: 8,
+      proud: 0.0625,
+      joint: { type: "mitered", top: inches(0.375), bottom: inches(0.375) },
+      layout: { type: "even" },
+      tailThickness: 0.5,
+      pinThickness: 0.5,
+    });
+    const result = plan(design);
+    const past = result.notes.filter(
+      ({ position, anchor }) => position[1] > design.width && anchor === "start",
+    );
+    expect(past.map(({ text }) => text)).toEqual(["1⁄16″"]);
+    expect(past[0]?.position[0]).toBeGreaterThan(0);
+    expect(result.right).toBe(0);
   });
 
   it("spreads crowded running distances apart with bent leaders", () => {
@@ -247,7 +430,7 @@ describe("dimensionPlan", () => {
 
   it("dimensions a mitered half-blind joint's pins beside the pin board's end", () => {
     const design = makeDesign({ joint: { type: "mitered_half_blind" } });
-    const placement = viewPlacement(settle(design), 0, usualFontSize(design.width));
+    const placement = viewPlacement(settle(design), 0, 0, usualFontSize(design.width));
     if (placement === undefined) {
       throw new Error("No views beside the face.");
     }
@@ -334,12 +517,5 @@ describe("keyLineAt", () => {
   it("places the notes on its lines", () => {
     const result = plan(makeDesign());
     expect(result.notes.at(-1)?.position).toEqual(keyLineAt(result.key, result.key.notes - 1));
-  });
-});
-
-describe("textWidth", () => {
-  it("allows each character a share of the font size", () => {
-    expect(textWidth("1⁄2″", 10)).toBeCloseTo(4 * 10 * CONFIG.dimensions.glyphWidth, 9);
-    expect(textWidth("", 10)).toBe(0);
   });
 });

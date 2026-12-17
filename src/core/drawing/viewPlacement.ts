@@ -2,6 +2,7 @@ import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
 import type { Joint } from "../joint/joint";
+import { textWidth } from "./dimensionChain";
 
 /**
  * One view of the layout drawing: the tail board's outside face, or its inside face for a joint
@@ -49,18 +50,50 @@ export interface ViewPlacement {
   readonly spacing: number;
 }
 
+/** The title over the pin board's end view. */
+export const PIN_END_TITLE = "Pin board, end";
+
+/**
+ * How far right of the pin board's outside face to count the main view's marks as reaching, so
+ * that the pin board's end view, as `pinEndShift` puts it, keeps its title clear of sizes reaching
+ * `reach` right of the face beside it; 0 where the title has room.
+ */
+export function titleClear(design: SettledDesign, reach: number, fontSize: number): number {
+  const spacing = fontSize * CONFIG.dimensions.columnSpacing;
+  return Math.max(
+    0,
+    reach +
+      fontSize * CONFIG.dimensions.outsideGap +
+      textWidth(PIN_END_TITLE, fontSize) / 2 -
+      CONFIG.views.pinEndSpacings * spacing -
+      design.pinBoard.thickness / 2,
+  );
+}
+
+/**
+ * Where the pin board's end view has its outside face, along u, clear of whatever the main view
+ * marks up to `clear` right of the pin board's outside face; 0 for a joint without that view.
+ */
+export function pinEndShift(design: SettledDesign, clear: number, fontSize: number): number {
+  if (!jointViewNames(design.joint).includes("pin_end")) {
+    return 0;
+  }
+  const spacing = fontSize * CONFIG.dimensions.columnSpacing;
+  return clear + CONFIG.views.pinEndSpacings * spacing + design.pinBoard.thickness;
+}
+
 /**
  * Where a design's extra views sit, or undefined when its drawing has only the main view: any pin
- * board's end to the right of the main view, clear of whatever the main view marks up to `clear`
- * right of the pin board's outside face; to the right of that, clear of its dimensions, a column
- * with the top end at the top and the bottom end at the bottom, the top end raised where boards
- * this thick would leave less than `CONFIG.views.endSpacings` between them; and any rebated ends,
- * in the middle of the column when there is room, or right of it. The room between the views suits
- * text `fontSize` high.
+ * board's end to the right of the main view, as `pinEndShift` puts it; to the right of that, clear
+ * of its dimensions and of any reaching `marked` along u, a column with the top end at the top
+ * and the bottom end at the bottom, the top end raised where boards this thick would leave less
+ * than `CONFIG.views.endSpacings` between them; and any rebated ends, in the middle of the column
+ * when there is room, or right of it. The room between the views suits text `fontSize` high.
  */
 export function viewPlacement(
   design: SettledDesign,
   clear: number,
+  marked: number,
   fontSize: number,
 ): ViewPlacement | undefined {
   const names = jointViewNames(design.joint);
@@ -73,8 +106,12 @@ export function viewPlacement(
   const tail = design.tailBoard.thickness;
   const width = design.width;
   const stub = pin * views.stubRatio;
-  const shift = names.includes("pin_end") ? clear + views.pinEndSpacings * spacing + pin : 0;
-  const edge = shift + views.columnSpacings * spacing + pin + stub;
+  const shift = pinEndShift(design, clear, fontSize);
+  const column = Math.max(
+    shift + views.columnSpacings * spacing,
+    marked + views.dimensionsSpacings * spacing,
+  );
+  const edge = column + pin + stub;
   const apart = Math.max(pin, tail) * views.apartRatio + stub;
   const depth = tail + stub;
   const raised = Math.max(0, 2 * depth + views.endSpacings * spacing - width);

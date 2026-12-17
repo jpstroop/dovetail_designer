@@ -36,7 +36,10 @@ export interface LayoutView {
    * with the tails.
    */
   readonly dotted: ReadonlyArray<Face>;
-  /** The lap's name, set along it across from the tail end nearest the middle of the width. */
+  /**
+   * The lap's name, set along it across from the tail end nearest the middle of the width; left
+   * out where the lap is thinner than the text is high, so the outlines would run through it.
+   */
   readonly lapNotes: ReadonlyArray<Note>;
   /** Edges hidden behind an end view's end, as open lines, to dash. */
   readonly hiddenLines: ReadonlyArray<Face>;
@@ -62,6 +65,11 @@ export interface LayoutView {
 export interface MainViewReach {
   readonly left: number;
   readonly right: number;
+  /**
+   * How far right along u, in whichever view they are beside, the end chain and overall width
+   * reach, which the column of end views stays clear of.
+   */
+  readonly marked: number;
 }
 
 /**
@@ -70,7 +78,10 @@ export interface MainViewReach {
  * view's title stays over the board, and no marks right of the pin board's outside face, since the
  * end chain goes beside any pin board's end.
  */
-export function usualReach(design: SettledDesign, fontSize: number): MainViewReach {
+export function usualReach(
+  design: SettledDesign,
+  fontSize: number,
+): Pick<MainViewReach, "left" | "right"> {
   const shown = Math.max(design.width, fontSize / CONFIG.dimensions.fontRatio);
   return { left: -design.pinBoard.thickness - CONFIG.reachRatio * shown, right: 0 };
 }
@@ -132,7 +143,7 @@ export function layoutView(
   const hidden = frame.tailLap > 0;
   const miters = sections.miters.map((miter) => rectangle([-baseline, 0], miter));
   const { lap } = sections;
-  const placement = viewPlacement(design, reach.right, fontSize);
+  const placement = viewPlacement(design, reach.right, reach.marked, fontSize);
   const extra =
     placement === undefined
       ? { tails: [], pins: [], hidden: [], hatched: [], titles: [] }
@@ -147,7 +158,8 @@ export function layoutView(
     ],
     pins: extra.pins,
     dotted,
-    lapNotes: lap === undefined ? [] : [lapNote(design, lap, sections.tails)],
+    lapNotes:
+      lap === undefined || frame.lap < fontSize ? [] : [lapNote(design, lap, sections.tails)],
     hiddenLines: extra.hidden,
     hatched: extra.hatched,
     views: jointViewNames(design.joint),

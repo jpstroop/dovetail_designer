@@ -1,7 +1,7 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
-import { along } from "../geometry/vector";
+import type { Span } from "../geometry/point";
 import type { FittedJoint } from "../joint/fitJoint";
 import { edgesAt } from "../layout/pinLayout";
 import type { Units } from "../units/length";
@@ -13,27 +13,16 @@ import type { Ordinate } from "./ordinates";
 import type { Run } from "./ordinates";
 import type { OrdinateSpec } from "./ordinates";
 import { ordinates } from "./ordinates";
-import type { Anchor } from "./note";
 import type { Note } from "./note";
-import { usualReach } from "./layoutView";
-import { viewPlacement } from "./viewPlacement";
-
-/**
- * A labeled measurement between two points of the layout drawing. The drawing's u axis runs
- * across the pin board's thickness, with the pin board's outside face at u = 0 and the tail board
- * to the left; v runs up the width.
- */
-export interface Dimension {
-  readonly start: Point2;
-  readonly end: Point2;
-  /**
-   * Distance from the measured points to the dimension line; positive is to the right looking
-   * from start to end.
-   */
-  readonly offset: number;
-  /** Text on the dimension line; empty when the label sits beside it as a note. */
-  readonly label: string;
-}
+import type { Dimension } from "./dimensionChain";
+import type { Leader } from "./chainLeaders";
+import type { ChainSpec } from "./dimensionChain";
+import { chain } from "./dimensionChain";
+import { chainDepth } from "./dimensionChain";
+import { labelCorners } from "./marks";
+import { noteLabel } from "./marks";
+import { pinEndShift } from "./viewPlacement";
+import { titleClear } from "./viewPlacement";
 
 /** Every dimension, note and running distance of a joint's layout drawing. */
 export interface DimensionPlan {
@@ -45,6 +34,19 @@ export interface DimensionPlan {
   readonly notes: ReadonlyArray<Note>;
   /** Where the lines of the key to the drawing's fills go, shown with any marking. */
   readonly key: KeyPlace;
+  /** The sizes crowded at the ends of the board, set off to the side on leaders. */
+  readonly leaders: ReadonlyArray<Leader>;
+  /**
+   * How far right of the pin board's outside face, along u, the main view's marks count as
+   * reaching, so any pin board's end view keeps its title clear of the sizes moved out above the
+   * chain along the top.
+   */
+  readonly right: number;
+  /**
+   * How far right along u the end chain and the overall width reach, in whichever view they are
+   * beside.
+   */
+  readonly marked: number;
   /** The running distances, drawn instead of the dimensions. */
   readonly ordinates: ReadonlyArray<Ordinate>;
   /** The runs of arrows leading down each column of running distances. */
@@ -68,12 +70,6 @@ export function keyLineAt({ at, step }: KeyPlace, line: number): Point2 {
   return [at[0], at[1] - line * step];
 }
 
-/** A chain of dimensions and the labels moved out beside the ones too short to hold them. */
-export interface Chain {
-  readonly dimensions: ReadonlyArray<Dimension>;
-  readonly labels: ReadonlyArray<Note>;
-}
-
 function edgesOf(values: ReadonlyArray<number>, units: Units): ReadonlyArray<number> {
   const edges: Array<number> = [];
   for (const value of [...values].sort((a, b) => a - b)) {
@@ -88,81 +84,6 @@ function edgesOf(values: ReadonlyArray<number>, units: Units): ReadonlyArray<num
 /** The layout drawing's usual text height for a board `width` wide, as the screen shows it. */
 export function usualFontSize(width: number): number {
   return width * SIZES.fontRatio;
-}
-
-/** How wide a line of text runs at a font size, both in millimeters. */
-export function textWidth(text: string, fontSize: number): number {
-  return fontSize * text.length * SIZES.glyphWidth;
-}
-
-function outsideLabel(
-  start: Point2,
-  end: Point2,
-  offset: number,
-  label: string,
-  fontSize: number,
-): Note {
-  const alongU = end[0] - start[0];
-  const alongV = end[1] - start[1];
-  const length = Math.hypot(alongU, alongV);
-  const side = Math.sign(offset);
-  const outU = (side * alongV) / length;
-  const outV = (-side * alongU) / length;
-  const clear = Math.abs(offset) + fontSize * SIZES.outsideGap;
-  const middle: Point2 = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
-  const position = along(middle, [outU, outV], clear);
-  const anchor: Anchor = outU > 0 ? "start" : outU < 0 ? "end" : "middle";
-  return { position, text: label, anchor };
-}
-
-/**
- * A chain of dimensions: the edges in order, where each edge's point is, the offset of the first
- * column and of the second beyond it, and how the length from each edge to the next is written.
- */
-export interface ChainSpec {
-  readonly edges: ReadonlyArray<number>;
-  readonly place: (value: number) => Point2;
-  readonly first: number;
-  readonly step: number;
-  readonly fontSize: number;
-  readonly format: (low: number, high: number) => string;
-}
-
-/**
- * Plans a chain of dimensions between each edge and the next, each in the first column, or in the
- * second, unlabeled, with its label beside it when the label is too long for its length.
- */
-export function chain({ edges, place, first, step, fontSize, format }: ChainSpec): Chain {
-  const dimensions: Array<Dimension> = [];
-  const labels: Array<Note> = [];
-  let low: number | undefined;
-  for (const high of edges) {
-    if (low !== undefined) {
-      const label = format(low, high);
-      const start = place(low);
-      const end = place(high);
-      if (high - low >= textWidth(label, fontSize) + fontSize * SIZES.labelAllowance) {
-        dimensions.push({ start, end, offset: first, label });
-      } else {
-        dimensions.push({ start, end, offset: first + step, label: "" });
-        labels.push(outsideLabel(start, end, first + step, label, fontSize));
-      }
-    }
-    low = high;
-  }
-  return { dimensions, labels };
-}
-
-/**
- * How far a chain whose first column sits one `spacing` out reaches: to that column, or with
- * labels moved beside it, past the second column and the widest of them.
- */
-export function chainDepth(beside: ReadonlyArray<Note>, spacing: number, fontSize: number): number {
-  if (beside.length === 0) {
-    return spacing;
-  }
-  const widest = Math.max(...beside.map((note) => textWidth(note.text, fontSize)));
-  return 2 * spacing + fontSize * SIZES.outsideGap + widest;
 }
 
 function noteLines(
@@ -196,8 +117,28 @@ function distanceColumns(
   };
 }
 
-function pinEndShift(design: SettledDesign, fontSize: number): number {
-  return viewPlacement(design, usualReach(design, fontSize).right, fontSize)?.shift ?? 0;
+type WidthChains = Readonly<Record<"baseline" | "end", Pick<ChainSpec, "edges" | "pieces">>>;
+
+function widthChains({ units, width }: SettledDesign, { frame, layout }: FittedJoint): WidthChains {
+  const outer = [0, frame.spanStart, frame.spanEnd, width];
+  const span: Span = [frame.spanStart, frame.spanEnd];
+  const across = (parts: ReadonlyArray<Span>): Pick<ChainSpec, "edges" | "pieces"> => ({
+    edges: edgesOf([...outer, ...parts.flat()], units),
+    pieces: {
+      span,
+      inner: [Math.min(...parts.map(([, high]) => high)), Math.max(...parts.map(([low]) => low))],
+    },
+  });
+  return {
+    baseline: across(layout.pins.map((pin): Span => [pin.low, pin.high])),
+    end: across(layout.pins.map((pin) => edgesAt(pin, layout.inset))),
+  };
+}
+
+function rightmost(notes: ReadonlyArray<Note>, fontSize: number): number {
+  return Math.max(
+    ...notes.flatMap((note) => labelCorners(noteLabel(note), fontSize).map(([u]) => u)),
+  );
 }
 
 /**
@@ -205,12 +146,19 @@ function pinEndShift(design: SettledDesign, fontSize: number): number {
  * Chains run along the baseline and along the end (the pins' narrow faces and the tails' wide
  * ends), giving every pin, tail and miter width, with edges closer than the smallest size shown
  * (1⁄64″ or 0.1 mm) taken as one, so a pin that comes to a point or nearly does has no width at its
- * end; a label too long for its segment moves out to a second column, beside an unlabeled
- * dimension. The overall width runs beyond the end chain; the tail length, any lap and any proud
- * run along the top, and notes give the slope, any laps on both boards and any chamfer. When the
- * drawing shows the pin board's end beside the face, the end chain and the overall width go beside
- * the pin board's end, where the pins are marked. The end views repeat no size the face gives, so
- * they have no dimensions.
+ * end. Along the baseline and the end, a size several pins or tails share is written once, followed
+ * by "typ.", on the first of them with room for it inline, or else on the middle one, and left off
+ * the rest; each miter's size is written. A label too long for its segment moves out to a second
+ * column, beside an unlabeled dimension. Where a size moved out at either end of the board, out to
+ * the end pin, is taller than its segment, every size moved out there goes off to the side past the
+ * end pin's inner edge on a leader, stacked in order with any next ones they would crowd, clear of
+ * the overall width's extension lines. The overall width runs beyond the end chain, and the column
+ * of end views clear of it; the tail length, any lap and any proud run along the top, each written,
+ * the last one's size past the chain's end where it would run into the one before, and notes give
+ * the slope, any laps on both boards and any chamfer. When the drawing shows the pin board's end
+ * beside the face, the end chain and the overall width go beside the pin board's end, where the
+ * pins are marked, moved right where the sizes along the top would run into its title. The end
+ * views repeat no size the face gives, so they have no dimensions.
  *
  * Drawn instead of the dimensions, running distances give every inner edge's distance from the
  * top edge, at the baseline on the left and at the end on the right, each with an extension line
@@ -223,58 +171,52 @@ export function dimensionPlan(
   fontSize: number,
 ): DimensionPlan {
   const { units, width } = design;
-  const { frame, layout } = fitted;
+  const { frame } = fitted;
   const spacing = fontSize * SIZES.columnSpacing;
   const baseline = -design.pinBoard.thickness;
   const end = -frame.tailStart;
   const right = frame.proud;
-  const shift = pinEndShift(design, fontSize);
-  const endAt = end + shift;
-  const rightAt = right + shift;
-  const outer = [0, frame.spanStart, frame.spanEnd, width];
-  const baselineEdges = edgesOf(
-    [...outer, ...layout.pins.flatMap((pin) => [pin.low, pin.high])],
-    units,
-  );
-  const endEdges = edgesOf(
-    [...outer, ...layout.pins.flatMap((pin) => edgesAt(pin, layout.inset))],
-    units,
-  );
-  const topEdges = edgesOf([baseline, end, 0, right], units);
+  const widths = widthChains(design, fitted);
   const format = (low: number, high: number): string => formatLength(high - low, units);
-  const baselineChain = chain({
+  const topChain = chain({
     fontSize,
     format,
-    edges: baselineEdges,
+    edges: edgesOf([baseline, end, 0, right], units),
+    place: (u) => [u, width],
+    first: -spacing,
+    step: -spacing,
+    pieces: undefined,
+  });
+  const raised = topChain.labels.filter(({ position }) => position[1] > width + spacing);
+  const clear = titleClear(design, rightmost(raised, fontSize), fontSize);
+  const shift = pinEndShift(design, clear, fontSize);
+  const endAt = end + shift;
+  const rightAt = right + shift;
+  const baselineChain = chain({
+    ...widths.baseline,
+    fontSize,
+    format,
     place: (v) => [baseline, v],
     first: -spacing,
     step: -spacing,
   });
   const endChain = chain({
+    ...widths.end,
     fontSize,
     format,
-    edges: endEdges,
     place: (v) => [endAt, v],
     first: right - end + spacing,
     step: spacing,
   });
-  const topChain = chain({
-    fontSize,
-    format,
-    edges: topEdges,
-    place: (u) => [u, width],
-    first: -spacing,
-    step: -spacing,
-  });
   const distances = distanceColumns(
     { fontSize, units, spacing, top: width },
-    { edges: baselineEdges, corner: baseline, beyond: baseline },
-    { edges: endEdges, corner: endAt, beyond: rightAt },
+    { edges: widths.baseline.edges, corner: baseline, beyond: baseline },
+    { edges: widths.end.edges, corner: endAt, beyond: rightAt },
   );
   const overall: Dimension = {
     start: [rightAt, 0],
     end: [rightAt, width],
-    offset: chainDepth(endChain.labels, spacing, fontSize) + spacing,
+    offset: chainDepth(endChain, spacing, fontSize) + spacing,
     label: formatLength(width, units),
   };
   const lines = noteLines(design, fitted);
@@ -293,6 +235,9 @@ export function dimensionPlan(
     fontSize,
     dimensions: [...chains.flatMap((item) => item.dimensions), overall],
     notes: [...chains.flatMap((item) => item.labels), ...lines.map(noteAt)],
+    leaders: chains.flatMap((item) => item.leaders),
+    right: clear,
+    marked: rightAt + overall.offset + fontSize / 2,
     key,
     ...distances,
   };

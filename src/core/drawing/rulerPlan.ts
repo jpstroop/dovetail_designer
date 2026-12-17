@@ -5,12 +5,12 @@ import type { FittedJoint } from "../joint/fitJoint";
 import type { JointSections } from "../joint/jointSections";
 import { edgesAt } from "../layout/pinLayout";
 import { formatLength } from "../units/length";
-import type { Dimension } from "./dimensionPlan";
+import type { Dimension } from "./dimensionChain";
 import type { DimensionPlan } from "./dimensionPlan";
-import { chain } from "./dimensionPlan";
-import { chainDepth } from "./dimensionPlan";
+import { chain } from "./dimensionChain";
+import { chainDepth } from "./dimensionChain";
 import { keyLineAt } from "./dimensionPlan";
-import { textWidth } from "./dimensionPlan";
+import { textWidth } from "./dimensionChain";
 import { usualFontSize } from "./dimensionPlan";
 import type { LayoutView } from "./layoutView";
 import { layoutView } from "./layoutView";
@@ -80,14 +80,15 @@ function oncePerTail(labels: ReadonlyArray<Note>, fontSize: number): ReadonlyArr
  * left, and the tail board's outline reaches past the 0 end and the center readings. The
  * center-to-side dimensions run along the end of the tail board, labeled to the nearest reading
  * step, with a step saying so whenever one is rounded, and any pin board's end moves right, clear
- * of them. In text larger than usual, a tail whose two distances would run into each other shows
- * the one distance, the same both ways, at its center.
+ * of them, and the end views stay where the dimensions put them. In text larger than usual, a
+ * tail whose two distances would run into each other shows the one distance, the same both ways,
+ * at its center.
  */
 export function rulerPlan(
   design: SettledDesign,
   { frame, layout }: FittedJoint,
   sections: JointSections,
-  { fontSize, key }: Pick<DimensionPlan, "fontSize" | "key">,
+  { fontSize, key, marked }: Pick<DimensionPlan, "fontSize" | "key" | "marked">,
 ): RulerPlan {
   const { width, units } = design;
   const pad = fontSize * CONFIG.ruler.gap;
@@ -120,6 +121,7 @@ export function rulerPlan(
       step: spacing,
       fontSize,
       format: () => formatLength(toSide, units),
+      pieces: undefined,
     }),
   );
   const left =
@@ -131,11 +133,11 @@ export function rulerPlan(
   const beside = chains.flatMap(({ labels }) =>
     enlarged ? oncePerTail(labels, fontSize) : labels,
   );
-  const right = frame.proud + chainDepth(beside, spacing, fontSize);
+  const right = frame.proud + chainDepth({ labels: beside, leaders: [] }, spacing, fontSize);
   const step = formatLength(readings.step, units);
   return {
     readings,
-    view: layoutView(design, frame, sections, { left, right }, fontSize),
+    view: layoutView(design, frame, sections, { left, right, marked }, fontSize),
     ruler: [zero, onRuler(width)],
     carries: tails.map(({ center }) => [onRuler(center.at), [end, center.at]]),
     dimensions: chains.flatMap((item) => item.dimensions),
