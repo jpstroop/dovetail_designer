@@ -164,10 +164,7 @@ function DesignsHelp(): JSX.Element {
           Print prints the layout on one letter page, at full size when it fits and shrunk when it
           doesn’t. The heading on the page gives the scale as a ratio, such as 1:1.72.
         </li>
-        <li>
-          When the layout is shrunk, use the measurements and don’t trace it. With None chosen above
-          the layout, it prints without measurements.
-        </li>
+        <li>With None chosen above the layout, it prints without measurements.</li>
         <li>
           A wide drawing, such as one with the diagonal ruler, may be turned sideways on the page so
           that it prints larger.
