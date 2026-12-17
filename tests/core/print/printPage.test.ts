@@ -56,7 +56,7 @@ describe("printPage", () => {
     const page = printPage(fitted, "ruler");
     expect(figure.fontSize).toBeGreaterThan(fitted.dimensions.fontSize);
     expect(scale).toBeLessThan(1);
-    expect(page).toMatchObject({ orientation, scale, scaleNote: scaleNote(scale, "ruler") });
+    expect(page).toMatchObject({ orientation, scale, scaleNote: scaleNote(scale) });
     expect(page.drawing.attributes).toMatchObject({
       width: inchLength(figure.box.width * scale),
       height: inchLength(figure.box.height * scale),
@@ -65,12 +65,13 @@ describe("printPage", () => {
     expect(page.drawing.content).toEqual(figureMarkup(figure));
   });
 
-  it("mentions the measurements on a shrunk page only when the marking shows them", () => {
+  it("gives only the scale on a shrunk page, whatever the marking", () => {
     const fitted = fittedOf(makeDesign({ width: 14 }));
     for (const marking of MARKINGS) {
       const page = printPage(fitted, marking);
       expect(page.scale, marking).toBeLessThan(1);
-      expect(page.scaleNote.includes("measurements"), marking).toBe(marking !== "none");
+      expect(page.scaleNote, marking).toBe(scaleNote(page.scale));
+      expect(page.scaleNote, marking).toMatch(/^Scale: 1:\d+(\.\d{1,2})?\.$/);
     }
   });
 });

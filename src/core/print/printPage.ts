@@ -15,7 +15,7 @@ export interface PrintPage extends PageFit {
   readonly title: string;
   /** The lines describing the joint, as sentences. */
   readonly about: string;
-  /** The scale in words, with a warning not to trace a shrunk drawing. */
+  /** The scale in words, such as "Scale: 1:1.69.". */
   readonly scaleNote: string;
   /** The drawing: an `<svg>` sized in inches to print at `scale`. */
   readonly drawing: Markup;
@@ -39,7 +39,7 @@ export function printPage(fitted: Fitted, marking: Marking): PrintPage {
     title: "Dovetail layout",
     about: `${fitted.summary.lines.join(". ")}.`,
     scale,
-    scaleNote: scaleNote(scale, marking),
+    scaleNote: scaleNote(scale),
     drawing: markup(
       "svg",
       {

@@ -726,7 +726,7 @@ for (const { marking, orientation, scale } of [
       "Mitered through dovetail (miters: bottom 12.7 mm, top 12.7 mm; half tails at the miters), " +
         "1:7.5 slope (7.6°), 762.3 mm wide. Tail board: 19.1 mm thick, mahogany/sapele. " +
         "Pin board: 19.1 mm thick, mahogany/sapele. Proud: 1.6 mm, ends chamfered 0.8 mm." +
-        `Scale: ${scale}. Use the measurements, don’t trace.`,
+        `Scale: ${scale}.`,
     );
     const hidden = await head.evaluate((node) => node.scrollHeight - node.clientHeight);
     expect(hidden).toBeLessThanOrEqual(0);
