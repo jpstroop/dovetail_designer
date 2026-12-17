@@ -114,8 +114,14 @@ function ViewsHelp(): JSX.Element {
           rebated ends, drawn apart. Hatched faces are mitered.
         </li>
         <li>
-          Above the layout, choose what it shows: nothing, the dimensions, or each corner’s distance
-          from the top edge, to mark from that edge too.
+          Above the layout, choose what it shows: nothing, the dimensions, each corner’s distance
+          from the top edge, to mark from that edge too, or a diagonal ruler.
+        </li>
+        <li>
+          The diagonal ruler shows what a ruler laid at a slant across the tail board reads at each
+          tail’s center. Lay yours with 0 on the bottom edge and the length shown on the top edge,
+          mark the centers, and square them across to the end. Then measure out from each center to
+          the tail’s sides by the distances shown.
         </li>
         <li>A ~ before a size means it is rounded to the nearest 1⁄64″.</li>
         <li>
