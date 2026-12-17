@@ -102,17 +102,17 @@ function linesAtLapLabel(figure: LayoutFigure): ReadonlyArray<string> {
   });
 }
 
-const PRACTICAL_JOINTS: ReadonlyArray<Joint> = [
-  { type: "through" },
-  { type: "half_blind", lap: inches(0.125) },
-  HALF_BLIND,
-  { type: "mitered", top: inches(0.375), bottom: inches(0.375) },
-  { type: "mitered", top: inches(0.125), bottom: inches(0.125) },
-  { type: "mitered", top: inches(0.25), bottom: inches(0.25) },
-  { type: "mitered", top: inches(0.5), bottom: inches(0.25) },
-  halfTailJoint(),
-  secretJoint(),
-  { type: "mitered_half_blind" },
+const PRACTICAL_JOINTS: ReadonlyArray<readonly [string, Joint]> = [
+  ["through", { type: "through" }],
+  ["half-blind, 1⁄8″ lap", { type: "half_blind", lap: inches(0.125) }],
+  ["half-blind, 3⁄16″ lap", HALF_BLIND],
+  ["mitered, 3⁄8″ shoulders", { type: "mitered", top: inches(0.375), bottom: inches(0.375) }],
+  ["mitered, 1⁄8″ shoulders", { type: "mitered", top: inches(0.125), bottom: inches(0.125) }],
+  ["mitered, 1⁄4″ shoulders", { type: "mitered", top: inches(0.25), bottom: inches(0.25) }],
+  ["mitered, 1⁄2″ and 1⁄4″ shoulders", { type: "mitered", top: inches(0.5), bottom: inches(0.25) }],
+  ["half tails", halfTailJoint()],
+  ["secret mitered", secretJoint()],
+  ["mitered half-blind", { type: "mitered_half_blind" }],
 ];
 
 const PRACTICAL_LAYOUTS: ReadonlyArray<Layout> = [
@@ -121,24 +121,22 @@ const PRACTICAL_LAYOUTS: ReadonlyArray<Layout> = [
   { type: "graduated" },
 ];
 
-function practicalDesigns(): ReadonlyArray<Design> {
+function practicalDesigns(joint: Joint): ReadonlyArray<Design> {
   return [4, 5, 6, 8, 10, 12, 16, 18, 24].flatMap((width) =>
     [0.5, 0.75].flatMap((thickness) =>
-      PRACTICAL_JOINTS.flatMap((joint) =>
-        PRACTICAL_LAYOUTS.filter(
-          ({ type }) => joint.type !== "secret_mitered" || type === "even",
-        ).flatMap((layout) =>
-          (joint.type === "through" || joint.type === "mitered" ? [0, 1 / 16, 3 / 16] : [0]).map(
-            (proud) =>
-              makeDesign({
-                width,
-                joint,
-                layout,
-                proud,
-                tailThickness: thickness,
-                pinThickness: thickness,
-              }),
-          ),
+      PRACTICAL_LAYOUTS.filter(
+        ({ type }) => joint.type !== "secret_mitered" || type === "even",
+      ).flatMap((layout) =>
+        (joint.type === "through" || joint.type === "mitered" ? [0, 1 / 16, 3 / 16] : [0]).map(
+          (proud) =>
+            makeDesign({
+              width,
+              joint,
+              layout,
+              proud,
+              tailThickness: thickness,
+              pinThickness: thickness,
+            }),
         ),
       ),
     ),
@@ -156,6 +154,16 @@ function overlapping([low, high]: Room, [otherLow, otherHigh]: Room): boolean {
 }
 
 function crosses(line: readonly [Point2, Point2], room: Room): boolean {
+  const [[fromX, fromY], [toX, toY]] = line;
+  const [[lowX, lowY], [highX, highY]] = room;
+  if (
+    Math.max(fromX, toX) < lowX ||
+    Math.min(fromX, toX) > highX ||
+    Math.max(fromY, toY) < lowY ||
+    Math.min(fromY, toY) > highY
+  ) {
+    return false;
+  }
   const outside = lineOutside(line, room);
   return outside.length !== 1 || outside[0] !== line;
 }
@@ -323,13 +331,16 @@ describe("layoutFigure", () => {
     }
   });
 
-  it("keeps every size clear of the others, the titles and every line on practical layouts", () => {
-    const crowded = practicalDesigns().flatMap((design) => {
-      const problems = crowdedSizes(layoutFigure(fittedOf(design), "dimensions"));
-      return problems.map((problem) => `${Math.round(design.width / CONFIG.inch)}″: ${problem}`);
-    });
-    expect(crowded).toEqual([]);
-  });
+  it.each(PRACTICAL_JOINTS)(
+    "keeps every size clear of the others, the titles and every line on practical %s layouts",
+    (_name, joint) => {
+      const crowded = practicalDesigns(joint).flatMap((design) => {
+        const problems = crowdedSizes(layoutFigure(fittedOf(design), "dimensions"));
+        return problems.map((problem) => `${Math.round(design.width / CONFIG.inch)}″: ${problem}`);
+      });
+      expect(crowded).toEqual([]);
+    },
+  );
 
   it("keeps the sizes along the top apart on lapped joints and on the blanket chest", () => {
     const lapped = (width: number, thickness: number, lap: number): Design =>
