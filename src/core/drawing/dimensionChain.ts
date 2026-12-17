@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import type { Point2 } from "../geometry/point";
+import type { Span } from "../geometry/point";
 import { along } from "../geometry/vector";
 import type { Anchor } from "./note";
 import type { Note } from "./note";
@@ -30,7 +31,7 @@ export interface Leader {
 
 /**
  * A chain of dimensions, the labels moved out beside the ones too short to hold them, and the
- * sizes of end segments too short for their labels' height, set off to the side on leaders.
+ * sizes crowded at the ends of the board, set off to the side on leaders.
  */
 export interface Chain {
   readonly dimensions: ReadonlyArray<Dimension>;
@@ -38,12 +39,22 @@ export interface Chain {
   readonly leaders: ReadonlyArray<Leader>;
 }
 
+/** Where a chain across the width meets the pins and tails, in the values of its edges. */
+export interface ChainPieces {
+  /** Where the pins and tails run, between any miters. */
+  readonly span: Span;
+  /** The inner edges of the bottom end pin and of the top one. */
+  readonly inner: Span;
+}
+
 /**
  * A chain of dimensions: the edges in order, where each edge's point is, the offset of the first
  * column and of the second beyond it, and how the length from each edge to the next is written.
- * With `typical`, a size several segments share is written once, followed by `TYPICAL`, and left
- * off the rest. With `endLeaders`, the first and last segments, where the lines measuring past the
- * chain run on, set a size taller than they are off to the side on a leader.
+ * With `pieces`, a size several pins or tails share is written once, followed by `TYPICAL`, and
+ * left off the rest, while each miter's is written. Each end of the board, out to the end pin's
+ * inner edge, is then an end run: when a size there that moves out is taller than its segment,
+ * every size of the run that moves out is set off on a leader past the end pin, stacked in order,
+ * with each next size moved out beside the chain that the stack would crowd.
  */
 export interface ChainSpec {
   readonly edges: ReadonlyArray<number>;
@@ -52,8 +63,7 @@ export interface ChainSpec {
   readonly step: number;
   readonly fontSize: number;
   readonly format: (low: number, high: number) => string;
-  readonly typical: boolean;
-  readonly endLeaders: boolean;
+  readonly pieces: ChainPieces | undefined;
 }
 
 /** What follows a size written once for several equal ones. */
@@ -70,6 +80,7 @@ export function textWidth(text: string, fontSize: number): number {
 interface Segment {
   readonly start: Point2;
   readonly end: Point2;
+  readonly middle: number;
   readonly length: number;
   readonly size: string;
 }
@@ -101,20 +112,36 @@ function leaderReach(fontSize: number): number {
   return fontSize * (SIZES.leaderRun + SIZES.leaderSlant + PAD_RATIO);
 }
 
+interface Placed extends Labeled {
+  readonly inline: boolean;
+}
+
+interface EndRun {
+  /** The run's segments, from the board's edge in. */
+  readonly members: ReadonlyArray<Placed>;
+  /** The segments past the run, from it in, up to the other end's run. */
+  readonly beyond: ReadonlyArray<Placed>;
+  readonly inward: 1 | -1;
+  /** The end pin's inner edge, and where it is along the chain. */
+  readonly inner: Point2;
+  readonly at: number;
+}
+
 function leaderOf(
   segment: Segment,
   offset: number,
   text: string,
   fontSize: number,
-  inward: 1 | -1,
+  { inward, inner: edge }: EndRun,
+  stacked: number,
 ): Leader {
   const side = sideOf(segment, offset);
   const line = along(side.middle, side.out, Math.abs(offset));
   const shoulder = along(line, side.out, fontSize * SIZES.leaderRun);
   const inner = along(
-    inward > 0 ? segment.end : segment.start,
+    edge,
     side.along,
-    inward * fontSize * SIZES.leaderRise,
+    inward * fontSize * (SIZES.leaderRise + stacked * SIZES.leaderStep),
   );
   const tip = along(
     inner,
@@ -143,15 +170,18 @@ function fits(text: string, length: number, fontSize: number): boolean {
 
 function shownSizes(
   segments: ReadonlyArray<Segment>,
-  typical: boolean,
+  pieces: ChainPieces | undefined,
   fontSize: number,
 ): ReadonlyArray<Labeled> {
-  if (!typical) {
+  if (pieces === undefined) {
     return segments.map((segment) => ({ segment, label: segment.size }));
   }
+  const [low, high] = pieces.span;
   const groups = new Map<string, ReadonlyArray<Member>>();
-  segments.forEach(({ size, length }, index) => {
-    groups.set(size, [...(groups.get(size) ?? []), { index, length }]);
+  segments.forEach(({ size, length, middle }, index) => {
+    if (middle > low && middle < high) {
+      groups.set(size, [...(groups.get(size) ?? []), { index, length }]);
+    }
   });
   const shown = new Map<number, string>();
   for (const [size, group] of groups) {
@@ -179,11 +209,82 @@ function segmentsOf(
     if (low !== undefined) {
       const start = place(low);
       const end = place(high);
-      segments.push({ start, end, length: high - low, size: format(low, high) });
+      const middle = (low + high) / 2;
+      segments.push({ start, end, middle, length: high - low, size: format(low, high) });
     }
     low = high;
   }
   return segments;
+}
+
+function runOf(
+  members: ReadonlyArray<Placed>,
+  beyond: ReadonlyArray<Placed>,
+  inward: 1 | -1,
+): ReadonlyArray<EndRun> {
+  const innermost = members.at(-1);
+  if (innermost === undefined) {
+    return [];
+  }
+  const { start, end, middle, length } = innermost.segment;
+  return [
+    {
+      members,
+      beyond,
+      inward,
+      inner: inward > 0 ? end : start,
+      at: middle + (inward * length) / 2,
+    },
+  ];
+}
+
+function endRuns(
+  placed: ReadonlyArray<Placed>,
+  pieces: ChainPieces | undefined,
+): ReadonlyArray<EndRun> {
+  if (pieces === undefined) {
+    return [];
+  }
+  const [bottom, top] = pieces.inner;
+  const below = placed.filter(({ segment }) => segment.middle < bottom);
+  const above = placed.slice(below.length).filter(({ segment }) => segment.middle > top);
+  const between = placed.slice(below.length, placed.length - above.length);
+  return [...runOf(below, between, 1), ...runOf([...above].reverse(), [...between].reverse(), -1)];
+}
+
+function isMoved({ inline, label }: Placed): boolean {
+  return !inline && label !== "";
+}
+
+function stackOf(run: EndRun, fontSize: number): ReadonlyArray<Placed> {
+  const stack = run.members.filter(isMoved);
+  if (!stack.some(({ segment }) => segment.length < fontSize)) {
+    return [];
+  }
+  for (const next of run.beyond.filter(isMoved)) {
+    const last =
+      run.at + run.inward * fontSize * (SIZES.leaderRise + (stack.length - 1) * SIZES.leaderStep);
+    if (run.inward * (next.segment.middle - last) >= fontSize * SIZES.leaderStep) {
+      break;
+    }
+    stack.push(next);
+  }
+  return stack;
+}
+
+function leadersOf(
+  placed: ReadonlyArray<Placed>,
+  pieces: ChainPieces | undefined,
+  offset: number,
+  fontSize: number,
+): ReadonlyMap<Placed, Leader> {
+  const led = new Map<Placed, Leader>();
+  for (const run of endRuns(placed, pieces)) {
+    stackOf(run, fontSize).forEach((member, stacked) => {
+      led.set(member, leaderOf(member.segment, offset, member.label, fontSize, run, stacked));
+    });
+  }
+  return led;
 }
 
 /**
@@ -194,28 +295,34 @@ function segmentsOf(
 export function chain(spec: ChainSpec): Chain {
   const { first, step, fontSize } = spec;
   const segments = segmentsOf(spec.edges, spec.place, spec.format);
-  const labeled = shownSizes(segments, spec.typical, fontSize);
+  const placed = shownSizes(segments, spec.pieces, fontSize).map(({ segment, label }): Placed => ({
+    segment,
+    label,
+    inline: fits(label === "" ? segment.size : label, segment.length, fontSize),
+  }));
+  const offset = first + step;
+  const led = leadersOf(placed, spec.pieces, offset, fontSize);
   const dimensions: Array<Dimension> = [];
   const labels: Array<Note> = [];
   const leaders: Array<Leader> = [];
-  const last = segments.length - 1;
-  labeled.forEach(({ segment, label }, index) => {
-    const { start, end, length } = segment;
-    if (fits(label === "" ? segment.size : label, length, fontSize)) {
+  for (const member of placed) {
+    const { segment, label, inline } = member;
+    const { start, end } = segment;
+    if (inline) {
       dimensions.push({ start, end, offset: first, label });
-      return;
+      continue;
     }
-    const offset = first + step;
     dimensions.push({ start, end, offset, label: "" });
     if (label === "") {
-      return;
+      continue;
     }
-    if (spec.endLeaders && length < fontSize && (index === 0 || index === last)) {
-      leaders.push(leaderOf(segment, offset, label, fontSize, index === 0 ? 1 : -1));
-    } else {
+    const leader = led.get(member);
+    if (leader === undefined) {
       labels.push(outsideLabel(segment, offset, label, fontSize));
+    } else {
+      leaders.push(leader);
     }
-  });
+  }
   return { dimensions, labels, leaders };
 }
 

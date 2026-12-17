@@ -160,9 +160,9 @@ export function labelCorners(label: Label, fontSize: number): ReadonlyArray<Poin
 /**
  * The marks of a marking: the dimensions with their notes and the sizes set off on leaders, the
  * running distances with their leaders and the arrows down each column, or the ruler with its
- * lines, readings, steps and center-to-side dimensions; nothing for none. The ruler's lines across the end of the board stop
- * at each of `rooms`, in SVG coordinates, and go on past it. Widens `reach` to take in every line
- * and arrow drawn.
+ * lines, readings, steps and center-to-side dimensions; nothing for none. The ruler's lines across
+ * the end of the board stop at each of `rooms`, in SVG coordinates, and go on past it. Widens
+ * `reach` to take in every line and arrow drawn.
  */
 export function marksOf(
   { dimensions: plan, ruler }: MarkingPlans,

@@ -6,6 +6,10 @@ import type { Point2 } from "../../../src/core/geometry/point";
 import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { labelCorners } from "../../../src/core/drawing/marks";
+import type { Label } from "../../../src/core/drawing/marks";
+import { extent } from "../../../src/core/drawing/figureBounds";
+import { lineOutside } from "../../../src/core/geometry/lineOutside";
+import type { Room } from "../../../src/core/geometry/lineOutside";
 import { MARKINGS } from "../../../src/core/drawing/marks";
 import type { Design } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
@@ -15,6 +19,7 @@ import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 import { secretJoint } from "../../support/makeDesign";
+import { halfTailJoint } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign({ proud: 1 / 16 }));
 const all = layoutFigure(fitted, "dimensions");
@@ -92,6 +97,75 @@ function linesAtLapLabel(figure: LayoutFigure): ReadonlyArray<string> {
       Math.min(...points.map(([, y]) => y)) < Math.max(...ys) + pad
     );
   });
+}
+
+const PRACTICAL_JOINTS: ReadonlyArray<Joint> = [
+  { type: "through" },
+  { type: "half_blind", lap: inches(0.125) },
+  HALF_BLIND,
+  { type: "mitered", top: inches(0.375), bottom: inches(0.375) },
+  { type: "mitered", top: inches(0.125), bottom: inches(0.125) },
+  { type: "mitered", top: inches(0.25), bottom: inches(0.25) },
+  { type: "mitered", top: inches(0.5), bottom: inches(0.25) },
+  halfTailJoint(),
+  secretJoint(),
+  { type: "mitered_half_blind" },
+];
+
+const PRACTICAL_LAYOUTS: ReadonlyArray<Layout> = [
+  { type: "even" },
+  { type: "even", tails: 3, pinWidth: inches(0.5) },
+  { type: "graduated" },
+];
+
+function practicalDesigns(): ReadonlyArray<Design> {
+  return [4, 5, 6, 8, 10, 12, 16, 18, 24].flatMap((width) =>
+    [0.5, 0.75].flatMap((thickness) =>
+      PRACTICAL_JOINTS.flatMap((joint) =>
+        PRACTICAL_LAYOUTS.filter(
+          ({ type }) => joint.type !== "secret_mitered" || type === "even",
+        ).map((layout) =>
+          makeDesign({ width, joint, layout, tailThickness: thickness, pinThickness: thickness }),
+        ),
+      ),
+    ),
+  );
+}
+
+function roomOf(label: Label, fontSize: number): Room {
+  return extent(labelCorners(label, fontSize), -fontSize * 0.02);
+}
+
+function overlapping([low, high]: Room, [otherLow, otherHigh]: Room): boolean {
+  return (
+    low[0] < otherHigh[0] && otherLow[0] < high[0] && low[1] < otherHigh[1] && otherLow[1] < high[1]
+  );
+}
+
+function crosses(line: readonly [Point2, Point2], room: Room): boolean {
+  const outside = lineOutside(line, room);
+  return outside.length !== 1 || outside[0] !== line;
+}
+
+function crowdedWidths(figure: LayoutFigure, width: number): ReadonlyArray<string> {
+  const { marks, fontSize } = figure;
+  const sizes = marks.labels
+    .filter(({ y }) => y >= -width)
+    .map((label) => ({ text: label.text, room: roomOf(label, fontSize) }));
+  const lines = marks.lines.flatMap((line) => {
+    const points = pathPoints([line]);
+    return points.flatMap((point, index): ReadonlyArray<readonly [Point2, Point2]> => {
+      const next = points[index + 1];
+      return next === undefined ? [] : [[point, next]];
+    });
+  });
+  return sizes.flatMap(({ text, room }, index) => [
+    ...sizes
+      .slice(index + 1)
+      .filter((other) => overlapping(room, other.room))
+      .map((other) => `${text} runs into ${other.text}`),
+    ...lines.filter((line) => crosses(line, room)).map(() => `a line runs through ${text}`),
+  ]);
 }
 
 describe("layoutFigure", () => {
@@ -233,6 +307,14 @@ describe("layoutFigure", () => {
       expect(new Set(places).size).toBe(1);
       expect(Math.abs(-(places[0] ?? 0) - middle)).toBeCloseTo(nearest, 3);
     }
+  });
+
+  it("keeps every width's size clear of the others and of every line on practical layouts", () => {
+    const crowded = practicalDesigns().flatMap((design) => {
+      const problems = crowdedWidths(layoutFigure(fittedOf(design), "dimensions"), design.width);
+      return problems.map((problem) => `${Math.round(design.width / CONFIG.inch)}″: ${problem}`);
+    });
+    expect(crowded).toEqual([]);
   });
 
   it("keys the fills whatever the marking, right under whatever notes show", () => {

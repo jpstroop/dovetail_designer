@@ -2,7 +2,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
+import type { Chain } from "../../../src/core/drawing/dimensionChain";
 import type { ChainSpec } from "../../../src/core/drawing/dimensionChain";
+import type { Span } from "../../../src/core/geometry/point";
 import { chain } from "../../../src/core/drawing/dimensionChain";
 import { chainDepth } from "../../../src/core/drawing/dimensionChain";
 import { textWidth } from "../../../src/core/drawing/dimensionChain";
@@ -20,11 +22,20 @@ function spec(edges: ReadonlyArray<number>, options: Partial<ChainSpec> = {}): C
     step: SPACING,
     fontSize: FONT,
     format: (low, high) => `${high - low}`,
-    typical: false,
-    endLeaders: false,
+    pieces: undefined,
     ...options,
   };
 }
+
+function pieces(span: Span, inner: Span): Pick<ChainSpec, "pieces"> {
+  return { pieces: { span, inner } };
+}
+
+function noteHeights(result: Chain): ReadonlyArray<readonly [string, number]> {
+  return result.leaders.map(({ note }) => [note.text, note.position[1]]);
+}
+
+const OUT = 2 * SPACING + FONT * (SIZES.leaderRun + SIZES.leaderSlant);
 
 describe("chain", () => {
   it("labels each segment that has room inline, and moves the rest beside a second column", () => {
@@ -44,36 +55,71 @@ describe("chain", () => {
     expect(result.leaders).toEqual([]);
   });
 
-  it(`writes a size several segments share once, followed by ${TYPICAL}`, () => {
-    const result = chain(spec([0, 20, 21, 41, 42, 62], { typical: true }));
+  it(`writes a size several pins or tails share once, followed by ${TYPICAL}`, () => {
+    const result = chain(spec([0, 20, 21, 41, 42, 62], pieces([0, 62], [20, 42])));
     expect(result.dimensions.map(({ label }) => label)).toEqual(["20 typ.", "", "", "", ""]);
     expect(result.labels.map(({ text, position }) => [text, position[1]])).toEqual([
       ["1 typ.", 41.5],
     ]);
-    const single = chain(spec([0, 20, 30], { typical: true }));
+    const single = chain(spec([0, 20, 30], pieces([0, 30], [0, 30])));
     expect(single.dimensions.map(({ label }) => label)).toEqual(["20", "10"]);
   });
 
-  it("sets the size of an end segment shorter than the text is high on a leader, inward", () => {
-    const result = chain(spec([0, 1, 21, 22, 42, 43], { endLeaders: true }));
-    expect(result.leaders.map(({ note }) => note.text)).toEqual(["1", "1"]);
-    expect(result.labels.map(({ position }) => position[1])).toEqual([21.5]);
+  it("writes each miter's size, apart from the pins' and tails' it matches", () => {
+    const result = chain(spec([0, 1, 2, 22, 23, 43, 44, 45], pieces([1, 44], [2, 43])));
+    expect(result.dimensions.map(({ label }) => label)).toEqual([
+      "",
+      "",
+      "20 typ.",
+      "",
+      "",
+      "",
+      "",
+    ]);
+    expect(result.labels.map(({ text, position }) => [text, position[1]])).toEqual([
+      ["1 typ.", 22.5],
+    ]);
+    const rise = FONT * SIZES.leaderRise;
+    expect(noteHeights(result)).toEqual([
+      ["1", 2 + rise],
+      ["1", 43 - rise],
+    ]);
+  });
+
+  it("sets an end pin's size taller than the pin on a leader, inward past the pin", () => {
+    const result = chain(spec([0, 1, 21, 22.5, 43.5, 45.25], pieces([0, 45.25], [1, 43.5])));
+    expect(result.leaders.map(({ note }) => note.text)).toEqual(["1", "1.75"]);
+    expect(result.labels.map(({ position }) => position[1])).toEqual([21.75]);
     const [bottom, top] = result.leaders;
-    const out = 2 * SPACING + FONT * (SIZES.leaderRun + SIZES.leaderSlant);
     expect(bottom?.line).toEqual([
       [2 * SPACING, 0.5],
       [2 * SPACING + FONT * SIZES.leaderRun, 0.5],
-      [out, 1 + FONT * SIZES.leaderRise],
+      [OUT, 1 + FONT * SIZES.leaderRise],
     ]);
-    expect(top?.line.at(-1)).toEqual([out, 42 - FONT * SIZES.leaderRise]);
+    expect(top?.line.at(-1)).toEqual([OUT, 43.5 - FONT * SIZES.leaderRise]);
     expect(top?.note).toEqual({
-      position: [out + FONT * CONFIG.figure.padRatio, 42 - FONT * SIZES.leaderRise],
-      text: "1",
+      position: [OUT + FONT * CONFIG.figure.padRatio, 43.5 - FONT * SIZES.leaderRise],
+      text: "1.75",
       anchor: "start",
     });
-    const tall = chain(spec([0, 3, 23], { endLeaders: true }));
+    const tall = chain(spec([0, 3, 23], pieces([0, 23], [3, 3])));
     expect(tall.leaders).toEqual([]);
     expect(tall.labels).toHaveLength(1);
+    expect(chain(spec([0, 1, 21], pieces([0, 21], [0, 21]))).leaders).toEqual([]);
+  });
+
+  it("stacks the sizes past an end pin in order, taking in the next ones they would crowd", () => {
+    const result = chain(spec([0, 1, 4, 6, 26, 27.5], pieces([0, 27.5], [1, 26])));
+    const rise = FONT * SIZES.leaderRise;
+    const step = FONT * SIZES.leaderStep;
+    expect(noteHeights(result)).toEqual([
+      ["1", 1 + rise],
+      ["3", 1 + rise + step],
+      ["2", 1 + rise + 2 * step],
+      ["1.5", 26 - rise],
+    ]);
+    expect(result.labels).toEqual([]);
+    expect(result.dimensions.map(({ label }) => label)).toEqual(["", "", "", "20", ""]);
   });
 });
 
@@ -85,7 +131,7 @@ describe("chainDepth", () => {
       2 * SPACING + FONT * SIZES.outsideGap + textWidth("1", FONT),
       9,
     );
-    const led = chain(spec([0, 1, 21], { endLeaders: true }));
+    const led = chain(spec([0, 1, 21], pieces([0, 21], [1, 21])));
     expect(chainDepth(led, SPACING, FONT)).toBeCloseTo(
       2 * SPACING +
         FONT * (SIZES.leaderRun + SIZES.leaderSlant + CONFIG.figure.padRatio) +

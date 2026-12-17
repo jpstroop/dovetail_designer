@@ -80,8 +80,9 @@ function oncePerTail(labels: ReadonlyArray<Note>, fontSize: number): ReadonlyArr
  * left, and the tail board's outline reaches past the 0 end and the center readings. The
  * center-to-side dimensions run along the end of the tail board, labeled to the nearest reading
  * step, with a step saying so whenever one is rounded, and any pin board's end moves right, clear
- * of them, and the end views stay where the dimensions put them. In text larger than usual, a tail whose two distances would run into each other shows
- * the one distance, the same both ways, at its center.
+ * of them, and the end views stay where the dimensions put them. In text larger than usual, a
+ * tail whose two distances would run into each other shows the one distance, the same both ways,
+ * at its center.
  */
 export function rulerPlan(
   design: SettledDesign,
@@ -120,8 +121,7 @@ export function rulerPlan(
       step: spacing,
       fontSize,
       format: () => formatLength(toSide, units),
-      typical: false,
-      endLeaders: false,
+      pieces: undefined,
     }),
   );
   const left =

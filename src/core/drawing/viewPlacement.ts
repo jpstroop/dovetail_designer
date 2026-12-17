@@ -64,10 +64,10 @@ export function pinEndShift(design: SettledDesign, clear: number, fontSize: numb
 /**
  * Where a design's extra views sit, or undefined when its drawing has only the main view: any pin
  * board's end to the right of the main view, as `pinEndShift` puts it; to the right of that, clear
- * of its dimensions and of any reaching `marked` along u, a column with the top end at the top and the bottom end at the bottom, the top end raised where boards
- * this thick would leave less than `CONFIG.views.endSpacings` between them; and any rebated ends,
- * in the middle of the column when there is room, or right of it. The room between the views suits
- * text `fontSize` high.
+ * of its dimensions and of any reaching `marked` along u, a column with the top end at the top
+ * and the bottom end at the bottom, the top end raised where boards this thick would leave less
+ * than `CONFIG.views.endSpacings` between them; and any rebated ends, in the middle of the column
+ * when there is room, or right of it. The room between the views suits text `fontSize` high.
  */
 export function viewPlacement(
   design: SettledDesign,

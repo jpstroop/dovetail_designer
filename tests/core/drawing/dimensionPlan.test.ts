@@ -10,8 +10,10 @@ import type { Note } from "../../../src/core/drawing/note";
 import { dimensionPlan } from "../../../src/core/drawing/dimensionPlan";
 import { keyLineAt } from "../../../src/core/drawing/dimensionPlan";
 import { textWidth } from "../../../src/core/drawing/dimensionChain";
+import { TYPICAL } from "../../../src/core/drawing/dimensionChain";
 import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import { formatLength } from "../../../src/core/units/length";
+import { edgesAt } from "../../../src/core/layout/pinLayout";
 import { fittedOf } from "../../support/makeDesign";
 import { halfTailJoint } from "../../support/makeDesign";
 import { CONFIG } from "../../../src/core/config";
@@ -219,6 +221,63 @@ describe("dimensionPlan", () => {
     expect(noteV + fontSize / 2).toBeLessThan(inner);
     expect(noteV - fontSize / 2).toBeGreaterThan(ends.at(-2)?.start[1] ?? width);
     expect(beside(result).filter(({ position }) => position[1] > inner)).toEqual([]);
+  });
+
+  it.each([
+    [12, 0.75, 0.25],
+    [6, 0.5, 0.125],
+  ])(
+    "sets a %s″ mitered joint's narrow end pins' sizes on leaders past the pins, writing each miter",
+    (width, thickness, miter) => {
+      const design = makeDesign({
+        width,
+        tailThickness: thickness,
+        pinThickness: thickness,
+        joint: { type: "mitered", top: inches(miter), bottom: inches(miter) },
+        layout: { type: "even" },
+      });
+      const { layout } = fittedOf(design);
+      const result = plan(design);
+      const [first] = layout.pins;
+      const last = layout.pins.at(-1);
+      const notes = result.leaders.map(({ note }) => note);
+      const inward = notes.filter(
+        ({ position: [, v] }) =>
+          v - result.fontSize / 2 > (first?.high ?? 0) ||
+          v + result.fontSize / 2 < (last?.low ?? 0),
+      );
+      expect(inward).toEqual(notes);
+      const [low, high] = first === undefined ? [0, 0] : edgesAt(first, layout.inset);
+      expect(high - low).toBeLessThan(result.fontSize);
+      const endPin = `${formatLength(high - low, "in")} ${TYPICAL}`;
+      expect(notes.map(({ text }) => text)).toContain(endPin);
+      expect(result.notes.map(({ text }) => text)).not.toContain(endPin);
+      const miterSize = formatLength(inches(miter), "in");
+      expect(texts(result)[miterSize]).toBe(4);
+    },
+  );
+
+  it("writes each miter's size, even where a pin or tail shares it", () => {
+    const result = plan(
+      makeDesign({
+        width: 5,
+        tailThickness: 0.5,
+        pinThickness: 0.5,
+        joint: { type: "mitered", top: inches(0.5), bottom: inches(0.25) },
+        layout: { type: "even", tails: 3, pinWidth: inches(0.5) },
+      }),
+    );
+    const at = (u: number, low: number, high: number): Dimension | undefined =>
+      atU(result, u).find(
+        ({ start, end }) =>
+          Math.abs(start[1] - inches(low)) < 1e-6 && Math.abs(end[1] - inches(high)) < 1e-6,
+      );
+    const baseline = -0.5 * CONFIG.inch;
+    expect(at(baseline, 4.5, 5)?.label).toBe("1⁄2″");
+    expect(at(baseline, 0, 0.25)?.offset).toBeCloseTo(-2 * result.fontSize * SPACING, 9);
+    const written = beside(result).filter(({ text }) => text === "1⁄4″");
+    expect(written.length).toBeGreaterThanOrEqual(2);
+    expect(texts(result)["1⁄2″ typ."]).toBe(1);
   });
 
   it("writes each size along the top, shared or not", () => {

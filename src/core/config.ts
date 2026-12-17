@@ -188,8 +188,10 @@ export const CONFIG = {
     leaderRun: 0.8,
     /** How far across a leader slants from that run to its size. */
     leaderSlant: 0.8,
-    /** How far past the inner edge of the end segment it measures a leader's size sits. */
+    /** How far past the inner edge of an end pin a leader's size sits. */
     leaderRise: 0.8,
+    /** Spacing between sizes stacked on leaders past the same end pin. */
+    leaderStep: 1.3,
     /** Smallest spacing between running distance labels. */
     ordinateGap: 1.3,
     /** Straight run of a running distance's extension line beyond the board, in column spacings. */

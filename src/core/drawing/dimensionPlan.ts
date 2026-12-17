@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { Point2 } from "../geometry/point";
+import type { Span } from "../geometry/point";
 import type { FittedJoint } from "../joint/fitJoint";
 import { edgesAt } from "../layout/pinLayout";
 import type { Units } from "../units/length";
@@ -15,6 +16,7 @@ import { ordinates } from "./ordinates";
 import type { Note } from "./note";
 import type { Dimension } from "./dimensionChain";
 import type { Leader } from "./dimensionChain";
+import type { ChainSpec } from "./dimensionChain";
 import { chain } from "./dimensionChain";
 import { chainDepth } from "./dimensionChain";
 import { usualReach } from "./layoutView";
@@ -30,7 +32,7 @@ export interface DimensionPlan {
   readonly notes: ReadonlyArray<Note>;
   /** Where the lines of the key to the drawing's fills go, shown with any marking. */
   readonly key: KeyPlace;
-  /** The sizes of end pins too narrow for them, set off to the side on leaders. */
+  /** The sizes crowded at the ends of the board, set off to the side on leaders. */
   readonly leaders: ReadonlyArray<Leader>;
   /**
    * How far right along u the end chain and the overall width reach, in whichever view they are
@@ -107,17 +109,21 @@ function distanceColumns(
   };
 }
 
-function widthEdges(
-  { units, width }: SettledDesign,
-  { frame, layout }: FittedJoint,
-): Readonly<Record<"baselineEdges" | "endEdges", ReadonlyArray<number>>> {
+type WidthChains = Readonly<Record<"baseline" | "end", Pick<ChainSpec, "edges" | "pieces">>>;
+
+function widthChains({ units, width }: SettledDesign, { frame, layout }: FittedJoint): WidthChains {
   const outer = [0, frame.spanStart, frame.spanEnd, width];
+  const span: Span = [frame.spanStart, frame.spanEnd];
+  const across = (parts: ReadonlyArray<Span>): Pick<ChainSpec, "edges" | "pieces"> => ({
+    edges: edgesOf([...outer, ...parts.flat()], units),
+    pieces: {
+      span,
+      inner: [Math.min(...parts.map(([, high]) => high)), Math.max(...parts.map(([low]) => low))],
+    },
+  });
   return {
-    baselineEdges: edgesOf([...outer, ...layout.pins.flatMap((pin) => [pin.low, pin.high])], units),
-    endEdges: edgesOf(
-      [...outer, ...layout.pins.flatMap((pin) => edgesAt(pin, layout.inset))],
-      units,
-    ),
+    baseline: across(layout.pins.map((pin): Span => [pin.low, pin.high])),
+    end: across(layout.pins.map((pin) => edgesAt(pin, layout.inset))),
   };
 }
 
@@ -126,11 +132,13 @@ function widthEdges(
  * Chains run along the baseline and along the end (the pins' narrow faces and the tails' wide
  * ends), giving every pin, tail and miter width, with edges closer than the smallest size shown
  * (1⁄64″ or 0.1 mm) taken as one, so a pin that comes to a point or nearly does has no width at its
- * end. Along the baseline and the end, a size several widths share is written once, followed by
- * "typ.", on the first of them with room for it inline, or else on the middle one, and left off
- * the rest. A label too long for its segment moves out to a second column, beside an unlabeled
- * dimension, or for an end pin narrower than the text is high, off to the side past the pin's
- * inner edge on a leader, clear of the overall width's extension lines. The overall width runs
+ * end. Along the baseline and the end, a size several pins or tails share is written once,
+ * followed by "typ.", on the first of them with room for it inline, or else on the middle one, and
+ * left off the rest; each miter's size is written. A label too long for its segment moves out to a
+ * second column, beside an unlabeled dimension. Where a size moved out at either end of the board,
+ * out to the end pin, is taller than its segment, every size moved out there goes off to the side
+ * past the end pin's inner edge on a leader, stacked in order with any next ones they would crowd,
+ * clear of the overall width's extension lines. The overall width runs
  * beyond the end chain, and the column of end views clear of it; the tail length, any lap and any
  * proud run along the top, each written, and notes give the slope, any laps on both boards and
  * any chamfer. When the drawing shows the pin board's end beside the face, the end chain and the
@@ -156,20 +164,21 @@ export function dimensionPlan(
   const shift = pinEndShift(design, usualReach(design, fontSize).right, fontSize);
   const endAt = end + shift;
   const rightAt = right + shift;
-  const { baselineEdges, endEdges } = widthEdges(design, fitted);
+  const widths = widthChains(design, fitted);
   const topEdges = edgesOf([baseline, end, 0, right], units);
   const format = (low: number, high: number): string => formatLength(high - low, units);
-  const widths = { fontSize, format, typical: true, endLeaders: true };
   const baselineChain = chain({
-    ...widths,
-    edges: baselineEdges,
+    ...widths.baseline,
+    fontSize,
+    format,
     place: (v) => [baseline, v],
     first: -spacing,
     step: -spacing,
   });
   const endChain = chain({
-    ...widths,
-    edges: endEdges,
+    ...widths.end,
+    fontSize,
+    format,
     place: (v) => [endAt, v],
     first: right - end + spacing,
     step: spacing,
@@ -181,13 +190,12 @@ export function dimensionPlan(
     place: (u) => [u, width],
     first: -spacing,
     step: -spacing,
-    typical: false,
-    endLeaders: false,
+    pieces: undefined,
   });
   const distances = distanceColumns(
     { fontSize, units, spacing, top: width },
-    { edges: baselineEdges, corner: baseline, beyond: baseline },
-    { edges: endEdges, corner: endAt, beyond: rightAt },
+    { edges: widths.baseline.edges, corner: baseline, beyond: baseline },
+    { edges: widths.end.edges, corner: endAt, beyond: rightAt },
   );
   const overall: Dimension = {
     start: [rightAt, 0],
