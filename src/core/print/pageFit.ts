@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import type { Box } from "../drawing/figureBounds";
+import type { Marking } from "../drawing/marks";
 
 /** Which way up a US letter page is read: its long side upright, or turned on its side. */
 export type PageOrientation = keyof typeof CONFIG.print.area;
@@ -31,13 +32,14 @@ export function pageFit(box: Pick<Box, "width" | "height">): PageFit {
 /**
  * A scale in words, as a ratio to at most two decimal places: "Scale: 1:1." at full size, and
  * otherwise 1:1.01 or more, so that a shrunk drawing never claims to be full size, with a warning
- * not to trace it.
+ * not to trace it, and to use the measurements when the marking shows any.
  */
-export function scaleNote(scale: number): string {
+export function scaleNote(scale: number, marking: Marking): string {
   if (scale === 1) {
     return "Scale: 1:1.";
   }
   const parts = CONFIG.print.ratioParts;
   const ratio = Math.max(parts + 1, Math.round(parts / scale)) / parts;
-  return `Scale: 1:${ratio}. Use the measurements, don’t trace.`;
+  const warning = marking === "none" ? "Don’t trace." : "Use the measurements, don’t trace.";
+  return `Scale: 1:${ratio}. ${warning}`;
 }

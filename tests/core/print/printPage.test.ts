@@ -4,6 +4,7 @@ import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import { figureMarkup } from "../../../src/core/drawing/figureMarkup";
 import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
+import { MARKINGS } from "../../../src/core/drawing/marks";
 import { scaleNote } from "../../../src/core/print/pageFit";
 import { printFigure } from "../../../src/core/print/printFigure";
 import { inchLength } from "../../../src/core/print/printPage";
@@ -55,12 +56,21 @@ describe("printPage", () => {
     const page = printPage(fitted, "ruler");
     expect(figure.fontSize).toBeGreaterThan(fitted.dimensions.fontSize);
     expect(scale).toBeLessThan(1);
-    expect(page).toMatchObject({ orientation, scale, scaleNote: scaleNote(scale) });
+    expect(page).toMatchObject({ orientation, scale, scaleNote: scaleNote(scale, "ruler") });
     expect(page.drawing.attributes).toMatchObject({
       width: inchLength(figure.box.width * scale),
       height: inchLength(figure.box.height * scale),
       viewBox: `${figure.box.x} ${figure.box.y} ${figure.box.width} ${figure.box.height}`,
     });
     expect(page.drawing.content).toEqual(figureMarkup(figure));
+  });
+
+  it("mentions the measurements on a shrunk page only when the marking shows them", () => {
+    const fitted = fittedOf(makeDesign({ width: 14 }));
+    for (const marking of MARKINGS) {
+      const page = printPage(fitted, marking);
+      expect(page.scale, marking).toBeLessThan(1);
+      expect(page.scaleNote.includes("measurements"), marking).toBe(marking !== "none");
+    }
   });
 });

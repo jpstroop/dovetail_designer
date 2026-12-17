@@ -36,6 +36,11 @@ describe("PrintTemplate", () => {
     screen.getByText(/^Scale: 1:\d+(\.\d{1,2})?\. Use the measurements, don’t trace\.$/);
   });
 
+  it("doesn’t mention measurements on a shrunk layout without any", () => {
+    render(<PrintTemplate fitted={boardOf(12)} marking="none" />);
+    screen.getByText(/^Scale: 1:\d+(\.\d{1,2})?\. Don’t trace\.$/);
+  });
+
   it("prints the ruler when the layout shows it", () => {
     const fitted = boardOf(4);
     const { container } = render(<PrintTemplate fitted={fitted} marking="ruler" />);

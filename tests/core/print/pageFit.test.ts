@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
+import { MARKINGS } from "../../../src/core/drawing/marks";
 import { pageFit } from "../../../src/core/print/pageFit";
 import { scaleNote } from "../../../src/core/print/pageFit";
 
@@ -31,23 +32,35 @@ describe("pageFit", () => {
 });
 
 describe("scaleNote", () => {
-  it("says 1:1 at full size, and otherwise the ratio and not to trace the drawing", () => {
-    expect(scaleNote(1)).toBe("Scale: 1:1.");
-    expect(scaleNote(1 / 1.72)).toBe("Scale: 1:1.72. Use the measurements, don’t trace.");
+  it("says only 1:1 at full size, whatever the marking", () => {
+    for (const marking of MARKINGS) {
+      expect(scaleNote(1, marking), marking).toBe("Scale: 1:1.");
+    }
+  });
+
+  it("says the ratio and not to trace a shrunk drawing, with measurements only if it has them", () => {
+    expect(MARKINGS.map((marking) => [marking, scaleNote(1 / 1.72, marking)])).toEqual([
+      ["none", "Scale: 1:1.72. Don’t trace."],
+      ["dimensions", "Scale: 1:1.72. Use the measurements, don’t trace."],
+      ["distances", "Scale: 1:1.72. Use the measurements, don’t trace."],
+      ["ruler", "Scale: 1:1.72. Use the measurements, don’t trace."],
+    ]);
   });
 
   it("gives at most two decimal places, with no trailing zeros", () => {
-    expect(scaleNote(0.58)).toMatch(/^Scale: 1:1\.72\. /);
-    expect(scaleNote(0.8)).toMatch(/^Scale: 1:1\.25\. /);
-    expect(scaleNote(0.4)).toMatch(/^Scale: 1:2\.5\. /);
-    expect(scaleNote(0.5)).toMatch(/^Scale: 1:2\. /);
-    expect(scaleNote(0.4999)).toMatch(/^Scale: 1:2\. /);
-    expect(scaleNote(0.00237)).toMatch(/^Scale: 1:421\.94\. /);
+    expect(scaleNote(0.58, "dimensions")).toMatch(/^Scale: 1:1\.72\. /);
+    expect(scaleNote(0.8, "dimensions")).toMatch(/^Scale: 1:1\.25\. /);
+    expect(scaleNote(0.4, "dimensions")).toMatch(/^Scale: 1:2\.5\. /);
+    expect(scaleNote(0.5, "dimensions")).toMatch(/^Scale: 1:2\. /);
+    expect(scaleNote(0.4999, "dimensions")).toMatch(/^Scale: 1:2\. /);
+    expect(scaleNote(0.00237, "dimensions")).toMatch(/^Scale: 1:421\.94\. /);
   });
 
   it("never says 1:1 for a shrunk drawing, however little it's shrunk", () => {
     for (const scale of [0.99, 0.996, 0.9999, 1 - Number.EPSILON]) {
-      expect(scaleNote(scale)).toBe("Scale: 1:1.01. Use the measurements, don’t trace.");
+      expect(scaleNote(scale, "dimensions")).toBe(
+        "Scale: 1:1.01. Use the measurements, don’t trace.",
+      );
     }
   });
 });
