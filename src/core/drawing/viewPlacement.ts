@@ -34,6 +34,11 @@ export interface ViewPlacement {
   readonly shift: number;
   /** Where the end views have the pin board's outside face, along u. */
   readonly edge: number;
+  /**
+   * How far above the top of the width the top end reaches, to stay clear of the bottom end; 0
+   * where the width has room for both.
+   */
+  readonly raised: number;
   /** Where the rebated ends put the pin board's outside face (u) and the tail board's (v). */
   readonly rebated: Point2;
   /** How far the rebated ends draw the tail board from the pin board, along both axes. */
@@ -48,9 +53,10 @@ export interface ViewPlacement {
  * Where a design's extra views sit, or undefined when its drawing has only the main view: any pin
  * board's end to the right of the main view, clear of whatever the main view marks up to `clear`
  * right of the pin board's outside face; to the right of that, clear of its dimensions, a column
- * with the top end at the top and the bottom end at the bottom; and any rebated ends, in the
- * middle of the column when there is room, or right of it. The room between the views
- * suits text `fontSize` high.
+ * with the top end at the top and the bottom end at the bottom, the top end raised where boards
+ * this thick would leave less than `CONFIG.views.endSpacings` between them; and any rebated ends,
+ * in the middle of the column when there is room, or right of it. The room between the views suits
+ * text `fontSize` high.
  */
 export function viewPlacement(
   design: SettledDesign,
@@ -71,9 +77,10 @@ export function viewPlacement(
   const edge = shift + views.columnSpacings * spacing + pin + stub;
   const apart = Math.max(pin, tail) * views.apartRatio + stub;
   const depth = tail + stub;
+  const raised = Math.max(0, 2 * depth + views.endSpacings * spacing - width);
   const rebated: Point2 =
     width - 2 * depth >= depth + apart + views.rebatedSpacings * 2 * spacing
       ? [edge + apart, (width - spacing - depth + apart) / 2]
       : [edge + views.rebatedSpacings * spacing + pin + stub + apart, width - depth];
-  return { shift, edge, rebated, apart, stub, spacing };
+  return { shift, edge, raised, rebated, apart, stub, spacing };
 }

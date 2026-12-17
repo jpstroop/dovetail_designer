@@ -124,7 +124,7 @@ export function cornerEnds(
   withRebated: boolean,
 ): CornerEnds {
   const { joint, width } = design;
-  const { edge, stub } = placement;
+  const { edge, raised, stub } = placement;
   const depth = design.tailBoard.thickness + stub;
   const [topMiter, bottomMiter] = edgeMitered(joint)
     ? [joint.top, joint.bottom]
@@ -132,7 +132,7 @@ export function cornerEnds(
   return {
     above: endView(design, frame, {
       how: meeting(joint, topMiter),
-      place: (x, y) => [edge - y, width - depth + x],
+      place: (x, y) => [edge - y, width - depth + raised + x],
       stub,
     }),
     below: endView(design, frame, {
