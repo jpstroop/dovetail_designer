@@ -15,7 +15,7 @@ import type { OrdinateSpec } from "./ordinates";
 import { ordinates } from "./ordinates";
 import type { Note } from "./note";
 import type { Dimension } from "./dimensionChain";
-import type { Leader } from "./dimensionChain";
+import type { Leader } from "./chainLeaders";
 import type { ChainSpec } from "./dimensionChain";
 import { chain } from "./dimensionChain";
 import { chainDepth } from "./dimensionChain";

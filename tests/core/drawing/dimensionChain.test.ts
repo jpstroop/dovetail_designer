@@ -35,8 +35,6 @@ function noteHeights(result: Chain): ReadonlyArray<readonly [string, number]> {
   return result.leaders.map(({ note }) => [note.text, note.position[1]]);
 }
 
-const OUT = 2 * SPACING + FONT * (SIZES.leaderRun + SIZES.leaderSlant);
-
 describe("chain", () => {
   it("labels each segment that has room inline, and moves the rest beside a second column", () => {
     const result = chain(spec([0, 20, 21, 41]));
@@ -84,42 +82,6 @@ describe("chain", () => {
       ["1", 2 + rise],
       ["1", 43 - rise],
     ]);
-  });
-
-  it("sets an end pin's size taller than the pin on a leader, inward past the pin", () => {
-    const result = chain(spec([0, 1, 21, 22.5, 43.5, 45.25], pieces([0, 45.25], [1, 43.5])));
-    expect(result.leaders.map(({ note }) => note.text)).toEqual(["1", "1.75"]);
-    expect(result.labels.map(({ position }) => position[1])).toEqual([21.75]);
-    const [bottom, top] = result.leaders;
-    expect(bottom?.line).toEqual([
-      [2 * SPACING, 0.5],
-      [2 * SPACING + FONT * SIZES.leaderRun, 0.5],
-      [OUT, 1 + FONT * SIZES.leaderRise],
-    ]);
-    expect(top?.line.at(-1)).toEqual([OUT, 43.5 - FONT * SIZES.leaderRise]);
-    expect(top?.note).toEqual({
-      position: [OUT + FONT * CONFIG.figure.padRatio, 43.5 - FONT * SIZES.leaderRise],
-      text: "1.75",
-      anchor: "start",
-    });
-    const tall = chain(spec([0, 3, 23], pieces([0, 23], [3, 3])));
-    expect(tall.leaders).toEqual([]);
-    expect(tall.labels).toHaveLength(1);
-    expect(chain(spec([0, 1, 21], pieces([0, 21], [0, 21]))).leaders).toEqual([]);
-  });
-
-  it("stacks the sizes past an end pin in order, taking in the next ones they would crowd", () => {
-    const result = chain(spec([0, 1, 4, 6, 26, 27.5], pieces([0, 27.5], [1, 26])));
-    const rise = FONT * SIZES.leaderRise;
-    const step = FONT * SIZES.leaderStep;
-    expect(noteHeights(result)).toEqual([
-      ["1", 1 + rise],
-      ["3", 1 + rise + step],
-      ["2", 1 + rise + 2 * step],
-      ["1.5", 26 - rise],
-    ]);
-    expect(result.labels).toEqual([]);
-    expect(result.dimensions.map(({ label }) => label)).toEqual(["", "", "", "20", ""]);
   });
 });
 
