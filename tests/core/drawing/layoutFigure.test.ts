@@ -75,7 +75,7 @@ const THICK_SECRET = makeDesign({
 });
 
 const WIDE_GRADUATED = makeDesign({
-  joint: HALF_BLIND,
+  joint: { type: "half_blind", lap: inches(0.75) },
   layout: { type: "graduated" },
   width: 36,
   tailThickness: 2,
@@ -267,7 +267,7 @@ describe("layoutFigure", () => {
     for (const design of designs) {
       const lapped = fittedOf(design);
       for (const figure of [layoutFigure(lapped, "ruler"), printFigure(lapped, "ruler").figure]) {
-        expect(figure.lapLabels).toHaveLength(1);
+        expect(figure.lapLabels).toHaveLength(lapped.frame.lap < figure.fontSize ? 0 : 1);
         expect(linesAtLapLabel(figure)).toEqual([]);
       }
     }

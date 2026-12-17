@@ -108,6 +108,21 @@ describe("layoutView", () => {
     expect(note?.position[1]).not.toBeCloseTo(3 * CONFIG.inch, 3);
   });
 
+  it("leaves out the lap's name where the lap is thinner than the text is high", () => {
+    const fontSize = usualFontSize(inches(8));
+    for (const [lap, shown] of [
+      [0.125, 0],
+      [fontSize / CONFIG.inch, 1],
+    ] as const) {
+      const result = view(
+        makeDesign({ width: 8, joint: { type: "half_blind", lap: inches(lap) } }),
+      );
+      expect(result.lapNotes).toHaveLength(shown);
+    }
+    const secret = view(makeDesign({ width: 12, joint: secretJoint(0.1875) }));
+    expect(secret.lapNotes).toEqual([]);
+  });
+
   it("adds the miters to the tail board", () => {
     const result = view(makeDesign({ joint: { type: "mitered", bottom: inches(0.5) } }));
     expect(result.tails[1]).toEqual([

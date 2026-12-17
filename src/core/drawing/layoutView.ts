@@ -36,7 +36,10 @@ export interface LayoutView {
    * with the tails.
    */
   readonly dotted: ReadonlyArray<Face>;
-  /** The lap's name, set along it across from the tail end nearest the middle of the width. */
+  /**
+   * The lap's name, set along it across from the tail end nearest the middle of the width; left
+   * out where the lap is thinner than the text is high, so the outlines would run through it.
+   */
   readonly lapNotes: ReadonlyArray<Note>;
   /** Edges hidden behind an end view's end, as open lines, to dash. */
   readonly hiddenLines: ReadonlyArray<Face>;
@@ -155,7 +158,8 @@ export function layoutView(
     ],
     pins: extra.pins,
     dotted,
-    lapNotes: lap === undefined ? [] : [lapNote(design, lap, sections.tails)],
+    lapNotes:
+      lap === undefined || frame.lap < fontSize ? [] : [lapNote(design, lap, sections.tails)],
     hiddenLines: extra.hidden,
     hatched: extra.hatched,
     views: jointViewNames(design.joint),
