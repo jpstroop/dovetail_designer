@@ -133,10 +133,9 @@ export function rulerPlan(
   );
   const right = frame.proud + chainDepth(beside, spacing, fontSize);
   const step = formatLength(readings.step, units);
-  const lines = tails.flatMap(({ sides, center }) => [sides[0], center.at, sides[1]]);
   return {
     readings,
-    view: layoutView(design, frame, sections, { left, right }, fontSize, lines),
+    view: layoutView(design, frame, sections, { left, right }, fontSize),
     ruler: [zero, onRuler(width)],
     carries: tails.map(({ center }) => [onRuler(center.at), [end, center.at]]),
     dimensions: chains.flatMap((item) => item.dimensions),

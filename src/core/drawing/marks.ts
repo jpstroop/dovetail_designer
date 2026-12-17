@@ -3,6 +3,7 @@ import { textWidth } from "./dimensionPlan";
 import type { Anchor } from "./note";
 import type { Note } from "./note";
 import type { Fitted } from "../evaluate";
+import type { Room } from "../geometry/lineOutside";
 import type { Point2 } from "../geometry/point";
 import { rectangle } from "../geometry/point";
 import { along } from "../geometry/vector";
@@ -11,6 +12,7 @@ import { everyOf } from "../everyOf";
 import type { Reach } from "./figureBounds";
 import { shortNumber } from "./shortNumber";
 import { svgPoint } from "./svgPath";
+import { tracedOutside } from "./svgPath";
 import { tracedPath } from "./svgPath";
 
 /**
@@ -77,7 +79,12 @@ function readingDown({ start, end, offset }: Dimension): readonly [Point2, Point
   return end[1] > start[1] ? [end, start, -offset] : [start, end, offset];
 }
 
-function dimensionMarks(dimension: Dimension, fontSize: number, reach: Reach): Marks {
+function dimensionMarks(
+  dimension: Dimension,
+  fontSize: number,
+  reach: Reach,
+  rooms: ReadonlyArray<Room>,
+): Marks {
   const [start, end, offset] = readingDown(dimension);
   const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
   const t: Point2 = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
@@ -87,9 +94,9 @@ function dimensionMarks(dimension: Dimension, fontSize: number, reach: Reach): M
   const to = along(end, normal, offset);
   const gap = fontSize * GAP_RATIO;
   const extensions = [
-    [along(start, out, gap), along(from, out, gap)],
-    [along(end, out, gap), along(to, out, gap)],
-  ].map((points) => tracedPath(points, false, reach));
+    ...tracedOutside([along(start, out, gap), along(from, out, gap)], rooms, reach),
+    ...tracedOutside([along(end, out, gap), along(to, out, gap)], rooms, reach),
+  ];
   const middle: Point2 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
   const room = dimension.label === "" ? 0 : textWidth(dimension.label, fontSize) / 2;
   const clear = Math.min(room + (room > 0 ? fontSize * PAD_RATIO : 0), length / 2);
@@ -153,20 +160,22 @@ export function labelCorners(label: Label, fontSize: number): ReadonlyArray<Poin
 /**
  * The marks of a marking: the dimensions with their notes, the running distances with their
  * leaders and the arrows down each column, or the ruler with its lines, readings, steps and
- * center-to-side dimensions; nothing for none. Widens `reach` to take in every line and arrow
- * drawn.
+ * center-to-side dimensions; nothing for none. The ruler's lines across the end of the board stop
+ * at each of `rooms`, in SVG coordinates, and go on past it. Widens `reach` to take in every line
+ * and arrow drawn.
  */
 export function marksOf(
   { dimensions: plan, ruler }: MarkingPlans,
   marking: Marking,
   reach: Reach,
+  rooms: ReadonlyArray<Room>,
 ): Marks {
   switch (marking) {
     case "none":
       return EMPTY_MARKS;
     case "dimensions":
       return merged([
-        ...plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
+        ...plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach, [])),
         { ...EMPTY_MARKS, labels: plan.notes.map(noteLabel) },
       ]);
     case "distances":
@@ -183,14 +192,19 @@ export function marksOf(
     case "ruler":
       return merged([
         {
-          lines: [ruler.ruler, ...ruler.carries].map((line) => tracedPath(line, false, reach)),
+          lines: [
+            tracedPath(ruler.ruler, false, reach),
+            ...ruler.carries.flatMap((line) => tracedOutside(line, rooms, reach)),
+          ],
           arrows: [],
           labels: [
             ...ruler.labels.map(readingLabel),
             ...[...ruler.beside, ...ruler.steps].map(noteLabel),
           ],
         },
-        ...ruler.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach)),
+        ...ruler.dimensions.map((dimension) =>
+          dimensionMarks(dimension, plan.fontSize, reach, rooms),
+        ),
       ]);
   }
 }

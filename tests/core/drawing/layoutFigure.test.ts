@@ -5,9 +5,16 @@ import { CONFIG } from "../../../src/core/config";
 import type { Point2 } from "../../../src/core/geometry/point";
 import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
 import { layoutFigure } from "../../../src/core/drawing/layoutFigure";
+import { labelCorners } from "../../../src/core/drawing/marks";
+import { MARKINGS } from "../../../src/core/drawing/marks";
+import type { Design } from "../../../src/core/design/design";
+import type { Joint } from "../../../src/core/joint/joint";
+import type { Layout } from "../../../src/core/layout/layout";
+import { printFigure } from "../../../src/core/print/printFigure";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
+import { secretJoint } from "../../support/makeDesign";
 
 const fitted = fittedOf(makeDesign({ proud: 1 / 16 }));
 const all = layoutFigure(fitted, "dimensions");
@@ -20,6 +27,71 @@ function pathPoints(paths: ReadonlyArray<string>): ReadonlyArray<Point2> {
       Number(match[2]),
     ]),
   );
+}
+
+const HALF_BLIND: Joint = { type: "half_blind", lap: inches(0.1875) };
+
+const LAYOUTS: ReadonlyArray<Layout> = [
+  { type: "even" },
+  { type: "even", tails: 1 },
+  { type: "even", tails: 6 },
+  { type: "graduated" },
+  { type: "graduated", tails: 4 },
+  { type: "random" },
+  { type: "custom", pinWidths: [0.25, 0.5, 0.375, 0.25].map(inches), tailWeights: [1, 2, 1.5] },
+];
+
+function lappedDesigns(width: number): ReadonlyArray<Design> {
+  return [
+    ...LAYOUTS.map((layout) => makeDesign({ joint: HALF_BLIND, layout, width })),
+    makeDesign({ joint: secretJoint(), layout: { type: "even" }, width }),
+  ];
+}
+
+const CROWDED = makeDesign({
+  joint: HALF_BLIND,
+  layout: {
+    type: "even",
+    tails: 12,
+    pinWidth: inches(0.125),
+    endPins: "custom",
+    endPinWidth: inches(0.125),
+  },
+  width: 2,
+  pinThickness: 0.5,
+});
+
+const THICK_SECRET = makeDesign({
+  joint: secretJoint(0.5),
+  layout: { type: "even", tails: 2 },
+  width: 4,
+  tailThickness: 2,
+  pinThickness: 2,
+});
+
+const WIDE_GRADUATED = makeDesign({
+  joint: HALF_BLIND,
+  layout: { type: "graduated" },
+  width: 36,
+  tailThickness: 2,
+  pinThickness: 2,
+});
+
+function linesAtLapLabel(figure: LayoutFigure): ReadonlyArray<string> {
+  const { lapLabels, marks, fontSize } = figure;
+  const corners = lapLabels.flatMap((label) => labelCorners(label, fontSize));
+  const pad = fontSize * CONFIG.figure.padRatio - 1e-3;
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  return marks.lines.filter((line) => {
+    const points = pathPoints([line]);
+    return (
+      Math.max(...points.map(([x]) => x)) > Math.min(...xs) - pad &&
+      Math.min(...points.map(([x]) => x)) < Math.max(...xs) + pad &&
+      Math.max(...points.map(([, y]) => y)) > Math.min(...ys) - pad &&
+      Math.min(...points.map(([, y]) => y)) < Math.max(...ys) + pad
+    );
+  });
 }
 
 describe("layoutFigure", () => {
@@ -109,6 +181,58 @@ describe("layoutFigure", () => {
     expect(all.dotted).toHaveLength(fitted.view.dotted.length);
     expect(all.dots).not.toBe("");
     expect(all.lapLabels).toEqual([]);
+  });
+
+  it.each([
+    ...[4, 6, 12, 18, 24, 30, 36].map(
+      (width) => [`${width}″ boards`, lappedDesigns(width)] as const,
+    ),
+    ["crowded tails", [CROWDED]] as const,
+    ["a thick secret mitered joint", [THICK_SECRET]] as const,
+  ])("stops the ruler's lines at the lap's label on %s, on screen and on paper", (_, designs) => {
+    for (const design of designs) {
+      const lapped = fittedOf(design);
+      for (const figure of [layoutFigure(lapped, "ruler"), printFigure(lapped, "ruler").figure]) {
+        expect(figure.lapLabels).toHaveLength(1);
+        expect(linesAtLapLabel(figure)).toEqual([]);
+      }
+    }
+  });
+
+  it("takes a tail's center line up again past the lap's label", () => {
+    const lapped = fittedOf(
+      makeDesign({ joint: HALF_BLIND, layout: { type: "graduated", tails: 4 } }),
+    );
+    const figure = layoutFigure(lapped, "ruler");
+    const [label] = figure.lapLabels;
+    const { carries } = lapped.ruler;
+    const carry = carries.find(([, [, v]]) => Math.abs(v + (label?.y ?? 0)) < figure.fontSize / 2);
+    const [start, center] = carry?.[0] ?? [];
+    const parts = [...new Set(figure.marks.lines)]
+      .map((line) => pathPoints([line]))
+      .filter((points) => points.every(([, y]) => Math.abs(y + (center ?? 0)) < 1e-3))
+      .map((points) => points.map(([x]) => x));
+    const room = figure.fontSize * (0.5 + CONFIG.figure.padRatio);
+    expect(parts).toHaveLength(2);
+    expect(parts[0]?.[0]).toBeCloseTo(start ?? Number.NaN, 3);
+    expect(parts[0]?.[1]).toBeCloseTo((label?.x ?? 0) - room, 2);
+    expect(parts[1]?.[0]).toBeCloseTo((label?.x ?? 0) + room, 2);
+    expect(parts[1]?.[1]).toBeGreaterThan(0);
+  });
+
+  it("keeps the lap's label across from the tail end nearest the middle, whatever the marking", () => {
+    for (const design of [...lappedDesigns(6), CROWDED, WIDE_GRADUATED]) {
+      const lapped = fittedOf(design);
+      const middle = lapped.design.width / 2;
+      const nearest = Math.min(
+        ...lapped.sections.tails.map(([, , high, low]) =>
+          Math.abs((high[1] + low[1]) / 2 - middle),
+        ),
+      );
+      const places = MARKINGS.map((marking) => layoutFigure(lapped, marking).lapLabels[0]?.y);
+      expect(new Set(places).size).toBe(1);
+      expect(Math.abs(-(places[0] ?? 0) - middle)).toBeCloseTo(nearest, 3);
+    }
   });
 
   it("keys the fills whatever the marking, right under whatever notes show", () => {

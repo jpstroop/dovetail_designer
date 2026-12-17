@@ -71,23 +71,23 @@ describe("labelCorners", () => {
 describe("marksOf", () => {
   it("marks nothing for none, and leaves the reach empty", () => {
     const reach = emptyReach();
-    expect(marksOf(fitted, "none", reach)).toBe(EMPTY_MARKS);
+    expect(marksOf(fitted, "none", reach, [])).toBe(EMPTY_MARKS);
     expect(reach).toEqual(emptyReach());
   });
 
   it("draws two arrows a dimension and a leader a running distance, widening the reach", () => {
     const reach = emptyReach();
-    const dimensions = marksOf(fitted, "dimensions", reach);
+    const dimensions = marksOf(fitted, "dimensions", reach, []);
     expect(dimensions.arrows).toHaveLength(2 * plan.dimensions.length);
     expect(reach.right).toBeGreaterThan(reach.left);
-    const distances = marksOf(fitted, "distances", emptyReach());
+    const distances = marksOf(fitted, "distances", emptyReach(), []);
     expect(distances.labels).toHaveLength(plan.ordinates.length);
     expect(distances.lines).toHaveLength(plan.ordinates.length + plan.runs.length);
   });
 
   it("draws the ruler, a line to each tail and its dimensions, with its readings and steps", () => {
     const reach = emptyReach();
-    const ruler = marksOf(fitted, "ruler", reach);
+    const ruler = marksOf(fitted, "ruler", reach, []);
     const { carries, dimensions, labels, beside, steps } = fitted.ruler;
     expect(ruler.lines).toHaveLength(1 + carries.length + 4 * dimensions.length);
     expect(ruler.lines[0]).toMatch(/^M -?[\d.]+,-?[\d.]+ L -?[\d.]+,-?[\d.]+$/);
@@ -107,7 +107,7 @@ describe("marksOf", () => {
     for (const joint of [fitted, crowded]) {
       const { frame } = joint;
       const boardEnd = -frame.tailStart + frame.proud;
-      const ruler = marksOf(joint, "ruler", emptyReach());
+      const ruler = marksOf(joint, "ruler", emptyReach(), []);
       const readings = ruler.labels.filter((label) => label.onWood);
       expect(readings.map(({ text }) => text)).toEqual(joint.ruler.labels.map(({ text }) => text));
       expect(readings.every(({ x }) => x < boardEnd)).toBe(true);
@@ -117,10 +117,12 @@ describe("marksOf", () => {
     }
     expect(crowded.ruler.beside.length).toBeGreaterThan(0);
     const pastEnd = -crowded.frame.tailStart + crowded.frame.proud;
-    const offBoard = marksOf(crowded, "ruler", emptyReach()).labels.filter(({ x }) => x > pastEnd);
-    expect(offBoard.length).toBeGreaterThanOrEqual(crowded.ruler.beside.length);
-    expect(marksOf(fitted, "dimensions", emptyReach()).labels.some(({ onWood }) => onWood)).toBe(
-      false,
+    const offBoard = marksOf(crowded, "ruler", emptyReach(), []).labels.filter(
+      ({ x }) => x > pastEnd,
     );
+    expect(offBoard.length).toBeGreaterThanOrEqual(crowded.ruler.beside.length);
+    expect(
+      marksOf(fitted, "dimensions", emptyReach(), []).labels.some(({ onWood }) => onWood),
+    ).toBe(false);
   });
 });
