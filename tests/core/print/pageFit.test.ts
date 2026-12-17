@@ -31,18 +31,23 @@ describe("pageFit", () => {
 });
 
 describe("scaleNote", () => {
-  it("says when the drawing is full size, and otherwise its scale and not to trace it", () => {
-    expect(scaleNote(1)).toBe("Full size.");
-    expect(scaleNote(0.8)).toBe("Scale: 80%. Use the measurements, don’t trace.");
+  it("says 1:1 at full size, and otherwise the ratio and not to trace the drawing", () => {
+    expect(scaleNote(1)).toBe("Scale: 1:1.");
+    expect(scaleNote(1 / 1.72)).toBe("Scale: 1:1.72. Use the measurements, don’t trace.");
   });
 
-  it("never rounds a shrunk drawing's scale up to full size", () => {
-    expect(scaleNote(0.9999)).toBe("Scale: 99%. Use the measurements, don’t trace.");
+  it("gives at most two decimal places, with no trailing zeros", () => {
+    expect(scaleNote(0.58)).toMatch(/^Scale: 1:1\.72\. /);
+    expect(scaleNote(0.8)).toMatch(/^Scale: 1:1\.25\. /);
+    expect(scaleNote(0.4)).toMatch(/^Scale: 1:2\.5\. /);
+    expect(scaleNote(0.5)).toMatch(/^Scale: 1:2\. /);
+    expect(scaleNote(0.4999)).toMatch(/^Scale: 1:2\. /);
+    expect(scaleNote(0.00237)).toMatch(/^Scale: 1:421\.94\. /);
   });
 
-  it("gives the scale to two figures, so that a tiny one never reads as 0%", () => {
-    expect(scaleNote(0.286)).toMatch(/^Scale: 29%\./);
-    expect(scaleNote(0.0637)).toMatch(/^Scale: 6\.4%\./);
-    expect(scaleNote(0.00237)).toMatch(/^Scale: 0\.24%\./);
+  it("never says 1:1 for a shrunk drawing, however little it's shrunk", () => {
+    for (const scale of [0.99, 0.996, 0.9999, 1 - Number.EPSILON]) {
+      expect(scaleNote(scale)).toBe("Scale: 1:1.01. Use the measurements, don’t trace.");
+    }
   });
 });

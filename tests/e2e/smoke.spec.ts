@@ -699,8 +699,8 @@ for (const width of ["3", "12", "36"]) {
 }
 
 for (const { marking, orientation, scale } of [
-  { marking: "Dimensions", orientation: "portrait", scale: "23%" },
-  { marking: "Diagonal ruler", orientation: "landscape", scale: "13%" },
+  { marking: "Dimensions", orientation: "portrait", scale: "1:4.27" },
+  { marking: "Diagonal ruler", orientation: "landscape", scale: "1:7.71" },
 ]) {
   test(`shows every line of the printed heading for the longest description, ${orientation}`, async ({
     page,
