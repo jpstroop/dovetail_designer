@@ -33,12 +33,12 @@ describe("PrintTemplate", () => {
   it("prints a big layout whole on one page, saying its scale", () => {
     render(<PrintTemplate fitted={boardOf(14)} marking="dimensions" />);
     expect(screen.getAllByRole("img")).toHaveLength(1);
-    screen.getByText(/^Scale: 1:\d+(\.\d{1,2})?\. Use the measurements, don’t trace\.$/);
+    screen.getByText(/^Scale: 1:\d+(\.\d{1,2})?\.$/);
   });
 
-  it("doesn’t mention measurements on a shrunk layout without any", () => {
+  it("gives only the scale on a shrunk layout without measurements", () => {
     render(<PrintTemplate fitted={boardOf(12)} marking="none" />);
-    screen.getByText(/^Scale: 1:\d+(\.\d{1,2})?\. Don’t trace\.$/);
+    screen.getByText(/^Scale: 1:\d+(\.\d{1,2})?\.$/);
   });
 
   it("prints the ruler when the layout shows it", () => {
