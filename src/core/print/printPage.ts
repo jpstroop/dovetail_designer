@@ -39,7 +39,7 @@ export function printPage(fitted: Fitted, marking: Marking): PrintPage {
     title: "Dovetail layout",
     about: `${fitted.summary.lines.join(". ")}.`,
     scale,
-    scaleNote: scaleNote(scale),
+    scaleNote: scaleNote(scale, marking),
     drawing: markup(
       "svg",
       {
