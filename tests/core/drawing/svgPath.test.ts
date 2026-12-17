@@ -4,6 +4,7 @@ import { it } from "vitest";
 import { emptyReach } from "../../../src/core/drawing/figureBounds";
 import { pathOf } from "../../../src/core/drawing/svgPath";
 import { svgPoint } from "../../../src/core/drawing/svgPath";
+import { tracedOutside } from "../../../src/core/drawing/svgPath";
 import { tracedPath } from "../../../src/core/drawing/svgPath";
 
 describe("svgPoint", () => {
@@ -37,5 +38,30 @@ describe("tracedPath", () => {
       ),
     ).toBe("M 0,-1 L 3,2");
     expect(reach).toEqual({ left: 0, top: -1, right: 3, bottom: 2 });
+  });
+});
+
+describe("tracedOutside", () => {
+  it("draws the parts of a line outside every room, and reaches only to what it draws", () => {
+    const reach = emptyReach();
+    const paths = tracedOutside(
+      [
+        [0, 1],
+        [9, 1],
+      ],
+      [
+        [
+          [2, -2],
+          [3.00004, 0],
+        ],
+        [
+          [5, -2],
+          [10, 0],
+        ],
+      ],
+      reach,
+    );
+    expect(paths).toEqual(["M 0,-1 L 2,-1", "M 3,-1 L 5,-1"]);
+    expect(reach).toEqual({ left: 0, top: -1, right: 5, bottom: -1 });
   });
 });

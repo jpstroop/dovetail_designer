@@ -2,6 +2,7 @@ import { keyLineAt } from "./dimensionPlan";
 import type { Fitted } from "../evaluate";
 import type { Note } from "./note";
 import type { ViewName } from "./viewPlacement";
+import type { Room } from "../geometry/lineOutside";
 import type { Point2 } from "../geometry/point";
 import { CONFIG } from "../config";
 import type { Box } from "./figureBounds";
@@ -78,10 +79,8 @@ function dotPath([x, y]: Point2): string {
 
 function stippleOf(
   faces: ReadonlyArray<ReadonlyArray<Point2>>,
-  labels: ReadonlyArray<Label>,
-  fontSize: number,
+  clear: ReadonlyArray<Room>,
 ): string {
-  const clear = labels.map((label) => extent(labelCorners(label, fontSize), fontSize * PAD_RATIO));
   return faces
     .flatMap(stippleDots)
     .map(svgPoint)
@@ -121,7 +120,7 @@ function keyNotes(
 /**
  * The layout drawing of a fitted joint, with the marks of the marking asked for. With the ruler,
  * the views are the ruler's: the tail board reaches far enough left to take it, and any pin
- * board's end sits clear of its dimensions.
+ * board's end sits clear of its dimensions. The ruler's lines stop at the lap's label.
  */
 export function layoutFigure(
   drawing: Pick<Fitted, "view" | "dimensions" | "ruler">,
@@ -130,11 +129,14 @@ export function layoutFigure(
   const view = marking === "ruler" ? drawing.ruler.view : drawing.view;
   const { fontSize } = drawing.dimensions;
   const reach = emptyReach();
-  const marks = marksOf(drawing, marking, reach);
+  const lapLabels = view.lapNotes.map((note): Label => ({ ...noteLabel(note), angle: 90 }));
+  const clear = lapLabels.map((label) =>
+    extent(labelCorners(label, fontSize), fontSize * PAD_RATIO),
+  );
+  const marks = marksOf(drawing, marking, reach, clear);
   const tails = view.tails.map((face) => tracedPath(face, true, reach));
   const pins = view.pins.map((face) => tracedPath(face, true, reach));
   const dotted = view.dotted.map((face) => tracedPath(face, true, reach));
-  const lapLabels = view.lapNotes.map((note): Label => ({ ...noteLabel(note), angle: 90 }));
   const titles = [...view.titles, ...keyNotes(view.keys, drawing, marking)].map(noteLabel);
   for (const labels of [marks.labels, titles, lapLabels]) {
     for (const label of labels) {
@@ -153,7 +155,7 @@ export function layoutFigure(
     hatching: hatchingOf(view.hatched),
     hiddenLines: view.hiddenLines.map((line) => pathOf(line, false)).join(" "),
     dotted,
-    dots: stippleOf(view.dotted, lapLabels, fontSize),
+    dots: stippleOf(view.dotted, clear),
     lapLabels,
     titles,
     tailColor: view.tailColor,

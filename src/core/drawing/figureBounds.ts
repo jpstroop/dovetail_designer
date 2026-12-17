@@ -1,3 +1,4 @@
+import type { Room } from "../geometry/lineOutside";
 import type { Point2 } from "../geometry/point";
 import { CONFIG } from "../config";
 import { shortNumber } from "./shortNumber";
@@ -33,7 +34,7 @@ export function widen(reach: Reach, [x, y]: Point2): void {
   reach.bottom = Math.max(reach.bottom, y);
 }
 
-function padded({ left, top, right, bottom }: Reach, pad: number): readonly [Point2, Point2] {
+function padded({ left, top, right, bottom }: Reach, pad: number): Room {
   return [
     [left - pad, top - pad],
     [right + pad, bottom + pad],
@@ -41,7 +42,7 @@ function padded({ left, top, right, bottom }: Reach, pad: number): readonly [Poi
 }
 
 /** The lowest and highest corners of the points' bounds, `pad` farther out all around. */
-export function extent(points: ReadonlyArray<Point2>, pad: number): readonly [Point2, Point2] {
+export function extent(points: ReadonlyArray<Point2>, pad: number): Room {
   const reach = emptyReach();
   for (const point of points) {
     widen(reach, point);
