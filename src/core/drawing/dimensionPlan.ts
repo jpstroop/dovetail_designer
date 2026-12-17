@@ -38,7 +38,8 @@ export interface DimensionPlan {
   readonly leaders: ReadonlyArray<Leader>;
   /**
    * How far right of the pin board's outside face, along u, the main view's marks count as
-   * reaching, so any pin board's end view keeps its title clear of the sizes along the top.
+   * reaching, so any pin board's end view keeps its title clear of the sizes moved out above the
+   * chain along the top.
    */
   readonly right: number;
   /**
@@ -186,7 +187,8 @@ export function dimensionPlan(
     step: -spacing,
     pieces: undefined,
   });
-  const clear = titleClear(design, rightmost(topChain.labels, fontSize), fontSize);
+  const raised = topChain.labels.filter(({ position }) => position[1] > width + spacing);
+  const clear = titleClear(design, rightmost(raised, fontSize), fontSize);
   const shift = pinEndShift(design, clear, fontSize);
   const endAt = end + shift;
   const rightAt = right + shift;

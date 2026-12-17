@@ -395,6 +395,24 @@ describe("dimensionPlan", () => {
     }
   });
 
+  it("leaves the pin board's end where it is for a size past the top chain's end", () => {
+    const design = makeDesign({
+      width: 8,
+      proud: 0.0625,
+      joint: { type: "mitered", top: inches(0.375), bottom: inches(0.375) },
+      layout: { type: "even" },
+      tailThickness: 0.5,
+      pinThickness: 0.5,
+    });
+    const result = plan(design);
+    const past = result.notes.filter(
+      ({ position, anchor }) => position[1] > design.width && anchor === "start",
+    );
+    expect(past.map(({ text }) => text)).toEqual(["1⁄16″"]);
+    expect(past[0]?.position[0]).toBeGreaterThan(0);
+    expect(result.right).toBe(0);
+  });
+
   it("spreads crowded running distances apart with bent leaders", () => {
     const result = cramped();
     const right = result.ordinates.filter(({ note }) => note.anchor === "start");
