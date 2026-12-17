@@ -9,7 +9,7 @@ import { viewPlacement } from "../../src/core/drawing/viewPlacement";
 export function placed(design: Design): ViewPlacement {
   const settled = settle(design);
   const fontSize = usualFontSize(settled.width);
-  const placement = viewPlacement(settled, usualReach(settled, fontSize).right, fontSize);
+  const placement = viewPlacement(settled, usualReach(settled, fontSize).right, 0, fontSize);
   if (placement === undefined) {
     throw new Error("No views beside the main one.");
   }

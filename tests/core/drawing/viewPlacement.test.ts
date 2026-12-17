@@ -5,6 +5,7 @@ import { settle } from "../../../src/core/design/design";
 import { usualFontSize } from "../../../src/core/drawing/dimensionPlan";
 import { jointViewNames } from "../../../src/core/drawing/viewPlacement";
 import { viewPlacement } from "../../../src/core/drawing/viewPlacement";
+import { pinEndShift } from "../../../src/core/drawing/viewPlacement";
 import { CONFIG } from "../../../src/core/config";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
@@ -44,7 +45,7 @@ describe("viewPlacement", () => {
     expect(placement.shift).toBeGreaterThan(0.75 * CONFIG.inch);
     expect(placement.edge).toBeGreaterThan(placement.shift + 0.75 * CONFIG.inch);
     expect(placement.stub).toBeCloseTo(0.375 * CONFIG.inch, 9);
-    expect(viewPlacement(settle(makeDesign()), 0, FONT_SIZE)).toBeUndefined();
+    expect(viewPlacement(settle(makeDesign()), 0, 0, FONT_SIZE)).toBeUndefined();
   });
 
   it("places the end views right of the face without the pin board's end", () => {
@@ -56,18 +57,40 @@ describe("viewPlacement", () => {
 
   it("moves the pin board's end and every view right of it clear of the main view's marks", () => {
     const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    const usual = viewPlacement(settled, 0, FONT_SIZE);
-    const moved = viewPlacement(settled, 30, FONT_SIZE);
+    const usual = viewPlacement(settled, 0, 0, FONT_SIZE);
+    const moved = viewPlacement(settled, 30, 0, FONT_SIZE);
     expect(moved?.shift).toBeCloseTo((usual?.shift ?? Number.NaN) + 30, 9);
     expect(moved?.edge).toBeCloseTo((usual?.edge ?? Number.NaN) + 30, 9);
     const halfBlind = settle(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
-    expect(viewPlacement(halfBlind, 30, FONT_SIZE)).toEqual(viewPlacement(halfBlind, 0, FONT_SIZE));
+    expect(viewPlacement(halfBlind, 30, 0, FONT_SIZE)).toEqual(
+      viewPlacement(halfBlind, 0, 0, FONT_SIZE),
+    );
+  });
+
+  it("moves the column of end views right, clear of dimensions reaching past its usual place", () => {
+    const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    const spacing = FONT_SIZE * CONFIG.dimensions.columnSpacing;
+    const usual = viewPlacement(settled, 0, 0, FONT_SIZE);
+    const shift = usual?.shift ?? Number.NaN;
+    expect(viewPlacement(settled, 0, shift + 4 * spacing, FONT_SIZE)).toEqual(usual);
+    const far = viewPlacement(settled, 0, shift + 9 * spacing, FONT_SIZE);
+    expect(far?.shift).toBe(usual?.shift);
+    expect(far?.edge).toBeCloseTo((usual?.edge ?? Number.NaN) + 4 * spacing, 9);
+  });
+
+  it("shifts the pin board's end past the main view's marks, and nothing without that view", () => {
+    const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
+    expect(pinEndShift(settled, 30, FONT_SIZE)).toBe(
+      viewPlacement(settled, 30, 0, FONT_SIZE)?.shift,
+    );
+    const halfBlind = settle(makeDesign({ joint: { type: "half_blind", lap: inches(0.25) } }));
+    expect(pinEndShift(halfBlind, 30, FONT_SIZE)).toBe(0);
   });
 
   it("spaces the views farther apart for larger text", () => {
     const settled = settle(makeDesign({ joint: { type: "mitered_half_blind" } }));
-    const usual = viewPlacement(settled, 0, FONT_SIZE);
-    const enlarged = viewPlacement(settled, 0, 2 * FONT_SIZE);
+    const usual = viewPlacement(settled, 0, 0, FONT_SIZE);
+    const enlarged = viewPlacement(settled, 0, 0, 2 * FONT_SIZE);
     const wider = FONT_SIZE * CONFIG.dimensions.columnSpacing;
     expect(enlarged?.spacing).toBeCloseTo(2 * wider, 9);
     expect(enlarged?.shift).toBeCloseTo(

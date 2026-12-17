@@ -124,6 +124,8 @@ export const CONFIG = {
     pinEndSpacings: 2,
     /** How far right of the main view's dimensions the column of end views starts, in spacings. */
     columnSpacings: 6,
+    /** The least space between the dimensions and the column of end views, in spacings. */
+    dimensionsSpacings: 1,
     /** The least space between the top end and the bottom end, one above the other, in spacings. */
     endSpacings: 1,
     /** Space between the column of end views and the rebated ends, in spacings. */
@@ -182,6 +184,12 @@ export const CONFIG = {
     noteSpacing: 1.6,
     /** Gap between a dimension line and a label moved beside it. */
     outsideGap: 0.9,
+    /** How far a leader runs straight out from its dimension line, past the extension lines. */
+    leaderRun: 0.8,
+    /** How far across a leader slants from that run to its size. */
+    leaderSlant: 0.8,
+    /** How far past the inner edge of the end segment it measures a leader's size sits. */
+    leaderRise: 0.8,
     /** Smallest spacing between running distance labels. */
     ordinateGap: 1.3,
     /** Straight run of a running distance's extension line beyond the board, in column spacings. */

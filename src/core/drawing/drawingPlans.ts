@@ -25,7 +25,13 @@ export function drawingPlans(
 ): DrawingPlans {
   const dimensions = dimensionPlan(design, joint, fontSize);
   return {
-    view: layoutView(design, joint.frame, sections, usualReach(design, fontSize), fontSize),
+    view: layoutView(
+      design,
+      joint.frame,
+      sections,
+      { ...usualReach(design, fontSize), marked: dimensions.marked },
+      fontSize,
+    ),
     dimensions,
     ruler: rulerPlan(design, joint, sections, dimensions),
   };

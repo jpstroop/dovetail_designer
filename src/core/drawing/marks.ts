@@ -1,5 +1,5 @@
-import type { Dimension } from "./dimensionPlan";
-import { textWidth } from "./dimensionPlan";
+import type { Dimension } from "./dimensionChain";
+import { textWidth } from "./dimensionChain";
 import type { Anchor } from "./note";
 import type { Note } from "./note";
 import type { Fitted } from "../evaluate";
@@ -158,9 +158,9 @@ export function labelCorners(label: Label, fontSize: number): ReadonlyArray<Poin
 }
 
 /**
- * The marks of a marking: the dimensions with their notes, the running distances with their
- * leaders and the arrows down each column, or the ruler with its lines, readings, steps and
- * center-to-side dimensions; nothing for none. The ruler's lines across the end of the board stop
+ * The marks of a marking: the dimensions with their notes and the sizes set off on leaders, the
+ * running distances with their leaders and the arrows down each column, or the ruler with its
+ * lines, readings, steps and center-to-side dimensions; nothing for none. The ruler's lines across the end of the board stop
  * at each of `rooms`, in SVG coordinates, and go on past it. Widens `reach` to take in every line
  * and arrow drawn.
  */
@@ -176,7 +176,11 @@ export function marksOf(
     case "dimensions":
       return merged([
         ...plan.dimensions.map((dimension) => dimensionMarks(dimension, plan.fontSize, reach, [])),
-        { ...EMPTY_MARKS, labels: plan.notes.map(noteLabel) },
+        {
+          lines: plan.leaders.map(({ line }) => tracedPath(line, false, reach)),
+          arrows: [],
+          labels: [...plan.notes, ...plan.leaders.map(({ note }) => note)].map(noteLabel),
+        },
       ]);
     case "distances":
       return {

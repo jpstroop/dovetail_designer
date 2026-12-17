@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { Design } from "../../../src/core/design/design";
 import { keyLineAt } from "../../../src/core/drawing/dimensionPlan";
-import { textWidth } from "../../../src/core/drawing/dimensionPlan";
+import { textWidth } from "../../../src/core/drawing/dimensionChain";
 import { usualReach } from "../../../src/core/drawing/layoutView";
 import type { Note } from "../../../src/core/drawing/note";
 import type { RulerPlan } from "../../../src/core/drawing/rulerPlan";
