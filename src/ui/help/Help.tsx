@@ -125,6 +125,10 @@ function ViewsHelp(): JSX.Element {
         </li>
         <li>A ~ before a size means it is rounded to the nearest 1⁄64″.</li>
         <li>
+          A size followed by “typ.” is shared by every pin or tail of that width along the same line
+          of dimensions.
+        </li>
+        <li>
           Zoom the layout with + and −, a pinch, Ctrl-scroll or a double-click, then drag to move
           around it. Fit shows the whole layout again.
         </li>
