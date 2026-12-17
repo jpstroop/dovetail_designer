@@ -63,6 +63,26 @@ describe("chain", () => {
     expect(single.dimensions.map(({ label }) => label)).toEqual(["20", "10"]);
   });
 
+  it("keeps the last size across the drawing in the first column, past the end, when crowded", () => {
+    const across = (edges: ReadonlyArray<number>): Chain =>
+      chain(spec(edges, { place: (u) => [u, 0] }));
+    const crowded = across([0, 3, 4]);
+    expect(crowded.dimensions.map(({ offset }) => offset)).toEqual([2 * SPACING, SPACING]);
+    expect(crowded.labels).toEqual([
+      { position: [1.5, -2 * SPACING - FONT * SIZES.outsideGap], text: "3", anchor: "middle" },
+      { position: [4 + FONT * SIZES.outsideGap, -SPACING], text: "1", anchor: "start" },
+    ]);
+    const apart = across([0, 3, 13, 14]);
+    expect(apart.labels.map(({ text, position }) => [text, position[0]])).toEqual([
+      ["3", 1.5],
+      ["1", 13.5],
+    ]);
+    const alone = across([0, 10, 11]);
+    expect(alone.labels.map(({ text, position }) => [text, position[0]])).toEqual([["1", 10.5]]);
+    const upright = chain(spec([0, 3, 4]));
+    expect(upright.dimensions.map(({ offset }) => offset)).toEqual([2 * SPACING, 2 * SPACING]);
+  });
+
   it("writes each miter's size, apart from the pins' and tails' it matches", () => {
     const result = chain(spec([0, 1, 2, 22, 23, 43, 44, 45], pieces([1, 44], [2, 43])));
     expect(result.dimensions.map(({ label }) => label)).toEqual([

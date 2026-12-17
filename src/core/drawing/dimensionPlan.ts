@@ -140,10 +140,10 @@ function widthChains({ units, width }: SettledDesign, { frame, layout }: FittedJ
  * end pin's inner edge on a leader, stacked in order with any next ones they would crowd, clear of
  * the overall width's extension lines. The overall width runs beyond the end chain, and the column
  * of end views clear of it; the tail length, any lap and any proud run along the top, each written,
- * and notes give the slope, any laps on both boards and any chamfer. When the drawing shows the pin
- * board's end beside the face, the end chain and the overall width go beside the pin board's end,
- * where the pins are marked. The end views repeat no size the face gives, so they have no
- * dimensions.
+ * the last one's size past the chain's end where it would run into the one before, and notes give
+ * the slope, any laps on both boards and any chamfer. When the drawing shows the pin board's end
+ * beside the face, the end chain and the overall width go beside the pin board's end, where the
+ * pins are marked. The end views repeat no size the face gives, so they have no dimensions.
  *
  * Drawn instead of the dimensions, running distances give every inner edge's distance from the
  * top edge, at the baseline on the left and at the end on the right, each with an extension line

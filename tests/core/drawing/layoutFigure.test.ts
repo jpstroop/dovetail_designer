@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -15,6 +17,7 @@ import type { Design } from "../../../src/core/design/design";
 import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { printFigure } from "../../../src/core/print/printFigure";
+import { parseDocument } from "../../../src/core/document/readDocument";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
@@ -124,8 +127,18 @@ function practicalDesigns(): ReadonlyArray<Design> {
       PRACTICAL_JOINTS.flatMap((joint) =>
         PRACTICAL_LAYOUTS.filter(
           ({ type }) => joint.type !== "secret_mitered" || type === "even",
-        ).map((layout) =>
-          makeDesign({ width, joint, layout, tailThickness: thickness, pinThickness: thickness }),
+        ).flatMap((layout) =>
+          (joint.type === "through" || joint.type === "mitered" ? [0, 1 / 16, 3 / 16] : [0]).map(
+            (proud) =>
+              makeDesign({
+                width,
+                joint,
+                layout,
+                proud,
+                tailThickness: thickness,
+                pinThickness: thickness,
+              }),
+          ),
         ),
       ),
     ),
@@ -147,11 +160,12 @@ function crosses(line: readonly [Point2, Point2], room: Room): boolean {
   return outside.length !== 1 || outside[0] !== line;
 }
 
-function crowdedWidths(figure: LayoutFigure, width: number): ReadonlyArray<string> {
+function crowdedSizes(figure: LayoutFigure): ReadonlyArray<string> {
   const { marks, fontSize } = figure;
-  const sizes = marks.labels
-    .filter(({ y }) => y >= -width)
-    .map((label) => ({ text: label.text, room: roomOf(label, fontSize) }));
+  const sizes = marks.labels.map((label) => ({
+    text: label.text,
+    room: roomOf(label, fontSize),
+  }));
   const lines = marks.lines.flatMap((line) => {
     const points = pathPoints([line]);
     return points.flatMap((point, index): ReadonlyArray<readonly [Point2, Point2]> => {
@@ -309,12 +323,39 @@ describe("layoutFigure", () => {
     }
   });
 
-  it("keeps every width's size clear of the others and of every line on practical layouts", () => {
+  it("keeps every size clear of the others and of every line on practical layouts", () => {
     const crowded = practicalDesigns().flatMap((design) => {
-      const problems = crowdedWidths(layoutFigure(fittedOf(design), "dimensions"), design.width);
+      const problems = crowdedSizes(layoutFigure(fittedOf(design), "dimensions"));
       return problems.map((problem) => `${Math.round(design.width / CONFIG.inch)}″: ${problem}`);
     });
     expect(crowded).toEqual([]);
+  });
+
+  it("keeps the sizes along the top apart on lapped joints and on the blanket chest", () => {
+    const lapped = (width: number, thickness: number, lap: number): Design =>
+      makeDesign({
+        width,
+        joint: { type: "half_blind", lap: inches(lap) },
+        layout: { type: "even" },
+        tailThickness: thickness,
+        pinThickness: thickness,
+      });
+    const chest = parseDocument(
+      readFileSync(join(import.meta.dirname, "../../fixtures/examples/blanket_chest.json"), "utf8"),
+    );
+    const designs = [
+      lapped(10, 0.75, 0.1875),
+      lapped(6, 0.5, 0.1875),
+      lapped(8, 0.5, 0.125),
+      makeDesign({ width: 8, joint: secretJoint(), layout: { type: "even" } }),
+      chest,
+    ];
+    for (const design of designs) {
+      const figure = layoutFigure(fittedOf(design), "dimensions");
+      const top = figure.marks.labels.filter(({ y }) => y < -design.width);
+      expect(top.length).toBeGreaterThan(1);
+      expect(crowdedSizes(figure)).toEqual([]);
+    }
   });
 
   it("keys the fills whatever the marking, right under whatever notes show", () => {

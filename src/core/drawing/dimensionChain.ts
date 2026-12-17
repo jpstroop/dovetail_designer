@@ -7,6 +7,7 @@ import { leadersOf } from "./chainLeaders";
 import type { ChainPieces } from "./chainSegment";
 import type { Placed } from "./chainSegment";
 import type { Segment } from "./chainSegment";
+import { anchorOf } from "./chainSegment";
 import { segmentsOf } from "./chainSegment";
 import { sideOf } from "./chainSegment";
 import type { Note } from "./note";
@@ -71,6 +72,31 @@ function outsideLabel(segment: Segment, offset: number, text: string, fontSize: 
   return { position: along(middle, out, clear), text, anchor };
 }
 
+function endLabel(segment: Segment, offset: number, text: string, fontSize: number): Note {
+  const side = sideOf(segment, offset);
+  return {
+    position: along(
+      along(segment.end, side.out, Math.abs(offset)),
+      side.along,
+      fontSize * SIZES.outsideGap,
+    ),
+    text,
+    anchor: anchorOf(side.along),
+  };
+}
+
+interface Beside {
+  readonly at: number;
+  readonly reach: number;
+}
+
+function crowds(before: Beside | undefined, next: Beside, fontSize: number): boolean {
+  return (
+    before !== undefined &&
+    Math.abs(next.at - before.at) < before.reach + next.reach + fontSize * SIZES.outsideGap
+  );
+}
+
 interface Member {
   readonly index: number;
   readonly length: number;
@@ -113,7 +139,9 @@ function shownSizes(
 /**
  * Plans a chain of dimensions between each edge and the next, each in the first column, or in the
  * second, unlabeled, with its label beside it or on a leader when the label is too long for its
- * length.
+ * length. Along a chain that runs across the drawing, the last segment's dimension stays in the
+ * first column, its label past the chain's end, when moving the label beside the second column
+ * would run it into the label moved beside the segment before.
  */
 export function chain(spec: ChainSpec): Chain {
   const { first, step, fontSize } = spec;
@@ -128,23 +156,29 @@ export function chain(spec: ChainSpec): Chain {
   const dimensions: Array<Dimension> = [];
   const labels: Array<Note> = [];
   const leaders: Array<Leader> = [];
-  for (const member of placed) {
+  let before: Beside | undefined;
+  for (const [index, member] of placed.entries()) {
     const { segment, label, inline } = member;
     const { start, end } = segment;
     if (inline) {
       dimensions.push({ start, end, offset: first, label });
       continue;
     }
-    dimensions.push({ start, end, offset, label: "" });
-    if (label === "") {
+    const leader = led.get(member);
+    if (label === "" || leader !== undefined) {
+      dimensions.push({ start, end, offset, label: "" });
+      leaders.push(...(leader === undefined ? [] : [leader]));
       continue;
     }
-    const leader = led.get(member);
-    if (leader === undefined) {
-      labels.push(outsideLabel(segment, offset, label, fontSize));
-    } else {
-      leaders.push(leader);
+    const beside: Beside = { at: segment.middle, reach: textWidth(label, fontSize) / 2 };
+    if (index === placed.length - 1 && start[1] === end[1] && crowds(before, beside, fontSize)) {
+      dimensions.push({ start, end, offset: first, label: "" });
+      labels.push(endLabel(segment, first, label, fontSize));
+      continue;
     }
+    dimensions.push({ start, end, offset, label: "" });
+    labels.push(outsideLabel(segment, offset, label, fontSize));
+    before = beside;
   }
   return { dimensions, labels, leaders };
 }

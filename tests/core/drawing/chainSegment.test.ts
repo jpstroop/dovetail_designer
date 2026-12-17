@@ -4,6 +4,7 @@ import { it } from "vitest";
 import type { Segment } from "../../../src/core/drawing/chainSegment";
 import { segmentsOf } from "../../../src/core/drawing/chainSegment";
 import { sideOf } from "../../../src/core/drawing/chainSegment";
+import { anchorOf } from "../../../src/core/drawing/chainSegment";
 
 describe("segmentsOf", () => {
   it("runs from each edge to the next, placed and written by the given functions", () => {
@@ -36,5 +37,13 @@ describe("sideOf", () => {
 
   it("anchors in the middle when moving out up or down the drawing", () => {
     expect(sideOf(across, 3).anchor).toBe("middle");
+  });
+});
+
+describe("anchorOf", () => {
+  it("starts text going right, ends it going left, and centers it going up or down", () => {
+    expect(anchorOf([1, 0])).toBe("start");
+    expect(anchorOf([-1, 0])).toBe("end");
+    expect(anchorOf([0, 1])).toBe("middle");
   });
 });

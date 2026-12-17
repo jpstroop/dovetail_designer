@@ -38,15 +38,19 @@ export interface Side {
   readonly anchor: Anchor;
 }
 
+/** How a level note's text anchors to sit off its position in `direction`, by its sign across. */
+export function anchorOf([across]: Point2): Anchor {
+  return across > 0 ? "start" : across < 0 ? "end" : "middle";
+}
+
 /** The side a segment's labels move out to, its dimension line `offset` from it. */
 export function sideOf({ start, end, length }: Segment, offset: number): Side {
   const alongU = (end[0] - start[0]) / length;
   const alongV = (end[1] - start[1]) / length;
   const sign = Math.sign(offset);
   const out: Point2 = [sign * alongV, -sign * alongU];
-  const anchor: Anchor = out[0] > 0 ? "start" : out[0] < 0 ? "end" : "middle";
   const middle: Point2 = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
-  return { along: [alongU, alongV], out, middle, anchor };
+  return { along: [alongU, alongV], out, middle, anchor: anchorOf(out) };
 }
 
 /** The segments between each of `edges` and the next, placed and written by `place` and `format`. */
