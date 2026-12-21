@@ -96,6 +96,24 @@ describe("leadersOf", () => {
     expect(leaders(members, { span: [0, 25], inner: [1, 25] })).toEqual([]);
   });
 
+  it("stacks the sizes from an end pin through a crowded pair further in on its half", () => {
+    const members = placed([0, 3, 7, 8, 9, 40, 43]);
+    const result = noteHeights(leaders(members, { span: [0, 43], inner: [3, 40] }));
+    expect(result.map(([text]) => text)).toEqual(["3", "4", "1", "1"]);
+    result.forEach(([, height], stacked) => {
+      expect(height).toBeCloseTo(3 + RISE + stacked * STEP, 9);
+    });
+  });
+
+  it("leaves a crowded pair to the end pin on the half of the board it starts on", () => {
+    const members = placed([0, 3, 33, 34, 35, 39, 42]);
+    const result = noteHeights(leaders(members, { span: [0, 42], inner: [3, 39] }));
+    expect(result.map(([text]) => text)).toEqual(["1", "1", "4", "3"]);
+    result.forEach(([, height], index) => {
+      expect(height).toBeCloseTo(39 - RISE - (3 - index) * STEP, 9);
+    });
+  });
+
   it("stops the stack at the first size it would not crowd", () => {
     const result = leaders(placed([0, 1, 11, 31]), { span: [0, 31], inner: [1, 31] });
     expect(noteHeights(result)).toEqual([["1", 1 + RISE]]);
