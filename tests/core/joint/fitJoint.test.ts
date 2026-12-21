@@ -26,6 +26,25 @@ describe("fitJoint", () => {
     expect(layout.pins).toHaveLength(5);
   });
 
+  it.each<[Joint, number]>([
+    [{ type: "through" }, 0.25],
+    [{ type: "half_blind", lap: inches(0.25) }, 0.5],
+    [{ type: "mitered", top: inches(0.75) }, 0.25],
+    [{ type: "mitered_half_blind" }, 0.5],
+    [{ type: "mitered_half_blind", top: inches(0.75) }, 0.5],
+    [{ type: "mitered_half_blind", top: inches(0.75), topStyle: "half_tail" }, 0.5],
+  ])("sizes end pins the joint's way unless the layout says: %j", (joint, width) => {
+    const endWidth = (layout: Layout): number => {
+      const { pins } = fitted(makeDesign({ joint, layout })).layout;
+      const [bottom] = pins;
+      return bottom === undefined ? Number.NaN : bottom.high - bottom.low;
+    };
+    const even: Layout = { type: "even", tails: 4, pinWidth: inches(0.5) };
+    expect(endWidth(even)).toBeCloseTo(inches(width), 9);
+    expect(endWidth({ ...even, endPins: "half" })).toBeCloseTo(inches(0.25), 9);
+    expect(endWidth({ ...even, endPins: "full" })).toBeCloseTo(inches(0.5), 9);
+  });
+
   it("counts default tails across the dovetailed width only", () => {
     const plain = fitted(makeDesign({ layout: { type: "even" } }));
     const mitered = fitted(

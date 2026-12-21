@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { SettledDesign } from "../design/design";
 import type { LayoutDefaults } from "../layout/layoutDefaults";
 import { layoutDefaults } from "../layout/layoutDefaults";
@@ -24,7 +25,7 @@ export interface FittedJoint extends ProudChamfer {
 /**
  * The layout defaults for a design's joint in its frame, its own frame unless one is given, with
  * each sloped side's inset across the joint's depth and from the baseline to the end of the tail
- * board, proud included.
+ * board, proud included, and the joint's end pin rule from `CONFIG.endPins`.
  */
 export function jointLayoutDefaults(
   design: SettledDesign,
@@ -40,6 +41,7 @@ export function jointLayoutDefaults(
     cutInset: slopeInset(design.slope, design.pinBoard.thickness - frame.tailStart + frame.proud),
     halfTails: halfTails(design.joint),
     miterEdges: miterEdgesOf(design.joint),
+    endPins: CONFIG.endPins[design.joint.type],
   });
 }
 

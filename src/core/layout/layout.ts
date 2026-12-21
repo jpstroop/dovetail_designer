@@ -6,10 +6,13 @@ export type EndPins = (typeof END_PINS)[number];
 /** Every end pin choice. */
 export const END_PINS = ["half", "full", "custom"] as const;
 
+/** An end pin choice that sizes the end pins from the interior pins: half or full. */
+export type EndPinRule = Exclude<EndPins, "custom">;
+
 /** End pins sized from the interior pins: half or full. */
 export interface RuleEndPins {
-  /** The end pin choice; half when left out. */
-  readonly endPins?: Exclude<EndPins, "custom"> | undefined;
+  /** The end pin choice; the joint's default, `CONFIG.endPins`, when left out. */
+  readonly endPins?: EndPinRule | undefined;
   /** No width: the choice sizes the end pins. */
   readonly endPinWidth?: undefined;
 }

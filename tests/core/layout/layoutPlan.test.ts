@@ -26,6 +26,7 @@ const DEFAULTS: LayoutDefaults = {
   cutInset: 1,
   halfTails: NONE,
   miterEdges: undefined,
+  endPins: "half",
 };
 
 function halved(halfTails: HalfTails): LayoutDefaults {

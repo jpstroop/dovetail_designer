@@ -38,6 +38,7 @@ const DEFAULTS: LayoutDefaults = {
   pinWidth: 10,
   halfTails: NONE,
   miterEdges: undefined,
+  endPins: "half",
 };
 const LAYOUT: RandomLayout = {
   type: "random",

@@ -25,8 +25,9 @@ const DEFAULTS: LayoutDefaults = {
   cutInset: 1,
   halfTails: NONE,
   miterEdges: undefined,
+  endPins: "half",
 };
-const BOARD = { width: 1, spanStart: 0, inset: 0, units: "in" } as const;
+const BOARD = { width: 1, spanStart: 0, inset: 0, units: "in", endPins: "half" } as const;
 const INCH = CONFIG.inch;
 const GAP = CONFIG.minGap;
 const SPACING = CONFIG.tailSpacing;
@@ -279,6 +280,14 @@ describe("end pins", () => {
     expect(endPinWidthOf({ type: "even", pinWidth: 10 }, DEFAULTS)).toBe(5);
     expect(endPinWidthOf({ type: "even", pinWidth: 10, endPins: "full" }, DEFAULTS)).toBe(10);
     expect(endPinWidthOf({ type: "even", endPins: "custom", endPinWidth: 3 }, DEFAULTS)).toBe(3);
+  });
+
+  it("follow the joint's rule unless the layout says", () => {
+    const full: LayoutDefaults = { ...DEFAULTS, endPins: "full" };
+    expect(endPinWidthOf({ type: "even", pinWidth: 10 }, full)).toBe(10);
+    expect(endPinWidthOf({ type: "graduated", pinWidth: 10 }, full)).toBe(10);
+    expect(endPinWidthOf({ type: "even", pinWidth: 10, endPins: "half" }, full)).toBe(5);
+    expect(endPinWidthOf({ type: "even", endPins: "custom", endPinWidth: 3 }, full)).toBe(3);
   });
 
   it("keep an even or graduated layout's end pins as asked, however narrow", () => {

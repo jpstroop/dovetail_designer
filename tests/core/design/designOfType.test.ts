@@ -44,6 +44,19 @@ describe("layoutOfType", () => {
     });
   });
 
+  it("gives a half-blind or mitered half-blind custom layout full end pins", () => {
+    const pin = inches(0.375);
+    for (const joint of [
+      { type: "half_blind", lap: inches(0.25) },
+      { type: "mitered_half_blind" },
+    ] as const) {
+      expect(layoutOfType(makeDesign({ joint }), "custom")).toEqual({
+        type: "custom",
+        pinWidths: [pin, pin, pin, pin, pin],
+      });
+    }
+  });
+
   it("makes a custom layout's pins beside half tails full pins", () => {
     const pin = inches(0.375);
     const joint: Joint = { type: "mitered", bottom: inches(0.75), miterStyle: "half_tail" };

@@ -52,7 +52,8 @@ function DesigningHelp(): JSX.Element {
         </li>
         <li>
           End pins, at the top and bottom edges, can be Half, half as wide as the other pins; Full,
-          as wide as them; or Custom, a width you give, starting from the width they had.
+          as wide as them; or Custom, a width you give, starting from the width they had. Half-blind
+          and mitered half-blind joints start at Full, other joints at Half.
         </li>
         <li>
           When a design doesn’t work, the problem shows beside the field at fault, or across the top

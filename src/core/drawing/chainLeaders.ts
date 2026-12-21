@@ -31,6 +31,8 @@ interface EndRun {
   /** The end pin's inner edge, and where it is along the chain. */
   readonly inner: Point2;
   readonly at: number;
+  /** Halfway between the end pins' inner edges, along the chain. */
+  readonly half: number;
 }
 
 function leaderOf(
@@ -64,6 +66,7 @@ function runOf(
   members: ReadonlyArray<Placed>,
   beyond: ReadonlyArray<Placed>,
   inward: 1 | -1,
+  half: number,
 ): ReadonlyArray<EndRun> {
   const innermost = members.at(-1);
   if (innermost === undefined) {
@@ -77,6 +80,7 @@ function runOf(
       inward,
       inner: inward > 0 ? end : start,
       at: middle + (inward * length) / 2,
+      half,
     },
   ];
 }
@@ -92,19 +96,43 @@ function endRuns(
   const below = placed.filter(({ segment }) => segment.middle < bottom);
   const above = placed.slice(below.length).filter(({ segment }) => segment.middle > top);
   const between = placed.slice(below.length, placed.length - above.length);
-  return [...runOf(below, between, 1), ...runOf([...above].reverse(), [...between].reverse(), -1)];
+  const half = (bottom + top) / 2;
+  return [
+    ...runOf(below, between, 1, half),
+    ...runOf([...above].reverse(), [...between].reverse(), -1, half),
+  ];
 }
 
 function isMoved({ inline, label }: Placed): boolean {
   return !inline && label !== "";
 }
 
+function crowdedThrough(run: EndRun, moved: ReadonlyArray<Placed>, fontSize: number): number {
+  let through = run.members.some((member) => isMoved(member) && member.segment.length < fontSize)
+    ? 0
+    : -1;
+  let before: Placed | undefined;
+  for (const [index, next] of moved.entries()) {
+    if (
+      before !== undefined &&
+      run.inward * (run.half - before.segment.middle) > 0 &&
+      Math.abs(next.segment.middle - before.segment.middle) < fontSize * SIZES.crowdedSpacing
+    ) {
+      through = index;
+    }
+    before = next;
+  }
+  return through;
+}
+
 function stackOf(run: EndRun, fontSize: number): ReadonlyArray<Placed> {
-  const stack = run.members.filter(isMoved);
-  if (!stack.some(({ segment }) => segment.length < fontSize)) {
+  const moved = [...run.members, ...run.beyond].filter(isMoved);
+  const through = crowdedThrough(run, moved, fontSize);
+  if (through < 0) {
     return [];
   }
-  for (const next of run.beyond.filter(isMoved)) {
+  const stack = moved.slice(0, Math.max(through + 1, run.members.filter(isMoved).length));
+  for (const next of moved.slice(stack.length)) {
     const last =
       run.at + run.inward * fontSize * (SIZES.leaderRise + (stack.length - 1) * SIZES.leaderStep);
     if (run.inward * (next.segment.middle - last) >= fontSize * SIZES.leaderStep) {
@@ -118,9 +146,11 @@ function stackOf(run: EndRun, fontSize: number): ReadonlyArray<Placed> {
 /**
  * The leaders of a chain's segments, in text `fontSize` high, by segment, with the second column
  * `offset` from the edges. Each end of the board, out to the end pin's inner edge, is an end run:
- * when a size there that moves out is taller than its segment, every size of the run that moves out
- * is set off on a leader past the end pin, stacked in order, with each next size moved out beside
- * the chain that the stack would crowd.
+ * when a size there that moves out is taller than its segment, or two sizes next to each other that
+ * move out, the first on that end's half of the board, sit closer than `CONFIG.dimensions`'
+ * `crowdedSpacing` beside the chain and so print over each other, every size that moves out from
+ * that end through the last such crowded size is set off on a leader past the end pin, stacked in
+ * order, with each next size moved out beside the chain that the stack would crowd.
  */
 export function leadersOf(
   placed: ReadonlyArray<Placed>,
