@@ -91,6 +91,13 @@ describe("leadersOf", () => {
     ]);
   });
 
+  it("leaves two sizes beside the chain that sit closer than they are tall but clear apart", () => {
+    const apart = 0.98 * FONT;
+    const end = 2 * (1.5 + apart) - 2.5;
+    const members = placed([0, 1, 2, 2.5, end, end + 20], ["", "1", "", "1.5", "20"]);
+    expect(leaders(members, { span: [0, end + 20], inner: [1, end + 20] })).toEqual([]);
+  });
+
   it("leaves the sizes beside the chain past an end pin another stands for when none crowd", () => {
     const members = placed([0, 1, 2, 2.5, 5, 25], ["", "1", "", "2.5", "20"]);
     expect(leaders(members, { span: [0, 25], inner: [1, 25] })).toEqual([]);

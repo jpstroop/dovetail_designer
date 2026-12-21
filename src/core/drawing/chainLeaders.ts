@@ -116,7 +116,7 @@ function crowdedThrough(run: EndRun, moved: ReadonlyArray<Placed>, fontSize: num
     if (
       before !== undefined &&
       run.inward * (run.half - before.segment.middle) > 0 &&
-      Math.abs(next.segment.middle - before.segment.middle) < fontSize
+      Math.abs(next.segment.middle - before.segment.middle) < fontSize * SIZES.crowdedSpacing
     ) {
       through = index;
     }
@@ -147,10 +147,10 @@ function stackOf(run: EndRun, fontSize: number): ReadonlyArray<Placed> {
  * The leaders of a chain's segments, in text `fontSize` high, by segment, with the second column
  * `offset` from the edges. Each end of the board, out to the end pin's inner edge, is an end run:
  * when a size there that moves out is taller than its segment, or two sizes next to each other that
- * move out, the first on that end's half of the board, are closer than they are tall, every size
- * that moves out from that end through the last such crowded size is set off on a leader past the
- * end pin, stacked in order, with each next size moved out beside the chain that the stack would
- * crowd.
+ * move out, the first on that end's half of the board, sit closer than `CONFIG.dimensions`'
+ * `crowdedSpacing` beside the chain and so print over each other, every size that moves out from
+ * that end through the last such crowded size is set off on a leader past the end pin, stacked in
+ * order, with each next size moved out beside the chain that the stack would crowd.
  */
 export function leadersOf(
   placed: ReadonlyArray<Placed>,

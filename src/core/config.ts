@@ -203,6 +203,8 @@ export const CONFIG = {
     leaderRise: 0.8,
     /** Spacing between sizes stacked on leaders past the same end pin. */
     leaderStep: 1.3,
+    /** Spacing below which two sizes beside the same chain print over each other. */
+    crowdedSpacing: 0.96,
     /** Smallest spacing between running distance labels. */
     ordinateGap: 1.3,
     /** Straight run of a running distance's extension line beyond the board, in column spacings. */

@@ -390,6 +390,31 @@ describe("layoutFigure", () => {
     },
   );
 
+  it.each([
+    ["both ends", halfTailJoint()],
+    ["the top", halfTailJoint(true, false)],
+  ])(
+    "leaves the sizes in the middle of a 36″ random layout mitered at %s beside their segments",
+    (_name, joint) => {
+      const width = inches(36);
+      const { leaders } = fittedOf(
+        makeDesign({
+          width: 36,
+          joint,
+          layout: { type: "random" },
+          tailThickness: 0.75,
+          pinThickness: 0.75,
+        }),
+      ).dimensions;
+      expect(leaders.length).toBeGreaterThan(0);
+      const inMiddle = leaders.filter(({ line: [from] }) => {
+        const at = from?.[1] ?? Number.NaN;
+        return at > width / 4 && at < (3 * width) / 4;
+      });
+      expect(inMiddle.map(({ note }) => note.text)).toEqual([]);
+    },
+  );
+
   it("keeps the sizes along the top apart on lapped joints and on the blanket chest", () => {
     const lapped = (width: number, thickness: number, lap: number): Design =>
       makeDesign({
