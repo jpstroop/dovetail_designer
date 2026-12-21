@@ -82,6 +82,20 @@ describe("leadersOf", () => {
     ]);
   });
 
+  it("stacks the sizes past an end pin another size stands for when the nearest two crowd", () => {
+    const members = placed([0, 1, 2, 2.5, 4, 24], ["", "1", "", "1.5", "20"]);
+    const result = leaders(members, { span: [0, 24], inner: [1, 24] });
+    expect(noteHeights(result)).toEqual([
+      ["1", 1 + RISE],
+      ["1.5", 1 + RISE + STEP],
+    ]);
+  });
+
+  it("leaves the sizes beside the chain past an end pin another stands for when none crowd", () => {
+    const members = placed([0, 1, 2, 2.5, 5, 25], ["", "1", "", "2.5", "20"]);
+    expect(leaders(members, { span: [0, 25], inner: [1, 25] })).toEqual([]);
+  });
+
   it("stops the stack at the first size it would not crowd", () => {
     const result = leaders(placed([0, 1, 11, 31]), { span: [0, 31], inner: [1, 31] });
     expect(noteHeights(result)).toEqual([["1", 1 + RISE]]);

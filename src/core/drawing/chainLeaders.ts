@@ -99,9 +99,21 @@ function isMoved({ inline, label }: Placed): boolean {
   return !inline && label !== "";
 }
 
+function crowded(run: EndRun, moved: ReadonlyArray<Placed>, fontSize: number): boolean {
+  if (moved.some(({ segment }) => segment.length < fontSize)) {
+    return true;
+  }
+  const [first, second] = [...moved, ...run.beyond.filter(isMoved)];
+  return (
+    first !== undefined &&
+    second !== undefined &&
+    Math.abs(second.segment.middle - first.segment.middle) < fontSize
+  );
+}
+
 function stackOf(run: EndRun, fontSize: number): ReadonlyArray<Placed> {
   const stack = run.members.filter(isMoved);
-  if (!stack.some(({ segment }) => segment.length < fontSize)) {
+  if (!crowded(run, stack, fontSize)) {
     return [];
   }
   for (const next of run.beyond.filter(isMoved)) {
@@ -118,9 +130,10 @@ function stackOf(run: EndRun, fontSize: number): ReadonlyArray<Placed> {
 /**
  * The leaders of a chain's segments, in text `fontSize` high, by segment, with the second column
  * `offset` from the edges. Each end of the board, out to the end pin's inner edge, is an end run:
- * when a size there that moves out is taller than its segment, every size of the run that moves out
- * is set off on a leader past the end pin, stacked in order, with each next size moved out beside
- * the chain that the stack would crowd.
+ * when a size there that moves out is taller than its segment, or the two sizes nearest that end
+ * that move out are closer than they are tall, every size of the run that moves out is set off on
+ * a leader past the end pin, stacked in order, with each next size moved out beside the chain that
+ * the stack would crowd.
  */
 export function leadersOf(
   placed: ReadonlyArray<Placed>,
