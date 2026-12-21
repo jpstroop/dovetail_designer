@@ -1,5 +1,7 @@
 import type { SpeciesKey } from "./boards/species";
 import type { Marking } from "./drawing/marks";
+import type { JointType } from "./joint/joint";
+import type { EndPinRule } from "./layout/layout";
 
 const INCH = 25.4;
 
@@ -79,8 +81,17 @@ export const CONFIG = {
   tailSpacing: 1.5 * INCH,
   /** A half tail's share of the width, as a fraction of the tail beside it. */
   halfTailShare: 0.5,
-  /** End pin rule when none is given: end pins half the width of an interior pin. */
-  endPins: "half",
+  /**
+   * Each joint's end pin rule when none is given: end pins half the width of an interior pin, or
+   * as wide as one on half-blind and mitered half-blind joints.
+   */
+  endPins: {
+    through: "half",
+    half_blind: "full",
+    mitered: "half",
+    mitered_half_blind: "full",
+    secret_mitered: "half",
+  } satisfies Readonly<Record<JointType, EndPinRule>>,
   /** A mitered joint's miter style when none is given: a half pin beside each miter. */
   miterStyle: "half_pin",
   /** What the layout drawing marks on the boards until another marking is chosen. */

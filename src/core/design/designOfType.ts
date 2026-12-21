@@ -26,12 +26,14 @@ export function jointOfType(design: Design, type: JointType): Joint {
 
 /**
  * A custom layout's suggested pin widths, one more than its suggested full tails: half the pin
- * board's thickness, or half that for an end pin. A pin beside a half tail is a full pin.
+ * board's thickness, or for an end pin, as the joint's end pin rule sizes it. A pin beside a half
+ * tail is a full pin.
  */
 function customPinWidths(design: Design): ReadonlyArray<number> {
-  const { pinWidth, tails, halfTails: ends } = jointLayoutDefaults(settle(design));
+  const { pinWidth, tails, halfTails: ends, endPins } = jointLayoutDefaults(settle(design));
   const interior = Array.from({ length: tails - 1 }, () => pinWidth);
-  const end = (half: boolean): number => (half ? pinWidth : pinWidth / 2);
+  const endPin = endPins === "full" ? pinWidth : pinWidth / 2;
+  const end = (half: boolean): number => (half ? pinWidth : endPin);
   return [end(ends.bottom), ...interior, end(ends.top)];
 }
 

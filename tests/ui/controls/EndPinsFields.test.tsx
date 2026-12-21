@@ -62,6 +62,27 @@ describe("EndPinsFields", () => {
     expect(last()?.layout).toEqual({ type: "even", endPins: undefined, endPinWidth: undefined });
   });
 
+  it.each([
+    ["half-blind", { type: "half_blind", lap: inches(1 / 4) }],
+    ["mitered half-blind", { type: "mitered_half_blind" }],
+  ] as const)("starts a %s joint at Full end pins, keeping Half and Custom", (_, joint) => {
+    const onDesign = vi.fn<(design: Design) => void>();
+    render(<Harness start={{ ...newDesign(inches(6), "in"), joint }} onDesign={onDesign} />);
+    const last = (): Design | undefined => onDesign.mock.lastCall?.[0];
+    const checked = (name: string): string | null =>
+      within(screen.getByRole("radiogroup", { name: "End pins" }))
+        .getByRole("radio", { name })
+        .getAttribute("aria-checked");
+    expect(checked("Full")).toBe("true");
+    endPins("Half");
+    expect(last()?.layout).toEqual({ type: "even", endPins: "half", endPinWidth: undefined });
+    expect(checked("Half")).toBe("true");
+    endPins("Custom");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: END_PIN }).value).toBe("3⁄16″");
+    endPins("Full");
+    expect(last()?.layout).toEqual({ type: "even", endPins: undefined, endPinWidth: undefined });
+  });
+
   it("shows the end pin settings only while an edge ends in a pin", () => {
     const halves = (top: boolean): Design => ({
       ...newDesign(inches(6), "in"),

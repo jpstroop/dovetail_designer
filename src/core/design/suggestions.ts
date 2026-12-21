@@ -8,7 +8,7 @@ import type { Edge } from "../joint/joint";
 import type { JointType } from "../joint/joint";
 import { edgeMitered } from "../joint/joint";
 import { suggestedMiter } from "../joint/jointFrame";
-import type { EndPins } from "../layout/layout";
+import type { EndPinRule } from "../layout/layout";
 import type { SpacedLayout } from "../layout/layout";
 import { endPinWidthOf } from "../layout/layoutDefaults";
 import { pinRange } from "../layout/layoutDefaults";
@@ -59,7 +59,11 @@ export interface Suggestions {
    * to keep `CONFIG.randomPinEnd` at the end of the tail board.
    */
   readonly pinWidth: number;
-  readonly endPins: EndPins;
+  /**
+   * The joint's end pin rule from `CONFIG.endPins`: full on half-blind and mitered half-blind
+   * joints, half on others.
+   */
+  readonly endPins: EndPinRule;
   /**
    * The end pins' width as the layout's end pin choice makes them, or as given for custom end
    * pins; what custom end pins start from.
@@ -140,7 +144,7 @@ export function suggestions(design: Design, evaluation: Evaluation): Suggestions
     tails: defaults.tails,
     pinWidth:
       spaced.type === "random" ? pinRange({ type: "random" }, defaults).low : defaults.pinWidth,
-    endPins: CONFIG.endPins,
+    endPins: defaults.endPins,
     endPinWidth: endPinWidthOf(spaced, defaults),
     ratio: CONFIG.graduatedRatio,
     seed: CONFIG.randomSeed,

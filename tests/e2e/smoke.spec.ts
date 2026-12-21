@@ -446,6 +446,16 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   await expect(
     page.getByRole("main").getByText(/^Half-blind dovetail with a 3⁄16″ lap/),
   ).toBeVisible();
+  const endPins = page.getByRole("radiogroup", { name: "End pins" });
+  await expect(endPins.getByRole("radio", { name: "Full" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await endPins.getByRole("radio", { name: "Half" }).click();
+  await expect(endPins.getByRole("radio", { name: "Half" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
 });
 
 test("puts a half tail beside the miter", async ({ page }) => {
@@ -473,7 +483,11 @@ test("makes a mitered half-blind joint with butt ends and the pins showing on th
   const top = page.getByRole("radiogroup", { name: "Top end" });
   await expect(top.getByRole("radio", { name: "Butt" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
-  await expect(page.getByRole("radiogroup", { name: "End pins" })).toBeVisible();
+  const endPins = page.getByRole("radiogroup", { name: "End pins" });
+  await expect(endPins.getByRole("radio", { name: "Full" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
   await expect(
     page.getByRole("main").getByText(/^Mitered half-blind dovetail \(butt ends\)/),
   ).toBeVisible();

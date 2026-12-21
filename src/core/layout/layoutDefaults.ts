@@ -4,6 +4,7 @@ import type { MiterEdges } from "../joint/miterEdges";
 import { halfTailCount } from "../joint/halfTails";
 import type { Units } from "../units/length";
 import { roundHalfEven } from "../units/roundHalfEven";
+import type { EndPinRule } from "./layout";
 import type { RandomLayout } from "./layout";
 import type { SpacedLayout } from "./layout";
 
@@ -21,6 +22,8 @@ export interface LayoutDefaults extends LayoutBoard {
   readonly halfTails: HalfTails;
   /** A secret mitered joint's plain miters in its half tails' places; none for other joints. */
   readonly miterEdges: MiterEdges | undefined;
+  /** The end pin rule a layout follows when it gives none: the joint's `CONFIG.endPins`. */
+  readonly endPins: EndPinRule;
 }
 
 /** Where a joint's pins and tails are laid out, and how its sloped sides run. */
@@ -55,6 +58,8 @@ export interface LayoutBasis extends LayoutBoard {
   readonly halfTails: HalfTails;
   /** Any plain miters taking the half tails' places. */
   readonly miterEdges: MiterEdges | undefined;
+  /** The end pin rule a layout follows when it gives none. */
+  readonly endPins: EndPinRule;
 }
 
 /**
@@ -65,6 +70,7 @@ export function layoutDefaults({
   pinThickness,
   halfTails,
   miterEdges,
+  endPins,
   ...board
 }: LayoutBasis): LayoutDefaults {
   const { span } = board;
@@ -80,6 +86,7 @@ export function layoutDefaults({
     pinWidth: pinThickness * CONFIG.pinWidthRatio,
     halfTails,
     miterEdges,
+    endPins,
   };
 }
 
@@ -153,7 +160,7 @@ function ruledEndPinWidth(layout: SpacedLayout, defaults: LayoutDefaults): numbe
     return layout.endPinWidth;
   }
   const full = pinWidthOf(layout, defaults);
-  return (layout.endPins ?? CONFIG.endPins) === "half" ? full / 2 : full;
+  return (layout.endPins ?? defaults.endPins) === "half" ? full / 2 : full;
 }
 
 /** The end pins a random layout tries, the one it wants first. */

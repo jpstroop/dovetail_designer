@@ -233,6 +233,16 @@ describe("writeDocument", () => {
     expect(writeDocument({ ...newDesign(152.4, "in"), layout })["layout"]).toEqual(written);
   });
 
+  it("writes half end pins on a half-blind joint, whose end pins are full unless set", () => {
+    const design: Design = {
+      ...newDesign(152.4, "in"),
+      joint: { type: "half_blind", lap: 4.7625 },
+      layout: { type: "even", endPins: "half" },
+    };
+    expect(writeDocument(design)["layout"]).toEqual({ type: "even", end_pins: "half" });
+    expect(parseDocument(serializeDocument(design)).layout).toEqual(design.layout);
+  });
+
   it("reads back what it writes", () => {
     const design: Design = {
       ...newDesign(150, "mm"),

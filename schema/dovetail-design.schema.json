@@ -340,9 +340,8 @@
     },
     "endPins": {
       "title": "End pins",
-      "description": "End pins half as wide as the other pins, as wide, or the width in end_pin_width.",
-      "enum": ["half", "full", "custom"],
-      "default": "half"
+      "description": "End pins half as wide as the other pins, as wide, or the width in end_pin_width. When left out, full on half_blind and mitered_half_blind joints and half on others.",
+      "enum": ["half", "full", "custom"]
     },
     "layout": {
       "title": "Layout",

@@ -79,6 +79,26 @@ describe("endPinQuestions", () => {
     });
   });
 
+  it.each([
+    ["half-blind", { type: "half_blind", lap: inches(0.25) }],
+    ["mitered half-blind", { type: "mitered_half_blind" }],
+  ] as const)("starts a %s joint's end pins at Full, Half and Custom still offered", (_, joint) => {
+    const design: Design = { ...START, joint };
+    const [choice] = endPinsOf(design, { type: "even" });
+    if (choice?.kind !== "choice") {
+      throw new Error("Expected the end pin choice.");
+    }
+    expect(choice.chosen).toBe("full");
+    expect(choice.choices.map(({ label }) => label)).toEqual(["Half", "Full", "Custom"]);
+    expect(choice.choices.map(({ choose }) => choose().layout)).toEqual([
+      { type: "even", endPins: "half", endPinWidth: undefined },
+      { type: "even", endPins: undefined, endPinWidth: undefined },
+      { type: "even", endPins: "custom", endPinWidth: offered(design).pinWidth },
+    ]);
+    const [half] = endPinsOf(design, { type: "even", endPins: "half" });
+    expect(half?.kind === "choice" && half.chosen).toBe("half");
+  });
+
   it("asks the width of custom end pins", () => {
     const layout: SpacedLayout = { type: "even", endPins: "custom", endPinWidth: 5 };
     const [, width] = endPinsOf(START, layout);

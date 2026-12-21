@@ -133,6 +133,23 @@ describe("suggestions", () => {
     expect(suggested(makeDesign({ pinThickness: 0.5 })).pinWidth).toBeCloseTo(inches(0.25), 9);
   });
 
+  it.each<[Joint, "half" | "full"]>([
+    [{ type: "through" }, "half"],
+    [{ type: "half_blind", lap: inches(0.25) }, "full"],
+    [{ type: "mitered", top: inches(0.75) }, "half"],
+    [{ type: "mitered_half_blind" }, "full"],
+  ])("suggests the joint's end pins, whatever is typed: %j", (joint, endPins) => {
+    const pinWidth = inches(0.5);
+    const result = suggested(makeDesign({ joint, layout: { type: "even", pinWidth } }));
+    expect(result.endPins).toBe(endPins);
+    expect(result.endPinWidth).toBeCloseTo(endPins === "full" ? pinWidth : pinWidth / 2, 9);
+    const half = suggested(
+      makeDesign({ joint, layout: { type: "even", pinWidth, endPins: "half" } }),
+    );
+    expect(half.endPins).toBe(endPins);
+    expect(half.endPinWidth).toBeCloseTo(pinWidth / 2, 9);
+  });
+
   it("suggests end pins as the choice makes them", () => {
     const full = suggested(withLayout({ type: "even", pinWidth: 10, endPins: "full" }));
     expect(full.endPinWidth).toBe(10);
