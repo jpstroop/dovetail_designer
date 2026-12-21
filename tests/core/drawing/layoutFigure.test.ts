@@ -18,6 +18,8 @@ import type { Joint } from "../../../src/core/joint/joint";
 import type { Layout } from "../../../src/core/layout/layout";
 import { printFigure } from "../../../src/core/print/printFigure";
 import { parseDocument } from "../../../src/core/document/readDocument";
+import { UNITS } from "../../../src/core/units/length";
+import type { Units } from "../../../src/core/units/length";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
@@ -113,7 +115,17 @@ const PRACTICAL_JOINTS: ReadonlyArray<readonly [string, Joint]> = [
   ["half tails", halfTailJoint()],
   ["secret mitered", secretJoint()],
   ["mitered half-blind", { type: "mitered_half_blind" }],
+  ["mitered half-blind, top miter", { type: "mitered_half_blind", top: inches(0.75) }],
+  ["mitered half-blind, bottom miter", { type: "mitered_half_blind", bottom: inches(0.75) }],
+  [
+    "mitered half-blind, both miters",
+    { type: "mitered_half_blind", top: inches(0.5), bottom: inches(0.75) },
+  ],
 ];
+
+const PRACTICAL_WIDTHS: ReadonlyArray<number> = [4, 5, 6, 8, 10, 12, 16, 18, 24];
+
+const LAPPED_WIDTHS: ReadonlyArray<number> = [...PRACTICAL_WIDTHS, 21, 27, 30, 33, 36];
 
 const PRACTICAL_LAYOUTS: ReadonlyArray<Layout> = [
   { type: "even" },
@@ -121,24 +133,58 @@ const PRACTICAL_LAYOUTS: ReadonlyArray<Layout> = [
   { type: "graduated" },
 ];
 
-function practicalDesigns(joint: Joint): ReadonlyArray<Design> {
-  return [4, 5, 6, 8, 10, 12, 16, 18, 24].flatMap((width) =>
+const HALF_END_PIN_LAYOUTS: ReadonlyArray<Layout> = [
+  { type: "even", endPins: "half" },
+  { type: "even", tails: 3, pinWidth: inches(0.5), endPins: "half" },
+  { type: "graduated", endPins: "half" },
+];
+
+interface PracticalCase {
+  readonly joint: Joint;
+  readonly units: Units;
+  readonly layouts: ReadonlyArray<Layout>;
+}
+
+function practicalCases(
+  name: string,
+  joint: Joint,
+): ReadonlyArray<readonly [string, PracticalCase]> {
+  switch (joint.type) {
+    case "through":
+    case "mitered":
+    case "secret_mitered":
+      return [[name, { joint, units: "in", layouts: PRACTICAL_LAYOUTS }]];
+    case "half_blind":
+    case "mitered_half_blind":
+      return UNITS.flatMap((units) => [
+        [`${name}, ${units}`, { joint, units, layouts: PRACTICAL_LAYOUTS }],
+        [`${name}, half end pins, ${units}`, { joint, units, layouts: HALF_END_PIN_LAYOUTS }],
+      ]);
+  }
+}
+
+const PRACTICAL_CASES = PRACTICAL_JOINTS.flatMap(([name, joint]) => practicalCases(name, joint));
+
+function practicalDesigns({ joint, units, layouts }: PracticalCase): ReadonlyArray<Design> {
+  const lapped = joint.type === "half_blind" || joint.type === "mitered_half_blind";
+  const prouds = joint.type === "through" || joint.type === "mitered" ? [0, 1 / 16, 3 / 16] : [0];
+  return (lapped ? LAPPED_WIDTHS : PRACTICAL_WIDTHS).flatMap((width) =>
     [0.5, 0.75].flatMap((thickness) =>
-      PRACTICAL_LAYOUTS.filter(
-        ({ type }) => joint.type !== "secret_mitered" || type === "even",
-      ).flatMap((layout) =>
-        (joint.type === "through" || joint.type === "mitered" ? [0, 1 / 16, 3 / 16] : [0]).map(
-          (proud) =>
+      layouts
+        .filter(({ type }) => joint.type !== "secret_mitered" || type === "even")
+        .flatMap((layout) =>
+          prouds.map((proud) =>
             makeDesign({
               width,
               joint,
               layout,
               proud,
+              units,
               tailThickness: thickness,
               pinThickness: thickness,
             }),
+          ),
         ),
-      ),
     ),
   );
 }
@@ -331,12 +377,14 @@ describe("layoutFigure", () => {
     }
   });
 
-  it.each(PRACTICAL_JOINTS)(
+  it.each(PRACTICAL_CASES)(
     "keeps every size clear of the others, the titles and every line on practical %s layouts",
-    (_name, joint) => {
-      const crowded = practicalDesigns(joint).flatMap((design) => {
+    (_name, practical) => {
+      const crowded = practicalDesigns(practical).flatMap((design) => {
         const problems = crowdedSizes(layoutFigure(fittedOf(design), "dimensions"));
-        return problems.map((problem) => `${Math.round(design.width / CONFIG.inch)}″: ${problem}`);
+        const width = `${Math.round(design.width / CONFIG.inch)}″`;
+        const layout = JSON.stringify(design.layout);
+        return problems.map((problem) => `${width} ${layout}: ${problem}`);
       });
       expect(crowded).toEqual([]);
     },
