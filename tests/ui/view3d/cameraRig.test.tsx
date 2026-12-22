@@ -15,6 +15,8 @@ import { mediaQuery } from "../../support/mediaQuery";
 
 const VIEW = UI.view3d;
 const NARROW = 0.5;
+const CANVAS_HEIGHT = 400;
+const FRAME_MS = 16;
 
 let rigs: Array<CameraRig> = [];
 
@@ -54,6 +56,20 @@ function cube(target: Vector3, half: number): Framing {
 
 function homeOf(around: Framing, aspect = 1): Vector3 {
   return EYE.clone().multiplyScalar(homeDistance(around, aspect)).add(around.target);
+}
+
+function lookedAt(rig: CameraRig): Vector3 {
+  const light = new DirectionalLight();
+  rig.aim(light);
+  return light.target.position;
+}
+
+function rightDrag(canvas: HTMLCanvasElement, clientX: number, clientY: number): void {
+  Object.defineProperty(canvas, "clientHeight", { value: CANVAS_HEIGHT, configurable: true });
+  const mouse = { bubbles: true, pointerId: 1, pointerType: "mouse", button: 2 };
+  canvas.dispatchEvent(new PointerEvent("pointerdown", mouse));
+  canvas.dispatchEvent(new PointerEvent("pointermove", { ...mouse, clientX, clientY }));
+  canvas.dispatchEvent(new PointerEvent("pointerup", mouse));
 }
 
 describe("cameraRig", () => {
@@ -96,6 +112,25 @@ describe("cameraRig", () => {
     rig.camera.position.set(0, 25, 0);
     rig.resize(3);
     expectNear(rig.camera.position, new Vector3(0, 25, 0));
+  });
+
+  it("keeps a moved view where it was moved to when the canvas changes size", () => {
+    const { rig, canvas } = rigged();
+    const around = cube(new Vector3(1, 2, 3), 10);
+    rig.resize(2);
+    rig.frame(around);
+    rightDrag(canvas, 60, 40);
+    const target = lookedAt(rig);
+    const position = rig.camera.position.clone();
+    expect(target.distanceTo(around.target)).toBeGreaterThan(1);
+    rig.resize(3);
+    expectNear(lookedAt(rig), target);
+    expectNear(rig.camera.position, position);
+    rig.resize(NARROW);
+    const by = homeDistance(around, NARROW) / homeDistance(around, 3);
+    expect(by).toBeGreaterThan(1.1);
+    expectNear(lookedAt(rig), target);
+    expectNear(rig.camera.position, position.sub(target).multiplyScalar(by).add(target));
   });
 
   it("puts the light above the camera by the boards' reach, aimed where it looks", () => {
@@ -171,6 +206,10 @@ describe("cameraRig", () => {
     const wider = cube(new Vector3(1, 2, 3), 20);
     rig.frame(wider);
     rig.resize(NARROW);
+    vi.advanceTimersByTime(VIEW.animationMs / 2 - FRAME_MS);
+    const almost = rig.camera.position.distanceTo(homeOf(wider, NARROW));
+    expect(almost).toBeGreaterThan(1e-6);
+    expect(almost).toBeLessThan(homeDistance(wider, NARROW) / 100);
     vi.advanceTimersByTime(VIEW.animationMs);
     expectNear(rig.camera.position, homeOf(wider, NARROW));
   });
