@@ -128,7 +128,7 @@ test("saves the sample with Save and keeps it through a reload", async ({ page }
   await expect(nameButton(page, "Chest corners")).toBeVisible();
 
   await page.reload();
-  await expect(width(page)).toHaveValue("9″");
+  await expect(width(page)).toHaveValue('9"');
   await expect(saveStatus(page)).toHaveText("Saved");
   await expect(page.getByRole("dialog", { name: "Start a design" })).toBeHidden();
   await showOpen(page);
@@ -160,10 +160,10 @@ test("saves a copy with Save as, leaving the original as last saved", async ({ p
   await expect(row(page, "Wide drawer")).toHaveAttribute("aria-current", "true");
   await row(page, "Drawer").getByRole("button", { name: "Open “Drawer”" }).click();
   await expect(openDialog(page)).toBeHidden();
-  await expect(width(page)).toHaveValue("6″");
+  await expect(width(page)).toHaveValue('6"');
   await showOpen(page);
   await row(page, "Wide drawer").getByRole("button", { name: "Open “Wide drawer”" }).click();
-  await expect(width(page)).toHaveValue("8″");
+  await expect(width(page)).toHaveValue('8"');
 });
 
 test("asks before losing changes, and deletes the open design", async ({ page }) => {
@@ -185,7 +185,7 @@ test("asks before losing changes, and deletes the open design", async ({ page })
   await expect(wizard).toBeVisible();
   await wizard.getByRole("button", { name: "Cancel" }).click();
   await expect(wizard).toBeHidden();
-  await expect(width(page)).toHaveValue("8″");
+  await expect(width(page)).toHaveValue('8"');
 
   await tool(page, "Delete").click();
   const confirm = page.getByRole("dialog", { name: "Delete design" });
@@ -193,7 +193,7 @@ test("asks before losing changes, and deletes the open design", async ({ page })
   await confirm.getByRole("button", { name: "Delete" }).click();
   await prompt.getByRole("button", { name: "Don’t save" }).click();
   await expect(nameButton(page, "Untitled")).toBeVisible();
-  await expect(width(page)).toHaveValue("6″");
+  await expect(width(page)).toHaveValue('6"');
   await showOpen(page);
   await expect(openDialog(page).getByText("No saved designs yet.")).toBeVisible();
 });
@@ -208,7 +208,7 @@ test("opens design files, and renames and deletes saved designs", async ({ page 
   await expect(row(page, "chest")).toHaveAttribute("aria-current", "true");
   await row(page, "drawer").getByRole("button", { name: "Open “drawer”" }).click();
   await expect(openDialog(page)).toBeHidden();
-  await expect(width(page)).toHaveValue("4″");
+  await expect(width(page)).toHaveValue('4"');
 
   await tool(page, "Rename").click();
   const rename = page.getByRole("dialog", { name: "Rename design" });
@@ -229,10 +229,10 @@ test("opens design files, and renames and deletes saved designs", async ({ page 
   await expect(openDialog(page).getByRole("listitem")).toHaveCount(1);
   await expect(row(page, "chest \\(2\\)")).toHaveAttribute("aria-current", "true");
   await openDialog(page).getByRole("button", { name: "Close" }).click();
-  await expect(width(page)).toHaveValue("4″");
+  await expect(width(page)).toHaveValue('4"');
 
   await page.reload();
-  await expect(width(page)).toHaveValue("4″");
+  await expect(width(page)).toHaveValue('4"');
   await expect(nameButton(page, "chest (2)")).toBeVisible();
 });
 
@@ -280,7 +280,7 @@ test("opens a backup from the start dialog", async ({ page, browser }) => {
   await expect(startDialog).toBeHidden();
   await expect(fresh.locator("p.dtaw-message")).toHaveText("Added 1 design: “chest”.");
   await expect(nameButton(fresh, "chest")).toBeVisible();
-  await expect(width(fresh)).toHaveValue("12″");
+  await expect(width(fresh)).toHaveValue('12"');
   await context.close();
 });
 
@@ -292,7 +292,7 @@ test("saves changes as you work with Autosave on, and remembers it", async ({ pa
   await expect(saveStatus(page)).toHaveText("Saved");
   await expect(nameButton(page, "Untitled")).toBeVisible();
   await page.reload();
-  await expect(width(page)).toHaveValue("8″");
+  await expect(width(page)).toHaveValue('8"');
   await expect(header(page).getByRole("checkbox", { name: "Autosave" })).toBeChecked();
   await expect(page.getByRole("dialog", { name: "Start a design" })).toBeHidden();
 });

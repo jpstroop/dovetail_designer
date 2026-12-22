@@ -1,8 +1,8 @@
 import { ParseError } from "../parseError";
 import type { Units } from "../units/length";
-import { formatLength } from "../units/length";
 import { parseLength } from "../units/length";
 import { plainNumber } from "../units/length";
+import { typeableLength } from "../units/length";
 import { formatSlope } from "../units/slope";
 import { parseSlope } from "../units/slope";
 
@@ -58,7 +58,10 @@ export function readQuantity(quantity: Quantity, text: string, units: Units): nu
   }
 }
 
-/** A quantity's value as the fields show it, a length in the design's units. */
+/**
+ * A quantity's value as the fields show it, in characters a keyboard types: a length in the
+ * design's units, such as `1 1/2"` or `19 mm`.
+ */
 export function showQuantity(quantity: Quantity, value: number, units: Units): string {
   switch (quantity) {
     case "width":
@@ -68,7 +71,7 @@ export function showQuantity(quantity: Quantity, value: number, units: Units): s
     case "lap":
     case "miter":
     case "pinWidth":
-      return formatLength(value, units);
+      return typeableLength(value, units);
     case "slope":
       return formatSlope(value);
     case "tails":

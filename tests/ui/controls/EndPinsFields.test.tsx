@@ -40,7 +40,7 @@ describe("EndPinsFields", () => {
       screen.getByRole<HTMLInputElement>("textbox", { name: END_PIN }).value;
     expect(screen.queryByRole("textbox", { name: END_PIN })).toBeNull();
     endPins("Custom");
-    expect(shown()).toBe("3⁄16″");
+    expect(shown()).toBe('3/16"');
     expect(last()?.layout).toEqual({
       type: "even",
       endPins: "custom",
@@ -53,7 +53,7 @@ describe("EndPinsFields", () => {
     expect(last()?.layout).toEqual({ type: "even", endPins: "full", endPinWidth: undefined });
     expect(screen.queryByRole("textbox", { name: END_PIN })).toBeNull();
     endPins("Custom");
-    expect(shown()).toBe("3⁄8″");
+    expect(shown()).toBe('3/8"');
     type(END_PIN, "0");
     expect(screen.getByRole("textbox", { name: END_PIN }).getAttribute("aria-invalid")).toBe(
       "true",
@@ -78,7 +78,7 @@ describe("EndPinsFields", () => {
     expect(last()?.layout).toEqual({ type: "even", endPins: "half", endPinWidth: undefined });
     expect(checked("Half")).toBe("true");
     endPins("Custom");
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: END_PIN }).value).toBe("3⁄16″");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: END_PIN }).value).toBe('3/16"');
     endPins("Full");
     expect(last()?.layout).toEqual({ type: "even", endPins: undefined, endPinWidth: undefined });
   });

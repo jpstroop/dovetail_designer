@@ -58,7 +58,7 @@ describe("JointControls", () => {
     screen.getByRole("textbox", { name: "Tails" });
     screen.getByRole("textbox", { name: "Pin width at baseline" });
     const edge = (): HTMLInputElement => screen.getByRole("textbox", { name: "Edge to first pin" });
-    expect(edge().value).toBe("9⁄16″");
+    expect(edge().value).toBe('9/16"');
     fireEvent.change(edge(), { target: { value: "3/4" } });
     expect(last()?.joint).toEqual({
       type: "secret_mitered",

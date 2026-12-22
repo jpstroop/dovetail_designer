@@ -117,7 +117,7 @@ test("opens straight to the saved design, without the start dialog", async ({ pa
   await naming.getByRole("button", { name: "Save" }).click();
   await expect(naming).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Width", exact: true })).toHaveValue("8″");
+  await expect(page.getByRole("textbox", { name: "Width", exact: true })).toHaveValue('8"');
   await expect(page.getByRole("dialog", { name: "Start a design" })).toBeHidden();
 });
 
@@ -394,7 +394,7 @@ test("reports text it can't read only once typing is done", async ({ page }) => 
   }
   await expect(pin).toHaveAttribute("aria-invalid", "false");
   await pin.press("Tab");
-  await expect(pin).toHaveValue("3⁄8″");
+  await expect(pin).toHaveValue('3/8"');
   await pin.fill("3/x");
   await expect(unread).toHaveCount(0);
   await pin.blur();
@@ -421,7 +421,7 @@ test("shows the longest lengths whole in their fields, in either unit", async ({
     await page.getByRole("radio", { name: unit }).click();
     await field.fill(longest);
     await field.press("Enter");
-    await expect(field).toHaveValue(unit === "Inches" ? "35 63⁄64″" : "913.7 mm");
+    await expect(field).toHaveValue(unit === "Inches" ? '35 63/64"' : "913.7 mm");
     const [shown, room] = await field.evaluate((input) => [input.scrollWidth, input.clientWidth]);
     expect(shown).toBeLessThanOrEqual(room);
   }
@@ -437,11 +437,11 @@ test("makes a half-blind design with the wizard", async ({ page }) => {
   await expect(wizard.getByRole("heading", { name: "Step 1 of 4: Joint" })).toBeVisible();
   await wizard.getByRole("radio", { name: /^Half-blind/ }).check();
   const lap = wizard.getByRole("textbox", { name: "Lap" });
-  await expect(lap).toHaveValue("3⁄16″");
+  await expect(lap).toHaveValue('3/16"');
   await wizard.getByRole("radio", { name: "Millimeters" }).click();
   await expect(lap).toHaveValue("4.8 mm");
   await wizard.getByRole("radio", { name: "Inches" }).click();
-  await expect(lap).toHaveValue("3⁄16″");
+  await expect(lap).toHaveValue('3/16"');
   await expect(wizard.getByRole("textbox", { name: "Proud" })).toHaveCount(0);
   await next.click();
   await expect(wizard.getByRole("heading", { name: "Step 2 of 4: Size and boards" })).toBeFocused();
@@ -529,7 +529,7 @@ test("chooses each end of a mitered half-blind joint on its own", async ({ page 
   const top = page.getByRole("radiogroup", { name: "Top end" });
   const bottom = page.getByRole("radiogroup", { name: "Bottom end" });
   await top.getByRole("radio", { name: "Half-pin miter" }).click();
-  await expect(page.getByRole("textbox", { name: "Top miter" })).toHaveValue("3⁄4″");
+  await expect(page.getByRole("textbox", { name: "Top miter" })).toHaveValue('3/4"');
   await expect(page.getByRole("textbox", { name: "Bottom miter" })).toHaveCount(0);
   await expect(
     page
@@ -553,8 +553,8 @@ test("makes a secret mitered joint hidden on both faces, mitered at the edges", 
 }) => {
   await page.getByRole("radio", { name: "Graduated" }).click();
   await page.getByRole("radio", { name: "Secret mitered" }).click();
-  await expect(page.getByRole("textbox", { name: "Lap" })).toHaveValue("1⁄4″");
-  await expect(page.getByRole("textbox", { name: "Edge to first pin" })).toHaveValue("9⁄16″");
+  await expect(page.getByRole("textbox", { name: "Lap" })).toHaveValue('1/4"');
+  await expect(page.getByRole("textbox", { name: "Edge to first pin" })).toHaveValue('9/16"');
   await expect(page.getByRole("radiogroup", { name: "Layout type" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Tails" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Pin width at baseline" })).toBeVisible();

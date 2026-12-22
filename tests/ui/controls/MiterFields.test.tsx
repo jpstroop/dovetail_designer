@@ -77,7 +77,7 @@ describe("MiterFields", () => {
     screen.getByRole("radiogroup", { name: "End pins" });
     fireEvent.click(within(top).getByRole("radio", { name: "Half-pin miter" }));
     const topMiter = screen.getByRole<HTMLInputElement>("textbox", { name: "Top miter" });
-    expect(topMiter.value).toBe("3⁄4″");
+    expect(topMiter.value).toBe('3/4"');
     fireEvent.click(within(bottom).getByRole("radio", { name: "Half-tail miter" }));
     expect(last()?.joint).toMatchObject({
       type: "mitered_half_blind",
