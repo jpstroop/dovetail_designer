@@ -28,6 +28,9 @@ const LONGEST_DESCRIPTION = {
 /** A letter page within its half-inch margins, in CSS pixels. */
 const PRINTED_PAGE = { width: 7.5 * 96, height: 10 * 96 };
 
+/** The printed heading's height and the space above its text, in CSS pixels. */
+const PRINTED_HEAD = { height: 0.95 * 96, space: 0.25 * 96 };
+
 /**
  * Expects the layout's Show label beside its choices, or above them only when they can't fit
  * beside it, with the choices on one row and everything readable inside the window.
@@ -75,6 +78,27 @@ async function expectOnePage(page: Page): Promise<void> {
   const below = drawing.y >= head.y + head.height - slack;
   const turned = drawing.x + drawing.width <= head.x + slack;
   expect(below || turned).toBe(true);
+}
+
+/**
+ * Expects the printed heading at its full height, with its space above the text as it's read:
+ * from the top of a portrait page, or from the right of a landscape one, turned on its side.
+ */
+async function expectSpaceAboveHeading(
+  page: Page,
+  orientation: "portrait" | "landscape",
+): Promise<void> {
+  const printed = page.getByRole("region", { name: "Printable layout" });
+  const sheet = await printed.locator(".print-sheet").boundingBox();
+  const head = await printed.locator(".print-head").boundingBox();
+  const title = await printed.getByRole("heading", { name: "Dovetail layout" }).boundingBox();
+  if (sheet === null || head === null || title === null) {
+    throw new Error("Expected a printed sheet with a titled heading.");
+  }
+  const portrait = orientation === "portrait";
+  const space = portrait ? title.y - sheet.y : sheet.x + sheet.width - (title.x + title.width);
+  expect(space).toBeCloseTo(PRINTED_HEAD.space, 0);
+  expect(portrait ? head.height : head.width).toBeCloseTo(PRINTED_HEAD.height, 0);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -715,8 +739,8 @@ for (const width of ["3", "12", "36"]) {
 for (const { marking, orientation, scale } of [
   { marking: "Dimensions", orientation: "portrait", scale: "1:4.27" },
   { marking: "Diagonal ruler", orientation: "landscape", scale: "1:7.71" },
-]) {
-  test(`shows every line of the printed heading for the longest description, ${orientation}`, async ({
+] as const) {
+  test(`prints space above the heading and every line of the longest description, ${orientation}`, async ({
     page,
   }) => {
     await page
@@ -735,6 +759,7 @@ for (const { marking, orientation, scale } of [
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(`.print-sheet.${orientation}`)).toBeVisible();
     await expectOnePage(page);
+    await expectSpaceAboveHeading(page, orientation);
     const head = page.getByRole("region", { name: "Printable layout" }).locator(".print-head");
     await expect(head).toContainText(
       "Mitered through dovetail (miters: bottom 12.7 mm, top 12.7 mm; half tails at the miters), " +
