@@ -1,3 +1,4 @@
+import type { JSHandle } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
@@ -21,44 +22,86 @@ export function cornerCanvas(page: Page): Locator {
   return page.getByLabel(/^The corner in 3D/);
 }
 
+async function pixels(page: Page, shot: Buffer): Promise<JSHandle<ImageData>> {
+  return page.evaluateHandle(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const board = document.createElement("canvas");
+    board.width = image.naturalWidth;
+    board.height = image.naturalHeight;
+    const context = board.getContext("2d");
+    if (context === null) {
+      throw new Error("No 2D canvas to decode a screenshot in");
+    }
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, board.width, board.height);
+  }, shot.toString("base64"));
+}
+
 async function changedShare(canvas: Locator, before: Buffer, after: Buffer): Promise<number> {
-  return canvas.page().evaluate(
-    async ({ shots, threshold }) => {
-      const [a, b] = await Promise.all(
-        shots.map(async (base64) => {
-          const image = new Image();
-          image.src = `data:image/png;base64,${base64}`;
-          await image.decode();
-          const board = document.createElement("canvas");
-          board.width = image.naturalWidth;
-          board.height = image.naturalHeight;
-          const context = board.getContext("2d");
-          if (context === null) {
-            throw new Error("No 2D canvas to decode a screenshot in");
-          }
-          context.drawImage(image, 0, 0);
-          return context.getImageData(0, 0, board.width, board.height);
-        }),
-      );
-      if (a === undefined || b === undefined) {
-        throw new Error("Two screenshots are needed");
-      }
-      if (a.width !== b.width || a.height !== b.height) {
+  const page = canvas.page();
+  const [a, b] = await Promise.all([pixels(page, before), pixels(page, after)]);
+  const share = await page.evaluate(
+    ({ a: was, b: is, threshold }) => {
+      if (was.width !== is.width || was.height !== is.height) {
         return 1;
       }
       let changed = 0;
-      for (let pixel = 0; pixel < a.data.length; pixel += 4) {
+      for (let pixel = 0; pixel < was.data.length; pixel += 4) {
         for (let channel = pixel; channel < pixel + 4; channel += 1) {
-          if (Math.abs((a.data[channel] ?? 0) - (b.data[channel] ?? 0)) > threshold) {
+          if (Math.abs((was.data[channel] ?? 0) - (is.data[channel] ?? 0)) > threshold) {
             changed += 1;
             break;
           }
         }
       }
-      return changed / (a.width * a.height);
+      return changed / (was.width * was.height);
     },
-    { shots: [before.toString("base64"), after.toString("base64")], threshold: CHANNEL_THRESHOLD },
+    { a, b, threshold: CHANNEL_THRESHOLD },
   );
+  await Promise.all([a.dispose(), b.dispose()]);
+  return share;
+}
+
+/** The room around what the 3D view shows, as shares of the view's width and height. */
+export type Room = Readonly<Record<"left" | "right" | "top" | "bottom", number>>;
+
+/** The room around the boards in the 3D view once it stops changing. */
+export async function roomAround(canvas: Locator): Promise<Room> {
+  const page = canvas.page();
+  const shot = await pixels(page, await stableShot(canvas));
+  const room = await page.evaluate(
+    ({ shot: { data, width, height }, threshold }) => {
+      const background = 4 * Math.floor(width / 2);
+      let [left, right, top, bottom] = [width, -1, height, -1];
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const pixel = 4 * (y * width + x);
+          const drawn = [0, 1, 2].some(
+            (channel) =>
+              Math.abs((data[pixel + channel] ?? 0) - (data[background + channel] ?? 0)) >
+              threshold,
+          );
+          if (drawn) {
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y);
+          }
+        }
+      }
+      return {
+        left: left / width,
+        right: (width - 1 - right) / width,
+        top: top / height,
+        bottom: (height - 1 - bottom) / height,
+      };
+    },
+    { shot, threshold: CHANNEL_THRESHOLD },
+  );
+  await shot.dispose();
+  return room;
 }
 
 /** A screenshot of the canvas once it stops changing. */

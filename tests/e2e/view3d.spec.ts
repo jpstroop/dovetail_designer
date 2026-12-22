@@ -5,6 +5,7 @@ import { expectChanged } from "../support/browser";
 import { expectSame } from "../support/browser";
 import { openSample } from "../support/browser";
 import { resize } from "../support/browser";
+import { roomAround } from "../support/browser";
 import { stableShot } from "../support/browser";
 
 test.beforeEach(async ({ page }) => {
@@ -57,6 +58,26 @@ test("turns the corner and resets the view, leaving the boards apart", async ({ 
   await expectSame(canvas, apart);
   await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
 });
+
+for (const { screen, size, fills } of [
+  { screen: "a phone", size: { width: 375, height: 812 }, fills: 0.65 },
+  { screen: "a laptop", size: { width: 1440, height: 900 }, fills: 0.74 },
+  { screen: "a wide desktop", size: { width: 2560, height: 1080 }, fills: 0.74 },
+]) {
+  test(`starts the corner large and whole on ${screen}, together and apart`, async ({ page }) => {
+    await resize(page, size);
+    const canvas = cornerCanvas(page);
+    const together = await roomAround(canvas);
+    expect(1 - together.top - together.bottom).toBeGreaterThan(fills);
+    expect(1 - together.top - together.bottom).toBeLessThan(0.82);
+    expect(Math.min(...Object.values(together))).toBeGreaterThan(0.005);
+    await page.getByRole("button", { name: "Take apart" }).click();
+    await expect(page.getByRole("button", { name: "Put together" })).toBeVisible();
+    const apart = await roomAround(canvas);
+    expect(apart.left).toBeLessThan(together.left);
+    expect(Math.min(...Object.values(apart))).toBeGreaterThan(0.005);
+  });
+}
 
 test("folds the 3D view with its buttons and brings it back as it was", async ({ page }) => {
   const canvas = cornerCanvas(page);
