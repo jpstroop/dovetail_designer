@@ -27,7 +27,7 @@ describe("NumberField", () => {
       </>,
     );
     const boxes = screen.getAllByRole<HTMLInputElement>("textbox", { name: "Proud" });
-    expect(boxes.map((box) => box.value)).toEqual(["1⁄16″", "1⁄8″"]);
+    expect(boxes.map((box) => box.value)).toEqual(['1/16"', '1/8"']);
     expect(new Set(boxes.map((box) => box.id)).size).toBe(2);
     expect(screen.getAllByRole("slider", { name: "Proud" })).toHaveLength(2);
   });
@@ -35,7 +35,7 @@ describe("NumberField", () => {
   it("shows a set value in the text field and on the slider", () => {
     const onChange = vi.fn();
     render(<NumberField label="Proud" scale={scale} value={1.5875} onChange={onChange} />);
-    expect(text().value).toBe("1⁄16″");
+    expect(text().value).toBe('1/16"');
     expect(Number(slider().value)).toBeCloseTo(1 / 16);
     expect(screen.queryByText("Suggested")).toBeNull();
     fireEvent.change(slider(), { target: { value: "0.125" } });
@@ -62,12 +62,12 @@ describe("NumberField", () => {
   it("tidies text that reads on leaving the field or pressing Enter", () => {
     render(<NumberField label="Proud" scale={scale} value={1.5875} onChange={vi.fn()} />);
     fireEvent.blur(text());
-    expect(text().value).toBe("1⁄16″");
+    expect(text().value).toBe('1/16"');
     fireEvent.change(text(), { target: { value: "1/16" } });
     fireEvent.keyDown(text(), { key: "Tab" });
     expect(text().value).toBe("1/16");
     fireEvent.keyDown(text(), { key: "Enter" });
-    expect(text().value).toBe("1⁄16″");
+    expect(text().value).toBe('1/16"');
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -102,7 +102,7 @@ describe("NumberField", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(text().value).toBe("0″");
+    expect(text().value).toBe('0"');
     screen.getByText("Suggested");
     rerender(
       <NumberField

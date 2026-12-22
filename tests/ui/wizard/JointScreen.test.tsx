@@ -71,7 +71,7 @@ describe("JointScreen", () => {
       target: { value: "1/16" },
     });
     fireEvent.blur(screen.getByRole("textbox", { name: "Proud" }));
-    expect([value("Proud"), value("Chamfer")]).toEqual(["1⁄16″", "1⁄32″"]);
+    expect([value("Proud"), value("Chamfer")]).toEqual(['1/16"', '1/32"']);
     const before = last();
     fireEvent.click(screen.getByRole("radio", { name: "Millimeters" }));
     expect([value("Proud"), value("Chamfer")]).toEqual(["1.6 mm", "0.7 mm"]);
@@ -80,8 +80,8 @@ describe("JointScreen", () => {
     expect(value("Lap")).toBe("6.3 mm");
     expect(value("Edge to first pin")).toMatch(/ mm$/);
     fireEvent.click(screen.getByRole("radio", { name: "Inches" }));
-    expect(value("Lap")).toBe("1⁄4″");
-    expect(value("Edge to first pin")).toMatch(/″$/);
+    expect(value("Lap")).toBe('1/4"');
+    expect(value("Edge to first pin")).toMatch(/"$/);
   });
 
   it("keeps each screen's choice when two share a page", () => {

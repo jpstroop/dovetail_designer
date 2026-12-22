@@ -68,9 +68,9 @@ describe("LayoutControls", () => {
       const result = evaluate(design);
       return result.kind === "failed" ? result.message : result.kind;
     };
-    expect(shown(PIN)).toBe("3⁄8″");
+    expect(shown(PIN)).toBe('3/8"');
     type("Pin board thickness", "1/2");
-    expect(shown(PIN)).toBe("1⁄4″");
+    expect(shown(PIN)).toBe('1/4"');
     type("Pin board thickness", "3/4");
     endPins("Full");
     type(PIN, "1/4");

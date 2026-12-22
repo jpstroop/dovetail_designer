@@ -50,7 +50,7 @@ describe("readQuantity", () => {
 describe("showQuantity", () => {
   it("shows each quantity as the fields show it", () => {
     for (const quantity of LENGTHS) {
-      expect(showQuantity(quantity, 38.1, "in")).toBe("1 1⁄2″");
+      expect(showQuantity(quantity, 38.1, "in")).toBe('1 1/2"');
       expect(showQuantity(quantity, 19, "mm")).toBe("19 mm");
     }
     expect(showQuantity("slope", 7, "in")).toBe("1:7");

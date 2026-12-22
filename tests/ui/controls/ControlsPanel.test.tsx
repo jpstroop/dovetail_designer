@@ -104,7 +104,7 @@ describe("ControlsPanel", () => {
     expect(last()?.pinBoard.thickness).toBeUndefined();
     expect(screen.getByRole("textbox", { name: "Pin board thickness" })).toHaveProperty(
       "value",
-      "1⁄2″",
+      '1/2"',
     );
     type("Pin board thickness", "5/8");
     screen.getByText(/^A mitered joint needs both boards the same thickness/);

@@ -126,24 +126,53 @@ export function plainNumber(value: number): string {
   return String(Number(value.toPrecision(10)));
 }
 
+interface Notation {
+  readonly gap: string;
+  readonly slash: string;
+  readonly inchMark: string;
+}
+
+const DISPLAYED: Notation = { gap: " ", slash: "⁄", inchMark: "″" };
+const TYPED: Notation = { gap: " ", slash: "/", inchMark: '"' };
+const WRITTEN: Notation = { gap: "-", slash: "/", inchMark: "" };
+
+function inchText(
+  { whole, numerator, denominator }: Fraction,
+  { gap, slash, inchMark }: Notation,
+): string {
+  if (numerator === 0) {
+    return `${whole}${inchMark}`;
+  }
+  const fraction = `${numerator}${slash}${denominator}${inchMark}`;
+  return whole === 0 ? fraction : `${whole}${gap}${fraction}`;
+}
+
+function roundedText(millimeters: number, units: Units, notation: Notation): string {
+  finiteOnly(millimeters);
+  if (units === "mm") {
+    const tenths = roundHalfEven(millimeters * MILLIMETER_PARTS) / MILLIMETER_PARTS;
+    return `${Number.isFinite(tenths) ? tenths : millimeters} mm`;
+  }
+  const fraction = sixtyFourths(millimeters);
+  return `${fraction.exact ? "" : "~"}${inchText(fraction, notation)}`;
+}
+
 /**
  * A length for people: inches to the nearest 1⁄64, marked `~` when rounded (`1 1⁄2″`, `~3⁄16″`,
  * `0″`); millimeters to 0.1 (`12.7 mm`, `18 mm`). Throws a `RangeError` for a length that isn't
  * finite, which is a bug and not a problem with the design.
  */
 export function formatLength(millimeters: number, units: Units): string {
-  finiteOnly(millimeters);
-  if (units === "mm") {
-    const tenths = roundHalfEven(millimeters * MILLIMETER_PARTS) / MILLIMETER_PARTS;
-    return `${Number.isFinite(tenths) ? tenths : millimeters} mm`;
-  }
-  const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);
-  const prefix = exact ? "" : "~";
-  if (numerator === 0) {
-    return `${prefix}${whole}″`;
-  }
-  const fraction = `${numerator}⁄${denominator}″`;
-  return whole === 0 ? `${prefix}${fraction}` : `${prefix}${whole} ${fraction}`;
+  return roundedText(millimeters, units, DISPLAYED);
+}
+
+/**
+ * A length for a text box: as {@link formatLength} shows it, but only in characters a keyboard
+ * types (`1 1/2"`, `~3/16"`, `0"`, `12.7 mm`). Throws a `RangeError` for a length that isn't
+ * finite.
+ */
+export function typeableLength(millimeters: number, units: Units): string {
+  return roundedText(millimeters, units, TYPED);
 }
 
 /**
@@ -156,13 +185,6 @@ export function lengthText(millimeters: number, units: Units): string {
   if (units === "mm") {
     return plainNumber(millimeters);
   }
-  const { whole, numerator, denominator, exact } = sixtyFourths(millimeters);
-  if (!exact) {
-    return `${plainNumber(millimeters)}mm`;
-  }
-  if (numerator === 0) {
-    return String(whole);
-  }
-  const fraction = `${numerator}/${denominator}`;
-  return whole === 0 ? fraction : `${whole}-${fraction}`;
+  const fraction = sixtyFourths(millimeters);
+  return fraction.exact ? inchText(fraction, WRITTEN) : `${plainNumber(millimeters)}mm`;
 }

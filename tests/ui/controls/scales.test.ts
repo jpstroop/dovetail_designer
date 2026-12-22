@@ -8,7 +8,7 @@ describe("scaleOf", () => {
   it("shows, reads and slides a length in inches", () => {
     const scale = scaleOf("width", "in");
     expect(scale.range).toBe(SLIDERS.width.in);
-    expect(scale.format(38.1)).toBe("1 1⁄2″");
+    expect(scale.format(38.1)).toBe('1 1/2"');
     expect(scale.parse("1-1/2")).toBeCloseTo(38.1);
     expect(scale.toSlider(38.1)).toBeCloseTo(1.5);
     expect(scale.fromSlider(1.5)).toBeCloseTo(38.1);

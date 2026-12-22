@@ -50,7 +50,7 @@ describe("DovetailDesigner", () => {
     expect(document.activeElement?.textContent).toBe("New design");
     fireEvent.click(within(startDialog()).getByRole("button", { name: "Close" }));
     expect(startDialog().open).toBe(false);
-    expect(width()).toBe("6″");
+    expect(width()).toBe('6"');
     header().getByRole("button", { name: "Rename Untitled" });
   });
 

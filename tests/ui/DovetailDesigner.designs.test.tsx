@@ -96,14 +96,14 @@ describe("DovetailDesigner with saved designs", () => {
     expect(saveStatus().textContent).toBe("Saved");
     unmount();
     await renderApp();
-    expect(width()).toBe("8″");
+    expect(width()).toBe('8"');
     expect(document.querySelector("dialog.start")).toBeNull();
   });
 
   it("starts afresh when the saved design can't be read", async () => {
     await keep(START, "Broken", "{ nope");
     await renderApp();
-    expect(width()).toBe("6″");
+    expect(width()).toBe('6"');
     expect(header().getByRole("alert").textContent).toMatch(/^Could not open “Broken”: /);
   });
 
@@ -134,7 +134,7 @@ describe("DovetailDesigner with saved designs", () => {
         expect.stringMatching(problem),
       );
     });
-    expect(width()).toBe("6″");
+    expect(width()).toBe('6"');
   });
 
   it("starts a new design in the wizard from the header, under the name given", async () => {
@@ -253,7 +253,7 @@ describe("DovetailDesigner with saved designs", () => {
     click("Delete");
     await choose("Delete design", "Delete");
     await header().findByRole("button", { name: "Rename Untitled" });
-    expect(width()).toBe("6″");
+    expect(width()).toBe('6"');
     expect(document.querySelector("dialog.start")).toBeNull();
     expect(await store.list()).toEqual([]);
   });

@@ -10,6 +10,7 @@ import { plainNumber } from "../../../src/core/units/length";
 import { roundedDown } from "../../../src/core/units/length";
 import { roundedNearest } from "../../../src/core/units/length";
 import { roundedUp } from "../../../src/core/units/length";
+import { typeableLength } from "../../../src/core/units/length";
 
 describe("millimetersPer", () => {
   it("knows inches and millimeters", () => {
@@ -92,6 +93,37 @@ describe("formatLength", () => {
   it("shows the largest finite length", () => {
     expect(formatLength(Number.MAX_VALUE, "in")).toMatch(/^\d\.\d+e\+306″$/);
     expect(formatLength(Number.MAX_VALUE, "mm")).toBe(`${Number.MAX_VALUE} mm`);
+  });
+});
+
+describe("typeableLength", () => {
+  it.each<[number, Units, string]>([
+    [152.4, "in", '6"'],
+    [2.38125, "in", '3/32"'],
+    [38.1, "in", '1 1/2"'],
+    [0, "in", '0"'],
+    [1, "in", '~3/64"'],
+    [31, "in", '~1 7/32"'],
+    [25.4 / 128, "in", '~0"'],
+    [12.7, "mm", "12.7 mm"],
+    [18, "mm", "18 mm"],
+  ])("shows %f mm in %s as %s", (millimeters, units, expected) => {
+    expect(typeableLength(millimeters, units)).toBe(expected);
+  });
+
+  it("reads back every 64th of an inch as the same length, whichever units are in use", () => {
+    for (let count = 0; count <= 3 * 64; count += 1) {
+      const millimeters = (count * 25.4) / 64;
+      const text = typeableLength(millimeters, "in");
+      expect(text).toMatch(/^[\d /]+"$/);
+      expect(parseLength(text, "in")).toBeCloseTo(millimeters, 9);
+      expect(parseLength(text, "mm")).toBeCloseTo(millimeters, 9);
+    }
+  });
+
+  it("refuses a length that isn't finite", () => {
+    expect(() => typeableLength(Number.NaN, "in")).toThrow(/^cannot show NaN as a length$/);
+    expect(() => typeableLength(Infinity, "mm")).toThrow(/^cannot show Infinity as a length$/);
   });
 });
 
