@@ -265,7 +265,7 @@ export const CONFIG = {
     page: { width: LETTER_WIDTH_INCHES * INCH, height: LETTER_HEIGHT_INCHES * INCH },
     /** The margin on every side of a US letter page, as the stylesheet's page rule sets it. */
     margin: MARGIN_INCHES * INCH,
-    /** The height of the page's heading, above the drawing. */
+    /** The height of the page's heading, above the drawing, with the space above its text. */
     head: HEAD_INCHES * INCH,
     /**
      * The most the drawing fills, below the heading: in portrait, and in landscape, which is

@@ -41,6 +41,7 @@
     }
     .print-head {
       height: var(--print-head);
+      padding-top: 0.25in;
       overflow: hidden;
     }
     .print-head h1 {
