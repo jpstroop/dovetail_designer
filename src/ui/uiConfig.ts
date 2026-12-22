@@ -50,8 +50,14 @@ export const UI = {
     clipRatio: 100,
     /** The direction the camera looks from at the start, before it is normalized. */
     eye: [-1, -1, 0.9],
-    /** Room around the corner when framed, as a multiple of its bounding sphere. */
-    margin: 1.15,
+    /**
+     * How far back the camera starts, as a multiple of the distance at which the corner's bounding
+     * sphere just fills the view's height; farther where the view is too narrow for that. Below 1
+     * the corner could be cut off at the top or bottom.
+     */
+    margin: 1,
+    /** The least room a framed corner keeps at the sides: the view's width over what it fills. */
+    edgeRoom: 1.02,
     /** How long taking the corner apart, putting it together or resetting the view takes. */
     animationMs: 450,
   },

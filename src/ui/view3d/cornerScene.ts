@@ -1,5 +1,4 @@
 import { AmbientLight } from "three";
-import { Box3 } from "three";
 import { BufferAttribute } from "three";
 import { BufferGeometry } from "three";
 import { DirectionalLight } from "three";
@@ -9,7 +8,6 @@ import { LineSegments } from "three";
 import { Mesh } from "three";
 import { MeshStandardMaterial } from "three";
 import { Scene } from "three";
-import { Sphere } from "three";
 import { Vector3 } from "three";
 import { WebGLRenderer } from "three";
 import type { Corner } from "../../core/geometry/corner";
@@ -19,6 +17,7 @@ import { UI } from "../uiConfig";
 import { boardBuffers } from "./boardBuffers";
 import type { CameraRig } from "./cameraRig";
 import { cameraRig } from "./cameraRig";
+import { framing } from "./framing";
 import { ease } from "./motion";
 import { motion } from "./motion";
 
@@ -57,7 +56,7 @@ function clear({ group, owned }: Board): void {
   group.clear();
 }
 
-function fill(target: Board, board: CornerBoard): void {
+function fill(target: Board, board: CornerBoard): Float32Array {
   clear(target);
   const { group, owned } = target;
   const buffers = boardBuffers(board);
@@ -78,6 +77,7 @@ function fill(target: Board, board: CornerBoard): void {
   const ink = new LineBasicMaterial({ color: VIEW.edgeColor });
   owned.push(surface, wood, lines, ink);
   group.add(new Mesh(surface, wood), new LineSegments(lines, ink));
+  return buffers.positions;
 }
 
 function fitCanvas(canvas: HTMLCanvasElement, renderer: WebGLRenderer, rig: CameraRig): boolean {
@@ -109,10 +109,6 @@ export const createCornerScene: SceneFactory = (canvas) => {
   scene.add(tail, pin);
   const rig = cameraRig(canvas, render);
   const explode = new Vector3();
-  const shift = new Vector3();
-  const reach = new Box3();
-  const tailReach = new Box3();
-  const sphere = new Sphere();
   let progress = 0;
 
   function render(): void {
@@ -128,24 +124,17 @@ export const createCornerScene: SceneFactory = (canvas) => {
   });
   observer.observe(canvas);
 
-  const bounds = (): Sphere => {
-    tailReach.setFromObject(tail);
-    reach.setFromObject(pin).union(tailReach);
-    shift.copy(explode).multiplyScalar(1 - 2 * ease(progress));
-    return reach.union(tailReach.translate(shift)).getBoundingSphere(sphere);
-  };
-
   const place = (): void => {
     tail.position.copy(explode).multiplyScalar(ease(progress));
   };
 
   return {
     show: (corner): void => {
-      fill(tailBoard, corner.tailBoard);
-      fill(pinBoard, corner.pinBoard);
+      const tailPoints = fill(tailBoard, corner.tailBoard);
+      const pinPoints = fill(pinBoard, corner.pinBoard);
       explode.set(...corner.explode);
       place();
-      rig.frame(bounds());
+      rig.frame(framing(pinPoints, tailPoints, corner.explode));
       render();
     },
     setApart: (apart): void => {
@@ -161,7 +150,7 @@ export const createCornerScene: SceneFactory = (canvas) => {
       render();
     },
     resetView: (): void => {
-      rig.reset(bounds());
+      rig.reset();
     },
     dispose: (): void => {
       apartMotion.cancel();

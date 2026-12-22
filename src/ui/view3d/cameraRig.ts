@@ -1,10 +1,12 @@
 import type { DirectionalLight } from "three";
 import { PerspectiveCamera } from "three";
 import { Quaternion } from "three";
-import type { Sphere } from "three";
 import { Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { UI } from "../uiConfig";
+import type { Framing } from "./framing";
+import { EYE } from "./framing";
+import { homeDistance } from "./framing";
 import { ease } from "./motion";
 import type { Motion } from "./motion";
 import { motion } from "./motion";
@@ -12,26 +14,28 @@ import { motion } from "./motion";
 /** The 3D view's camera, turned, moved and zoomed by the pointer around what it frames. */
 export interface CameraRig {
   readonly camera: PerspectiveCamera;
-  /** Fits the camera to a canvas of the given width over height. */
+  /**
+   * Fits the camera to a canvas of the given width over height, moving it in or out as what it
+   * frames has room to start larger or smaller there.
+   */
   readonly resize: (aspect: number) => void;
   /**
-   * Frames the bounds: from the starting direction the first time, and after that from where the
-   * camera is, moved in or out as the bounds grow or shrink.
+   * Frames the boards: from the starting direction the first time, and after that from where the
+   * camera is, moved in or out as they grow or shrink.
    */
-  readonly frame: (around: Sphere) => void;
+  readonly frame: (around: Framing) => void;
   /**
-   * Turns, moves and zooms the camera back to frame the bounds from the starting direction,
+   * Turns, moves and zooms the camera back to frame the boards from the starting direction,
    * animated unless reduced motion is asked for; turning the view stops the animation.
    */
-  readonly reset: (around: Sphere) => void;
-  /** Puts a light above the camera, as far as the bounds framed reach, aimed where it looks. */
+  readonly reset: () => void;
+  /** Puts a light above the camera, as far as the boards framed reach, aimed where it looks. */
   readonly aim: (light: DirectionalLight) => void;
   /** Stops the camera's motion and frees the pointer controls. */
   readonly dispose: () => void;
 }
 
 const VIEW = UI.view3d;
-const EYE = new Vector3(...VIEW.eye).normalize();
 
 function look(
   camera: PerspectiveCamera,
@@ -46,13 +50,6 @@ function look(
   camera.far = distance * VIEW.clipRatio;
   camera.updateProjectionMatrix();
   controls.update();
-}
-
-function home(around: Sphere, into: Vector3): Vector3 {
-  return into
-    .copy(EYE)
-    .multiplyScalar((around.radius * VIEW.margin) / Math.sin((VIEW.fieldOfView * Math.PI) / 360))
-    .add(around.center);
 }
 
 function glider(
@@ -70,7 +67,6 @@ function glider(
     fromTarget.copy(controls.target);
     fromDirection.copy(camera.position).sub(fromTarget);
     const fromDistance = fromDirection.length();
-    const toDistance = position.distanceTo(target);
     fromDirection.normalize();
     turn.setFromUnitVectors(fromDirection, EYE);
     cameraMotion.run((t) => {
@@ -79,6 +75,7 @@ function glider(
         return;
       }
       const k = ease(t);
+      const toDistance = position.distanceTo(target);
       center.copy(fromTarget).lerp(target, k);
       toward
         .copy(fromDirection)
@@ -100,45 +97,55 @@ export function cameraRig(canvas: HTMLCanvasElement, render: () => void): Camera
   };
   controls.addEventListener("change", render);
   controls.addEventListener("start", stop);
-  const framed = new Vector3();
+  const position = new Vector3();
   const homeTarget = new Vector3();
   const homePosition = new Vector3();
   const glide = glider(camera, controls, cameraMotion);
-  let radius = 0;
+  let framed: Framing | undefined;
+  let distance = 0;
+
+  const settle = (around: Framing): number => {
+    const before = distance;
+    distance = homeDistance(around, camera.aspect);
+    homeTarget.copy(around.target);
+    homePosition.copy(EYE).multiplyScalar(distance).add(homeTarget);
+    return distance / before;
+  };
+  const rescale = (target: Vector3, by: number): void => {
+    position.copy(camera.position).sub(controls.target).multiplyScalar(by).add(target);
+    look(camera, controls, target, position);
+  };
 
   return {
     camera,
     resize: (aspect): void => {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
+      if (framed !== undefined) {
+        rescale(controls.target, settle(framed));
+      }
     },
     frame: (around): void => {
-      const position =
-        radius === 0
-          ? home(around, framed)
-          : framed
-              .copy(camera.position)
-              .sub(controls.target)
-              .multiplyScalar(around.radius / radius)
-              .add(around.center);
-      radius = around.radius;
-      look(camera, controls, around.center, position);
+      const by = settle(around);
+      if (framed === undefined) {
+        look(camera, controls, homeTarget, homePosition);
+      } else {
+        rescale(homeTarget, by);
+      }
+      framed = around;
     },
-    reset: (around): void => {
+    reset: (): void => {
       stop();
-      const target = homeTarget.copy(around.center);
-      const position = home(around, homePosition);
-      radius = around.radius;
       if (window.matchMedia(UI.reducedMotion).matches) {
-        look(camera, controls, target, position);
+        look(camera, controls, homeTarget, homePosition);
         render();
         return;
       }
-      glide(target, position);
+      glide(homeTarget, homePosition);
     },
     aim: (light): void => {
       light.position.copy(camera.position);
-      light.position.z += radius;
+      light.position.z += framed?.radius ?? 0;
       light.target.position.copy(controls.target);
     },
     dispose: (): void => {

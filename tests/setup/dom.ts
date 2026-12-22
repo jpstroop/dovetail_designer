@@ -5,6 +5,10 @@ Object.defineProperty(Element.prototype, "setPointerCapture", {
   value: () => undefined,
   configurable: true,
 });
+Object.defineProperty(Element.prototype, "releasePointerCapture", {
+  value: () => undefined,
+  configurable: true,
+});
 
 /** jsdom has no modal dialogs; opening and closing set and clear `open`, as browsers do. */
 Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
