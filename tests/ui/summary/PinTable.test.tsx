@@ -27,6 +27,11 @@ describe("PinTable", () => {
     expect(within(rows[2] ?? table).getAllByRole("cell")[1]?.textContent).toBe("1″");
   });
 
+  it.each(["in", "mm"] as const)("marks the table with its units, %s", (units) => {
+    render(<PinTable summary={fittedOf(makeDesign()).summary} units={units} />);
+    expect(screen.getByRole("table", { name: "Pins and tails" }).className).toBe(units);
+  });
+
   it("names a secret mitered joint's miters by their edges", () => {
     const { summary } = fittedOf(makeDesign({ joint: secretJoint(), layout: { type: "even" } }));
     render(<PinTable summary={summary} units="in" />);

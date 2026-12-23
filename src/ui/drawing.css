@@ -116,6 +116,9 @@
     padding: var(--space-2) var(--space-7) var(--space-2) 0;
     border-bottom: 1px solid var(--line-soft);
     text-align: left;
+  }
+  .pin-table tbody th,
+  .pin-table table.mm td {
     font-variant-numeric: tabular-nums;
   }
   .pin-table thead th {

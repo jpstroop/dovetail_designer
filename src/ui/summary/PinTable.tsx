@@ -19,7 +19,8 @@ function rowKey(row: SummaryRow): string {
 /**
  * The joint described for marking out: a few lines about it, then every pin and tail from the
  * bottom edge up, any plain miters at the edges included, with where it starts and its width at
- * the baseline and at the end.
+ * the baseline and at the end. The table carries its units as a class, so that only millimeters are
+ * set in tabular figures: those break up the fractions that some fonts build for inches.
  */
 export function PinTable({
   summary,
@@ -35,7 +36,7 @@ export function PinTable({
           {line}
         </p>
       ))}
-      <table aria-label="Pins and tails">
+      <table className={units} aria-label="Pins and tails">
         <thead>
           <tr>
             {SUMMARY_COLUMNS.map((column) => (
