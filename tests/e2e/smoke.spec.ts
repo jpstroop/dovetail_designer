@@ -8,7 +8,9 @@ import { expectSame } from "../support/browser";
 import { openSample } from "../support/browser";
 import { pinsTable } from "../support/browser";
 import { resize } from "../support/browser";
+import { setFont } from "../support/browser";
 import { stableShot } from "../support/browser";
+import { drawingRowFit } from "../support/drawingRowFit";
 import { showRowFit } from "../support/showRowFit";
 import { titleRowFit } from "../support/titleRowFit";
 
@@ -192,22 +194,6 @@ test("shows the layout open, its heading above the fold, and folds it", async ({
   await expect(show).toBeVisible();
 });
 
-test("fits the drawing's buttons beside its heading in a 1280 px window", async ({ page }) => {
-  await resize(page, { width: 1280, height: 900 });
-  const drawing = page.getByRole("region", { name: "Layout drawing", exact: true });
-  const heading = await drawingToggle(page).boundingBox();
-  const show = await drawing.getByRole("radiogroup", { name: "Show" }).boundingBox();
-  const print = await drawing.getByRole("button", { name: "Print", exact: true }).boundingBox();
-  if (heading === null || show === null || print === null) {
-    throw new Error("The drawing's heading and buttons should all be shown");
-  }
-  const middle = heading.y + heading.height / 2;
-  for (const box of [show, print]) {
-    expect(box.x).toBeGreaterThan(heading.x);
-    expect(Math.abs(box.y + box.height / 2 - middle)).toBeLessThanOrEqual(1);
-  }
-});
-
 test("moves the sections without resetting them as the window crosses a phone's width", async ({
   page,
 }) => {
@@ -365,7 +351,8 @@ for (const width of PHONE_WIDTHS) {
           await expect(row.getByRole("button", { name: `Rename ${LONG_NAME}` })).toBeVisible();
         }
         for (const family of FONTS) {
-          const fit = await titleRowFit(page, family);
+          await setFont(page, family);
+          const fit = await titleRowFit(page);
           const buttons = fit.middles.slice(1);
           const middle = buttons[0] ?? Infinity;
           expect({ family, step, buttons }).toEqual({
@@ -400,9 +387,35 @@ test("keeps the layout's Show label and choices readable inside a phone's window
     await resize(page, { width, height: 812 });
     await expect(show).toBeVisible();
     for (const family of FONTS) {
-      const { pageOverflow } = await titleRowFit(page, family);
+      await setFont(page, family);
+      const { pageOverflow } = await titleRowFit(page);
       expect({ width, family, pageOverflow }).toEqual({ width, family, pageOverflow: 0 });
       await expectShowFits(page, width, family);
+    }
+  }
+});
+
+/** A window, in CSS pixels, with room to spare beside the drawing's heading in every font. */
+const ROOMY_WINDOW = { width: 1600, height: 900 } as const;
+
+/** How far, in CSS pixels, a window is from the one the drawing's heading and buttons just fill. */
+const NEAR_FIT_PX = 2;
+
+test("fits the drawing's buttons beside a heading as short as Layout, in any font", async ({
+  page,
+}) => {
+  for (const family of FONTS) {
+    await setFont(page, family);
+    await resize(page, ROOMY_WINDOW);
+    const { spare } = await drawingRowFit(page, "Layout");
+    const filled = ROOMY_WINDOW.width - Math.round(spare);
+    for (const [width, beside] of [
+      [filled + NEAR_FIT_PX, true],
+      [filled - NEAR_FIT_PX, false],
+    ] as const) {
+      await resize(page, { ...ROOMY_WINDOW, width });
+      const fit = await drawingRowFit(page, "Layout");
+      expect({ family, width, beside: fit.beside }).toEqual({ family, width, beside });
     }
   }
 });
