@@ -371,7 +371,10 @@ for (const width of PHONE_WIDTHS) {
           });
           expect(fit.narrowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
           expect(fit.lowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
-          if (step === "open") expect(fit.fieldWidth).toBeGreaterThanOrEqual(RENAME_FIELD_PX);
+          expect(fit.renameWidth).toBeGreaterThanOrEqual(
+            step === "open" ? RENAME_FIELD_PX : TOUCH_TARGET_PX,
+          );
+          expect(fit.renameHeight).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
         }
       }
     });
