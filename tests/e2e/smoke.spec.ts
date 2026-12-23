@@ -523,6 +523,25 @@ test("changes the table with a slider", async ({ page }) => {
   await expect(pinsTable(page).getByRole("row")).toHaveCount(12);
 });
 
+test("sets only the table's millimeters in tabular figures, and the text boxes in both units", async ({
+  page,
+}) => {
+  const field = page.getByRole("textbox", { name: "Width", exact: true });
+  const cells = pinsTable(page).getByRole("cell");
+  for (const [unit, shown, figures] of [
+    ["Inches", /″$/, "normal"],
+    ["Millimeters", / mm$/, "tabular-nums"],
+  ] as const) {
+    await page.getByRole("radio", { name: unit }).click();
+    await expect(cells.first()).toHaveText(shown);
+    const used = await cells.evaluateAll((all) =>
+      all.map((cell) => getComputedStyle(cell).fontVariantNumeric),
+    );
+    expect(new Set(used)).toEqual(new Set([figures]));
+    await expect(field).toHaveCSS("font-variant-numeric", "tabular-nums");
+  }
+});
+
 test("shows the longest lengths whole in their fields, in either unit", async ({ page }) => {
   const field = page.getByRole("textbox", { name: "Width", exact: true });
   for (const [unit, longest] of [
