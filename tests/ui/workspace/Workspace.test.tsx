@@ -111,22 +111,14 @@ describe("Workspace", () => {
       />,
     );
     const drawing = screen.getByRole("region", { name: "Layout drawing" });
-    fireEvent.click(within(drawing).getByRole("button", { name: "Layout drawing" }));
+    fireEvent.click(within(drawing).getByRole("button", { name: "Layout" }));
     expect(within(drawing).queryByRole("img")).toBeNull();
     const printed = screen.getByRole("region", { name: "Printable layout" });
     expect(within(printed).getAllByRole("img").length).toBeGreaterThan(0);
   });
 });
 
-const WIDE_ORDER = [
-  "3D view",
-  "Layout drawing",
-  "Pins and tails",
-  "Joint",
-  "Size",
-  "Boards",
-  "Layout",
-];
+const WIDE_ORDER = ["3D view", "Layout", "Pins and tails", "Joint", "Size", "Boards", "Layout"];
 
 const PHONE_ORDER = [
   "3D view",

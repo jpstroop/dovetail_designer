@@ -105,7 +105,7 @@ async function expectSpaceAboveHeading(
 
 const WIDE_ORDER = [
   "3D view",
-  "Layout drawing",
+  "Layout",
   "Pins and tails",
   "Joint",
   "Size",
@@ -126,6 +126,14 @@ const PHONE_ORDER = [
 /** The headings that fold the page's sections, in the order a screen reader meets them. */
 function sectionToggles(page: Page): Locator {
   return page.getByRole("main").getByRole("heading", { level: 2 }).getByRole("button");
+}
+
+/** The heading that folds the layout drawing, whatever it reads at the window's width. */
+function drawingToggle(page: Page): Locator {
+  return page
+    .getByRole("region", { name: "Layout drawing", exact: true })
+    .getByRole("heading", { level: 2 })
+    .getByRole("button");
 }
 
 /** Expects the page's sections in `order`, and on a phone's screen, each below the one before. */
@@ -171,8 +179,9 @@ test("shows the layout open, its heading above the fold, and folds it", async ({
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
-  const heading = page.getByRole("button", { name: "Layout drawing", exact: true });
+  const heading = drawingToggle(page);
   const show = page.getByRole("radiogroup", { name: "Show" });
+  await expect(heading).toHaveText("Layout");
   await expect(heading).toBeInViewport();
   await expect(heading).toHaveAttribute("aria-expanded", "true");
   await expect(show).toBeInViewport();
@@ -181,6 +190,22 @@ test("shows the layout open, its heading above the fold, and folds it", async ({
   await expect(show).toBeHidden();
   await heading.press("Enter");
   await expect(show).toBeVisible();
+});
+
+test("fits the drawing's buttons beside its heading in a 1280 px window", async ({ page }) => {
+  await resize(page, { width: 1280, height: 900 });
+  const drawing = page.getByRole("region", { name: "Layout drawing", exact: true });
+  const heading = await drawingToggle(page).boundingBox();
+  const show = await drawing.getByRole("radiogroup", { name: "Show" }).boundingBox();
+  const print = await drawing.getByRole("button", { name: "Print", exact: true }).boundingBox();
+  if (heading === null || show === null || print === null) {
+    throw new Error("The drawing's heading and buttons should all be shown");
+  }
+  const middle = heading.y + heading.height / 2;
+  for (const box of [show, print]) {
+    expect(box.x).toBeGreaterThan(heading.x);
+    expect(Math.abs(box.y + box.height / 2 - middle)).toBeLessThanOrEqual(1);
+  }
 });
 
 test("moves the sections without resetting them as the window crosses a phone's width", async ({
@@ -249,7 +274,8 @@ test.describe("on a phone", () => {
   test("shows Show beside the drawing's choices or above them, and prints the drawing folded", async ({
     page,
   }) => {
-    const heading = page.getByRole("button", { name: "Layout drawing", exact: true });
+    const heading = drawingToggle(page);
+    await expect(heading).toHaveText("Layout drawing");
     const drawing = page.getByRole("img", { name: "Layout of the tail board’s outside face" });
     await expect(drawing).toBeVisible();
     await expect(

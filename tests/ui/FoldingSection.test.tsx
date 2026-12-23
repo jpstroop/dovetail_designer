@@ -97,6 +97,19 @@ describe("FoldingSection tools", () => {
   });
 });
 
+describe("FoldingSection label", () => {
+  it("names its region by its label, keeping its title as the heading", () => {
+    render(
+      <FoldingSection title="Layout" label="Layout drawing">
+        <button type="button">Print</button>
+      </FoldingSection>,
+    );
+    const region = screen.getByRole("region", { name: "Layout drawing" });
+    expect(region.hasAttribute("aria-labelledby")).toBe(false);
+    expect(region.contains(screen.getByRole("heading", { name: "Layout" }))).toBe(true);
+  });
+});
+
 describe("FoldingSection notice", () => {
   it("keeps its notice under the heading, folded or not", () => {
     render(

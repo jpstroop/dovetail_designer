@@ -1,6 +1,9 @@
+import { act } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
+import { PHONE_SCREEN } from "dtaw-common";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -12,6 +15,7 @@ import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
 import type { Marking } from "../../../src/core/drawing/marks";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
+import { mediaQuery } from "../../support/mediaQuery";
 import { secretJoint } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 
@@ -110,8 +114,8 @@ describe("LayoutDrawing", () => {
     const figure = layoutFigure(fittedOf(makeDesign()), "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     const region = screen.getByRole("region", { name: "Layout drawing" });
-    const heading = screen.getByRole("heading", { name: "Layout drawing" });
-    const toggle = screen.getByRole("button", { name: "Layout drawing" });
+    const heading = screen.getByRole("heading", { name: "Layout" });
+    const toggle = screen.getByRole("button", { name: "Layout" });
     expect(region.contains(heading) && heading.contains(toggle)).toBe(true);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(toggle);
@@ -121,7 +125,7 @@ describe("LayoutDrawing", () => {
     }
     expect(screen.queryByRole("radiogroup", { name: "Show" })).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
-    screen.getByRole("heading", { name: "Layout drawing" });
+    screen.getByRole("heading", { name: "Layout" });
     fireEvent.click(toggle);
     screen.getByRole("radiogroup", { name: "Show" });
     expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
@@ -132,6 +136,42 @@ describe("LayoutDrawing", () => {
     ]);
     screen.getByRole("button", { name: "Print" });
     screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
+  });
+
+  it.each([
+    ["Layout", "a wide screen", false],
+    ["Layout drawing", "a phone", true],
+  ])("is headed %s on %s, its region named Layout drawing", (title, _, phone) => {
+    mediaQuery(PHONE_SCREEN, phone);
+    drawLayout();
+    const region = screen.getByRole("region", { name: "Layout drawing" });
+    expect(within(region).getByRole("heading").textContent).toBe(title);
+  });
+
+  it("changes its heading as the window crosses a phone's width, keeping its zoom and fold", () => {
+    const phone = mediaQuery(PHONE_SCREEN, false);
+    const { svg } = drawLayout();
+    const region = screen.getByRole("region", { name: "Layout drawing" });
+    const toggle = screen.getByRole("button", { name: "Layout" });
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    const zoomed = viewBox();
+    fireEvent.click(toggle);
+    toggle.focus();
+    for (const [narrow, title] of [
+      [true, "Layout drawing"],
+      [false, "Layout"],
+    ] as const) {
+      act(() => {
+        phone.change(narrow);
+      });
+      expect(screen.getByRole("region", { name: "Layout drawing" })).toBe(region);
+      expect(screen.getByRole("button", { name: title })).toBe(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(toggle);
+    }
+    fireEvent.click(toggle);
+    expect(screen.getByRole("img")).toBe(svg);
+    expect(viewBox()).toEqual(zoomed);
   });
 
   it("zooms in and out with its buttons, and back to the fit", () => {

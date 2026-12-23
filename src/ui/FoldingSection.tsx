@@ -7,12 +7,14 @@ import { Icon } from "./Icon";
 /**
  * A section in a panel of its own whose heading is a button that folds and unfolds everything
  * below it. It starts open, and opens again when `failing` turns true, as when the design fails on
- * a field inside it. It is a region named by its heading, and `className` adds classes of its own.
- * Its `tools`, when given, sit in a row beside the heading and fold away with the rest. Its
- * `notice`, when given, stays under the heading whether the section is folded or not.
+ * a field inside it. It is a region named by its heading, or by `label` when given, and `className`
+ * adds classes of its own. Its `tools`, when given, sit in a row beside the heading and fold away
+ * with the rest. Its `notice`, when given, stays under the heading whether the section is folded or
+ * not.
  */
 export function FoldingSection({
   title,
+  label,
   className,
   failing = false,
   tools,
@@ -20,6 +22,7 @@ export function FoldingSection({
   children,
 }: {
   readonly title: string;
+  readonly label?: string;
   readonly className?: string;
   readonly failing?: boolean;
   readonly tools?: ReactNode;
@@ -41,7 +44,8 @@ export function FoldingSection({
   return (
     <section
       className={className === undefined ? classes : `${classes} ${className}`}
-      aria-labelledby={headingId}
+      aria-labelledby={label === undefined ? headingId : undefined}
+      aria-label={label}
     >
       <h2 id={headingId} className="dtaw-heading">
         <button
