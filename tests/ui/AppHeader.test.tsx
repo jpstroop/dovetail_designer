@@ -6,6 +6,7 @@ import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import type { JSX } from "react";
+import { PHONE_SCREEN } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
@@ -14,7 +15,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { AppHeader } from "../../src/ui/AppHeader";
 import { DESIGN_APP } from "../../src/ui/designs/designApp";
-import { UI } from "../../src/ui/uiConfig";
 import { mediaQuery } from "../support/mediaQuery";
 
 afterEach(async () => {
@@ -81,7 +81,7 @@ describe("AppHeader on a phone", () => {
   }
 
   it("puts the design's name, Save and Menu in one row, with nothing shown twice", async () => {
-    mediaQuery(UI.phone, true);
+    mediaQuery(PHONE_SCREEN, true);
     render(<Header onNew={vi.fn()} />);
     await waitFor(() => {
       expect(
@@ -100,7 +100,7 @@ describe("AppHeader on a phone", () => {
   });
 
   it("renames the design from its name in the row", async () => {
-    mediaQuery(UI.phone, true);
+    mediaQuery(PHONE_SCREEN, true);
     render(<Header onNew={vi.fn()} />);
     fireEvent.click(await within(row()).findByRole("button", { name: "Rename Untitled" }));
     const field = within(row()).getByRole("textbox", { name: "Design name" });
@@ -110,7 +110,7 @@ describe("AppHeader on a phone", () => {
   });
 
   it("offers Help and the theme switch in the menu, and Escape in Help leaves the menu open", async () => {
-    mediaQuery(UI.phone, true);
+    mediaQuery(PHONE_SCREEN, true);
     const onNew = vi.fn();
     render(<Header onNew={onNew} />);
     await within(row()).findByRole("button", { name: "Rename Untitled" });
@@ -130,7 +130,7 @@ describe("AppHeader on a phone", () => {
   });
 
   it("follows the screen between a phone's and a wider one", async () => {
-    const phone = mediaQuery(UI.phone, false);
+    const phone = mediaQuery(PHONE_SCREEN, false);
     render(<Header onNew={vi.fn()} />);
     await screen.findByRole("status");
     act(() => {

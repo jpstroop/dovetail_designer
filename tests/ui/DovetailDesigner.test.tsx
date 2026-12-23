@@ -38,9 +38,9 @@ describe("DovetailDesigner", () => {
 
   it("puts the views first and the controls after them", async () => {
     await renderApp();
-    const views = screen.getByRole("main");
+    const table = screen.getByRole("region", { name: "Pins and tails" });
     const controls = screen.getByRole("complementary", { name: "Controls" });
-    expect(views.nextElementSibling).toBe(controls);
+    expect(table.nextElementSibling).toBe(controls);
   });
 
   it("offers a new design or a file when nothing opens, and keeps the sample on close", async () => {
@@ -57,7 +57,7 @@ describe("DovetailDesigner", () => {
   it("dims the last good views while the design doesn't work, showing its problem over them", async () => {
     await renderApp();
     type("Width", "1/4");
-    expect(screen.getByRole("main").className).toBe("views stale");
+    expect(screen.getByRole("main").firstElementChild?.className).toBe("sections stale");
     const view = screen.getByRole("region", { name: "3D view" });
     expect(within(view).getByRole("alert").textContent).toMatch(/^Pins add up to/);
     expect(screen.getAllByRole("alert")).toHaveLength(1);

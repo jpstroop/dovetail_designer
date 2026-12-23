@@ -1,13 +1,9 @@
-import { PHONE_SCREEN } from "dtaw-common";
-
 /**
  * Every setting the UI uses that isn't a slider's range or a drawing's size, in one place.
  */
 export const UI = {
   /** The media query that asks for reduced motion. */
   reducedMotion: "(prefers-reduced-motion: reduce)",
-  /** The media query for a phone's screen, the width below which the page stacks for one. */
-  phone: PHONE_SCREEN,
   /**
    * The media query for the narrowest phones, where the toolbar gives the design's name a line of
    * its own and the layout's choices take less padding to stay on one row.

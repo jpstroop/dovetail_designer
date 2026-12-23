@@ -1,5 +1,4 @@
 import type { JSX } from "react";
-import { UI } from "../uiConfig";
 import type { Segment } from "../controls/Segmented";
 import { Segmented } from "../controls/Segmented";
 import { FoldingSection } from "../FoldingSection";
@@ -24,11 +23,10 @@ const MARKING_CHOICES: ReadonlyArray<Segment<Marking>> = MARKINGS.map((value) =>
 /**
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
  * inside the laps, as marked on the rebated ends, with a choice of marking it with nothing, its
- * dimensions or the running distances from the top edge. Its heading folds it away with its tools,
- * and it starts folded on a phone, so the controls come sooner. It zooms with its buttons, the +
- * and − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
- * zoomed in. The zoom is relative to the figure, so it stays when the figure changes. Print prints
- * the layout on one page.
+ * dimensions or the running distances from the top edge. Its heading folds it away with its tools.
+ * It zooms with its buttons, the + and − keys, a double-click, a pinch or Ctrl-scroll toward the
+ * pointer, and pans by dragging when zoomed in. The zoom is relative to the figure, so it stays
+ * when the figure changes. Print prints the layout on one page.
  */
 export function LayoutDrawing({
   figure,
@@ -46,10 +44,8 @@ export function LayoutDrawing({
 
   return (
     <FoldingSection
-      title="Layout"
-      label="Layout drawing"
+      title="Layout drawing"
       className="drawing"
-      foldedOn={UI.phone}
       tools={
         <>
           <Segmented

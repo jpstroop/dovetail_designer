@@ -6,8 +6,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { FoldingSection } from "../../src/ui/FoldingSection";
-import { UI } from "../../src/ui/uiConfig";
-import { mediaQuery } from "../support/mediaQuery";
 
 function section(failing: boolean): JSX.Element {
   return (
@@ -111,48 +109,5 @@ describe("FoldingSection notice", () => {
     fireEvent.click(screen.getByRole("button", { name: "3D view" }));
     expect(screen.getByRole("alert")).toBe(alert);
     expect(alert.closest("[hidden]")).toBeNull();
-  });
-});
-
-describe("FoldingSection options", () => {
-  function drawing(): JSX.Element {
-    return (
-      <FoldingSection title="Layout" label="Layout drawing" className="drawing" foldedOn={UI.phone}>
-        <button type="button">Print</button>
-      </FoldingSection>
-    );
-  }
-
-  it("names its region by its label, with classes of its own", () => {
-    render(drawing());
-    const region = screen.getByRole("region", { name: "Layout drawing" });
-    expect(region.className).toBe("dtaw-panel section drawing");
-    expect(region.hasAttribute("aria-labelledby")).toBe(false);
-    screen.getByRole("heading", { name: "Layout" });
-  });
-
-  it("starts open where its media query doesn't match", () => {
-    render(drawing());
-    expect(screen.getByRole("button", { name: "Layout" }).getAttribute("aria-expanded")).toBe(
-      "true",
-    );
-    screen.getByRole("button", { name: "Print" });
-  });
-
-  it("starts folded where its media query matches, and unfolds from its heading", () => {
-    mediaQuery(UI.phone, true);
-    render(drawing());
-    const heading = screen.getByRole("button", { name: "Layout" });
-    expect(heading.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
-    fireEvent.click(heading);
-    expect(heading.getAttribute("aria-expanded")).toBe("true");
-    screen.getByRole("button", { name: "Print" });
-  });
-
-  it("starts open without a media query, even on a phone", () => {
-    mediaQuery(UI.phone, true);
-    render(section(false));
-    expect(toggle().getAttribute("aria-expanded")).toBe("true");
   });
 });

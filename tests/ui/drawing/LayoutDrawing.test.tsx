@@ -12,7 +12,6 @@ import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
 import type { Marking } from "../../../src/core/drawing/marks";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
-import { mediaQuery } from "../../support/mediaQuery";
 import { secretJoint } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 
@@ -111,8 +110,8 @@ describe("LayoutDrawing", () => {
     const figure = layoutFigure(fittedOf(makeDesign()), "none");
     render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
     const region = screen.getByRole("region", { name: "Layout drawing" });
-    const heading = screen.getByRole("heading", { name: "Layout" });
-    const toggle = screen.getByRole("button", { name: "Layout" });
+    const heading = screen.getByRole("heading", { name: "Layout drawing" });
+    const toggle = screen.getByRole("button", { name: "Layout drawing" });
     expect(region.contains(heading) && heading.contains(toggle)).toBe(true);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(toggle);
@@ -122,7 +121,7 @@ describe("LayoutDrawing", () => {
     }
     expect(screen.queryByRole("radiogroup", { name: "Show" })).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
-    screen.getByRole("heading", { name: "Layout" });
+    screen.getByRole("heading", { name: "Layout drawing" });
     fireEvent.click(toggle);
     screen.getByRole("radiogroup", { name: "Show" });
     expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
@@ -133,16 +132,6 @@ describe("LayoutDrawing", () => {
     ]);
     screen.getByRole("button", { name: "Print" });
     screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
-  });
-
-  it("starts folded on a phone", () => {
-    mediaQuery(UI.phone, true);
-    const figure = layoutFigure(fittedOf(makeDesign()), "none");
-    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Layout" }).getAttribute("aria-expanded")).toBe(
-      "false",
-    );
-    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("zooms in and out with its buttons, and back to the fit", () => {
