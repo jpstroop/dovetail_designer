@@ -20,22 +20,16 @@ export interface TitleRowFit {
   readonly overlap: number;
 }
 
-/**
- * Measures the title row on the page as it is now, in the page's own font or, given a font family,
- * with the page set in that font.
- */
-export function titleRowFit(page: Page, family?: string): Promise<TitleRowFit> {
-  return page.evaluate((font) => {
-    const designer = document.querySelector<HTMLElement>(".dovetail-designer");
+/** Measures the title row on the page as it is now. */
+export function titleRowFit(page: Page): Promise<TitleRowFit> {
+  return page.evaluate(() => {
     const row = document.querySelector(".dtaw-toolbar-row");
     const name = row?.querySelector(".dtaw-open-design") ?? null;
     const header = document.querySelector(".dtaw-header");
     const content = document.querySelector(".workspace");
-    if (designer === null || row === null || name === null || header === null || content === null) {
+    if (row === null || name === null || header === null || content === null) {
       throw new Error("The title row isn't laid out.");
     }
-    if (font === undefined) designer.style.removeProperty("--sans");
-    else designer.style.setProperty("--sans", font);
     const origin = row.getBoundingClientRect().top;
     const buttons = Array.from(row.querySelectorAll(":scope > button"), (el) =>
       el.getBoundingClientRect(),
@@ -63,5 +57,5 @@ export function titleRowFit(page: Page, family?: string): Promise<TitleRowFit> {
         header.getBoundingClientRect().bottom - content.getBoundingClientRect().top,
       ),
     };
-  }, family);
+  });
 }

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { PHONE_SCREEN } from "dtaw-common";
 import { UI } from "../../src/ui/uiConfig";
 
 describe("UI", () => {
@@ -16,6 +17,6 @@ describe("UI", () => {
       ])
       .map((match) => `(${match[1] ?? ""})`);
     expect(widths.length).toBeGreaterThan(1);
-    expect(new Set(widths)).toEqual(new Set([UI.phone, UI.narrowPhone]));
+    expect(new Set(widths)).toEqual(new Set([PHONE_SCREEN, UI.narrowPhone]));
   });
 });

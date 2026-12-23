@@ -1,6 +1,9 @@
+import { act } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
+import { PHONE_SCREEN } from "dtaw-common";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -135,14 +138,40 @@ describe("LayoutDrawing", () => {
     screen.getByRole("img", { name: "Layout of the tail board’s outside face" });
   });
 
-  it("starts folded on a phone", () => {
-    mediaQuery(UI.phone, true);
-    const figure = layoutFigure(fittedOf(makeDesign()), "none");
-    render(<LayoutDrawing figure={figure} printable onMarking={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Layout" }).getAttribute("aria-expanded")).toBe(
-      "false",
-    );
-    expect(screen.queryByRole("img")).toBeNull();
+  it.each([
+    ["Layout", "a wide screen", false],
+    ["Layout drawing", "a phone", true],
+  ])("is headed %s on %s, its region named Layout drawing", (title, _, phone) => {
+    mediaQuery(PHONE_SCREEN, phone);
+    drawLayout();
+    const region = screen.getByRole("region", { name: "Layout drawing" });
+    expect(within(region).getByRole("heading").textContent).toBe(title);
+  });
+
+  it("changes its heading as the window crosses a phone's width, keeping its zoom and fold", () => {
+    const phone = mediaQuery(PHONE_SCREEN, false);
+    const { svg } = drawLayout();
+    const region = screen.getByRole("region", { name: "Layout drawing" });
+    const toggle = screen.getByRole("button", { name: "Layout" });
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    const zoomed = viewBox();
+    fireEvent.click(toggle);
+    toggle.focus();
+    for (const [narrow, title] of [
+      [true, "Layout drawing"],
+      [false, "Layout"],
+    ] as const) {
+      act(() => {
+        phone.change(narrow);
+      });
+      expect(screen.getByRole("region", { name: "Layout drawing" })).toBe(region);
+      expect(screen.getByRole("button", { name: title })).toBe(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(toggle);
+    }
+    fireEvent.click(toggle);
+    expect(screen.getByRole("img")).toBe(svg);
+    expect(viewBox()).toEqual(zoomed);
   });
 
   it("zooms in and out with its buttons, and back to the fit", () => {

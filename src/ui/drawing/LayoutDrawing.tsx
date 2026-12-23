@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { UI } from "../uiConfig";
+import { usePhoneScreen } from "dtaw-common";
 import type { Segment } from "../controls/Segmented";
 import { Segmented } from "../controls/Segmented";
 import { FoldingSection } from "../FoldingSection";
@@ -25,10 +25,11 @@ const MARKING_CHOICES: ReadonlyArray<Segment<Marking>> = MARKINGS.map((value) =>
  * The layout of the tail board's outside face, or for a joint hidden on both faces, of the joint
  * inside the laps, as marked on the rebated ends, with a choice of marking it with nothing, its
  * dimensions or the running distances from the top edge. Its heading folds it away with its tools,
- * and it starts folded on a phone, so the controls come sooner. It zooms with its buttons, the +
- * and − keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when
- * zoomed in. The zoom is relative to the figure, so it stays when the figure changes. Print prints
- * the layout on one page.
+ * and reads "Layout drawing" on a phone's screen, where it comes right under the Layout controls,
+ * and "Layout" on a wider one, where its tools sit beside it. It zooms with its buttons, the + and −
+ * keys, a double-click, a pinch or Ctrl-scroll toward the pointer, and pans by dragging when zoomed
+ * in. The zoom is relative to the figure, so it stays when the figure changes. Print prints the
+ * layout on one page.
  */
 export function LayoutDrawing({
   figure,
@@ -43,13 +44,13 @@ export function LayoutDrawing({
   const { box } = figure;
   const { zoom, dragging, step, attach, handlers } = useZoomGestures(box.width / box.height);
   const fit = isFit(zoom);
+  const phone = usePhoneScreen();
 
   return (
     <FoldingSection
-      title="Layout"
+      title={phone ? "Layout drawing" : "Layout"}
       label="Layout drawing"
       className="drawing"
-      foldedOn={UI.phone}
       tools={
         <>
           <Segmented

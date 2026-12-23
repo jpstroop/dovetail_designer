@@ -155,6 +155,13 @@ export async function openSample(page: Page): Promise<void> {
 /** The widest window, in CSS pixels, that the page lays out for a phone's screen. */
 const PHONE_SCREEN_PX = 600;
 
+/** Sets the page in the font `family`, or back in its own font when `family` is undefined. */
+export async function setFont(page: Page, family: string | undefined): Promise<void> {
+  await page.locator(".dovetail-designer").evaluate((designer: HTMLElement, font) => {
+    designer.style.setProperty("--sans", font);
+  }, family ?? "");
+}
+
 /**
  * Sets the window to `size` and waits for the page to follow it. Setting the size returns before
  * the page has handled the resize, and the header switches between its phone and wide toolbars
@@ -165,6 +172,7 @@ export async function resize(
   size: { readonly width: number; readonly height: number },
 ): Promise<void> {
   await page.setViewportSize(size);
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(size.width);
   await expect(page.locator(".dtaw-toolbar-phone")).toHaveCount(
     size.width <= PHONE_SCREEN_PX ? 1 : 0,
   );

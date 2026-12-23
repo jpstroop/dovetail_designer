@@ -40,8 +40,8 @@ export class DesignBoundary extends Component<BoundaryProps, BoundaryState> {
 
   private fallback(failure: string): JSX.Element {
     return (
-      <div className="workspace">
-        <main className="views">
+      <main className="workspace">
+        <div className="sections">
           <div className="dtaw-panel empty">
             <p>This design can’t be shown because of an error.</p>
             <ProblemText text={failure} />
@@ -56,8 +56,8 @@ export class DesignBoundary extends Component<BoundaryProps, BoundaryState> {
               </button>
             </div>
           </div>
-        </main>
-      </div>
+        </div>
+      </main>
     );
   }
 }
