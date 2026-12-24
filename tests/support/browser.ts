@@ -23,6 +23,14 @@ export function cornerCanvas(page: Page): Locator {
   return page.getByLabel(/^The corner in 3D/);
 }
 
+/** The heading that folds the layout drawing, whatever it reads at the window's width. */
+export function drawingToggle(page: Page): Locator {
+  return page
+    .getByRole("region", { name: "Layout drawing", exact: true })
+    .getByRole("heading", { level: 2 })
+    .getByRole("button");
+}
+
 async function pixels(page: Page, shot: Buffer): Promise<JSHandle<ImageData>> {
   return page.evaluateHandle(async (base64) => {
     const image = new Image();
