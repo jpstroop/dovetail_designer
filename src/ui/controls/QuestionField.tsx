@@ -9,9 +9,9 @@ import type { Question } from "../../core/questions/question";
 import type { WoodQuestion } from "../../core/questions/question";
 import { questionProblem } from "../../core/questions/question";
 import type { Units } from "../../core/units/length";
+import { LabeledSegmented } from "./LabeledSegmented";
 import { NumberField } from "./NumberField";
 import { scaleOf } from "./scales";
-import { Segmented } from "./Segmented";
 import { SpeciesField } from "./SpeciesField";
 
 /** What a question's field takes: the design's units and evaluation, and a setter. */
@@ -58,9 +58,9 @@ export function ChoiceField({
   onChange,
 }: Pick<QuestionFieldProps, "onChange"> & { readonly question: ChoiceQuestion }): JSX.Element {
   return (
-    <Segmented
+    <LabeledSegmented
       label={question.label}
-      options={question.choices}
+      choices={question.choices}
       value={question.chosen}
       onChange={(choice) => {
         onChange(choice.choose());

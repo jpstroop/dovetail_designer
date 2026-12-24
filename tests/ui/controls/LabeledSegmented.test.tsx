@@ -5,15 +5,15 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { Segmented } from "../../../src/ui/controls/Segmented";
+import { LabeledSegmented } from "../../../src/ui/controls/LabeledSegmented";
 
-describe("Segmented", () => {
-  it("is a radio group marking the value and reporting the option chosen", () => {
+describe("LabeledSegmented", () => {
+  it("shows its label with the choices, marking the value and reporting the choice made", () => {
     const onChange = vi.fn();
     render(
-      <Segmented
+      <LabeledSegmented
         label="Units"
-        options={[
+        choices={[
           { value: "in", label: "Inches" },
           { value: "mm", label: "Millimeters" },
         ]}
@@ -21,7 +21,10 @@ describe("Segmented", () => {
         onChange={onChange}
       />,
     );
-    screen.getByRole("radiogroup", { name: "Units" });
+    const label = screen.getByText("Units");
+    expect(label.className).toBe("dtaw-label");
+    expect(label.parentElement?.className).toBe("choice");
+    expect(label.nextElementSibling).toBe(screen.getByRole("radiogroup", { name: "Units" }));
     expect(screen.getByRole("radio", { name: "Inches" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "false",

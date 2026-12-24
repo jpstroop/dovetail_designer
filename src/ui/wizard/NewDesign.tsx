@@ -1,17 +1,17 @@
 import type { JSX } from "react";
 import type { Ref } from "react";
 import { useImperativeHandle } from "react";
-import { useRef } from "react";
 import { useReducer } from "react";
+import { Modal } from "dtaw-common";
+import type { ModalHint } from "dtaw-common";
 import type { Design } from "../../core/design/design";
-import type { DialogHint } from "../dialog/Dialog";
-import { Dialog } from "../dialog/Dialog";
+import { useDialogOpen } from "../dialog/useDialogOpen";
 import { Wizard } from "./Wizard";
 import { WIZARD_NOTE } from "../../core/wizard/wizardScreens";
 import { WIZARD_TITLE } from "../../core/wizard/wizardScreens";
 import { newDesignReducer } from "./newDesignState";
 
-const HINT: DialogHint = {
+const HINT: ModalHint = {
   text: WIZARD_NOTE,
   describes: false,
 };
@@ -36,21 +36,28 @@ export function NewDesign({
   readonly onFinish: (design: Design, name: string) => Promise<boolean>;
   readonly ref?: Ref<NewDesignHandle> | undefined;
 }): JSX.Element {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [shown, setShown] = useDialogOpen(false);
   const [state, dispatch] = useReducer(newDesignReducer, undefined);
   const open = (): void => {
     dispatch({ type: "start", design });
-    dialog.current?.showModal();
+    setShown(true);
+  };
+  const close = (): void => {
+    setShown(false);
   };
   useImperativeHandle(ref, () => ({ open }));
   return (
-    <Dialog
-      ref={dialog}
+    <Modal
       className="dtaw-dialog-wide wizard-dialog"
       title={WIZARD_TITLE}
-      closeLabel="Cancel"
+      head={
+        <button type="button" className="dtaw-button" onClick={close}>
+          Cancel
+        </button>
+      }
       hint={HINT}
-      pressOutsideCloses={false}
+      open={shown}
+      onClose={close}
     >
       {state !== undefined && (
         <Wizard
@@ -60,11 +67,11 @@ export function NewDesign({
             void onFinish(next, name).then((created) => {
               if (!created) return;
               dispatch({ type: "close" });
-              dialog.current?.close();
+              close();
             });
           }}
         />
       )}
-    </Dialog>
+    </Modal>
   );
 }

@@ -10,12 +10,28 @@ import { vi } from "vitest";
 import { createRef } from "react";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
+import { WIZARD_NOTE } from "../../../src/core/wizard/wizardScreens";
 import { NewDesign } from "../../../src/ui/wizard/NewDesign";
 import type { NewDesignHandle } from "../../../src/ui/wizard/NewDesign";
 import { inches } from "../../support/makeDesign";
+import { pressEscape } from "../../support/pressEscape";
 
 function dialog(): HTMLDialogElement {
   return screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
+}
+
+function opened(): () => void {
+  const handle = createRef<NewDesignHandle>();
+  render(<NewDesign ref={handle} design={newDesign(inches(6), "in")} onFinish={vi.fn()} />);
+  expect(dialog().open).toBe(false);
+  const open = (): void => {
+    act(() => {
+      handle.current?.open();
+    });
+  };
+  open();
+  expect(dialog().open).toBe(true);
+  return open;
 }
 
 function finish(onFinish: (design: Design, name: string) => Promise<boolean>): void {
@@ -32,27 +48,43 @@ function finish(onFinish: (design: Design, name: string) => Promise<boolean>): v
 }
 
 describe("NewDesign", () => {
-  it("opens the wizard from the start, and cancels", () => {
-    const handle = createRef<NewDesignHandle>();
-    render(<NewDesign ref={handle} design={newDesign(inches(6), "in")} onFinish={vi.fn()} />);
-    expect(dialog().open).toBe(false);
-    act(() => {
-      handle.current?.open();
-    });
-    expect(dialog().open).toBe(true);
-    screen.getByText("Step 1 of 4: Joint");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(dialog().open).toBe(false);
+  it("is a wide dialog with a note that doesn't describe it", () => {
+    opened();
+    expect(screen.getByRole("dialog", { name: "New design" })).toBe(dialog());
+    expect(dialog().className).toBe("dtaw-dialog dtaw-dialog-wide wizard-dialog");
+    screen.getByText(WIZARD_NOTE);
+    expect(dialog().hasAttribute("aria-describedby")).toBe(false);
   });
 
-  it("opens the wizard from outside", () => {
-    const handle = createRef<NewDesignHandle>();
-    render(<NewDesign ref={handle} design={newDesign(inches(6), "in")} onFinish={vi.fn()} />);
-    act(() => {
-      handle.current?.open();
-    });
+  it.each([
+    [
+      "Cancel",
+      (): void => {
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      },
+    ],
+    [
+      "Escape",
+      (): void => {
+        pressEscape(dialog());
+      },
+    ],
+  ])("closes from %s, and opens again from the first step", (_, close) => {
+    const open = opened();
+    screen.getByText("Step 1 of 4: Joint");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    screen.getByText("Step 2 of 4: Size and boards");
+    close();
+    expect(dialog().open).toBe(false);
+    open();
     expect(dialog().open).toBe(true);
     screen.getByText("Step 1 of 4: Joint");
+  });
+
+  it("stays open on a press outside its panel", () => {
+    opened();
+    fireEvent.click(dialog());
+    expect(dialog().open).toBe(true);
   });
 
   it("finishes with the design and closes once it is created", async () => {

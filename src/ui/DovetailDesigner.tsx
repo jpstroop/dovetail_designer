@@ -4,7 +4,9 @@ import { useRef } from "react";
 import { MessageBar } from "dtaw-common";
 import type { StatusMessage } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
+import { usePrintTitle } from "dtaw-common";
 import type { Design } from "../core/design/design";
+import { printTitle } from "../core/print/printTitle";
 import { DESIGN_APP } from "./designs/designApp";
 import { designerReducer } from "./state/designer";
 import { DESIGNER_START } from "./state/designer";
@@ -12,7 +14,6 @@ import { welcomes } from "./state/designer";
 import { StartDialog } from "./start/StartDialog";
 import { NewDesign } from "./wizard/NewDesign";
 import { AppHeader } from "./AppHeader";
-import { usePrintTitle } from "./export/usePrintTitle";
 import { DesignViews } from "./workspace/DesignViews";
 import type { NewDesignHandle } from "./wizard/NewDesign";
 
@@ -44,7 +45,7 @@ export function DovetailDesigner(): JSX.Element {
     wizard.current?.open();
   };
 
-  usePrintTitle(design);
+  usePrintTitle(printTitle(design));
 
   return (
     <div className="dovetail-designer">

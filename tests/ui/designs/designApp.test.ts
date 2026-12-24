@@ -1,4 +1,4 @@
-import { DocumentError as UnreadableDocument } from "dtaw-common";
+import { DocumentError } from "dtaw-common";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -33,15 +33,15 @@ describe("DESIGN_APP", () => {
       "design with a field of the wrong type",
       (): unknown =>
         DESIGN_APP.codec.parse('{"format": "dovetail-design", "version": 1, "width": true}'),
-      /^width: /,
+      /^width: expected /,
     ],
     [
       "backup that isn't an object",
       (): unknown => DESIGN_APP.backup.parse("[]"),
       /must be a JSON object/,
     ],
-  ])("rejects a %s with saving's DocumentError, keeping the message", (_, read, message) => {
-    expect(read).toThrow(UnreadableDocument);
+  ])("rejects a %s with an error saving shows the user, naming the field", (_, read, message) => {
+    expect(read).toThrow(DocumentError);
     expect(read).toThrow(message);
   });
 });

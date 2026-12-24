@@ -552,6 +552,46 @@ test("keeps every segmented control's options on one row", async ({ page }) => {
   }
 });
 
+test("moves between a segmented control's choices with the arrow keys, here and in the wizard", async ({
+  page,
+}) => {
+  const press = async (within: Locator, from: string, key: string, to: string): Promise<void> => {
+    await within.getByRole("radio", { name: from, exact: true }).focus();
+    await page.keyboard.press(key);
+    const chosen = within.getByRole("radio", { name: to, exact: true });
+    await expect(chosen).toBeFocused();
+    await expect(chosen).toHaveAttribute("aria-checked", "true");
+  };
+  const controls = page.getByRole("complementary", { name: "Controls" });
+  await press(controls, "Through", "ArrowRight", "Half-blind");
+  await press(controls, "Half-blind", "ArrowLeft", "Through");
+  const show = page.getByRole("radiogroup", { name: "Show" });
+  await press(show, "None", "ArrowLeft", "Diagonal ruler");
+  await page
+    .locator("header.dtaw-header")
+    .getByRole("button", { name: "New", exact: true })
+    .click();
+  const units = page
+    .getByRole("dialog", { name: "New design" })
+    .getByRole("radiogroup", { name: "Units" });
+  await press(units, "Inches", "ArrowRight", "Millimeters");
+});
+
+test("shows where the focus is in Help opened with a key after the mouse, and gives it back", async ({
+  page,
+}) => {
+  const button = page.getByRole("button", { name: "Help" });
+  const close = page.getByRole("dialog", { name: "Help" }).getByRole("button", { name: "Close" });
+  await button.click();
+  await close.click();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(close).toBeFocused();
+  expect(await close.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(button).toBeFocused();
+});
+
 test("reports text it can't read only once typing is done", async ({ page }) => {
   const pin = page.getByRole("textbox", { name: "Pin width at baseline" });
   const unread = page.getByRole("alert").filter({ hasText: /^Cannot read/ });

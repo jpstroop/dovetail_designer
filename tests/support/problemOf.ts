@@ -11,10 +11,10 @@ export function problemOf(run: () => unknown): string {
   try {
     run();
   } catch (error) {
-    if (error instanceof DesignError || error instanceof DocumentError) {
+    if (error instanceof DesignError) {
       return problemText(error);
     }
-    if (error instanceof ParseError) {
+    if (error instanceof DocumentError || error instanceof ParseError) {
       return error.message;
     }
     throw error;
