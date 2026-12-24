@@ -1,5 +1,4 @@
 import { act } from "@testing-library/react";
-import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -8,21 +7,14 @@ import { within } from "@testing-library/react";
 import type { JSX } from "react";
 import { PHONE_SCREEN } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
-import { afterEach } from "vitest";
+import { mediaQuery } from "dtaw-common/testing";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { AppHeader } from "../../src/ui/AppHeader";
 import { DESIGN_APP } from "../../src/ui/designs/designApp";
-import { mediaQuery } from "../support/mediaQuery";
-
-afterEach(async () => {
-  cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  window.localStorage.clear();
-  document.documentElement.removeAttribute("data-theme");
-});
+import { pressEscape } from "../support/pressEscape";
 
 function Header({ onNew }: { readonly onNew: () => void }): JSX.Element {
   const storage = useDesignStorage({
@@ -102,7 +94,9 @@ describe("AppHeader on a phone", () => {
   it("renames the design from its name in the row", async () => {
     mediaQuery(PHONE_SCREEN, true);
     render(<Header onNew={vi.fn()} />);
-    fireEvent.click(await within(row()).findByRole("button", { name: "Rename Untitled" }));
+    const name = await within(row()).findByRole("button", { name: "Rename Untitled" });
+    expect(name.title).toBe("Rename this design");
+    fireEvent.click(name);
     const field = within(row()).getByRole("textbox", { name: "Design name" });
     fireEvent.change(field, { target: { value: "Drawer" } });
     fireEvent.keyDown(field, { key: "Enter" });
@@ -120,7 +114,7 @@ describe("AppHeader on a phone", () => {
     fireEvent.click(within(menu).getByRole("button", { name: "Help" }));
     const help = screen.getByRole<HTMLDialogElement>("dialog", { name: "Help" });
     expect(help.open).toBe(true);
-    fireEvent(help, new Event("cancel", { cancelable: true }));
+    pressEscape(help);
     expect(screen.getByRole("dialog", { name: "Menu" })).toBe(menu);
     fireEvent.click(within(menu).getByRole("button", { name: "New" }));
     await waitFor(() => {

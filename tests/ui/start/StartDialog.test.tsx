@@ -16,6 +16,7 @@ import { serializeCollection } from "../../../src/core/document/collection";
 import { serializeDocument } from "../../../src/core/document/writeDocument";
 import { DESIGN_APP } from "../../../src/ui/designs/designApp";
 import { StartDialog } from "../../../src/ui/start/StartDialog";
+import { pressEscape } from "../../support/pressEscape";
 
 function Started({
   onNew,
@@ -62,6 +63,7 @@ describe("StartDialog", () => {
     shown();
     expect(screen.getByRole("dialog", { name: "Start a design" })).toBe(dialog());
     expect(dialog().open).toBe(true);
+    expect(dialog().className).toBe("dtaw-dialog dtaw-dialog-narrow start");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "New design" }));
     const hint = document.getElementById(dialog().getAttribute("aria-describedby") ?? "");
     expect(hint?.textContent).toMatch(/^Start a new design, or open a design file or a backup\./);
@@ -122,15 +124,32 @@ describe("StartDialog", () => {
     });
   });
 
-  it("closes without a choice from Close or a press outside the panel", () => {
-    const { onNew } = shown();
+  it.each([
+    [
+      "Close",
+      (): void => {
+        fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      },
+    ],
+    [
+      "Escape",
+      (): void => {
+        pressEscape(dialog());
+      },
+    ],
+    [
+      "a press outside the panel",
+      (): void => {
+        fireEvent.click(dialog());
+      },
+    ],
+  ])("closes without a choice from %s", (_, close) => {
+    const { onNew, onMessage } = shown();
     fireEvent.click(screen.getByText(/^Start a new design/));
     expect(dialog().open).toBe(true);
-    fireEvent.click(dialog());
-    expect(dialog().open).toBe(false);
-    dialog().showModal();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    close();
     expect(dialog().open).toBe(false);
     expect(onNew).not.toHaveBeenCalled();
+    expect(onMessage).not.toHaveBeenCalled();
   });
 });

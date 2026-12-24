@@ -9,6 +9,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { PHONE_SCREEN } from "dtaw-common";
+import { mediaQuery } from "dtaw-common/testing";
 import type { Design } from "../../../src/core/design/design";
 import { newDesign } from "../../../src/core/design/design";
 import { parseDocument } from "../../../src/core/document/readDocument";
@@ -17,7 +18,6 @@ import type { SceneFactory } from "../../../src/ui/view3d/cornerScene";
 import { SceneFactoryContext } from "../../../src/ui/view3d/sceneFactory";
 import { Workspace } from "../../../src/ui/workspace/Workspace";
 import { inches } from "../../support/makeDesign";
-import { mediaQuery } from "../../support/mediaQuery";
 
 describe("Workspace", () => {
   it("shows the views of a design that works beside its controls", () => {

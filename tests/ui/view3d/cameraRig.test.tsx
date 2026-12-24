@@ -1,6 +1,7 @@
 import { DirectionalLight } from "three";
 import { Vector3 } from "three";
 import { afterEach } from "vitest";
+import { mediaQuery } from "dtaw-common/testing";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -11,7 +12,6 @@ import type { Framing } from "../../../src/ui/view3d/framing";
 import { EYE } from "../../../src/ui/view3d/framing";
 import { homeDistance } from "../../../src/ui/view3d/framing";
 import { UI } from "../../../src/ui/uiConfig";
-import { mediaQuery } from "../../support/mediaQuery";
 
 const VIEW = UI.view3d;
 const NARROW = 0.5;

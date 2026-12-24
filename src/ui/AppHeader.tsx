@@ -1,11 +1,12 @@
 import type { JSX } from "react";
 import type { DesignStorage } from "dtaw-common";
 import { DesignStatus } from "dtaw-common";
+import { RenameField } from "dtaw-common";
 import { ThemeSwitch } from "dtaw-common";
 import { Toolbar } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import type { Design } from "../core/design/design";
-import { DesignName } from "./designs/DesignName";
+import { DESIGN_APP } from "./designs/designApp";
 import { Help } from "./help/Help";
 
 /**
@@ -23,9 +24,10 @@ export function AppHeader({
 }): JSX.Element {
   const phone = usePhoneScreen();
   const name = (
-    <DesignName
+    <RenameField
       key={storage.id}
       name={storage.name}
+      words={DESIGN_APP.words}
       onRename={(renamed) => {
         void storage.rename(renamed);
       }}

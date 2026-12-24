@@ -1,29 +1,43 @@
 import type { JSX } from "react";
-import { useRef } from "react";
-import { Dialog } from "../dialog/Dialog";
+import { Modal } from "dtaw-common";
+import { useDialogOpen } from "../dialog/useDialogOpen";
 
 /**
  * A Help button that opens a dialog explaining the controls, the views, saved designs and the
  * files. Escape, the Close button or a press outside the panel closes it.
  */
 export function Help(): JSX.Element {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useDialogOpen(false);
+  const close = (): void => {
+    setOpen(false);
+  };
   return (
     <>
       <button
         type="button"
         className="dtaw-button"
         onClick={() => {
-          dialog.current?.showModal();
+          setOpen(true);
         }}
       >
         Help
       </button>
-      <Dialog ref={dialog} className="help" title="Help" closeLabel="Close" pressOutsideCloses>
+      <Modal
+        className="help"
+        title="Help"
+        head={
+          <button type="button" className="dtaw-button" onClick={close}>
+            Close
+          </button>
+        }
+        open={open}
+        pressOutsideCloses
+        onClose={close}
+      >
         <DesigningHelp />
         <ViewsHelp />
         <DesignsHelp />
-      </Dialog>
+      </Modal>
     </>
   );
 }

@@ -2,17 +2,24 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { NARROW_PHONE_SCREEN } from "dtaw-common";
+import { setFont } from "dtaw-common/testing";
+import { titleRowFit } from "dtaw-common/testing";
 import { cornerCanvas } from "../support/browser";
 import { expectChanged } from "../support/browser";
 import { expectSame } from "../support/browser";
 import { openSample } from "../support/browser";
 import { pinsTable } from "../support/browser";
 import { resize } from "../support/browser";
-import { setFont } from "../support/browser";
 import { stableShot } from "../support/browser";
 import { drawingRowFit } from "../support/drawingRowFit";
 import { showRowFit } from "../support/showRowFit";
-import { titleRowFit } from "../support/titleRowFit";
+
+/** The selector of the designer, which sets the page's font. */
+const DESIGNER = ".dovetail-designer";
+
+/** The selector of the element under the header. */
+const WORKSPACE = ".workspace";
 
 /** A mitered through design with every part a page heading can describe, in millimeters. */
 const LONGEST_DESCRIPTION = {
@@ -320,9 +327,6 @@ const FONTS = [
 /** Phone widths, in CSS pixels, from the narrowest in use to a large Android phone. */
 const PHONE_WIDTHS = [320, 375, 412] as const;
 
-/** Below this width the design's name takes a line of its own above the row's buttons. */
-const NAMED_ROW_PX = 360;
-
 /** The smallest size of a button meant for a finger. */
 const TOUCH_TARGET_PX = 44;
 
@@ -340,6 +344,7 @@ for (const width of PHONE_WIDTHS) {
       const row = header.locator(".dtaw-toolbar-row");
       await expect(header.getByRole("button")).toHaveText(["Untitled", "Save", "Menu"]);
       await expect(header.getByRole("status")).toHaveCount(0);
+      const narrow = await page.evaluate((query) => matchMedia(query).matches, NARROW_PHONE_SCREEN);
       for (const step of ["short", "open", "long"] as const) {
         if (step === "open") {
           await row.getByRole("button", { name: "Rename Untitled" }).click();
@@ -351,8 +356,8 @@ for (const width of PHONE_WIDTHS) {
           await expect(row.getByRole("button", { name: `Rename ${LONG_NAME}` })).toBeVisible();
         }
         for (const family of FONTS) {
-          await setFont(page, family);
-          const fit = await titleRowFit(page);
+          await setFont(page, DESIGNER, family);
+          const fit = await titleRowFit(page, WORKSPACE);
           const buttons = fit.middles.slice(1);
           const middle = buttons[0] ?? Infinity;
           expect({ family, step, buttons }).toEqual({
@@ -360,7 +365,7 @@ for (const width of PHONE_WIDTHS) {
             step,
             buttons: buttons.map(() => middle),
           });
-          if (width < NAMED_ROW_PX) expect(fit.nameBottom).toBeLessThanOrEqual(fit.buttonsTop);
+          if (narrow) expect(fit.nameBottom).toBeLessThanOrEqual(fit.buttonsTop);
           else expect(Math.abs((fit.middles[0] ?? Infinity) - middle)).toBeLessThanOrEqual(1);
           expect({ family, step, ...fit }).toMatchObject({
             family,
@@ -390,8 +395,8 @@ test("keeps the layout's Show label and choices readable inside a phone's window
     await resize(page, { width, height: 812 });
     await expect(show).toBeVisible();
     for (const family of FONTS) {
-      await setFont(page, family);
-      const { pageOverflow } = await titleRowFit(page);
+      await setFont(page, DESIGNER, family);
+      const { pageOverflow } = await titleRowFit(page, WORKSPACE);
       expect({ width, family, pageOverflow }).toEqual({ width, family, pageOverflow: 0 });
       await expectShowFits(page, width, family);
     }
@@ -408,7 +413,7 @@ test("fits the drawing's buttons beside a heading as short as Layout, in any fon
   page,
 }) => {
   for (const family of FONTS) {
-    await setFont(page, family);
+    await setFont(page, DESIGNER, family);
     await resize(page, ROOMY_WINDOW);
     const { spare } = await drawingRowFit(page, "Layout");
     const filled = ROOMY_WINDOW.width - Math.round(spare);
@@ -483,7 +488,7 @@ async function wideHeaderHeights(page: Page): Promise<Readonly<Record<string, nu
   for (const width of WIDE_WIDTHS) {
     await resize(page, { width, height: 900 });
     for (const family of FONTS) {
-      await setFont(page, family);
+      await setFont(page, DESIGNER, family);
       heights[`${String(width)} px, ${family ?? "page"} font`] = await page
         .locator("header.dtaw-header")
         .evaluate((header) => header.getBoundingClientRect().height);
@@ -545,6 +550,46 @@ test("keeps every segmented control's options on one row", async ({ page }) => {
       expect(rows.every((count) => count === 1)).toBe(true);
     }
   }
+});
+
+test("moves between a segmented control's choices with the arrow keys, here and in the wizard", async ({
+  page,
+}) => {
+  const press = async (within: Locator, from: string, key: string, to: string): Promise<void> => {
+    await within.getByRole("radio", { name: from, exact: true }).focus();
+    await page.keyboard.press(key);
+    const chosen = within.getByRole("radio", { name: to, exact: true });
+    await expect(chosen).toBeFocused();
+    await expect(chosen).toHaveAttribute("aria-checked", "true");
+  };
+  const controls = page.getByRole("complementary", { name: "Controls" });
+  await press(controls, "Through", "ArrowRight", "Half-blind");
+  await press(controls, "Half-blind", "ArrowLeft", "Through");
+  const show = page.getByRole("radiogroup", { name: "Show" });
+  await press(show, "None", "ArrowLeft", "Diagonal ruler");
+  await page
+    .locator("header.dtaw-header")
+    .getByRole("button", { name: "New", exact: true })
+    .click();
+  const units = page
+    .getByRole("dialog", { name: "New design" })
+    .getByRole("radiogroup", { name: "Units" });
+  await press(units, "Inches", "ArrowRight", "Millimeters");
+});
+
+test("shows where the focus is in Help opened with a key after the mouse, and gives it back", async ({
+  page,
+}) => {
+  const button = page.getByRole("button", { name: "Help" });
+  const close = page.getByRole("dialog", { name: "Help" }).getByRole("button", { name: "Close" });
+  await button.click();
+  await close.click();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(close).toBeFocused();
+  expect(await close.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(button).toBeFocused();
 });
 
 test("reports text it can't read only once typing is done", async ({ page }) => {

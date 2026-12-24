@@ -1,5 +1,4 @@
 import type { BoundFunctions } from "@testing-library/react";
-import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -7,7 +6,6 @@ import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import type { queries } from "@testing-library/react";
 import { expect } from "vitest";
-import { vi } from "vitest";
 import { browserPreferences } from "dtaw-common";
 import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
@@ -16,16 +14,6 @@ import type { Design } from "../../src/core/design/design";
 import { serializeDocument } from "../../src/core/document/writeDocument";
 import { DovetailDesigner } from "../../src/ui/DovetailDesigner";
 import { DESIGN_APP } from "../../src/ui/designs/designApp";
-
-/** Unmounts the app and clears what it stored, after each test. */
-export async function cleanUpApp(): Promise<void> {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-  cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  window.localStorage.clear();
-  document.documentElement.removeAttribute("data-theme");
-}
 
 /** The design store the app saves to. */
 export const store = browserStore(localStorageArea, DESIGN_APP);
@@ -80,15 +68,6 @@ export function saveStatus(): HTMLElement {
   return found;
 }
 
-/** The message line at the top of the page. */
-export function messageLine(): HTMLElement {
-  const found = document.querySelector("p.dtaw-message");
-  if (!(found instanceof HTMLElement)) {
-    throw new Error("No message line.");
-  }
-  return found;
-}
-
 /** Types a value into a text field by name. */
 export function type(name: string, value: string): void {
   fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
@@ -97,24 +76,6 @@ export function type(name: string, value: string): void {
 /** The width field's text. */
 export function width(): string {
   return screen.getByRole<HTMLInputElement>("textbox", { name: "Width" }).value;
-}
-
-/** Names a design in a naming dialog and submits it with `submit`. */
-export async function named(dialog: string, name: string, submit: string): Promise<void> {
-  const shown = within(await screen.findByRole("dialog", { name: dialog }));
-  fireEvent.change(shown.getByRole("textbox", { name: "Name" }), { target: { value: name } });
-  fireEvent.click(shown.getByRole("button", { name: submit }));
-}
-
-/** Presses `choice` in a dialog. */
-export async function choose(dialog: string, choice: string): Promise<void> {
-  const shown = within(await screen.findByRole("dialog", { name: dialog }));
-  fireEvent.click(shown.getByRole("button", { name: choice }));
-}
-
-/** The names of the saved designs. */
-export async function savedNames(): Promise<ReadonlyArray<string>> {
-  return (await store.list()).map(({ name }) => name);
 }
 
 /** Creates a design in the wizard from the header, in millimeters, under `name`. */

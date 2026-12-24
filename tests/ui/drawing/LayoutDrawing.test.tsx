@@ -4,6 +4,7 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { PHONE_SCREEN } from "dtaw-common";
+import { mediaQuery } from "dtaw-common/testing";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -15,7 +16,6 @@ import type { LayoutFigure } from "../../../src/core/drawing/layoutFigure";
 import type { Marking } from "../../../src/core/drawing/marks";
 import { inches } from "../../support/makeDesign";
 import { makeDesign } from "../../support/makeDesign";
-import { mediaQuery } from "../../support/mediaQuery";
 import { secretJoint } from "../../support/makeDesign";
 import { fittedOf } from "../../support/makeDesign";
 

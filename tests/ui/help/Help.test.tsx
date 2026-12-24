@@ -5,6 +5,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Help } from "../../../src/ui/help/Help";
+import { pressEscape } from "../../support/pressEscape";
 
 function dialog(): HTMLDialogElement {
   return screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
@@ -15,12 +16,20 @@ describe("Help", () => {
     render(<Help />);
     expect(dialog().open).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
-    expect(dialog().open).toBe(true);
+    expect(screen.getByRole<HTMLDialogElement>("dialog", { name: "Help" }).open).toBe(true);
+    expect(dialog().className).toBe("dtaw-dialog help");
     screen.getByRole("heading", { name: "Designing" });
     screen.getByRole("heading", { name: "Your designs" });
     screen.getByRole("heading", { name: "Printing" });
     screen.getByText(/^Save as saves a copy of the design/);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(dialog().open).toBe(false);
+  });
+
+  it("closes with Escape", () => {
+    render(<Help />);
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    pressEscape(dialog());
     expect(dialog().open).toBe(false);
   });
 

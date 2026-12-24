@@ -3,16 +3,17 @@ import { useEffect } from "react";
 import { useRef } from "react";
 import type { DesignStorage } from "dtaw-common";
 import { FilePicker } from "dtaw-common";
+import { Modal } from "dtaw-common";
+import type { ModalHint } from "dtaw-common";
+import type { StatusMessage } from "dtaw-common";
 import { unreadable } from "dtaw-common";
 import type { Design } from "../../core/design/design";
 import { documentKind } from "../../core/document/documentKind";
-import type { DialogHint } from "../dialog/Dialog";
-import { Dialog } from "../dialog/Dialog";
-import type { StatusMessage } from "dtaw-common";
+import { useDialogOpen } from "../dialog/useDialogOpen";
 
 const WRONG_FILE = "That file isn’t a dovetail design or backup.";
 
-const HINT: DialogHint = {
+const HINT: ModalHint = {
   text: "Start a new design, or open a design file or a backup. Or close this and try the sample joint.",
   describes: true,
 };
@@ -53,27 +54,27 @@ export function StartDialog({
   readonly onNew: () => void;
   readonly onMessage: (message: StatusMessage) => void;
 }): JSX.Element {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useDialogOpen(true);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const shown = dialog.current;
-    if (shown === null || shown.open) {
-      return;
-    }
-    shown.showModal();
     first.current?.focus();
   }, []);
   const close = (): void => {
-    dialog.current?.close();
+    setOpen(false);
   };
   return (
-    <Dialog
-      ref={dialog}
+    <Modal
       className="dtaw-dialog-narrow start"
       title="Start a design"
-      closeLabel="Close"
+      head={
+        <button type="button" className="dtaw-button" onClick={close}>
+          Close
+        </button>
+      }
       hint={HINT}
+      open={open}
       pressOutsideCloses
+      onClose={close}
     >
       <div className="dtaw-dialog-buttons start-actions">
         <button
@@ -99,6 +100,6 @@ export function StartDialog({
           }}
         />
       </div>
-    </Dialog>
+    </Modal>
   );
 }

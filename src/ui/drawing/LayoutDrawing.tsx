@@ -1,7 +1,7 @@
 import type { JSX } from "react";
+import type { Segment } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
-import type { Segment } from "../controls/Segmented";
-import { Segmented } from "../controls/Segmented";
+import { LabeledSegmented } from "../controls/LabeledSegmented";
 import { FoldingSection } from "../FoldingSection";
 import { FigureShapes } from "./FigureShapes";
 import { useZoomGestures } from "./useZoomGestures";
@@ -53,9 +53,9 @@ export function LayoutDrawing({
       className="drawing"
       tools={
         <>
-          <Segmented
+          <LabeledSegmented
             label="Show"
-            options={MARKING_CHOICES}
+            choices={MARKING_CHOICES}
             value={figure.marking}
             onChange={({ value }) => {
               onMarking(value);

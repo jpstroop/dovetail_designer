@@ -4,11 +4,6 @@
 export const UI = {
   /** The media query that asks for reduced motion. */
   reducedMotion: "(prefers-reduced-motion: reduce)",
-  /**
-   * The media query for the narrowest phones, where the toolbar gives the design's name a line of
-   * its own and the layout's choices take less padding to stay on one row.
-   */
-  narrowPhone: "(max-width: 359px)",
   /** Zooming the layout drawing on screen. */
   zoom: {
     /** Each step of the zoom buttons and keys, and a double-click, zooms by this factor. */
