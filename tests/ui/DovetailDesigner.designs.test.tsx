@@ -3,33 +3,31 @@ import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { choose } from "dtaw-common/testing";
+import { messageLine } from "dtaw-common/testing";
+import { named } from "dtaw-common/testing";
+import { pageStorage } from "dtaw-common/testing";
+import { savedNames } from "dtaw-common/testing";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { onTestFinished } from "vitest";
 import { vi } from "vitest";
 import { newDesign } from "../../src/core/design/design";
 import { serializeCollection } from "../../src/core/document/collection";
 import { serializeDocument } from "../../src/core/document/writeDocument";
 import { START } from "../../src/ui/state/designer";
 import { answerTaken } from "../support/app";
-import { choose } from "../support/app";
-import { cleanUpApp } from "../support/app";
 import { click } from "../support/app";
 import { createInWizard } from "../support/app";
 import { header } from "../support/app";
 import { keep } from "../support/app";
-import { messageLine } from "../support/app";
-import { named } from "../support/app";
 import { renderApp } from "../support/app";
 import { saveStatus } from "../support/app";
-import { savedNames } from "../support/app";
 import { startDialog } from "../support/app";
 import { store } from "../support/app";
 import { type } from "../support/app";
 import { width } from "../support/app";
-
-afterEach(cleanUpApp);
 
 describe("DovetailDesigner with saved designs", () => {
   it("opens straight to the design open on the last visit", async () => {
@@ -57,11 +55,14 @@ describe("DovetailDesigner with saved designs", () => {
     await header().findByRole("button", { name: "Rename box" });
     expect(document.querySelector("dialog.start")).toBeNull();
     expect(width()).toBe("100 mm");
-    expect(await savedNames()).toEqual(["box"]);
+    expect(await savedNames(store)).toEqual(["box"]);
   });
 
   it("reports a restored backup for a while", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     await renderApp();
     const backup = serializeCollection([
       { name: "Chest", saved: "2026-12-01T10:00:00.000Z", document: newDesign(100, "mm") },
@@ -146,7 +147,7 @@ describe("DovetailDesigner with saved designs", () => {
     expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "true",
     );
-    expect(await savedNames()).toEqual(["Kept (2)", "Kept"]);
+    expect(await savedNames(store)).toEqual(["Kept (2)", "Kept"]);
   });
 
   it("replaces a design of the same name from the wizard and closes it", async () => {
@@ -161,7 +162,7 @@ describe("DovetailDesigner with saved designs", () => {
     expect(screen.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "true",
     );
-    expect(await savedNames()).toEqual(["Kept"]);
+    expect(await savedNames(store)).toEqual(["Kept"]);
   });
 
   it("keeps the wizard open with its choices when a taken name is answered with Cancel", async () => {
@@ -182,7 +183,7 @@ describe("DovetailDesigner with saved designs", () => {
     expect(shown.getByRole("radio", { name: "Millimeters" }).getAttribute("aria-checked")).toBe(
       "true",
     );
-    expect(await savedNames()).toEqual(["Kept"]);
+    expect(await savedNames(store)).toEqual(["Kept"]);
   });
 
   it("asks before losing changes to start a new design", async () => {
@@ -214,9 +215,7 @@ describe("DovetailDesigner with saved designs", () => {
   it("shows storage that is full in the header", async () => {
     await renderApp();
     fireEvent.click(within(startDialog()).getByRole("button", { name: "Close" }));
-    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
-      throw new DOMException("full", "QuotaExceededError");
-    });
+    pageStorage.refuse("QuotaExceededError", "writes");
     type("Width", "8");
     click("Save");
     await named("Save design as", "Drawer", "Save");
@@ -258,7 +257,7 @@ describe("DovetailDesigner with saved designs", () => {
     fireEvent.change(field, { target: { value: "Drawer" } });
     fireEvent.keyDown(field, { key: "Enter" });
     await header().findByRole("button", { name: "Rename Drawer" });
-    expect(await savedNames()).toEqual(["Drawer"]);
+    expect(await savedNames(store)).toEqual(["Drawer"]);
     click("Rename");
     await named("Rename design", "Chest", "Rename");
     await header().findByRole("button", { name: "Rename Chest" });
@@ -272,7 +271,7 @@ describe("DovetailDesigner with saved designs", () => {
     fireEvent.change(field, { target: { value: "Drawer" } });
     fireEvent.keyDown(field, { key: "Enter" });
     await header().findByRole("button", { name: "Rename Drawer" });
-    expect(await savedNames()).toEqual(["Drawer"]);
+    expect(await savedNames(store)).toEqual(["Drawer"]);
   });
 
   it("saves a copy with Save as, the original keeping its last saved state", async () => {

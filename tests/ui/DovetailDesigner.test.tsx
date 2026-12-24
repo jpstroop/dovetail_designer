@@ -2,7 +2,7 @@ import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { messageLine } from "dtaw-common/testing";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -10,16 +10,12 @@ import { vi } from "vitest";
 import { newDesign } from "../../src/core/design/design";
 import { START } from "../../src/ui/state/designer";
 import { inches } from "../support/makeDesign";
-import { cleanUpApp } from "../support/app";
 import { header } from "../support/app";
 import { keep } from "../support/app";
-import { messageLine } from "../support/app";
 import { renderApp } from "../support/app";
 import { startDialog } from "../support/app";
 import { type } from "../support/app";
 import { width } from "../support/app";
-
-afterEach(cleanUpApp);
 
 describe("DovetailDesigner", () => {
   it("shows every view of the starting design inside the scoped root", async () => {
@@ -115,14 +111,17 @@ describe("DovetailDesigner", () => {
     expect(printed?.querySelector(".distances, .dimensions")).toBeNull();
   });
 
-  it("names the printed page after the design, and puts the title back after", async () => {
+  it("names the printed page after the design as it stands, and puts the title back after", async () => {
     document.title = "Dovetail Designer";
-    const { unmount } = await renderApp();
+    await renderApp();
     window.dispatchEvent(new Event("beforeprint"));
     expect(document.title).toBe("through-even-6in-layout");
     window.dispatchEvent(new Event("afterprint"));
     expect(document.title).toBe("Dovetail Designer");
-    unmount();
+    type("Width", "8");
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(document.title).toBe("through-even-8in-layout");
+    window.dispatchEvent(new Event("afterprint"));
   });
 
   it("keeps an error until it is dismissed", async () => {
