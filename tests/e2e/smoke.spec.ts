@@ -474,6 +474,42 @@ test("keeps every file action, Help and the theme switch in the header above a p
   }
 });
 
+/** Window widths, in CSS pixels, from just above a phone's to a desktop's. */
+const WIDE_WIDTHS = [601, 620, 660, 700, 740, 800, 1280] as const;
+
+/** The header's height at every wide width in every font, by width and font. */
+async function wideHeaderHeights(page: Page): Promise<Readonly<Record<string, number>>> {
+  const heights: Record<string, number> = {};
+  for (const width of WIDE_WIDTHS) {
+    await resize(page, { width, height: 900 });
+    for (const family of FONTS) {
+      await setFont(page, family);
+      heights[`${String(width)} px, ${family ?? "page"} font`] = await page
+        .locator("header.dtaw-header")
+        .evaluate((header) => header.getBoundingClientRect().height);
+    }
+  }
+  return heights;
+}
+
+for (const name of ["Chest", "Blanket chest, bottom corner", LONG_NAME]) {
+  test(`keeps the header's height while “${name}” is renamed in a wide window`, async ({
+    page,
+  }) => {
+    const title = page.locator(".dtaw-header-title");
+    const field = title.getByRole("textbox", { name: "Design name" });
+    await title.getByRole("button", { name: "Rename Untitled" }).click();
+    await field.fill(name);
+    await field.press("Enter");
+    await expect(title.getByRole("status")).toHaveText("Saved");
+    const closed = await wideHeaderHeights(page);
+    await title.getByRole("button", { name: `Rename ${name}` }).click();
+    await expect(field).toBeFocused();
+    expect(await wideHeaderHeights(page)).toEqual(closed);
+    await expect(field).toBeFocused();
+  });
+}
+
 test("collapses and expands a section of the controls", async ({ page }) => {
   const controls = page.getByRole("complementary", { name: "Controls" });
   const boards = controls.getByRole("button", { name: "Boards", exact: true });
